@@ -64,6 +64,8 @@ const wordsKey = (text: string) => text.toLowerCase().replaceAll(" ", "_");
 const knownWord = (prefix: string, text: string) => (`${prefix}_${wordsKey(text)}` in WORDS.en ? say(`${prefix}_${wordsKey(text)}`) : text);
 
 const hero = byId<UchusenRocket>("hero");
+const roadsterDateField = byId("roadster-date-field");
+const roadsterDate = byId<HTMLInputElement>("roadster-date");
 const bar = byId<HTMLElement>("view-bar") as ViewControlsElement;
 // The family's view controls turn, tip, zoom and move it; the rocket follows.
 /** A size change calls `fit()` to hold the new ship. That is not the Fit button, so it must not turn true scale off or replace a concept's percent. */
@@ -535,6 +537,7 @@ function renderMain() {
   (byId("turn").querySelector('[data-testid="compare-open"]') as HTMLAnchorElement).href = `compare.html?${new URLSearchParams({ rocket: state.rocket, variant: state.variant })}`;
   hero.setAttribute("rocket", state.rocket);
   hero.setAttribute("variant", state.variant);
+  showRoadsterSun();
   applySwap();
   applyLeave();
   hero.setAttribute("show", state.show);
@@ -772,6 +775,31 @@ void skyList().then((got) => {
 byId("beside").append(
   ...BESIDE_CHOICES.map((choice) => chip(variantOf(choice.rocket, choice.variant)?.name ?? choice.rocket, choice.testid, () => pick({ beside: state.beside === choice.id ? null : choice.id }), choice.key)),
 );
+// The flown Roadster's path is loaded only when the reader chooses that car.
+let litRoadsterDate: number | null = null;
+function showRoadsterSun(): void {
+  const flown = state.rocket === "roadster" && state.variant === "first-generation";
+  roadsterDateField.hidden = !flown;
+  if (flown) roadsterDate.value = address.get("date") ?? new Date().toISOString().slice(0, 10);
+  const when = flown && Number.isFinite(roadsterDate.valueAsNumber) ? roadsterDate.valueAsNumber : null;
+  if (litRoadsterDate === when) return;
+  litRoadsterDate = when;
+  hero.removeAttribute("sun");
+  if (when === null) return;
+
+  void import("@johnmorrisdotca/wakusei-planets/roadster").then(({ ROADSTER, roadsterPosition }) => {
+    if (litRoadsterDate !== when || when < ROADSTER.record.start || when > ROADSTER.record.end) return;
+    const [x, y, z] = roadsterPosition(when);
+    const length = Math.hypot(x, y, z);
+    // Negate the Sun-centred position, then map the J2000 axes to the Y-up display frame (X, Z, -Y).
+    hero.setAttribute("sun", [-x, -z, y].map((value) => (value / length).toFixed(8)).join(","));
+  }, () => { /* An unavailable path leaves the showroom light in place. */ });
+}
+roadsterDate.addEventListener("change", () => {
+  address.set("date", roadsterDate.value || null);
+  showRoadsterSun();
+});
+
 // the size slider: the number follows the thumb at once, and the ship is rebuilt at the size when it is let go
 byId<HTMLInputElement>("kscale").addEventListener("input", (event) => (byId("kscale-out").textContent = `${scalePercent((event.target as HTMLInputElement).value)}%`));
 byId<HTMLInputElement>("kscale").addEventListener("change", (event) => pick({ kscale: scalePercent((event.target as HTMLInputElement).value) }));

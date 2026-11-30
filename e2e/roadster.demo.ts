@@ -1,6 +1,7 @@
 // The Roadster: one kind, three cars chosen in a row. Each car's model is fetched only when it is chosen, and changing car frees the one before. Given the Sun's direction, the lit side faces it.
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./base.ts";
+import { foldPicker } from "./picker.ts";
 
 const CARS = ["first-generation", "second-generation", "second-generation-2"] as const;
 
@@ -79,8 +80,8 @@ test("each car's model loads only when it is chosen, and the one before is freed
 });
 
 /** How much brighter the right half of the picture is than the left, and how bright it is overall. */
-const tilt = async (page: Page): Promise<{ tilt: number; mean: number }> => {
-  const shot = (await page.locator("#r canvas").screenshot()).toString("base64");
+const tilt = async (page: Page, canvas: Locator): Promise<{ tilt: number; mean: number }> => {
+  const shot = (await canvas.screenshot()).toString("base64");
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
@@ -126,9 +127,9 @@ test("in space the car is lit from the Sun's side: from one side, then from the 
     await expect.poll(async () => Number((await canvas.getAttribute("data-frames")) ?? "0")).toBeGreaterThan(frames);
   };
   await lightFrom("1,0.2,0");
-  const one = await tilt(page);
+  const one = await tilt(page, canvas);
   await lightFrom("-1,0.2,0");
-  const other = await tilt(page);
+  const other = await tilt(page, canvas);
   // the bright half changes sides with the Sun, by a clear margin
   expect(Math.sign(one.tilt)).toBe(-Math.sign(other.tilt));
   expect(Math.abs(one.tilt - other.tilt)).toBeGreaterThan(1.5);
@@ -137,8 +138,37 @@ test("in space the car is lit from the Sun's side: from one side, then from the 
   await page.locator("#r").evaluate((node) => node.removeAttribute("sun"));
   await expect(canvas).toHaveAttribute("data-sun", "off");
   await expect.poll(async () => Number((await canvas.getAttribute("data-frames")) ?? "0")).toBeGreaterThan(frames);
-  const showroom = await tilt(page);
+  const showroom = await tilt(page, canvas);
   expect(showroom.mean).toBeGreaterThan(Math.max(one.mean, other.mean) * 1.2);
+});
+
+test("the Roadster's dated sunlight follows the Sun", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "one picture test is enough");
+  // The J2000 ephemeris puts the Sun on nearly opposite X axes on these two dates.
+  await page.goto("/uchusen-rockets/?rocket=roadster&variant=first-generation&look=painted&view=front&spin=still&date=2027-05-13");
+  await foldPicker(page);
+  const hero = page.getByTestId("hero");
+  const canvas = hero.locator("canvas");
+  const date = page.getByTestId("roadster-date");
+  await expect(date).toHaveValue("2027-05-13");
+  await expect(hero).toHaveAttribute("sun", /^0\.9999/);
+  await expect(canvas).toHaveAttribute("data-painted", "mixed", { timeout: 60_000 });
+  await expect(canvas).toHaveAttribute("data-sun", "on");
+  const first = await tilt(page, canvas);
+  const frames = Number((await canvas.getAttribute("data-frames")) ?? "0");
+
+  await date.fill("2028-04-21");
+  await expect(page).toHaveURL(/[?&]date=2028-04-21(?:&|$)/);
+  await expect(hero).toHaveAttribute("sun", /^-0\.9999/);
+  await expect(canvas).toHaveAttribute("data-sun", "on");
+  await canvas.scrollIntoViewIfNeeded();
+  await expect.poll(async () => Number((await canvas.getAttribute("data-frames")) ?? "0")).toBeGreaterThan(frames);
+  const other = await tilt(page, canvas);
+  expect(first.tilt * other.tilt).toBeLessThan(0);
+  expect(Math.abs(first.tilt - other.tilt)).toBeGreaterThan(1.5);
+
+  await date.fill("2040-01-01");
+  await expect(canvas).toHaveAttribute("data-sun", "off");
 });
 
 test("Falcon Heavy takes any of the three cars: a second-generation car is fetched when it is chosen, says it has not flown, and is given back", async ({ page, browserName }, info) => {
