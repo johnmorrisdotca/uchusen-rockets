@@ -125,6 +125,14 @@ The `sites` entry holds 55 spaceports and launch sites, in one data file, `src/s
 - **What was changed or typed by hand, and is listed for a reader to check:** a name where Wikidata has none or its label is not the name people use (`Site.sources.en` and `.ja` say `typed`); a country that Wikidata gives as another state (Kourou is `GF`, French Guiana, as the launch log's ISO codes have it; Kwajalein is `MH`, where Wikidata says `US`); and an operator named by its Wikidata item where the place's own item names none, or only a facility of the agency (`Site.sources.operators` says `typed`). Coordinates are rounded to four places. A place's point is a point in it, not a pad or an outline.
 - **Not used, on purpose:** OpenStreetMap-derived data (ODbL, share-alike), Wikipedia's text and lists (CC BY-SA), and any non-commercial list. Operators are as Wikidata states them on the day it was read and are not checked against the operators' own pages.
 
+## Space agency centres and tracking stations
+
+`src/sites/centres-data.ts` preserves the 41 agency centres and 29 tracking stations in the [Places of flight data](https://spaceprogramx.com/assets/space-centres.json) as of commit `af87e9a1` (`public/assets/space-centres.json`). Each record keeps its original coordinates, names, source notes and any approximate position flag.
+
+- **Wikidata** supplies structured data (CC0, [licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)), including the original names, operators and most coordinates. The source list records the Wikidata item when available.
+- **Other positions** come from official ESA and ASI pages, numeric coordinates in Wikipedia articles, or positions read from public-domain imagery. The records name the source, page and date in `position`. OpenStreetMap helped locate or confirm some sites. The coordinate source for each of those sites is recorded separately.
+- **Hand-entered names and operators** follow the site's reviewed list. The Japanese name source is carried in `nameSource` where the source list provided it. Only the factual names and coordinates listed in the source data are included.
+
 ## Code ported from Orbiter (MIT)
 
 Parts of the flight physics (`src/physics/`, the `physics` entry) are ported to TypeScript from [Orbiter](https://github.com/orbitersim/orbiter), the space flight simulator, read at commit `dabade2` (2026-11-08) on 2026-11-11. Its licence, from the repository's `LICENSE` file, is the MIT licence with the line "Copyright (c) 2000-2026 Martin Schweiger", kept in full in [LICENSES/Orbiter-MIT.txt](LICENSES/Orbiter-MIT.txt). Each ported file names the Orbiter files it comes from and says what was changed:

@@ -5,9 +5,9 @@ order: 9
 description: 55 spaceports and launch sites as plain data, with ids, names in English and Japanese, positions, operators, countries and the launches from each, for placing on a map or a globe.
 ---
 
-The `sites` entry is the places rockets fly from: 47 spaceports on land and 8 launch areas (sea zones, a platform and two air bases). Each has an id, its name in English and in Japanese, a point, its country, its operators, its codes in GCAT, CelesTrak and Wikidata, and what GCAT's launch log says of the launches from it. It is plain data and plain functions, with no DOM, no clock and no dependency, so a map, a globe, a server or a test can use it. Nothing else in the package loads it: a page that never imports `@johnmorrisdotca/uchusen-rockets/sites` pays nothing for it.
+Rockets fly from 47 spaceports on land and 8 launch areas in the `sites` entry. The launch areas include sea zones, a platform and two air bases. Each has an id, its name in English and in Japanese, a point, its country, its operators, its codes in GCAT, CelesTrak and Wikidata, and what GCAT's launch log says of the launches from it. It is plain data and plain functions, with no DOM, no clock and no dependency, so a map, a globe, a server or a test can use it. Nothing else in the package loads it: a page that never imports `@johnmorrisdotca/uchusen-rockets/sites` pays nothing for it.
 
-**The data is not this package's own and is not MIT.** The points, names and operators are from Wikidata (CC0, public domain), and the launch counts and some points are from GCAT, the General Catalog of Artificial Space Objects by Jonathan C. McDowell (https://planet4589.org/space/gcat), under the Creative Commons Attribution 4.0 licence. Wherever you show GCAT's part (the launch counts, the first and last dates), print the credit: **Data from GCAT (J. McDowell, planet4589.org/space/gcat)**, which is `SITES_SOURCE.gcat.credit`. [NOTICE.md](../../NOTICE.md) says what was taken, what was typed by hand and what was changed.
+The launch-site points, names and operators are from Wikidata (CC0, public domain), and the launch counts and some points are from GCAT, the General Catalog of Artificial Space Objects by Jonathan C. McDowell (https://planet4589.org/space/gcat), under the Creative Commons Attribution 4.0 licence. Wherever you show GCAT's part (the launch counts, the first and last dates), print the credit: **Data from GCAT (J. McDowell, planet4589.org/space/gcat)**, which is `SITES_SOURCE.gcat.credit`. [NOTICE.md](../../NOTICE.md) says what was taken, what was typed by hand and what was changed.
 
 ## Read a place
 
@@ -71,10 +71,25 @@ The two entries are separate files, and each loads only itself: the places do no
 - **The names.** The English and Japanese labels of the Wikidata item, except where there is none or it is not the name people use; those are typed (`sources.en`, `sources.ja`) and listed in the NOTICE and the changelog for review. A sea zone's name is a plain description, such as "Yellow Sea launch area". No name carries a logo or a mark.
 - **The operators.** The operator, else the owner, Wikidata's item names, leaving out one that has been dissolved, as of the day it was read. Where the item names none, or only a facility of the agency (Tanegashima's says "Kagoshima Space Center", JAXA's own site), the package's list names the operator's Wikidata item and `sources.operators` says `typed`. They are not checked against the operators' own pages: the operator of a range changes more often than a point does.
 - **The launches.** Counted from this package's launch log, so they are GCAT's, and a test holds that the counts equal the log's. A re-packed log asks for the places to be made again.
-- **What is not here.** Pads, outlines, agency centres and tracking stations, airports and harbours, and the coming launches. No OpenStreetMap or Wikipedia data, and no non-commercial or share-alike list, is used. CelesTrak's codes are kept as identifiers; none of its coordinates or text is.
+- **What is not here.** Pads, outlines, airports, harbours and coming launches. The launch-site list uses no OpenStreetMap or Wikipedia data. CelesTrak's codes are kept as identifiers; none of its coordinates or text is.
+
+## Agency centres and tracking stations
+
+The same package entry provides 41 space agency centres and 29 tracking stations from the November 2026 Places of flight list. Each record has an id, English and Japanese names, country, coordinates, an agency and operator, and a network where the list identifies one.
+
+```ts
+import { centreById, centres } from "@johnmorrisdotca/uchusen-rockets/sites";
+
+const goldstone = centreById("goldstone");
+console.log(goldstone?.name.ja, goldstone?.network, goldstone?.position.source);
+const deepSpaceNetwork = centres().filter((place) => place.network === "DSN");
+deepSpaceNetwork.length; // 3
+```
+
+`centres()` returns the shared, frozen list. `centreById()` returns a record or `undefined`. A point marked `approximate` shows the vicinity of the site. Each `position` gives the source, page and date for the point. The list uses Wikidata structured data (CC0) along with coordinates from agency pages, Wikipedia articles and readings from public-domain imagery. The collection keeps its individual source and name notes. [NOTICE.md](../../NOTICE.md) credits the dataset and explains the sources.
 
 ## Size and loading
 
-The data is 55 places in one file, `dist/sites/data.js`, about 28 kB as it is. The entry bundled and minified as a bundler would is 27 kB, and 6 kB sent compressed; a test holds that against its own baseline. Only the `sites` entry imports it. The credit is a small file of its own, `dist/sites/source.js`, also imported as `@johnmorrisdotca/uchusen-rockets/sites/source`: a page that only prints the credit can read it without loading the places. Every place `sites()` returns is frozen, because all callers share the same rows; copy one to change it.
+The 55 launch sites are in `dist/sites/data.js`. The 70 agency centres and stations are in `dist/sites/centres-data.js`. Only the `sites` entry imports these files. Bundlers that remove unused exports can keep just the list a page uses. The credit is a small file of its own, `dist/sites/source.js`, also imported as `@johnmorrisdotca/uchusen-rockets/sites/source`: a page that only prints the credit can read it without loading the places. Every place `sites()` returns is frozen, because all callers share the same rows; copy one to change it.
 
 `scripts/make-sites.ts` makes the file from the list in `scripts/sites-list.ts`, Wikidata and GCAT's `sites.tsv` (`node scripts/make-sites.ts <folder> --release 1.8.9`). It asks Wikidata twice, for the places' items and for their operators and countries, and stops when a place has no English or Japanese name, when a point lies over 100 km from GCAT's, or when a site in the launch log is on no row.

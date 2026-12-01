@@ -1,18 +1,23 @@
-// The world's spaceports and launch sites, from Wikidata (CC0) and GCAT (CC BY 4.0), with lookups. Pure: no DOM, no clock, no dependency. The places are one array in ./data.ts, shared and frozen.
+// Spaceports, launch sites, agency centres and tracking stations. No DOM, clock or dependencies.
 import { SITE_DATA } from "./data.ts";
 import type { Site, SiteKind } from "./types.ts";
 
 export { SITES_SOURCE } from "./source.ts";
-export type { Site, SiteKind, SiteLaunches, SiteSources } from "./types.ts";
+export { centreById, centres } from "./centres.ts";
+export type { Centre, CentreKind, CentrePosition, Site, SiteKind, SiteLaunches, SiteSources } from "./types.ts";
 
-for (const site of SITE_DATA) {
-  for (const part of [site.name, site.codes, site.wikidata, site.launches, site.sources]) if (part !== null) Object.freeze(part);
-  Object.freeze(site.codes.gcat);
-  Object.freeze(site.codes.celestrak);
-  Object.freeze(site.operators);
-  Object.freeze(site);
+function frozenSites(): readonly Site[] {
+  if (Object.isFrozen(SITE_DATA)) return SITE_DATA;
+
+  for (const site of SITE_DATA) {
+    for (const part of [site.name, site.codes, site.wikidata, site.launches, site.sources]) if (part !== null) Object.freeze(part);
+    Object.freeze(site.codes.gcat);
+    Object.freeze(site.codes.celestrak);
+    Object.freeze(site.operators);
+    Object.freeze(site);
+  }
+  return Object.freeze(SITE_DATA);
 }
-Object.freeze(SITE_DATA);
 
 /**
  * Every spaceport and launch site, as plain objects. The array and every place in it are frozen, because every caller shares them: copy a place to change it.
@@ -26,7 +31,7 @@ Object.freeze(SITE_DATA);
  * ```
  */
 export function sites(): readonly Site[] {
-  return SITE_DATA;
+  return frozenSites();
 }
 
 /**
@@ -42,7 +47,7 @@ export function sites(): readonly Site[] {
  * ```
  */
 export function siteById(id: string): Site | undefined {
-  return SITE_DATA.find((site) => site.id === id);
+  return frozenSites().find((site) => site.id === id);
 }
 
 /**
@@ -84,7 +89,7 @@ const same = (a: string, b: string | null | undefined): boolean => b !== null &&
  * ```
  */
 export function findSites(filter: SiteFilter = {}): readonly Site[] {
-  return SITE_DATA.filter(
+  return frozenSites().filter(
     (site) =>
       (filter.kind === undefined || site.kind === filter.kind) &&
       (filter.country === undefined || (filter.country === null ? site.country === null : same(filter.country, site.country))) &&
