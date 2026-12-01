@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { launches } from "../src/launches/index.ts";
-import { findSites, siteById, sites, SITES_SOURCE, type Site } from "../src/sites/index.ts";
+import { centreById, centres, findSites, siteById, sites, SITES_SOURCE, type Site } from "../src/sites/index.ts";
 
 const site = (id: string): Site => {
   const found = siteById(id);
@@ -158,10 +158,52 @@ test("the sources are credited as their licences ask, in NOTICE.md, with the day
   assert.ok(!/openstreetmap|wikipedia/i.test(data), "no share-alike source is in the data");
 });
 
-test("the entry is a lazy sub-path of its own: one data file, nothing else imports it, and a size baseline", async () => {
+test("every centre and station has a stable id, bilingual names and a sourced coordinate", () => {
+  const places = centres();
+  assert.equal(places.length, 70);
+  assert.equal(places.filter((place) => place.kind === "centre").length, 41);
+  assert.equal(places.filter((place) => place.kind === "station").length, 29);
+  assert.equal(new Set(places.map((place) => place.id)).size, places.length);
+  for (const place of places) {
+    assert.match(place.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    assert.equal(centreById(place.id), place);
+    assert.ok(place.name.en && place.name.ja);
+    assert.match(place.country ?? "", /^[A-Z]{2}$/);
+    assert.ok(Math.abs(place.lat) <= 90 && Math.abs(place.lon) <= 180, place.id);
+    assert.ok(place.position.source && place.position.page, place.id);
+    assert.match(place.position.read, /^\d{4}-\d{2}-\d{2}$/);
+  }
+  assert.equal(centreById("unknown-centre"), undefined);
+});
+
+test("the centres list preserves a network, an approximate point and the original source notes", () => {
+  const goldstone = centreById("goldstone");
+  assert.equal(goldstone?.network, "DSN");
+  assert.equal(goldstone?.name.ja, "ゴールドストーン深宇宙通信施設");
+  assert.deepEqual([goldstone?.lat, goldstone?.lon], [35.4267, -116.89]);
+  assert.equal(goldstone?.position.source, "Wikidata (CC0)");
+  assert.equal(centreById("mcmurdo-ground-station")?.approximate, true);
+  assert.match(centreById("jiamusi-deep-space")?.nameSource ?? "", /佳木斯局/);
+  const notice = readFileSync("NOTICE.md", "utf8");
+  assert.match(notice, /41 agency centres and 29 tracking stations/);
+  assert.match(notice, /spaceprogramx\.com\/assets\/space-centres\.json/);
+});
+
+test("centre lookups share records that are frozen all the way down", () => {
+  const places = centres();
+  const place = centreById("goldstone");
+  assert.ok(place);
+  assert.equal(centres(), places);
+  for (const value of [places, place, place.name, place.operator, place.position]) {
+    assert.ok(Object.isFrozen(value));
+  }
+});
+
+test("sites is a separate dependency-free subpath with bundle budgets for each list", async () => {
   const imports = (file: string) => [...readFileSync(file, "utf8").matchAll(/^(?:import|export)[^"\n]*from "([^"]+)"/gm)].map((match) => match[1] as string);
-  for (const file of ["src/sites/index.ts", "src/sites/data.ts", "src/sites/source.ts", "src/sites/types.ts"]) for (const from of imports(file)) assert.match(from, /^\.\/(data|source|types|index)\.ts$/, `${file} imports ${from}`);
+  for (const file of ["src/sites/index.ts", "src/sites/data.ts", "src/sites/centres.ts", "src/sites/centres-data.ts", "src/sites/source.ts", "src/sites/types.ts"]) for (const from of imports(file)) assert.match(from, /^\.\/(data|centres|centres-data|source|types)\.ts$/, `${file} imports ${from}`);
   assert.deepEqual(imports("src/sites/data.ts"), ["./types.ts"]);
+  assert.deepEqual(imports("src/sites/centres-data.ts"), ["./types.ts"]);
   assert.deepEqual(imports("src/sites/source.ts"), [], "reading the credit loads no data");
   assert.deepEqual(imports("src/sites/types.ts"), []);
   assert.ok(statSync("src/sites/source.ts").size < 4096);
@@ -171,13 +213,22 @@ test("the entry is a lazy sub-path of its own: one data file, nothing else impor
   assert.equal(pkg.exports["./sites"]?.import, "./dist/sites/index.js");
   assert.equal(pkg.exports["./sites/source"]?.import, "./dist/sites/source.js");
 
-  // The entry bundled and minified as a reader's bundler would (what `pnpm size` measures), held to its own baseline: 27.4 kB minified and 6.2 kB gzipped when it was made, and the credit alone 0.5 kB.
-  const measure = async (file: string) => {
-    const built = await build({ entryPoints: [file], bundle: true, minify: true, format: "esm", platform: "neutral", target: "es2020", write: false, logLevel: "silent" });
+  // Measure named imports, so loading either collection keeps only its own data in a bundle.
+  const measure = async (contents: string) => {
+    const built = await build({
+      stdin: { contents, resolveDir: process.cwd() },
+      bundle: true, minify: true, format: "esm", platform: "neutral", target: "es2020", write: false, logLevel: "silent",
+    });
     const bytes = built.outputFiles[0]?.contents as Uint8Array;
-    return { minified: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length };
+    return { minified: bytes.length, gzip: gzipSync(bytes, { level: 9 }).length, text: built.outputFiles[0]?.text ?? "" };
   };
-  const entry = await measure("src/sites/index.ts");
-  assert.ok(entry.minified < 30_000 && entry.gzip < 7_000, `the sites entry is ${entry.minified} B minified and ${entry.gzip} B gzipped: raise the baseline in this test only if the places grew on purpose`);
-  assert.ok((await measure("src/sites/source.ts")).minified < 1_024);
+  const launchSites = await measure('export { sites, siteById, findSites, SITES_SOURCE } from "./src/sites/index.ts";');
+  assert.ok(launchSites.minified < 30_000 && launchSites.gzip < 7_000, `launch sites: ${launchSites.minified} B minified, ${launchSites.gzip} B gzipped`);
+  assert.ok(!launchSites.text.includes("goldstone"), "a launch-site import does not bundle the centres");
+
+  const stationList = await measure('export { centres, centreById } from "./src/sites/index.ts";');
+  assert.ok(stationList.minified < 40_000 && stationList.gzip < 10_000, `centres: ${stationList.minified} B minified, ${stationList.gzip} B gzipped`);
+  assert.ok(!stationList.text.includes("TYMSC"), "a centres import does not bundle the launch sites");
+
+  assert.ok((await measure('export { SITES_SOURCE } from "./src/sites/source.ts";')).minified < 1_024);
 });

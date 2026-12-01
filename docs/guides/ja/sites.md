@@ -5,9 +5,9 @@ order: 9
 description: 55か所の宇宙港と射場を、ID・英語名と日本語名・位置・運営者・国・各地からの打ち上げ数つきのふつうのデータとして提供します。地図や地球儀に置くためのものです。
 ---
 
-`sites` エントリーは、ロケットが飛び立つ場所のデータです。陸上の宇宙港が47か所、打ち上げ海域（海上の区域、洋上基地、空中発射の基地2か所）が8か所あります。どの場所にも、ID、英語名と日本語名、位置の点、国、運営者、GCAT・CelesTrak・Wikidata でのコード、GCAT の打ち上げ記録にあるその場所からの打ち上げがついています。ふつうのデータとふつうの関数だけで、DOM も時計も依存パッケージもないので、地図でも地球儀でもサーバーでもテストでも使えます。パッケージのほかの部分はこれを読み込みません。`@johnmorrisdotca/uchusen-rockets/sites` をインポートしないページには、この分は一切含まれません。
+`sites` エントリーで、ロケットが飛び立つ場所のデータを取得できます。陸上の宇宙港が47か所、打ち上げ海域（海上の区域、洋上基地、空中発射の基地2か所）が8か所あります。どの場所にも、ID、英語名と日本語名、位置の点、国、運営者、GCAT・CelesTrak・Wikidata でのコード、GCAT の打ち上げ記録にあるその場所からの打ち上げがついています。ふつうのデータとふつうの関数だけで、DOM も時計も依存パッケージもないので、地図でも地球儀でもサーバーでもテストでも使えます。パッケージのほかの部分はこれを読み込みません。`@johnmorrisdotca/uchusen-rockets/sites` をインポートしないページには、この分は一切含まれません。
 
-**このデータはこのパッケージ自身のものではなく、MIT でもありません。** 位置・名前・運営者は Wikidata（CC0、パブリックドメイン）から、打ち上げ数と一部の位置は、ジョナサン・C・マクダウェル（Jonathan C. McDowell）の GCAT（General Catalog of Artificial Space Objects、https://planet4589.org/space/gcat）から取っています。GCAT は、クリエイティブ・コモンズ表示 4.0 ライセンスです。GCAT 由来の部分（打ち上げ数、最初と最後の日付）を表示するときは、必ず次のクレジットを添えてください。**Data from GCAT (J. McDowell, planet4589.org/space/gcat)**。同じ行が `SITES_SOURCE.gcat.credit` にあります。何を取り込み、何を手で入力し、何を変えたかは [NOTICE.md](../../../NOTICE.md) に書いてあります。
+宇宙港と射場の位置・名前・運営者は Wikidata（CC0、パブリックドメイン）から、打ち上げ数と一部の位置は、ジョナサン・C・マクダウェル（Jonathan C. McDowell）の GCAT（General Catalog of Artificial Space Objects、https://planet4589.org/space/gcat）から取っています。GCAT は、クリエイティブ・コモンズ表示 4.0 ライセンスです。GCAT 由来の部分（打ち上げ数、最初と最後の日付）を表示するときは、必ず次のクレジットを添えてください。**Data from GCAT (J. McDowell, planet4589.org/space/gcat)**。同じ行が `SITES_SOURCE.gcat.credit` にあります。何を取り込み、何を手で入力し、何を変えたかは [NOTICE.md](../../../NOTICE.md) に書いてあります。
 
 ## 場所を読む
 
@@ -71,10 +71,25 @@ console.log(place?.name.en, place?.lat, place?.lon, place?.launches?.total);
 - **名前。** Wikidata の項目にある英語と日本語のラベルです。ラベルがないか、人が使う名前と違うものは手で入力し（`sources.en`、`sources.ja`）、NOTICE と変更履歴に、確認用に書き出しています。海上の区域の名前は、「黄海の発射海域」のような、ふつうの説明です。名前にロゴやマークは入っていません。
 - **運営者。** 項目に書かれた運営者、なければ所有者で、読んだ日の時点のものです。解散したものは除いています。項目に何も書かれていないか、機関の施設だけが書かれているとき（種子島は「鹿児島宇宙センター」で、JAXA 自身の拠点です）は、パッケージの一覧で運営者の Wikidata 項目を指定し、`sources.operators` が `typed` になります。運営者自身のページとは照らし合わせていません。射場の運営者は、点より変わりやすいからです。
 - **打ち上げ。** このパッケージの打ち上げ記録から数えているので GCAT の数字で、テストが、数が記録と一致することを確かめます。記録を作り直したら、場所のデータも作り直す必要があります。
-- **含まないもの。** 発射台、敷地の輪郭、機関のセンターや追跡局、空港、港、これからの打ち上げです。OpenStreetMap や Wikipedia のデータ、非営利限定やシェアアライクの一覧は使っていません。CelesTrak のコードは識別子として残していますが、座標も文章も使っていません。
+- **含まないもの。** 発射台、敷地の輪郭、空港、港、これからの打ち上げです。射場の一覧には OpenStreetMap や Wikipedia のデータを使っていません。CelesTrak のコードは識別子として残していますが、座標も文章も使っていません。
+
+## 宇宙機関の拠点と追跡局
+
+同じエントリーから、2026年11月の「Places of flight」一覧に収録された、宇宙機関の拠点41か所と追跡局29か所を取得できます。各レコードには、ID、英語名と日本語名、国、座標、機関名、運営者が入っています。所属する追跡網が分かる場合は、その名前も入っています。
+
+```ts
+import { centreById, centres } from "@johnmorrisdotca/uchusen-rockets/sites";
+
+const goldstone = centreById("goldstone");
+console.log(goldstone?.name.ja, goldstone?.network, goldstone?.position.source);
+const deepSpaceNetwork = centres().filter((place) => place.network === "DSN");
+deepSpaceNetwork.length; // 3
+```
+
+`centres()` は、変更できない共有の一覧を返します。`centreById()` は指定した場所を返し、該当する ID がない場合は `undefined` を返します。`approximate` が付いた点は、施設のおおよその位置を示します。`position` には座標の出典、参照先、確認日が入っています。Wikidata の構造化データ (CC0) に加え、機関の公開ページや Wikipedia の記事にある座標、パブリックドメインの画像から読み取った座標を使っています。各地点の座標や名称の出典メモも入っています。[NOTICE.md](../../../NOTICE.md) に出典とクレジットを記載しています。
 
 ## サイズと読み込み
 
-データは55か所で、1つのファイル `dist/sites/data.js` に入っていて、そのままで約 28 kB です。バンドラーのとおりにまとめて最小化したエントリーは 27 kB で、圧縮して送ると 6 kB です。テストが、それをエントリー自身の基準値と照らします。このデータを読み込むのは `sites` エントリーだけです。クレジットは小さな別ファイル `dist/sites/source.js` で、`@johnmorrisdotca/uchusen-rockets/sites/source` としてもインポートできます。クレジットを表示するだけのページは、場所のデータを読み込まずに済みます。`sites()` が返す場所はすべて凍結されています。どの呼び出し元も同じ行を共有しているためです。変更したいときは、コピーしてから変更してください。
+射場55か所は `dist/sites/data.js`、宇宙機関の拠点と追跡局70か所は `dist/sites/centres-data.js` に入っています。これらのファイルを読み込むのは `sites` エントリーだけです。使われないエクスポートを除くバンドラーでは、ページが使う一覧だけを含められます。クレジットは小さな別ファイル `dist/sites/source.js` で、`@johnmorrisdotca/uchusen-rockets/sites/source` としてもインポートできます。クレジットを表示するだけのページは、場所のデータを読み込まずに済みます。`sites()` が返す場所はすべて凍結されています。どの呼び出し元も同じ行を共有しているためです。変更したいときは、コピーしてから変更してください。
 
 `scripts/make-sites.ts` が、`scripts/sites-list.ts` の一覧、Wikidata、GCAT の `sites.tsv` からファイルを作ります（`node scripts/make-sites.ts <フォルダー> --release 1.8.9`）。Wikidata には2回問い合わせます（場所の項目と、運営者・国の項目）。英語名か日本語名がない場所、点が GCAT の点から 100 km を超えて離れている場所、打ち上げ記録にある射場がどの行にも入っていない場合は、止まります。

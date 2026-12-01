@@ -4,6 +4,8 @@
 
 - **Sunlight follows the Roadster's date** (MODULES-1039). The demo lights the flown car from its predicted solar direction at the chosen UTC date. Dates outside the prediction use showroom lighting.
 
+- **Space agency centres and tracking stations** (MODULES-1574). The `sites` entry exports 70 places with English and Japanese names, locations and source notes. Use `centres()` to list them and `centreById()` to look up one by its id.
+
 ## [0.39.0] - 2026-11-27
 
 - **Lamp glows stay behind the hull** (MODULES-1884). A ship's red, green, white and amber lamps no longer shine through the hull, rings or discs in front of them. The glow shows only where the lamp is in view.

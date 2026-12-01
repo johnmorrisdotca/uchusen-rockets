@@ -97,3 +97,70 @@ export interface Site {
   readonly launches: SiteLaunches | null;
   readonly sources: SiteSources;
 }
+
+/**
+ * An agency centre or a tracking station.
+ *
+ * @example
+ * ```ts
+ * import { centres, type CentreKind } from "@johnmorrisdotca/uchusen-rockets/sites";
+ *
+ * const kind: CentreKind = "station";
+ * console.log(centres().filter((place) => place.kind === kind).length);
+ * ```
+ */
+export type CentreKind = "centre" | "station";
+
+/**
+ * Where the coordinates of an agency centre or tracking station came from.
+ *
+ * @example
+ * ```ts
+ * import { centreById, type CentrePosition } from "@johnmorrisdotca/uchusen-rockets/sites";
+ *
+ * const position: CentrePosition | undefined = centreById("goldstone")?.position;
+ * console.log(position?.page, position?.read);
+ * ```
+ */
+export interface CentrePosition {
+  readonly source: string;
+  /** The source page URL, Wikidata item or description of the source record. */
+  readonly page: string;
+  readonly read: string;
+  /** Where the site was located or confirmed, if recorded separately. */
+  readonly found?: string;
+  readonly note?: string;
+}
+
+/**
+ * A space agency centre or tracking station, with its point and source notes.
+ *
+ * @example
+ * ```ts
+ * import { centreById, type Centre } from "@johnmorrisdotca/uchusen-rockets/sites";
+ *
+ * const centre: Centre | undefined = centreById("goldstone");
+ * console.log(centre?.name.ja, centre?.lat, centre?.lon);
+ * ```
+ */
+export interface Centre {
+  /** The lowercase id from the source list, such as "goldstone". */
+  readonly id: string;
+  readonly kind: CentreKind;
+  readonly wikidata: string | null;
+  readonly name: { readonly en: string; readonly ja: string };
+  /** The agency and, where identified, the tracking network. */
+  readonly agency: string;
+  readonly network?: string;
+  readonly operator: { readonly en: string; readonly ja: string | null; readonly wikidata: string | null };
+  /** The ISO 3166-1 alpha-2 code, when given by the source. */
+  readonly country: string | null;
+  /** Latitude north and longitude east, in degrees. */
+  readonly lat: number;
+  readonly lon: number;
+  readonly position: CentrePosition;
+  /** True when the point marks a city or a station's vicinity. */
+  readonly approximate?: boolean;
+  /** Source or translation note for a name supplied by the list's editors. */
+  readonly nameSource?: string;
+}
