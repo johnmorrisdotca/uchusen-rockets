@@ -86,10 +86,10 @@ const deepSpaceNetwork = centres().filter((place) => place.network === "DSN");
 deepSpaceNetwork.length; // 3
 ```
 
-`centres()` は、変更できない共有の一覧を返します。`centreById()` は指定した場所を返し、該当する ID がない場合は `undefined` を返します。`approximate` が付いた点は、施設のおおよその位置を示します。`position` には座標の出典、参照先、確認日が入っています。Wikidata の構造化データ (CC0) に加え、機関の公開ページや Wikipedia の記事にある座標、パブリックドメインの画像から読み取った座標を使っています。各地点の座標や名称の出典メモも入っています。[NOTICE.md](../../../NOTICE.md) に出典とクレジットを記載しています。
+`centres()` は、変更できない共有の一覧を返します。`centreById()` は指定した場所を返し、該当する ID がない場合は `undefined` を返します。`approximate` が付いた点は、施設のおおよその位置を示します。`position` には座標の出典、参照先、確認日が入っています。Wikidata の構造化データ（CC0） に加え、機関の公開ページや Wikipedia の記事にある座標、パブリックドメインの画像から読み取った座標を使っています。各地点の座標や名称の出典メモも入っています。[NOTICE.md](../../../NOTICE.md) に出典とクレジットを記載しています。
 
 ## サイズと読み込み
 
-射場55か所は `dist/sites/data.js`、宇宙機関の拠点と追跡局70か所は `dist/sites/centres-data.js` に入っています。これらのファイルを読み込むのは `sites` エントリーだけです。使われないエクスポートを除くバンドラーでは、ページが使う一覧だけを含められます。クレジットは小さな別ファイル `dist/sites/source.js` で、`@johnmorrisdotca/uchusen-rockets/sites/source` としてもインポートできます。クレジットを表示するだけのページは、場所のデータを読み込まずに済みます。`sites()` が返す場所はすべて凍結されています。どの呼び出し元も同じ行を共有しているためです。変更したいときは、コピーしてから変更してください。
+射場55か所は `dist/sites/data.js`、宇宙機関の拠点と追跡局70か所は `dist/sites/centres-data.js` に入っています。これらのファイルを読み込むのは `sites` エントリーだけです。未使用のエクスポートを取り除くバンドラーなら、ページが使う一覧だけを含められます。クレジットは小さな別ファイル `dist/sites/source.js` で、`@johnmorrisdotca/uchusen-rockets/sites/source` としてもインポートできます。クレジットを表示するだけのページは、場所のデータを読み込まずに済みます。`sites()` が返す場所はすべて凍結されています。どの呼び出し元も同じ行を共有しているためです。変更したいときは、コピーしてから変更してください。
 
 `scripts/make-sites.ts` が、`scripts/sites-list.ts` の一覧、Wikidata、GCAT の `sites.tsv` からファイルを作ります（`node scripts/make-sites.ts <フォルダー> --release 1.8.9`）。Wikidata には2回問い合わせます（場所の項目と、運営者・国の項目）。英語名か日本語名がない場所、点が GCAT の点から 100 km を超えて離れている場所、打ち上げ記録にある射場がどの行にも入っていない場合は、止まります。
