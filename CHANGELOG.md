@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-03
+
 - **Sunlight follows the Roadster's date** (MODULES-1039). The demo lights the flown car from its predicted solar direction at the chosen UTC date. Dates outside the prediction use showroom lighting.
 
 - **Space agency centres and tracking stations** (MODULES-1574). The `sites` entry exports 70 places with English and Japanese names, locations and source notes. Use `centres()` to list them and `centreById()` to look up one by its id.
