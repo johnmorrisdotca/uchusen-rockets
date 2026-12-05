@@ -14,6 +14,16 @@ test("no variant's first flight or sizes come from nowhere: the dates are the la
   for (const id of ["v1-flight1", "v1", "v2", "v3"]) assert.equal(variantOf("starship", id)?.firstFlight.source, "wikipedia-launches", id);
 });
 
+test("the shared Voyager model records both launches and Parker records the actual date", () => {
+  const voyager = variantOf("voyager");
+  assert.equal(voyager?.firstFlight.value, "1977-08-20");
+  assert.equal(voyager?.facts.more.voyager1Launch?.value, "1977-09-05");
+  const parker = variantOf("parker-solar-probe");
+  assert.equal(parker?.firstFlight.value, "2018-08-12");
+  assert.equal(parker?.firstFlight.source, "nasa-parker-mission");
+  assert.equal(parker?.firstFlight.others?.[0]?.value, "2018-08-11");
+});
+
 test("every figure names a known source, or is blank with no value", () => {
   for (const rocket of Object.values(ROCKETS))
     for (const variant of rocket.variants)

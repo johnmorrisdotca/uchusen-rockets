@@ -18,7 +18,12 @@ export const PARKER_VARIANTS: readonly Variant[] = [
     rocket: "parker-solar-probe",
     name: "Parker Solar Probe",
     status: "flown",
-    firstFlight: { value: "2018-08-11", source: KIT, note: "The press kit's targeted date." },
+    firstFlight: {
+      value: "2018-08-12",
+      source: "nasa-parker-mission",
+      note: "07:31 UTC.",
+      others: [{ value: "2018-08-11", source: KIT, note: "The press kit's target date was one day before the launch." }],
+    },
     slots: ["craft"],
     note: "NASA's model in the painted look, scaled so the heat shield is the sourced 2.4 m; at that scale the file stands 2.20 m. Its pictures are left out and plain colours kept. This package's own plain shape in the line looks, from the sourced 3 m height, the 1 m body and the 2.4 m shield. No mark is drawn.",
     facts: {

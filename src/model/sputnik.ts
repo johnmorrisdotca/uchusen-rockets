@@ -1,9 +1,10 @@
-// Sputnik 1 as this package's own sphere. The diameter is the 22 inches in NASA's history account. The antennas are not drawn: NASA's pages give neither their length nor their angle. No name or mark is drawn.
+// Sputnik 1 as this package's own sphere. The diameter is from the original launch announcement.
+import { SPUTNIK_DIAMETER } from "../data/sputnik.ts";
 import { nose } from "./kit.ts";
 import type { Piece } from "./pieces.ts";
 import type { StackBuild } from "./stacks.ts";
 
-const D = 0.5588;
+const D = SPUTNIK_DIAMETER;
 const R = D / 2;
 
 /** Two hemispheres, each a true semicircle (`blunt` 1), making one sphere of the sourced diameter. */
@@ -16,7 +17,7 @@ export const SPUTNIK_BUILDS: readonly StackBuild[] = [
   {
     rocket: "sputnik-1",
     variant: "sputnik-1",
-    drawnFrom: "This package's own sphere for both looks. The diameter is the 22 inches in Roger Launius's account on NASA's history pages, read 2026-11-13. The four whip antennae are not drawn: those pages give neither their length nor their angle. No name or mark is drawn.",
+    drawnFrom: "This package's own sphere, 58 cm across in the original launch announcement. The drawing shows the sphere alone.",
     parts: [{ slot: "craft", kind: "spacecraft", name: "Sputnik 1", height: D, diameter: D, pieces: craft }],
   },
 ];

@@ -1,8 +1,10 @@
 // Viking 1 and Viking 2, one model for both. The sizes are from NASA's own pages, read 2026-11-19.
-import { type Variant } from "./types.ts";
+import type { Figure, Variant } from "./types.ts";
 
 const FACTS = "nasa-viking-facts" as const;
 const SPECS = "nasa-viking-spacecraft" as const;
+const MISSION = "nasa-viking-project" as const;
+const VIKING_2_LAUNCH: Figure<string> = { value: "1975-09-09", source: MISSION };
 
 /** The footpad triangle, the dimension the painted model is scaled to. */
 export const VIKING_FOOTPAD_SIDE = 2.21;
@@ -14,7 +16,7 @@ export const VIKING_LANDER_VARIANTS: readonly Variant[] = [
     name: "Viking Lander",
     status: "flown",
     firstWord: "Launched",
-    firstFlight: { value: "1975-08-20", source: SPECS, note: "Viking 1, on a Titan IIIE. One model stands for both landers. The page also gives the landing, 20 July 1976, at Chryse Planitia." },
+    firstFlight: { value: "1975-08-20", source: MISSION, note: `Viking 1. Viking 2 launched on ${VIKING_2_LAUNCH.value}.` },
     slots: ["craft"],
     note: "One model for both Viking landers. NASA's model in the painted look, scaled so the footpad triangle is the sourced 2.21 m; at that scale the file stands 1.82 m, against the facts page's about 2 m from the footpads to the high-gain antenna. This package's own plain shape in the line looks, from the sourced body, clearance, triangle and height. The surface sampler is in the painted model and not in the line shape: the pages name it and do not give its length. No mark is drawn.",
     facts: {
@@ -23,6 +25,9 @@ export const VIKING_LANDER_VARIANTS: readonly Variant[] = [
       parts: { craft: { value: 2, source: FACTS, note: "About 2 m from the footpads to the high-gain antenna." } },
       engines: {},
       more: {
+        viking2Launch: VIKING_2_LAUNCH,
+        viking1Landing: { value: "1976-07-20", source: MISSION, note: "Chryse Planitia." },
+        viking2Landing: { value: "1976-09-03", source: MISSION, note: "Utopia Planitia." },
         mass: { value: 576, source: FACTS, note: "About 576 kg without fuel. The spacecraft page's mass line, 2.2 pounds (657 kilograms), mixes the units and is not used." },
       },
       sizes: {

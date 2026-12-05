@@ -5,7 +5,7 @@ order: 9
 description: Use the shipped .glb and .svg files directly, make your own with build, and know what is inside them.
 ---
 
-The package ships ready files under `@johnmorrisdotca/uchusen-rockets/assets/`: a `.glb` mesh and a set of `.svg` drawings for every rocket, variant and part. Use them when you do not want the element, or want to take a rocket into other software.
+The package ships ready files under `@johnmorrisdotca/uchusen-rockets/assets/`. Use the SVG drawings and available GLB meshes directly in a page or in other software. Complete fleet ships are built at runtime.
 
 ## What is there
 
@@ -23,7 +23,7 @@ Everything is in metres, Y up, the base of a part on its axis, the windward side
 ## Use one directly
 
 ```html
-Picture: [Starship Block 3](https://cdn.jsdelivr.net/npm/@johnmorrisdotca/uchusen-rockets@0/dist/assets/starship-v3.svg)
+<img src="https://cdn.jsdelivr.net/npm/@johnmorrisdotca/uchusen-rockets@0/dist/assets/starship-v3.svg" alt="Starship Block 3">
 ```
 
 `assetPathOf(options)` gives the path of a file for a set of options, or `null` when none is shipped for them.
@@ -52,7 +52,7 @@ Write the bytes to a file in Node with `writeFileSync("saturn-v.glb", glb.bytes)
 
 ## Size budgets
 
-A code-made mesh stays under 600 KB and a drawing under 80 KB, in every look. A painted model stays under 8 MB and is loaded only when the painted look asks for it. A browser test measures what each scene costs.
+The shipped mesh limit for real rockets is 600 KiB and the drawing limit is 80 KiB. Fleet drawings can reach 512 KiB and standalone fleet parts can reach 1 MiB. A painted model has an 8 MiB limit and loads when the painted look requests it. Browser tests measure what each scene costs.
 
 ```ts
 import { build } from "@johnmorrisdotca/uchusen-rockets/build";

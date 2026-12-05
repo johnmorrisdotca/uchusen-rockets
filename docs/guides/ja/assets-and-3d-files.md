@@ -5,7 +5,7 @@ order: 9
 description: 同梱の .glb と .svg をそのまま使い、build で自分用を作り、その中身も確認します。
 ---
 
-パッケージは `@johnmorrisdotca/uchusen-rockets/assets/` の下に、すべてのロケット・型式・部品の `.glb` メッシュと `.svg` 図面を同梱しています。要素を使いたくないときや、ロケットをほかのソフトに持ち出したいときに便利です。
+`@johnmorrisdotca/uchusen-rockets/assets/` に同梱の SVG 図面と GLB メッシュがあります。ページやほかのソフトでそのまま使えます。艦隊の宇宙船全体のメッシュは実行時に生成します。
 
 ## 何があるか
 
@@ -23,7 +23,7 @@ description: 同梱の .glb と .svg をそのまま使い、build で自分用�
 ## そのまま使う
 
 ```html
-図：[Starship Block 3](https://cdn.jsdelivr.net/npm/@johnmorrisdotca/uchusen-rockets@0/dist/assets/starship-v3.svg)
+<img src="https://cdn.jsdelivr.net/npm/@johnmorrisdotca/uchusen-rockets@0/dist/assets/starship-v3.svg" alt="スターシップ ブロック3">
 ```
 
 `assetPathOf(options)` は、オプションに対応するファイルのパスを返します。対応するファイルが同梱されていなければ `null` です。
@@ -52,7 +52,7 @@ Node でファイルに書くには `writeFileSync("saturn-v.glb", glb.bytes)` �
 
 ## サイズの上限
 
-コードで作るメッシュは600 KB未満、図面は80 KB未満で、どの見た目でもこの上限を守ります。彩色モデルは8 MB未満で、彩色の見た目が求めたときだけ読み込まれます。ブラウザーのテストが、各シーンの負荷を測っています。
+実在のロケットでは、同梱メッシュの上限は600 KiB、図面は80 KiBです。艦隊の図面の上限は512 KiB、単体の部品は1 MiBです。彩色モデルは上限8 MiBで、彩色表示を選ぶと読み込みます。ブラウザーのテストで各シーンの負荷を測ります。
 
 ```ts
 import { build } from "@johnmorrisdotca/uchusen-rockets/build";

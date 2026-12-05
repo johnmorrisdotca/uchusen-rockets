@@ -14,4 +14,4 @@ Ready files, under `@johnmorrisdotca/uchusen-rockets/assets/`:
 
 Everything is in metres, Y up, the base of a part on its axis, the windward side towards +Z. Positions and normals are packed with `KHR_mesh_quantization`, which three.js and other viewers read with no decoder.
 
-A code-made mesh is under 600 KB and a drawing under 80 KB. A painted model is under 8 MB. NASA's models are `models/<rocket>-<part>.glb` too, each with one picture, public domain and credited: see [NOTICE.md](../NOTICE.md).
+The shipped mesh limit for real rockets is 600 KiB and the drawing limit is 80 KiB. Fleet drawings can reach 512 KiB and standalone fleet parts can reach 1 MiB. Complete fleet ships are built at runtime. The limit for a painted model is 8 MiB. NASA's public-domain models are also in `models/<rocket>-<part>.glb`. [NOTICE.md](../NOTICE.md) lists their credits.

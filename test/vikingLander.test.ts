@@ -14,6 +14,9 @@ test("the Viking lander keeps the pages' triangle, body, mass and Viking 1's lau
   assert.equal(craft.facts.parts.craft?.value, 2);
   assert.equal(craft.facts.more.mass?.value, 576);
   assert.equal(craft.firstFlight?.value, "1975-08-20");
+  assert.equal(craft.facts.more.viking2Launch?.value, "1975-09-09");
+  assert.equal(craft.facts.more.viking1Landing?.value, "1976-07-20");
+  assert.equal(craft.facts.more.viking2Landing?.value, "1976-09-03");
   const sizes = craft.facts.sizes;
   assert.ok(sizes);
   assert.equal(sizes["Body width"].value, 1.5);

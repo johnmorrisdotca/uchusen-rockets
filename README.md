@@ -476,7 +476,7 @@ Uchusen Rockets is made for learning, teaching, comparing and drawing. It is not
 - A flame's length and its shock diamonds, how parts move between flight phases, smoke and the ground falling away are pictures, not measurements.
 - A part with no licensed model is painted by this package's own code from photographs and sizes. It is a likeness, not a scan.
 - A flight exists only for the variants a published timeline covers. A custom build has none.
-- A painted model is up to 8 MB and is fetched only when asked for. Code-made meshes stay under 600 KB and drawings under 80 KB.
+- A painted model is up to 8 MiB and is fetched when the painted look requests it. Shipped meshes of real rockets are up to 600 KiB and their drawings up to 80 KiB. [The assets guide](docs/guides/assets-and-3d-files.md#size-budgets) lists the fleet limits.
 - There is no logo, wordmark or flag on anything, so a rocket is never "the real livery".
 
 ```ts
