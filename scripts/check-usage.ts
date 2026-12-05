@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { extname, join, relative } from "node:path";
 import process from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { chromium, type Browser, type Page } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
 import { build as esbuild } from "esbuild";
 import { acquireBrowserLock, SOFTWARE_GL_ARGS } from "@johnmorrisdotca/kazoku-ui/testing";
 
@@ -28,15 +28,21 @@ const sh = (program: string, args: string[], cwd: string): string => {
   }
 };
 
-const only = process.argv.slice(2);
+const args = process.argv.slice(2);
+const noBrowser = args.includes("--no-browser");
+const only = new Set(args.filter((arg) => arg !== "--no-browser"));
 const results: string[] = [];
 const failures: string[] = [];
+let skippedBrowser = 0;
 const step = async (name: string, run: () => Promise<void> | void): Promise<void> => {
-  if (only.length > 0 && !only.includes(name)) return;
+  if (only.size > 0 && !only.has(name)) return;
   const started = Date.now();
+  const skippedBefore = skippedBrowser;
   try {
     await run();
-    results.push(`ok   ${name} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+    results.push(skippedBrowser > skippedBefore
+      ? `skip browser for ${name}`
+      : `ok   ${name} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
   } catch (error) {
     failures.push(`${name}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
     results.push(`FAIL ${name}`);
@@ -70,7 +76,15 @@ const serve = async (page: Page, origin: string, folder: string, prefix = ""): P
   });
 };
 
-const opened = async (browser: Browser, run: (page: Page, errors: string[]) => Promise<void>): Promise<void> => {
+// Use the family's lock and software rendering for real browser checks.
+if (!noBrowser) await acquireBrowserLock();
+const browser = noBrowser ? undefined : await chromium.launch({ args: [...SOFTWARE_GL_ARGS] });
+
+const opened = async (run: (page: Page, errors: string[]) => Promise<void>): Promise<void> => {
+  if (!browser) {
+    skippedBrowser++;
+    return;
+  }
   const context = await browser.newContext({ viewport: { width: 800, height: 700 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   // Bundled modules can finish upgrading before goto returns. Record the real SVG
@@ -119,10 +133,6 @@ const seesRocket = async (page: Page, selector = "uchusen-rocket"): Promise<void
 };
 
 const pageOf = (file: string) => readFileSync(file, "utf8");
-
-// WebGL is drawn in software, never on the machine's graphics card (the family's rule).
-await acquireBrowserLock();
-const browser = await chromium.launch({ args: [...SOFTWARE_GL_ARGS] });
 
 await step("node-part", () => {
   const out = execFileSync(process.execPath, [join(examples("node"), "part.mjs")], { cwd: usage, encoding: "utf8" }).trim();
@@ -174,7 +184,7 @@ const cdnFile = (pathname: string, prefix: string): { body: Buffer; type: string
 };
 
 await step("cdn-jsdelivr", async () => {
-  await opened(browser, async (page) => {
+  await opened(async (page) => {
     await page.route("https://cdn.jsdelivr.net/**", (route) => {
       const found = cdnFile(new URL(route.request().url()).pathname, "/npm");
       return found ? route.fulfill({ body: found.body, headers: { "content-type": found.type, "access-control-allow-origin": "*" } }) : route.fulfill({ status: 404, body: "", headers: { "access-control-allow-origin": "*" } });
@@ -187,7 +197,7 @@ await step("cdn-jsdelivr", async () => {
 });
 
 await step("cdn-unpkg", async () => {
-  await opened(browser, async (page) => {
+  await opened(async (page) => {
     await page.route("https://unpkg.com/**", (route) => {
       const found = cdnFile(new URL(route.request().url()).pathname, "");
       return found ? route.fulfill({ body: found.body, headers: { "content-type": found.type, "access-control-allow-origin": "*" } }) : route.fulfill({ status: 404, body: "", headers: { "access-control-allow-origin": "*" } });
@@ -200,7 +210,7 @@ await step("cdn-unpkg", async () => {
 
 await step("iframe", async () => {
   if (!existsSync(at("site", "embed.html"))) throw new Error("site/ is not built: `pnpm test:usage` builds it");
-  await opened(browser, async (page) => {
+  await opened(async (page) => {
     await serve(page, "https://johnmorrisdotca.github.io", at("site"), "/uchusen-rockets");
     await page.route("https://page.test/**", (route) => route.fulfill({ body: pageOf(join(examples(""), "iframe.html")), contentType: "text/html" }));
     await page.goto("https://page.test/");
@@ -217,7 +227,7 @@ const viteApp = async (name: string, plugins: unknown[] = []): Promise<void> => 
   const dir = examples(name);
   const out = join(usage, "out", name);
   await viteBuild({ root: dir, plugins: plugins as never[], logLevel: "warn", build: { outDir: out, emptyOutDir: true }, base: "./", configFile: false });
-  await opened(browser, async (page) => {
+  await opened(async (page) => {
     await serve(page, "https://app.test", out);
     await page.goto("https://app.test/");
     await seesRocket(page);
@@ -253,7 +263,7 @@ await step("webpack", async () => {
   if (stats.hasErrors()) throw new Error(stats.toString({ colors: false, errors: true }));
   const out = join(usage, "out", "webpack");
   writeFileSync(join(out, "index.html"), `<!doctype html><html><head><meta charset="utf-8"></head><body><script src="main.js"></script></body></html>`);
-  await opened(browser, async (page) => {
+  await opened(async (page) => {
     await serve(page, "https://app.test", out);
     await page.goto("https://app.test/");
     await seesRocket(page);
@@ -266,17 +276,17 @@ await step("angular", async () => {
   writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ compilerOptions: { target: "ES2022", module: "esnext", experimentalDecorators: true, useDefineForClassFields: false } }));
   await esbuild({ entryPoints: [join(dir, "main.ts")], outdir: out, bundle: true, splitting: true, format: "esm", tsconfig: join(dir, "tsconfig.json"), absWorkingDir: root, logLevel: "silent", minify: true });
   writeFileSync(join(out, "index.html"), readFileSync(join(dir, "index.html")));
-  await opened(browser, async (page) => {
+  await opened(async (page) => {
     await serve(page, "https://app.test", out);
     await page.goto("https://app.test/");
     await seesRocket(page);
   });
 });
 
-await browser.close();
+await browser?.close();
 
 // 3. The guides hold what was tested, word for word.
-const everything = only.length === 0;
+const everything = only.size === 0;
 const FILES: Record<string, string[]> = {
   "cdn-jsdelivr.html": ["docs/guides/getting-started.md", "docs/guides/ja/getting-started.md"],
   "cdn-unpkg.html": ["docs/guides/bundlers-and-cdn.md", "docs/guides/ja/bundlers-and-cdn.md"],
@@ -309,5 +319,5 @@ const unlisted = (folder: string): string[] => readdirSync(at("examples", folder
 const known = new Set([...Object.keys(FILES), "angular/index.html", "angular/main.ts", "react/index.html", "react/main.tsx", "svelte/index.html", "svelte/main.ts", "vue/index.html", "vue/main.ts"]);
 for (const file of everything ? unlisted("") : []) if (!known.has(file)) failures.push(`examples/${file} is not listed in scripts/check-usage.ts: say where the guides show it`);
 
-console.log(failures.length === 0 ? `\nusage ok: ${results.length} ways to use ${NAME}` : `\n${failures.length} failure${failures.length === 1 ? "" : "s"}:\n- ${failures.join("\n- ")}`);
+console.log(failures.length === 0 ? `\nusage ok: ${results.length - skippedBrowser} complete checks for ${NAME}, ${skippedBrowser} browser portions skipped` : `\n${failures.length} failure${failures.length === 1 ? "" : "s"}:\n- ${failures.join("\n- ")}`);
 if (failures.length > 0) process.exit(1);

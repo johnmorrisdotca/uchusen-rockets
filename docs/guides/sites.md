@@ -1,5 +1,5 @@
 ---
-title: Spaceports and launch sites
+title: Launch sites, centres and tracking stations
 section: how-to
 order: 9
 description: 55 spaceports and launch sites as plain data, with ids, names in English and Japanese, positions, operators, countries and the launches from each, for placing on a map or a globe.

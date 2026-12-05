@@ -82,6 +82,8 @@ writeFileSync(
   join(project, "esm.mjs"),
   `import { check, ROCKETS } from ${JSON.stringify(pkg.name)};
 import { build } from ${JSON.stringify(`${pkg.name}/build`)};
+import { planTrip } from ${JSON.stringify(`${pkg.name}/journey`)};
+import { elementsOf } from ${JSON.stringify(`${pkg.name}/physics`)};
 import { UchusenRocket } from ${JSON.stringify(`${pkg.name}/element`)};
 import { UchusenRocket as ReactRocket } from ${JSON.stringify(`${pkg.name}/react`)};
 import { launchByTag, launches } from ${JSON.stringify(`${pkg.name}/launches`)};
@@ -95,6 +97,7 @@ if (!LAUNCH_LOG_SOURCE.credit.startsWith("Data from GCAT") || !/^\\d+(\\.\\d+)+$
 if (sites().length < 50 || siteById("kourou")?.name.ja !== "ギアナ宇宙センター" || !SITES_SOURCE.gcat.credit.startsWith("Data from GCAT")) throw new Error("the sites");
 if (centres().length !== 70 || centreById("goldstone")?.network !== "DSN") throw new Error("the centres and tracking stations");
 if (typeof UchusenRocket !== "function" || typeof ReactRocket !== "function") throw new Error("the element");
+if (typeof planTrip !== "function" || typeof elementsOf !== "function") throw new Error("journey or physics");
 const rocket = build({ rocket: "starship", variant: "v3" });
 if (rocket.svg() !== ${JSON.stringify(rocket.svg())}) throw new Error("the installed package drew another rocket");
 if (rocket.glb().bytes.length !== ${rocket.glb().bytes.length}) throw new Error("the installed package made another mesh");

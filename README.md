@@ -3,7 +3,7 @@
 <h1 align="center">Uchusen Rockets <sub>宇宙船</sub></h1>
 
 <p align="center"><strong>Rockets drawn from sourced sizes, that you drop into a page, take apart and turn round.</strong><br>
-Uchūsen means "spaceship". Each rocket comes in every variant a source documents, each with its own sizes: a line drawing, thick lines and a painted 3D view, together, apart and each part alone, and a typed model that checks whether a rocket really goes together. The SPX fleet ships are original designs.</p>
+Uchūsen means "spaceship". Each modelled variant comes with its own sourced sizes: a line drawing, thick lines and a painted 3D view, together, apart and each part alone, and a typed model that checks whether a rocket really goes together. The SPX fleet ships are original designs.</p>
 
 <p align="center">Part of <strong>Space Program X (SPX)</strong>, the space packages: <a href="https://github.com/johnmorrisdotca/wakusei-planets">Wakusei Planets</a> · <a href="https://github.com/johnmorrisdotca/hoshi-stars">Hoshi Stars</a> · <a href="https://github.com/johnmorrisdotca/chikyu-earth">Chikyu Earth</a> · <a href="https://github.com/johnmorrisdotca/uchusen-rockets">Uchusen Rockets</a></p>
 
@@ -75,7 +75,7 @@ That is all a page needs with a bundler. The drawing shows at once; when the ele
 
 ## Features
 
-- Twenty-five kinds of thing, from Starship to the Hubble Space Telescope, the two space stations and the Roadster with Starman, each in every variant a source documents, with its own sizes; the stations, the telescope and Jupiter-C are parts in slots, one file a part.
+- Launch vehicles, spacecraft, stations, ground equipment and original fleet ships. The stations, Hubble and Jupiter-C have separately selectable parts.
 - Three looks (`line`, `thick`, `painted`), five views, together, apart and each part alone, for every one of them.
 - A drawing made by code, and a 3D view that takes over without a jump. With no WebGL, under Save-Data or on any failure, the drawing stays.
 - Lit engines at full thrust in the colour of what they burn, and flights played phase by phase from published timelines, with grid fins, legs and flaps that turn.
@@ -139,12 +139,21 @@ embedCode({ rocket: "starship", variant: "v3", look: "line" }, "element").includ
 
 | Attribute | Values |
 | --- | --- |
-| `rocket` | `starship`, `falcon-9`, `falcon-heavy`, `dragon`, `grasshopper`, `falcon-1`, `saturn-v`, `space-shuttle`, `sls`, `new-glenn`, `electron`, `vulcan-centaur`, `ariane-5`, `ariane-6`, `atlas-v`, `delta-iv-heavy`, `h3`, `long-march-5`, `mercury-redstone`, `n1`, `titan-ii-glv`, `soyuz`, `droneship`, `landing-zone`, `launch-tower`, `starbase`, `lunar-module`, `apollo-soyuz`, `gemini`, `mercury`, `jupiter-c`, `iss`, `tiangong`, `hubble`, `roadster`, `voyager`, `juno`, `jwst`, `parker-solar-probe`, `cassini`, `galileo`, `pioneer`, `new-horizons`, `europa-clipper`, `viking-lander`, `starlink`, `lageos`, `sputnik-1`, `explorer-1`, `vanguard-1`, `skylab`, `mir`, `tiangong-1`, `crawler`, `agena`, `freedom-7` |
-| `variant` | Starship: `v1-flight1`, `v1`, `v2`, `v3`, `v4`, `2019`. Falcon 9: `v1.0`, `v1.0-dragon`, `v1.1`, `ft`, `block-5`, `block-5-dragon-2`. Falcon Heavy: `falcon-heavy`, `test-flight`, `test-flight-second-generation`, `test-flight-second-generation-2`. Dragon: `dragon-1`, `dragon-2`, `cargo-dragon-2`, `crew-dragon-inside`. Falcon 1: `falcon-1`, `falcon-1e`. Saturn V: `saturn-v`. Space Shuttle: `stack`, `discovery`. Space Launch System: `block-1`. New Glenn: `7x2`. Electron: `electron`. Vulcan Centaur: `vc2s`. Ariane 5: `eca`, `es`. Ariane 6: `a62`, `a64`. Atlas V: `401`. Delta IV Heavy: `heavy`. H3: `22s`, `24l`. Long March 5: `cz-5`. Mercury-Redstone: `redstone`. N1: `n1`. Titan II GLV: `glv`. Soyuz: `soyuz-2`. Drone ships: `ocisly`, `jrti`, `asog`. Landing zones: `lz-1`, `lz-4`. Launch tower: `tower`, `stack`, `catch`. Starbase: `launch-site`, `build-site`, `city`. Apollo lunar module: `lunar-module`. Apollo and Soyuz: `apollo-soyuz`. Gemini: `gemini`. Mercury: `friendship-7`. Jupiter-C: `jupiter-c`. International Space Station: `iss`. Tiangong: `tiangong`. Hubble Space Telescope: `hubble`. Roadster: `first-generation`, `second-generation`, `second-generation-2`. Voyager: `voyager`. Juno: `juno`. James Webb Space Telescope: `jwst`. Parker Solar Probe: `parker-solar-probe`. Cassini: `cassini`. Galileo: `galileo`. Pioneer: `pioneer`. New Horizons: `new-horizons`. Europa Clipper: `europa-clipper`. Viking Lander: `viking-lander`. Starlink: `v1-5`, `v2-mini`. LAGEOS-1: `lageos-1`. Sputnik 1: `sputnik-1`. Explorer 1: `explorer-1`. Vanguard 1: `vanguard-1`. Skylab: `skylab`. Mir: `mir`. Tiangong-1: `tiangong-1`. Crawler: `crawler`. Agena: `agena`. Freedom 7: `freedom-7` |
+| `rocket` | A key in `ROCKETS`, such as `starship`, `falcon-9`, `hubble` or `fleet-ship-01`. |
+| `variant` | An id in `ROCKETS[rocket].variants`, such as Starship's `v3` or Starlink's `f9-2`. Omit it to use that rocket's `defaultVariant`. |
 | `show` | `together`, `apart`, or a part: `booster`, `ship`, `first-stage`, `second-stage`, `fairing`, `trunk`, `capsule`, `centre`, `side-left`, `side-right`, and each rocket's own: `descent`, `ascent`, `csm`, `docking-module`, `soyuz`, `adapter`, `station`, `telescope` and the rest |
 | `look` | `line`, `thick`, `painted` |
 | `view` | `three-quarter`, `front`, `back`, `side`, `below` |
 | `sun` | The direction towards the Sun in the craft's own frame, three numbers (`sun="1, 0.2, -0.5"`): one light from there, the far side dark, as in space. Left out, the showroom light |
+
+List the current catalogue from the package:
+
+```ts
+import { ROCKETS } from "@johnmorrisdotca/uchusen-rockets";
+
+console.log(Object.keys(ROCKETS));
+ROCKETS.starlink.variants.map((variant) => variant.id).join(","); // "f9-1,f9-2"
+```
 
 Changing `look` keeps the angle. Changing `show` is an animated move, and a cut under reduced motion. Each part alone fills the frame and has its own listed size. Every look works for every variant and every choice of parts. Front is the windward, tiled side; back is the steel side. Mir is the base block and Kvant, end to end. Kvant 2, Kristall, Spektr, Priroda and the solar arrays are not drawn: NASA SP-4225 does not say where they sit.
 
@@ -269,9 +278,12 @@ rocket.svg({ look: "thick", view: "below", show: "booster" }).startsWith("<svg")
 | `.../element` | `<uchusen-rocket>`, `<uchusen-lineup>` and `<uchusen-flight>`: load `three` only when a 3D view is wanted, and a painted model only when the painted look is | `three` for 3D |
 | `.../react` | A thin `<UchusenRocket>` wrapper | `react` |
 | `.../assets/*` | Ready files: `starship-v3.glb`, `starship-v3.svg`, `starship-v3-booster.thick.svg`, `parts/raptor-vacuum.glb`, `models/starship-v3-ship.glb` | Nothing |
+| `.../journey` | Journey mode, including destinations, launch windows and trip models. See the [Journey guide](docs/guides/journey.md). | Nothing |
 | `.../physics` | Flight physics: orbits from a position and a speed (`elementsOf`, `stateOf`), gravity from the bodies of a scene (`gravityAt`), a craft moved forward in time (`propagate`, `path`), the rocket equation (`deltaV`, `burnSeconds`, `massFlow`), burns flown or all at once (`flyBurn`, `flyPlan`, `impulse`) transfers (`biElliptic`, `planeChange`, `nodes`, `crossings`), attitude with thrusters and the autopilot's modes (`stepCraft`, `fireFor`, `killRotation`, `holdDirection`), and the air of the Earth, Mars and Venus with drag (`atmosphereAt`, `standardAtmosphere`, `dragAcceleration`). Ported in part from Orbiter (MIT), measured against JPL Horizons | Nothing |
 | `.../launches` | The launch log: 7,425 orbital launch attempts since 1957 (`launches`, `launchByTag`, `findLaunches`, `countLaunches`, `launchTotals`), each linked to this package's rocket where it is one (`LAUNCH_VEHICLE_LINKS`), in one data file of about 1.1 MB that only this entry loads. Credit GCAT, as [NOTICE.md](NOTICE.md) says | Nothing |
 | `.../sites` | 55 spaceports and launch sites (`sites`, `siteById`, `findSites`), plus 70 agency centres and tracking stations (`centres`, `centreById`). Both lists have English and Japanese names, coordinates and sources. Credit GCAT where its part is shown, as [NOTICE.md](NOTICE.md) says | Nothing |
+| `.../launches/source` | `LAUNCH_LOG_SOURCE`, the launch log credit and source metadata | Nothing |
+| `.../sites/source` | `SITES_SOURCE`, the launch-site credit and source metadata | Nothing |
 
 ## To scale
 
@@ -451,7 +463,7 @@ Each guide has a Japanese twin in [docs/guides/ja](docs/guides/ja).
 | [Troubleshooting](docs/guides/troubleshooting.md) | Why the 3D view or the model is missing |
 | [Upgrading](docs/guides/upgrading.md) | What to look for between versions |
 | [The launch log](docs/guides/launch-log.md) | Every orbital launch since 1957: lookups, counts, links to the rockets, the GCAT credit |
-| [Spaceports and launch sites](docs/guides/sites.md) | 55 places with names in English and Japanese, points, operators, countries and launches, for a map or a globe |
+| [Launch sites, centres and tracking stations](docs/guides/sites.md) | Bilingual place names, locations, operators and launch-site history |
 
 ## Limits
 

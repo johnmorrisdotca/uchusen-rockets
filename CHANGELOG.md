@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Updated the catalogue and entry-point documentation, restored the Japanese guide to real craft in lineups, and added a browser-free way to run the packed usage checks.
+
 ## [0.40.0] - 2026-12-03
 
 - **Sunlight follows the Roadster's date** (MODULES-1039). The demo lights the flown car from its predicted solar direction at the chosen UTC date. Dates outside the prediction use showroom lighting.

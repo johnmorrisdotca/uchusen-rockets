@@ -21,6 +21,7 @@ description: ロケットを同じ基準線の上に同じ縮尺で、定規・�
 | `unit` | 1メートルあたりのピクセル数。 |
 | `look`、`view`、`show` | `<uchusen-rocket>` と同じです。 |
 | `ruler`、`labels` | スイッチ。縮尺の定規と、各項目の下の名前。 |
+| `real` | `on` にすると、艦隊の機体と同じ縮尺で実在する4機を横向きに並べます。艦隊の機体を表示する場合に使えます。 |
 
 `view` で指定しない限り正面を表示します。ただし、打ち上げ形態のスペースシャトルはオービターが見えるように向きを変え、全体が黒いロケットは、暗い背景に消えないよう、彩色の見た目では細い明るい輪郭がつきます。
 
@@ -34,6 +35,17 @@ import { lineupSvg } from "@johnmorrisdotca/uchusen-rockets/build";
 const picture = lineupSvg({ items: ["starship:v3", "falcon-9:block-5", "person"], unit: 4, ruler: true, labels: true });
 console.log(picture.width, picture.height, picture.svg.startsWith("<svg"));
 console.log(picture.items.map((item) => `${item.label}: ${item.height} m`));
+```
+
+## 実在する機体との比較
+
+艦隊の機体を並べるときに `real="on"`（`lineupSvg` では `real: true`）を指定すると、スターシップとスーパー・ヘビーの全段、サターンV、SLS ブロック1、国際宇宙ステーションを同じ縮尺で表示します。ロケットの先端は右を向き、ステーションは長軸を横にします。それぞれに名前と出典つきの長さが表示されます。`REAL_CRAFT` に比較する機体の一覧があり、`lineupSvg` の戻り値の `real` にも表示した機体が入ります。
+
+```ts
+import { lineupSvg } from "@johnmorrisdotca/uchusen-rockets/build";
+
+const picture = lineupSvg({ items: ["fleet-02:fleet-02"], unit: 3, filter: "fleet", labels: true, real: true });
+console.log(picture.real.map((craft) => `${craft.label}: ${craft.height} m`));
 ```
 
 ## 比較用の形

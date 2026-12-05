@@ -42,6 +42,7 @@ pnpm test:freeze    # only the freeze test: what the page asks of the machine, i
 pnpm test:package   # pack it as npm does, install it in an empty project, import every entry
 pnpm test:readme    # run every example of the README, the docs and the guides
 pnpm test:usage     # every way to use the package, from examples/, built and opened as npm packs it
+pnpm test:usage --no-browser # run the Node, type, bundle and guide checks without launching a browser
 pnpm docs:check     # the reference site's checks: every export has a doc comment with an example, every guide has its Japanese twin's links
 pnpm docs:site      # make the documentation site into site/docs
 pnpm dev            # the demo on http://127.0.0.1:8275/uchusen-rockets/
