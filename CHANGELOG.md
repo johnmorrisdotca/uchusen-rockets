@@ -2,9 +2,10 @@
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-12-06
+
 - Corrected the Parker Solar Probe and Pioneer 10 launch dates and recorded both Voyager launches and the Viking landers' launches and landings.
 - Sized Vanguard 1 from NASA's technical note and Sputnik 1 from its original launch announcement. Recorded Sputnik 1's antenna lengths from NASA's history archive.
-
 - Updated the catalogue and entry-point documentation, restored the Japanese guide to real craft in lineups, and added a browser-free way to run the packed usage checks.
 
 ## [0.40.0] - 2026-12-03
