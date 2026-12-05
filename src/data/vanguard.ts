@@ -35,7 +35,7 @@ export const VANGUARD_1: Variant = {
     },
     sizes: { Diameter: { value: VANGUARD_DIAMETER, source: TECHNICAL_NOTE, note: "6.44 inches in NASA TN D-495." } },
   },
-  note: "Vanguard 1, a sphere. NASA TN D-495 gives a diameter of 6.44 inches, a mass of 3.25 pounds and six antennas. The drawings show the sphere alone. The US Naval Research Laboratory built the satellite.",
+  note: "Vanguard 1, a sphere. NASA TN D-495 gives a diameter of 6.44 inches, a mass of 3.25 pounds and six antennas. The drawings show the sphere alone. Both looks are this package's own sphere. No name or mark is drawn. Maker the US Navy (its Naval Research Laboratory built it), country the United States.",
 };
 
 export const VANGUARD_VARIANTS: readonly Variant[] = [VANGUARD_1];

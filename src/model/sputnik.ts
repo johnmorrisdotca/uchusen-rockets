@@ -1,4 +1,4 @@
-// Sputnik 1 as this package's own sphere. The diameter is from the original launch announcement.
+// Sputnik 1 as this package's own sphere. The diameter is from the original launch announcement. No name or mark is drawn.
 import { SPUTNIK_DIAMETER } from "../data/sputnik.ts";
 import { nose } from "./kit.ts";
 import type { Piece } from "./pieces.ts";
@@ -17,7 +17,7 @@ export const SPUTNIK_BUILDS: readonly StackBuild[] = [
   {
     rocket: "sputnik-1",
     variant: "sputnik-1",
-    drawnFrom: "This package's own sphere, 58 cm across in the original launch announcement. The drawing shows the sphere alone.",
+    drawnFrom: "This package's own sphere, 58 cm across in the original launch announcement. The drawing shows the sphere alone. No name or mark is drawn.",
     parts: [{ slot: "craft", kind: "spacecraft", name: "Sputnik 1", height: D, diameter: D, pieces: craft }],
   },
 ];
