@@ -6,6 +6,7 @@ const LAUNIUS = "nasa-history-sputnik-launius" as const;
 const HARFORD = "nasa-history-sputnik-harford" as const;
 const SIDDIQI = "nasa-history-sputnik-siddiqi" as const;
 const ANNOUNCEMENT = "tass-sputnik-announcement" as const;
+const TRAINING_CENTRE = "gctc-sputnik-anniversary" as const;
 
 /** The announcement's 58 cm sphere, in metres. */
 export const SPUTNIK_DIAMETER = 0.58;
@@ -36,10 +37,11 @@ export const SPUTNIK_1: Variant = {
       antennas: { value: 4, source: LAUNIUS, note: "Launius's four spring-loaded whip antennas." },
       shortAntennaLength: { value: 2.4, source: SIDDIQI, note: "Metres. Two antennas of this length." },
       longAntennaLength: { value: 2.9, source: SIDDIQI, note: "Metres. Two antennas of this length." },
+      antennaDeploymentAngle: { value: 35, source: TRAINING_CENTRE, note: "Degrees from the spacecraft's longitudinal axis after deployment. The rods mount on the upper hemisphere." },
     },
     sizes: { Diameter: { value: SPUTNIK_DIAMETER, source: ANNOUNCEMENT, note: "58 cm in the launch announcement." } },
   },
-  note: "Sputnik 1, a sphere 58 cm across in the official launch announcement. NASA's history archive also has accounts of 22 and 23 inches. Siddiqi gives two 2.4 m and two 2.9 m antennas. Their mounting angles remain unspecified, so the drawing shows the sphere alone. No name or mark is drawn. The country is left blank: the Soviet Union is not an ISO 3166-1 code in this list.",
+  note: "Sputnik 1, a sphere 58 cm across in the official launch announcement. NASA's history archive also has accounts of 22 and 23 inches. Siddiqi gives two 2.4 m and two 2.9 m antennas. The Gagarin Cosmonaut Training Center gives a deployment angle of 35° from the longitudinal axis. The drawing shows the sphere alone because the mount locations and rod diameters are unsourced. No name or mark is drawn. The country is left blank: the Soviet Union is not an ISO 3166-1 code in this list.",
 };
 
 export const SPUTNIK_VARIANTS: readonly Variant[] = [SPUTNIK_1];

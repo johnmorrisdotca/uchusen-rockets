@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Drew Vanguard 1's deployed antennas from NASA TN D-495 and recorded Sputnik 1's deployment angle from the Gagarin Cosmonaut Training Center. NASA TN D-495 に基づいてヴァンガード1号の展開後のアンテナを描き、ガガーリン宇宙飛行士訓練センターの資料に基づいてスプートニク1号の展開角度を記録しました。
+
 ## [0.40.1] - 2026-12-06
 
 - Corrected the Parker Solar Probe and Pioneer 10 launch dates and recorded both Voyager launches and the Viking landers' launches and landings.

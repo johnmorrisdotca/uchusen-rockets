@@ -1,4 +1,4 @@
-// Sputnik 1: the sphere NASA's history pages give. The mounting angles are unspecified, so the drawing shows the sphere alone. The Soviet Union has no code in this list.
+// Sputnik 1: the launch announcement's sphere. The mount locations and rod diameters are unsourced.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build } from "../src/build/index.ts";
@@ -16,6 +16,8 @@ test("Sputnik 1 uses the announcement's diameter and keeps the other accounts al
   assert.equal(craft.facts.more.shortAntennaLength?.value, 2.4);
   assert.equal(craft.facts.more.longAntennaLength?.value, 2.9);
   assert.equal(craft.facts.more.longAntennaLength?.source, "nasa-history-sputnik-siddiqi");
+  assert.equal(craft.facts.more.antennaDeploymentAngle?.value, 35);
+  assert.equal(craft.facts.more.antennaDeploymentAngle?.source, "gctc-sputnik-anniversary");
   assert.equal(craft.firstFlight?.value, "1957-10-04");
   assert.equal(ROCKETS["sputnik-1"].maker, "ussr");
   assert.equal(ROCKETS["sputnik-1"].country.value, null);

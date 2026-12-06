@@ -1,23 +1,30 @@
-// Vanguard 1 as this package's own sphere. The diameter is from NASA TN D-495. The sphere is shown alone. No name or mark is drawn.
-import { VANGUARD_DIAMETER } from "../data/vanguard.ts";
+// Vanguard 1's sphere and deployed antennas, sized from NASA TN D-495. No name or mark is drawn.
+import { VANGUARD_ANTENNA_DIAMETER, VANGUARD_DIAMETER, VANGUARD_SPAN } from "../data/vanguard.ts";
+import { add, cyl, mul } from "./fleet/drone/shapes.ts";
 import { nose } from "./kit.ts";
-import type { Piece } from "./pieces.ts";
+import type { Piece, Vec3 } from "./pieces.ts";
 import type { StackBuild } from "./stacks.ts";
 
-const D = VANGUARD_DIAMETER;
-const R = D / 2;
+const radius = VANGUARD_DIAMETER / 2;
+const antennaRadius = VANGUARD_ANTENNA_DIAMETER / 2;
+const reach = VANGUARD_SPAN.value / 2;
+const centre: Vec3 = [0, reach, 0];
+const directions: readonly Vec3[] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
-/** Two hemispheres, each a true semicircle (`blunt` 1), making one sphere of the sourced diameter. */
-const craft = (): Piece[] => [
-  nose("steel", R, R, 0, 1),
-  nose("steel", R, R, D, 1),
-];
+const craft = (): Piece[] => {
+  const lower = nose("steel", radius, reach, reach - radius, 1);
+  const upper = nose("steel", radius, reach, reach + radius, 1);
+  const sphere = { ...upper, profile: [...lower.profile.slice(1).reverse(), ...upper.profile] };
+  const mount = Math.sqrt(radius ** 2 - antennaRadius ** 2);
+  const antennas = directions.map((axis) => cyl("steel", add(centre, mul(axis, mount)), add(centre, mul(axis, reach)), antennaRadius));
+  return [sphere, ...antennas];
+};
 
 export const VANGUARD_BUILDS: readonly StackBuild[] = [
   {
     rocket: "vanguard-1",
     variant: "vanguard-1",
-    drawnFrom: "This package's own sphere for both looks. The diameter is 6.44 inches, from NASA TN D-495. The drawing shows the sphere alone. No name or mark is drawn.",
-    parts: [{ slot: "craft", kind: "spacecraft", name: "Vanguard 1", height: D, diameter: D, pieces: craft }],
+    drawnFrom: "This package's own sphere and six deployed antennas, from NASA TN D-495. No name or mark is drawn.",
+    parts: [{ slot: "craft", kind: "spacecraft", name: "Vanguard 1", height: VANGUARD_SPAN.value, diameter: VANGUARD_SPAN.value, sourcedDiameter: VANGUARD_SPAN, pieces: craft }],
   },
 ];
