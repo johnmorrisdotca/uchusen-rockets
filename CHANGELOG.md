@@ -6,7 +6,6 @@
 - Cited SpaceX's May 2025 briefing for Block 3's exact heights and the FAA's early test review for Block 1's approximate height. SpaceX の2025年5月の発表資料をブロック3の寸法の出典とし、ブロック1の概算値には FAA の初期試験資料を記載しました。
 - Open chute arrays and solar kits on Miyamoto and Kaminari turn and tilt toward the light. Ring and umbrella petals have radial gimbals, and the demo can hold the array's angle. 宮本と加美鳴の展開したパネルは回転と傾きで光を追尾します。リング型と傘型の各パネルは放射状の軸で回転し、デモで向きを固定できます。
 - Documented the primary height sources for the Statue of Liberty, the 747-200B and the Eiffel Tower in the scale lineup. 比較図に並ぶ自由の女神像、747-200B、エッフェル塔の高さの一次出典を記載しました。
-- Added a browser freeze test for the `idle-stop` setting. The test checks that the view stops drawing after four seconds and still turns after five seconds when the setting is removed. `idle-stop` のブラウザー試験を追加しました。4 秒の設定で描画が止まり、設定を解除すると 5 秒後も回転が続くことを確認します。
 
 ## [0.40.1] - 2026-12-06
 
