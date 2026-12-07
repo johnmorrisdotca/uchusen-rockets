@@ -5,7 +5,7 @@ import { defineUchusenRocket } from "../src/element.ts";
 import { ROCKETS, variantOf, type LookName } from "../src/index.ts";
 import { isListed } from "./listed.ts";
 import { fleetSize } from "./sizes.ts";
-import { WORDS } from "./words.js";
+import { WORDS } from "./words.ts";
 import { chip, fillLooks, PAGE_LOOK } from "./chip.ts";
 import { everyFrame } from "./loop.ts";
 import { bindStage, placeZoom } from "./viewBinder.ts";

@@ -24,7 +24,7 @@ import type { EarthForm, EarthShow } from "./earth.ts";
 import { aimOrbit, applyTurn, companionsFor, frameSky, orbitCatalogue, paceFromStep, paceNamed, paceStep, paintThumbs, placeSky, setTurnPace, skyCredit, skyList, type SkyList } from "./sky.ts";
 import { EARTH_ORBIT, groupKm, nearestOrbit, orbitOpen, orbitQuery, parseOrbitKm, type OrbitStep } from "./orbit.ts";
 import { defineUchusenBuild, type UchusenBuild } from "../src/buildbar.ts";
-import { WORDS } from "./words.js";
+import { WORDS } from "./words.ts";
 import { chip, fillEngines, fillLooks, fillParts, fillViews, PAGE_LOOK, partLabel } from "./chip.ts";
 import { mountShipPicker, type ShipPickerElement } from "./pickerView.ts";
 import { hasThrusters } from "../src/thrusters.ts";

@@ -9,7 +9,7 @@ import { fleetSize, isFleetVariant } from "./sizes.ts";
 import { applyTurn, applyWorldTurn, companionsFor, paceFromStep, paceNamed, paceStep, paintThumbs, placeSky, setTurnPace, skyCredit, skyList, type SkyList } from "./sky.ts";
 import { mountCamera } from "./compare-camera.ts";
 import "@johnmorrisdotca/kazoku-ui/speed-buttons/define";
-import { WORDS } from "./words.js";
+import { WORDS } from "./words.ts";
 import { chip, fillLooks, PAGE_LOOK } from "./chip.ts";
 import { bindStage } from "./viewBinder.ts";
 import { craftBudget, craftPicture, kindOf, type PickerKind } from "./shipPicker.ts";

@@ -3,7 +3,7 @@ import { buildOf, playFrame } from "../src/buildPlay.ts";
 import { approachPath, pathClears, swarmCount, swarmJobs, type HullBox } from "../src/swarm.ts";
 import { playable } from "./pause.ts";
 import { bindStage, placeZoom } from "./viewBinder.ts";
-import { WORDS } from "./words.js";
+import { WORDS } from "./words.ts";
 
 const hull: HullBox = { min: [-69, 0, -40], max: [69, 380, 34] };
 

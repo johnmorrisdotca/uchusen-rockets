@@ -2,7 +2,7 @@
 import { ROCKETS } from "../src/index.ts";
 import type { UchusenBuild } from "../src/buildbar.ts";
 import { isListed } from "./listed.ts";
-import { WORDS } from "./words.js";
+import { WORDS } from "./words.ts";
 import { BUILDABLE, type BayId } from "./yardShips.ts";
 
 const BAYS: BayId[] = ["hall", "spine", "dock"];

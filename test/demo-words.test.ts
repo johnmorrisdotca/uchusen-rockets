@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { LOOK_NAMES, MAKERS, VIEW_NAMES } from "../src/index.ts";
-import { WORDS } from "../demo/words.js";
+import { WORDS } from "../demo/words.ts";
 
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
 const japanese = /[぀-ヿ一-鿿]/;
@@ -30,6 +30,7 @@ test("every word the demo looks up exists in both languages: the makers, looks a
   for (const look of LOOK_NAMES) wanted.add(`look_${look}`);
   for (const view of VIEW_NAMES) wanted.add(`view_${view.replaceAll("-", "_")}`);
   for (const file of readdirSync("demo").filter((name) => name.endsWith(".ts") || name.endsWith(".html"))) {
+    if (file === "words.ts") continue;
     const text = readFileSync(`demo/${file}`, "utf8");
     for (const match of text.matchAll(/\bsay\("([\w-]+)"\)/g)) wanted.add(match[1]);
     for (const match of text.matchAll(/data-say="([\w-]+)"/g)) wanted.add(match[1]);
