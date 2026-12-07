@@ -6,6 +6,11 @@ import { tmpdir } from "node:os";
 import { relative, join } from "node:path";
 import process from "node:process";
 
+interface CopyReport {
+  statistics: { total: { clones: number; duplicatedLines: number } };
+  duplicates: { lines: number; firstFile: { name: string }; secondFile: { name: string } }[];
+}
+
 const CLONES = 23;
 const LINES = 417;
 
@@ -17,9 +22,9 @@ try {
     ["src", "demo", "--min-lines", "8", "--min-tokens", "60", "--reporters", "json", "--output", dir, "--silent"],
     { encoding: "utf8" },
   );
-  let report;
+  let report: CopyReport | null;
   try {
-    report = JSON.parse(readFileSync(join(dir, "jscpd-report.json"), "utf8"));
+    report = JSON.parse(readFileSync(join(dir, "jscpd-report.json"), "utf8")) as CopyReport;
   } catch {
     process.stderr.write(run.stderr || run.stdout || "jscpd wrote no report\n");
     code = 1;
@@ -37,7 +42,7 @@ try {
         const right = relative(process.cwd(), one.secondFile.name);
         process.stderr.write(`${one.lines} ${left} ${right}\n`);
       }
-      if (clones < CLONES || lines < LINES) process.stderr.write("a copy was removed: lower CLONES and LINES in scripts/check-copies.mjs\n");
+      if (clones < CLONES || lines < LINES) process.stderr.write("a copy was removed: lower CLONES and LINES in scripts/check-copies.ts\n");
       else process.stderr.write("a new copy: use the shared part, or the numbers stay\n");
       code = 1;
     }
