@@ -1,6 +1,6 @@
 // The demo's words, in English and Japanese. The family's chooser fills every element with data-say="key" from WORDS[language][key] as text, never as HTML, and demo.ts reads the same table (`say`) for the words it draws
 // itself. The first six are the shared header and footer's. Figures, quotations and notes that come from a source are shown as the source gave them, in English, and proper names (rockets, makers' products, places) are not translated.
-export const WORDS = {
+export const WORDS: Record<"en" | "ja", Record<string, string>> = {
   en: {
     pitch: "Rockets drawn from sourced sizes: line drawings and painted 3D views you drop into a page, take apart and turn round, and a typed model that checks whether a rocket really goes together.",
     name: "Uchusen is the Japanese word 宇宙船 for spaceship.",

@@ -7,7 +7,7 @@ import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
 import { bindStage } from "./viewBinder.ts";
 import { isListed } from "./listed.ts";
 import { fleetSize } from "./sizes.ts";
-import { WORDS } from "./words.js";
+import { WORDS } from "./words.ts";
 import { chip } from "./chip.ts";
 import { mountShipPicker, type ShipPickerElement } from "./pickerView.ts";
 

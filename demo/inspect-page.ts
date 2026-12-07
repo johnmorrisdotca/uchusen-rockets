@@ -4,7 +4,7 @@ import { ROCKETS } from "../src/index.ts";
 import { defineUchusenRocket, setAssetBase, type UchusenRocket } from "../src/element.ts";
 import { isListed } from "./listed.ts";
 import { bindStage } from "./viewBinder.ts";
-import { WORDS } from "./words.js";
+import { WORDS } from "./words.ts";
 
 setAssetBase(new URL("assets/", document.baseURI).href);
 defineUchusenRocket();

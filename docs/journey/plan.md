@@ -142,4 +142,4 @@ Slice 1 craft: Saturn V, Space Launch System, Falcon Heavy, ISV Kaminari. Trips:
 - **Wakusei's accuracy.** JPL's approximate elements are good to about an arc minute (about 20,000 km at Mars); the page says "real positions to about an arc minute".
 - **A Hohmann to the Moon is 5 days; Apollo took 3.** Apollo used a faster, higher-energy path. The panel says "Hohmann (the cheapest path)"; a faster path is a later option.
 - **Page weight.** The journey code is a separate entry loaded by its page only; the root bundle is unchanged. The budget script reports the added bytes.
-- **Shared files.** The demo menu and `demo/words.js` get one small edit each (a link and the page's words), rebased often. `src/model/fleet/*` and the comparison page are not touched; the Kaminari numbers are read through their existing exports.
+- **Shared files.** The demo menu and `demo/words.ts` get one small edit each (a link and the page's words), rebased often. `src/model/fleet/*` and the comparison page are not touched; the Kaminari numbers are read through their existing exports.

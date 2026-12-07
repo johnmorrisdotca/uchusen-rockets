@@ -2,7 +2,7 @@
 import { VIEW_NAMES } from "../src/framing.ts";
 import { LOOK_NAMES, type LookName } from "../src/looks.ts";
 import { SLOT_NAMES } from "../src/rockets.ts";
-import { WORDS } from "./words.js";
+import { WORDS } from "./words.ts";
 
 type Chooser = { word(key: string): string | undefined };
 

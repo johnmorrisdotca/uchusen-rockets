@@ -1,5 +1,5 @@
 // The poster page: the picture, a zoom, and a download of the SVG or a PNG that fits an A2 or A1 sheet at 300 dpi.
-import { WORDS } from "./words.js";
+import { WORDS } from "./words.ts";
 import type { LookName } from "../src/looks.ts";
 import { fitSheet, posterSvg, SHEETS, type PosterCopy } from "./poster.ts";
 import { bindStage, placeZoom } from "./viewBinder.ts";
