@@ -1456,6 +1456,59 @@ test("nobody at the page: it stops turning after five minutes, and a move starts
   await expect.poll(() => earthDraws(page)).toBeGreaterThan(mark);
 });
 
+test("idle-stop ends the element's own turn after four seconds", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(COUNT);
+  await page.goto(`${URL}element-check.html`);
+  await page.evaluate(() => {
+    const made = document.createElement("uchusen-rocket");
+    made.id = "turning";
+    made.setAttribute("rocket", "starship");
+    made.setAttribute("variant", "v2");
+    made.style.display = "block";
+    made.style.width = "320px";
+    made.style.height = "320px";
+    document.body.prepend(made);
+  });
+  const rocket = page.locator("#turning");
+  await expect(rocket).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
+  const canvas = rocket.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-moving", "false");
+
+  const azimuth = () => canvas.getAttribute("data-azimuth");
+  const beforeTurn = await azimuth();
+  await rocket.evaluate((node) => {
+    node.setAttribute("idle-stop", "4");
+    node.setAttribute("spin", "fast");
+  });
+  await expect.poll(azimuth).not.toBe(beforeTurn);
+
+  // it stops turning after four seconds and eases to a halt: it is still once no frame comes
+  const frames = () => canvas.getAttribute("data-frames");
+  let last = "";
+  await expect
+    .poll(async () => {
+      const now = (await frames()) ?? "";
+      const held = now === last;
+      last = now;
+      return held;
+    }, { timeout: 30_000, intervals: [1500] })
+    .toBe(true);
+  const still = await azimuth();
+  const before = await usage(page);
+  await page.waitForTimeout(1500);
+  const after = await usage(page);
+  expect(await azimuth()).toBe(still);
+  expect(after.draws).toBe(before.draws);
+  expect(after.asked).toBe(before.asked);
+
+  await rocket.evaluate((node) => {
+    node.removeAttribute("idle-stop");
+    node.setAttribute("spin", "slow");
+  });
+  await expect.poll(azimuth).not.toBe(still);
+});
+
 test("the Earth's context lost: the rocket goes on; the rocket's lost: the Earth goes back to lines, and one context is never two again", async ({ page }) => {
   await page.addInitScript(COUNT);
   test.setTimeout(240_000);
