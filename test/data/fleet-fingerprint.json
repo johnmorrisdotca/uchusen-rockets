@@ -2566,7 +2566,7 @@
    ]
   },
   "chute-umbrella-half": {
-   "pieces": 117,
+   "pieces": 133,
    "triangles": 260,
    "bounds": [
     -44.38,
@@ -2578,6 +2578,7 @@
    ],
    "materials": [
     "copper",
+    "engine-metal",
     "gold",
     "hull-grey",
     "hull-grey-dark",
@@ -2589,7 +2590,7 @@
    ]
   },
   "chute-umbrella-open": {
-   "pieces": 117,
+   "pieces": 133,
    "triangles": 260,
    "bounds": [
     -58.76,
@@ -2601,6 +2602,7 @@
    ],
    "materials": [
     "copper",
+    "engine-metal",
     "gold",
     "hull-grey",
     "hull-grey-dark",
@@ -2612,7 +2614,7 @@
    ]
   },
   "chute-ring-open": {
-   "pieces": 89,
+   "pieces": 101,
    "triangles": 260,
    "bounds": [
     -58.76,
@@ -2624,6 +2626,7 @@
    ],
    "materials": [
     "copper",
+    "engine-metal",
     "gold",
     "hull-grey",
     "hull-grey-dark",

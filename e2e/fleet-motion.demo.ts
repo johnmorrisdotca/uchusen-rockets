@@ -91,6 +91,27 @@ test.describe("motion on", () => {
     await page.goto(`${ROOT}?rocket=starship`);
     await expect(page.locator("#motion-field")).toBeHidden();
   });
+
+  test("a solar kit tracks the light, holds its angle on request, and keeps the choice in the address", async ({ page }) => {
+    await page.goto(`${ROOT}?rocket=fleet-ship-03&variant=miyamoto-rollout&show=kit&look=line&motion=off&lights=off&sun-track=off`);
+    const angle = () => canvasData(page, "arrayAngle");
+    await expect.poll(angle).toBe("0.00,0.00");
+    await quiet(page);
+    await page.getByTestId("panel-motion").click();
+    await page.getByTestId("sun-track-on").click();
+    await expect(hero(page)).toHaveAttribute("sun-track", "on");
+    await expect.poll(angle).not.toBe("0.00,0.00");
+
+    await hero(page).evaluate((node) => node.setAttribute("sun", "0,1,0"));
+    await expect.poll(angle).toBe("0.00,90.00");
+    await expectFlatCount(page, () => drawn(page), "tracking needs no draws once the array faces the Sun");
+
+    await page.getByTestId("sun-track-off").click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("sun-track")).toBe("off");
+    await hero(page).evaluate((node) => node.setAttribute("sun", "1,0,0"));
+    await expectFlatCount(page, () => drawn(page), "an array held in place does not follow a new Sun");
+    expect(await angle()).toBe("0.00,90.00");
+  });
 });
 
 test.describe("reduced motion", () => {

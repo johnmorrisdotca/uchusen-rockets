@@ -1,7 +1,7 @@
 // A chute array: a mast, a hub and ribs that open like an umbrella. Ring is an annulus on spokes, umbrella is petals in to the hub, fan is pleated fins in one plane.
 // Stowed, the ribs lie along the mast in a slim bundle and are tagged so the viewer can swing them out. Half and open are drawn already there, and tagged so they turn to face the Sun. The same part is sized for Miyamoto and for Kaminari.
 // It follows a radial-rib reflector (the Galileo high-gain antenna, AstroMesh) and an origami flasher: ribs of one length, panels that lie over one another when shut. Pure: no three.js and no DOM.
-import type { Piece, Vec3 } from "../pieces.ts";
+import type { Piece, Plate, Vec3 } from "../pieces.ts";
 import { quad } from "./detail.ts";
 import { moving } from "./motion.ts";
 import { pipe } from "./solids.ts";
@@ -36,8 +36,8 @@ function directions(form: ChuteForm, n: number, t: number): Vec3[] {
   });
 }
 
-function gore(a0: Vec3, a1: Vec3, b1: Vec3, b0: Vec3, cells: number): Piece[] {
-  const out: Piece[] = [quad("hull-grey", a0, a1, b1, b0, 0.16), quad("kapton", a0, a1, b1, b0, 0.06, { top: "kapton" })];
+function gore(a0: Vec3, a1: Vec3, b1: Vec3, b0: Vec3, cells: number): Plate[] {
+  const out = [quad("hull-grey", a0, a1, b1, b0, 0.16), quad("kapton", a0, a1, b1, b0, 0.06, { top: "kapton" })];
   for (let i = 0; i < cells; i++) {
     const u0 = 0.08 + (0.84 * i) / cells;
     const u1 = 0.08 + (0.84 * (i + 1)) / cells - 0.03;
@@ -73,6 +73,7 @@ export function chute(form: ChuteForm, pose: ChutePose, radius: number, detail =
     pipe("lamp-amber", hub, [0, 0, mast + 1.4], ribR * 0.8, 8),
   ];
   const disc: Piece[] = [];
+  const petals: Piece[] = [];
   for (let i = 0; i < n; i++) {
     const dir = dirs[i] ?? [0, 0, 1];
     const tip = add(hub, dir, radius);
@@ -84,9 +85,16 @@ export function chute(form: ChuteForm, pose: ChutePose, radius: number, detail =
     const a1 = add(hub, dir, outer);
     const b1 = add(hub, next, outer);
     const b0 = add(hub, next, inner);
-    disc.push(...gore(a0, a1, b1, b0, cells));
+    const panel = gore(a0, a1, b1, b0, cells);
+    if (t === 0 || form === "fan") disc.push(...panel);
+    else {
+      const axis: Vec3 = [(dir[0] + next[0]) / 2, (dir[1] + next[1]) / 2, (dir[2] + next[2]) / 2];
+      const centre = add(hub, axis, inner);
+      const bearing = pipe("engine-metal", add(centre, axis, -ribR * 2), add(centre, axis, ribR * 2), ribR * 1.2, 8);
+      petals.push(...moving([...panel, bearing], { name: `chute-petal-${i}`, pivot: hub, axis, face: panel[0].frame.w, parent: "chute-track" }));
+    }
   }
   const face: Vec3 = form === "fan" ? [1, 0, 0] : [0, 0, 1];
   const posed = t === 0 ? moving(disc, { name: "chute-deploy", pivot: hub, axis: [1, 0, 0] }) : moving(disc, { name: "chute-track", pivot: hub, axis: [0, 1, 0], face });
-  return [...mount, ...posed];
+  return [...mount, ...posed, ...petals];
 }

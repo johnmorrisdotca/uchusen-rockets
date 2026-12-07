@@ -53,7 +53,7 @@ import type { Built } from "../build/index.ts";
 import { bellsOf, FLAME_GAP_MS, FLAME_SETTLE_MS, pickBells } from "../engines.ts";
 import { dutyOf, lampFactor } from "../model/fleet/lights.ts";
 import { angleAt, slideAt, type Motion, type MotionSpeed } from "../model/fleet/motion.ts";
-import { trackAngle } from "../model/fleet/sunTrack.ts";
+import { slewAngle, trackAngle, trackTilt } from "../model/fleet/sunTrack.ts";
 import { type Angle, directionOf, easedDistance, easeInOut, FOV_DEG, frameFor, PICTURE_H, rolledUp, scaleBarMetres, transitionReferenceDistance, turnedBy, type Vec3, type ViewChoice } from "../framing.ts";
 import { fitBox } from "../fitBox.ts";
 import { LOOKS, type LookName } from "../looks.ts";
@@ -255,7 +255,7 @@ interface PartView {
   /** Its flames, made the first time an engine of it is lit. */
   plumes: PartPlumes | null;
   /** What a flight turns: each moving group is a node of its own, at its pivot, with the axis it turns about (they come from the file, so the viewer holds no table of them). */
-  moves: { name: string; group: Group; axis: Vector3; face: Vector3 | null; angle: number; home: Vector3 | null }[];
+  moves: { name: string; group: Group; axis: Vector3; face: Vector3 | null; tiltAxis: Vector3 | null; parent: Group | null; angle: number; tilt: number; home: Vector3 | null }[];
 }
 
 /** The materials of an engine's bell, in this package's own meshes. */
@@ -387,6 +387,8 @@ export class RocketViewer {
   private motionSpeed: MotionSpeed = 1;
   private motionT0 = 0;
   private motionDrawn = 0;
+  private arrayTrack: "on" | "off" | null = null;
+  private arraysTracking = false;
   private marks: { mark: ViewerMark; el: HTMLElement }[] = [];
   private markHost: HTMLElement | null = null;
   /** The words that say what stands beside the craft: its name and length, under its foot. One for each craft named, by craft (-1 is the rocket itself). */
@@ -593,6 +595,14 @@ export class RocketViewer {
     this.wake();
   }
 
+  /** Holds array drives, or lets them follow the active key light even in the showroom. */
+  setArrayTrack(choice: "on" | "off" | null): void {
+    if (choice === this.arrayTrack) return;
+    this.arrayTrack = choice;
+    this.stepMotion(performance.now(), true);
+    this.wake();
+  }
+
   /** The key light comes from the Sun when there is one, else from the showroom's upper front. */
   private keyDirection(): Vector3 {
     return (this.showcaseLook ? new Vector3(...this.showcaseLook.sun) : this.sunFrom ?? new Vector3(3, 5, 4)).clone().normalize();
@@ -780,6 +790,7 @@ export class RocketViewer {
     }
     const old = this.built;
     const craftChanged = Boolean(old && (old.report.variant?.rocket !== built.report.variant?.rocket || old.report.variant?.id !== built.report.variant?.id));
+    const lastParts = craftChanged ? [] : this.parts;
     if (this.scaleMode && craftChanged) this.makeGhost();
     this.paintFades = [];
     this.disposeParts();
@@ -833,6 +844,9 @@ export class RocketViewer {
         moves: [],
       };
       this.takeMeshes(source, code, view);
+      const samePart = old?.parts.find((one) => one.slot === part.slot)?.record.id === part.record.id;
+      const lastMoves = samePart ? lastParts.find((one) => one.slot === part.slot && !one.beside)?.moves : undefined;
+      const parentNames = new Map<Group, string>();
       for (const node of source.children.slice(1)) {
         const axis = node.userData.axis as number[] | undefined;
         if (!axis) continue;
@@ -841,8 +855,28 @@ export class RocketViewer {
         group.position.copy(node.position);
         code.add(group);
         this.takeMeshes(node, group, view);
-        const face = node.userData.face as number[] | undefined;
-        view.moves.push({ name: String(node.userData.group), group, axis: new Vector3(axis[0], axis[1], axis[2]).normalize(), face: face ? new Vector3(face[0], face[1], face[2]) : null, angle: 0, home: null });
+        const axisVector = new Vector3(axis[0], axis[1], axis[2]).normalize();
+        const rawFace = node.userData.face as number[] | undefined;
+        const face = rawFace ? new Vector3(rawFace[0], rawFace[1], rawFace[2]).normalize() : null;
+        const parent = node.userData.parent as string | undefined;
+        if (parent) parentNames.set(group, parent);
+        const tiltAxis = face && !parent ? face.clone().cross(axisVector).normalize() : null;
+        const prior = face ? lastMoves?.find((one) => one.group.name === node.name) : undefined;
+        view.moves.push({ name: String(node.userData.group), group, axis: axisVector, face, tiltAxis, parent: null, angle: prior?.angle ?? 0, tilt: prior?.tilt ?? 0, home: null });
+      }
+      // The packed nodes are siblings, with pivots in the part's frame. A petal's gimbal rides the disc joint.
+      for (const move of view.moves) {
+        const name = parentNames.get(move.group);
+        if (!name) continue;
+        const parent = view.moves.find((one) => one.name === name && !parentNames.has(one.group));
+        if (!parent) continue;
+        move.parent = parent.group;
+        move.group.position.sub(parent.group.position);
+        parent.group.add(move.group);
+      }
+      for (const move of view.moves) {
+        if (move.angle) move.group.quaternion.setFromAxisAngle(move.axis, MathUtils.degToRad(move.angle));
+        if (move.tiltAxis && move.tilt) move.group.rotateOnAxis(move.tiltAxis, MathUtils.degToRad(move.tilt));
       }
       const place = places.find((p) => p.slot === part.slot);
       holder.position.set(...(place?.at ?? [0, 0, 0]));
@@ -1187,10 +1221,15 @@ export class RocketViewer {
   private stepMotion(now: number, force = false): void {
     if (!this.built) return;
     if (!force && now - this.motionDrawn < MOTION_GAP_MS) return;
+    const elapsed = force ? 0 : Math.min(100, now - this.motionDrawn);
     this.motionDrawn = now;
+    this.arraysTracking = false;
     const seconds = (now - this.motionT0) / 1000;
+    const holdArrays = this.arrayTrack === "off" || this.options.reducedMotion;
+    const sun = !holdArrays && !this.clockNow && (this.sunFrom || this.showcaseLook || this.arrayTrack === "on") ? asVec(this.keyDirection()) : null;
     let changed = false;
     let shown: number | undefined;
+    let arrayAngle: string | undefined;
     const byGroup = new Map<string, (typeof this.motions)[number]>();
     if (this.motionOn) for (const motion of this.motions) if (!byGroup.has(motion.group)) byGroup.set(motion.group, motion);
     for (const part of this.parts) {
@@ -1199,15 +1238,32 @@ export class RocketViewer {
         const own = this.progressAt !== null && typeof part.holder.userData.arcSpin === "number" ? part.holder.userData.arcSpin : null;
         const turned = this.progressAt === null ? null : spinUp(own);
         // a ring still being built stays at its own angle, so an open arc does not swing with a sibling that has already spun up
-        const tracked = move.face && this.sunFrom ? trackAngle([this.sunFrom.x, this.sunFrom.y, this.sunFrom.z], [move.axis.x, move.axis.y, move.axis.z], [move.face.x, move.face.y, move.face.z]) : null;
-        const angle = turned !== null ? turned : this.progressAt !== null ? 0 : tracked !== null ? tracked : (motion ? angleAt(motion, seconds, this.motionSpeed) : 0);
+        let angle = turned ?? (this.progressAt === null && motion ? angleAt(motion, seconds, this.motionSpeed) : 0);
+        let tilt = 0;
+        if (move.face && this.progressAt === null && !this.clockNow) {
+          if (holdArrays || (sun && !part.holder.visible)) {
+            angle = move.angle;
+            tilt = move.tilt;
+          } else if (sun) {
+            const axis = asVec(move.axis);
+            const direction = move.parent ? asVec(new Vector3(...sun).applyQuaternion(move.parent.quaternion.clone().invert())) : sun;
+            const target = trackAngle(direction, axis, asVec(move.face));
+            const targetTilt = move.tiltAxis ? trackTilt(direction, axis) : 0;
+            angle = slewAngle(move.angle, target, elapsed);
+            tilt = slewAngle(move.tilt, targetTilt, elapsed);
+            if (angle !== target || tilt !== targetTilt) this.arraysTracking = true;
+          }
+          if (part.holder.visible) arrayAngle ??= `${angle.toFixed(2)},${tilt.toFixed(2)}`;
+        }
         const along = motion?.kind === "slide" ? slideAt(motion, seconds, this.motionSpeed) : 0;
         if (typeof own === "number" && own > 0 && (shown === undefined || own > shown)) shown = own;
         else if (motion && shown === undefined) shown = motion.kind === "slide" ? along : angle;
-        let moved = Math.abs(angle - move.angle) >= 0.005;
+        let moved = Math.abs(angle - move.angle) >= 0.005 || Math.abs(tilt - move.tilt) >= 0.005;
         if (moved) {
           move.angle = angle;
+          move.tilt = tilt;
           move.group.quaternion.setFromAxisAngle(move.axis, MathUtils.degToRad(angle));
+          if (move.tiltAxis && tilt) move.group.rotateOnAxis(move.tiltAxis, MathUtils.degToRad(tilt));
         }
         if (move.home || along !== 0) {
           move.home ??= move.group.position.clone();
@@ -1222,8 +1278,11 @@ export class RocketViewer {
         if (moved) changed = true;
       }
     }
+    if (arrayAngle === undefined) delete this.canvas.dataset.arrayAngle;
+    else this.canvas.dataset.arrayAngle = arrayAngle;
     if (changed) {
       this.needsDraw = true;
+      if (this.showcaseLook) this.sun.shadow.needsUpdate = true;
       this.canvas.dataset.motion = this.motionOn ? `${this.motionSpeed}x` : "off";
       this.canvas.dataset.motionAngle = shown === undefined ? "" : shown.toFixed(1);
     } else if (!this.motionOn && this.canvas.dataset.motion !== "off") this.canvas.dataset.motion = "off";
@@ -1292,6 +1351,7 @@ export class RocketViewer {
       if (bells.length > 0) mounts.push({ part: part.holder, bells, wakes: drive.wakes, frame: drive.frame, coreLength: drive.coreLength });
     }
     this.mountShowcase(mounts.length > 0 ? preset : null, mounts);
+    this.stepMotion(performance.now(), true);
     this.fitShadow();
   }
 
@@ -2015,6 +2075,7 @@ export class RocketViewer {
       if (part.hideAtEnd) part.holder.visible = false;
       part.hideAtEnd = false;
     }
+    this.stepMotion(performance.now(), true);
     if (this.built) this.limits(this.framingFor(this.currentAngle()).distance);
   }
 
@@ -3017,7 +3078,7 @@ export class RocketViewer {
     if (!this.visible || document.hidden || this.disposed) return;
     // shaders are being built: the picture waits, and a turning ring keeps its clock so the wait does not freeze it
     if (this.compiling > 0) {
-      if (this.motionOn && !this.clockNow) this.stepMotion(now);
+      if ((this.motionOn || this.arraysTracking) && !this.clockNow) this.stepMotion(now);
       if (!this.frame) this.frame = requestAnimationFrame(this.tick);
       return;
     }
@@ -3099,7 +3160,7 @@ export class RocketViewer {
       this.options.onFlight?.();
     }
     const motioning = this.motionOn && !this.clockNow;
-    if (motioning) this.stepMotion(now);
+    if (motioning || this.arraysTracking) this.stepMotion(now);
     const inspecting = this.inspectCount > 0 && this.progressAt === null && this.built !== null && this.inspectPlaying && !this.options.reducedMotion;
     if (inspecting) {
       this.inspectAge += dt * this.inspectSpeed;
@@ -3227,7 +3288,7 @@ export class RocketViewer {
     const drifting = this.drifting();
     const jetting = this.thrusterChoice === "station-keeping" && !this.options.reducedMotion && awake || (this.thrusters?.puffCount() ?? 0) > 0;
     const inspectingOn = this.inspectCount > 0 && this.inspectPlaying && this.progressAt === null && !this.options.reducedMotion;
-    if (!this.frame && ((ambient && this.controls.autoRotate) || changed || this.pose || this.needsDraw || Math.abs(dA) > 1e-5 || flaming || flying || motioning || welding || worldTurning || pulsing || showcasing || drifting || jetting || inspectingOn || this.ghost || this.paintFades.length > 0)) this.frame = requestAnimationFrame(this.tick);
+    if (!this.frame && ((ambient && this.controls.autoRotate) || changed || this.pose || this.needsDraw || Math.abs(dA) > 1e-5 || flaming || flying || motioning || this.arraysTracking || welding || worldTurning || pulsing || showcasing || drifting || jetting || inspectingOn || this.ghost || this.paintFades.length > 0)) this.frame = requestAnimationFrame(this.tick);
     this.inTick = false;
   };
 

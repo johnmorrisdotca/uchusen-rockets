@@ -5,8 +5,8 @@ import { chute, CHUTE_FORMS, type ChuteForm } from "../src/model/fleet/chute.ts"
 import { motionsOf } from "../src/model/fleet/motion.ts";
 import { KAMINARI_VARIANTS } from "../src/data/kaminari-concepts.ts";
 import { MIYAMOTO_VARIANT_SLOTS } from "../src/model/fleet/ship-03/variants.ts";
-import { movingGroupsOf } from "../src/model/moves.ts";
-import { boundsOfPieces, type Piece } from "../src/model/pieces.ts";
+import { moved, movingGroupsOf, turnedPoint } from "../src/model/moves.ts";
+import { boundsOfPieces, meshOf, type Piece } from "../src/model/pieces.ts";
 
 const gold = (pieces: readonly Piece[]) => pieces.filter((piece) => piece.kind === "plate" && piece.material === "gold");
 
@@ -67,8 +67,11 @@ test("the stowed chute is what motion deploys, and a posed chute turns to the su
     assert.ok(movingGroupsOf(chute(form, "stowed", 60)).includes("chute-deploy"), form);
     assert.deepEqual(movingGroupsOf(chute(form, "stowed", 60)).includes("chute-track"), false, form);
     for (const pose of ["half", "open"] as const) {
-      assert.deepEqual(movingGroupsOf(chute(form, pose, 60)), ["chute-track"], `${form} ${pose}`);
-      const face = chute(form, pose, 60).find((piece) => piece.move)?.move?.face;
+      const pieces = chute(form, pose, 60);
+      const groups = movingGroupsOf(pieces);
+      assert.equal(groups.length, form === "ring" ? 13 : form === "umbrella" ? 17 : 1, `${form} ${pose}`);
+      assert.equal(groups[0], "chute-track");
+      const face = pieces.find((piece) => piece.move)?.move?.face;
       assert.deepEqual(face, form === "fan" ? [1, 0, 0] : [0, 0, 1], `${form} ${pose}`);
     }
   }
@@ -79,6 +82,22 @@ test("the stowed chute is what motion deploys, and a posed chute turns to the su
   }
   const box = boundsOfPieces(chute("umbrella", "stowed", 60));
   assert.ok(box.max[2] > box.min[2]);
+});
+
+test("ring and umbrella petals turn on radial gimbals carried by the mast joint", () => {
+  for (const form of ["ring", "umbrella"] as const) {
+    const pieces = chute(form, "open", 60);
+    const petal = pieces.find((piece) => piece.move?.name === "chute-petal-0" && piece.kind === "plate");
+    const mast = pieces.find((piece) => piece.move?.name === "chute-track")?.move;
+    assert.ok(petal?.kind === "plate" && petal.move && mast);
+    assert.equal(petal.move.parent, mast.name);
+    assert.ok(meshOf(pieces).moves.some((move) => move.name === petal.move?.name && move.parent === mast.name));
+    const local = turnedPoint(petal.frame.o, petal.move.pivot, petal.move.axis, 20);
+    const expected = turnedPoint(local, mast.pivot, mast.axis, 30);
+    const turned = moved(pieces, { "chute-track": 30, "chute-petal-0": 20 })[pieces.indexOf(petal)];
+    assert.ok(turned.kind === "plate");
+    assert.deepEqual(turned.frame.o, expected);
+  }
 });
 
 test("both ships offer the three forms", () => {
