@@ -17,7 +17,7 @@ description: Stand rockets on one baseline at one scale beside a ruler, a person
 
 | Attribute | What |
 | --- | --- |
-| `items` | A list of `rocket:variant` keys, and the comparison shapes `person` and `building`. An unknown item is left out. |
+| `items` | A list of `rocket:variant` keys and the comparison shapes `person`, `building`, `liberty`, `jet` and `tower`. An unknown item is left out. |
 | `unit` | Pixels to a metre. |
 | `look`, `view`, `show` | As on `<uchusen-rocket>`. |
 | `ruler`, `labels` | Switches: a scale ruler, a name under each item. |
@@ -50,7 +50,11 @@ console.log(picture.real.map((craft) => `${craft.label}: ${craft.height} m`));
 
 ## The comparison shapes
 
-The person (1.8 m) and the ten-storey building (30 m) are plain round sizes, there for scale and not facts about anything.
+The person (1.8 m) and the ten-storey building (30 m) use round sizes for scale. Three silhouettes use published heights.
+
+- `liberty` is 93 m from the ground to the torch, rounded from 92.99 m. [National Park Service, Statue Statistics](https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm)
+- `jet` is 19.6 m to the tail of a 747-200B, rounded from 19.58 m. [Boeing, FAA Reference Code and Approach Speeds](https://www.boeing.com/content/dam/boeing/v2/airports/faq/arcandapproachspeeds.pdf#page=2)
+- `tower` is 330 m to the top of the Eiffel Tower's antenna installed in 2022. [The Eiffel Tower, The Story of the Tower’s Height](https://www.toureiffel.paris/en/news/history-and-culture/300-330-meters-story-towers-height)
 
 ```ts
 import { COMPARES } from "@johnmorrisdotca/uchusen-rockets/build";

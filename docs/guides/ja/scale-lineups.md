@@ -17,7 +17,7 @@ description: ロケットを同じ基準線の上に同じ縮尺で、定規・�
 
 | 属性 | 内容 |
 | --- | --- |
-| `items` | `rocket:variant` のキーの一覧と、比較用の形 `person`（人）と `building`（建物）。未知の項目は省かれます。 |
+| `items` | `rocket:variant` のキーと、比較用の `person`（人）、`building`（建物）、`liberty`（自由の女神像）、`jet`（747）、`tower`（エッフェル塔）を並べます。未知の項目は省かれます。 |
 | `unit` | 1メートルあたりのピクセル数。 |
 | `look`、`view`、`show` | `<uchusen-rocket>` と同じです。 |
 | `ruler`、`labels` | スイッチ。縮尺の定規と、各項目の下の名前。 |
@@ -50,7 +50,11 @@ console.log(picture.real.map((craft) => `${craft.label}: ${craft.height} m`));
 
 ## 比較用の形
 
-人（1.8 m）と10階建てのビル（30 m）は、縮尺の目安として切りのよい大きさにしたもので、何かの事実ではありません。
+人（1.8 m）と10階建てのビル（30 m）は、縮尺の目安として切りのよい高さを使います。ほかの三つの図には、公表された高さを使います。
+
+- `liberty` は自由の女神像で、地面からたいまつの先までの 92.99 m を 93 m に丸めています。[米国国立公園局の寸法表](https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm)
+- `jet` は 747-200B で、尾翼の先までの 19.58 m を 19.6 m に丸めています。[ボーイングの機体寸法表](https://www.boeing.com/content/dam/boeing/v2/airports/faq/arcandapproachspeeds.pdf#page=2)
+- `tower` はエッフェル塔で、2022年に設置されたアンテナの先まで 330 m です。[エッフェル塔の公式解説](https://www.toureiffel.paris/en/news/history-and-culture/300-330-meters-story-towers-height)
 
 ```ts
 import { COMPARES } from "@johnmorrisdotca/uchusen-rockets/build";

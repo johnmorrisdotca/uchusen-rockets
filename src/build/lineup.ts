@@ -10,7 +10,7 @@ import type { Bounds } from "../model/pieces.ts";
 import { variantOf } from "../rockets.ts";
 
 /**
- * Comparison shapes: plain round sizes, for scale, not facts about anything.
+ * Comparison shapes for scale. The person and building use round sizes. The three landmarks use published heights.
  *
  * @example
  * ```ts
@@ -22,11 +22,11 @@ import { variantOf } from "../rockets.ts";
 export const COMPARES = {
   person: { name: "A person, 1.8 m", height: 1.8, width: 0.5 },
   building: { name: "A ten-storey building, 30 m", height: 30, width: 18 },
-  // National Park Service, Statue statistics, read 2026-11-26: ground to the tip of the torch is 92.99 m. Drawn as 93 m. The width is the drawing.
+  // National Park Service, Statue Statistics: 92.99 m from the ground to the tip of the torch. The silhouette uses 93 m.
   liberty: { name: "Statue of Liberty, 93 m", height: 93, width: 16 },
-  // Boeing 747-200B with the gear down: 19.6 m tall and 68.6 m long. Wikipedia's specifications, citing Boeing's 747-100/-200/-300/-SP document, read 2026-11-26. The length is the drawn width.
+  // Boeing, FAA Reference Code and Approach Speeds: 747-200B tail height 19.58 m. The silhouette uses 19.6 m.
   jet: { name: "A 747, 19.6 m", height: 19.6, width: 68.6 },
-  // Wikipedia, Eiffel Tower, read 2026-11-26: 330 m to the tip. The width is the drawing.
+  // The Eiffel Tower's operator records 330 m to the tip after the antenna installation of March 2022.
   tower: { name: "The Eiffel Tower, 330 m", height: 330, width: 80 },
 } as const;
 /**
