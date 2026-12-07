@@ -25,3 +25,18 @@ export function trackAngle(sun: readonly [number, number, number], axis: readonl
   const s = unit(target);
   return (Math.atan2(dot(cross(r, s), a), dot(r, s)) * 180) / Math.PI;
 }
+
+/** Tilt about the cross-axis after the array's rotary joint has lined up with the Sun. */
+export function trackTilt(sun: Vec3, axis: Vec3): number {
+  const vertical = Math.max(-1, Math.min(1, dot(unit(sun), unit(axis))));
+  return Math.asin(vertical) * 180 / Math.PI;
+}
+
+/** One step of the array drive, capped at 20 degrees per second. Use the shorter arc across ±180°. */
+export function slewAngle(current: number, target: number, elapsedMs: number): number {
+  const difference = ((target - current + 540) % 360) - 180;
+  const step = elapsedMs * 0.02;
+  if (Math.abs(difference) <= step) return target;
+  const next = current + Math.sign(difference) * step;
+  return ((next + 540) % 360) - 180;
+}

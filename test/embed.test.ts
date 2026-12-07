@@ -14,6 +14,16 @@ test("options written as attributes and read back draw the same rocket", () => {
   assert.equal(embedCode(back, "svg"), embedCode(OPTIONS, "svg"));
 });
 
+test("an embedded array keeps its tracking choice as text", () => {
+  for (const value of ["on", "off", '"><script>alert(1)</script>']) {
+    const options = { ...OPTIONS, "sun-track": value };
+    assert.equal(rocketFromParams(rocketToParams(options))["sun-track"], value);
+    const tag = embedCode(options, "element");
+    assert.ok(tag.includes("sun-track="));
+    assert.ok(!tag.includes("<script>alert(1)</script>"));
+  }
+});
+
 test("options written as a query and read back draw the same rocket", () => {
   const query = rocketToParams(OPTIONS);
   assert.equal(embedCode(rocketFromParams(new URLSearchParams(query.toString())), "svg"), embedCode(OPTIONS, "svg"));

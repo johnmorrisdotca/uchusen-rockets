@@ -30,6 +30,12 @@ const turnedFrame = (f: Frame, move: Move, degrees: number): Frame => ({
   w: turnedVector(f.w, move.axis, degrees),
 });
 
+function turnedPiece(piece: Piece, move: Move | undefined, degrees: number): Piece {
+  if (!move || degrees === 0 || piece.kind === "lathe") return piece;
+  if (piece.kind === "plate") return { ...piece, move: undefined, frame: turnedFrame(piece.frame, move, degrees) };
+  return { ...piece, move: undefined, paths: piece.paths.map((path) => path.map((p) => turnedPoint(p, move.pivot, move.axis, degrees))) };
+}
+
 /**
  * The pieces with each moving group turned by the angle its name has in `angles` (degrees, 0 where it has none). A turned piece no longer carries its `move`: it is drawn where it stands. A body of revolution cannot turn, and is left as it is.
  *
@@ -47,12 +53,13 @@ const turnedFrame = (f: Frame, move: Move, degrees: number): Frame => ({
  */
 export function moved(pieces: readonly Piece[], angles: Readonly<Record<string, number>>): readonly Piece[] {
   if (!pieces.some((piece) => piece.move && angles[piece.move.name])) return pieces;
+  const parents = new Map<string, Move>();
+  for (const piece of pieces) if (piece.move && !piece.move.parent) parents.set(piece.move.name, piece.move);
   return pieces.map((piece) => {
     const move = piece.move;
-    const degrees = move ? (angles[move.name] ?? 0) : 0;
-    if (!move || degrees === 0 || piece.kind === "lathe") return piece;
-    if (piece.kind === "plate") return { ...piece, move: undefined, frame: turnedFrame(piece.frame, move, degrees) };
-    return { ...piece, move: undefined, paths: piece.paths.map((path) => path.map((p) => turnedPoint(p, move.pivot, move.axis, degrees))) };
+    if (!move) return piece;
+    const turned = turnedPiece(piece, move, angles[move.name] ?? 0);
+    return move.parent ? turnedPiece(turned, parents.get(move.parent), angles[move.parent] ?? 0) : turned;
   });
 }
 

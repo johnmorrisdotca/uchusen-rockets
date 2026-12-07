@@ -893,6 +893,7 @@ thrustersBox.append(chip("Off", "thrusters-off", () => chooseThrusters("off"), "
 // ------------------------------------------------------------- the motion of a fleet ship's moving parts
 const motionBox = byId("motion");
 const speedBox = byId("motion-speed");
+const sunTrackBox = byId("sun-track");
 /** `on` (real speed), `fast` (ten times) or `off`: the same words as the element's `motion` attribute and the address. */
 let motionChoice = ["on", "fast", "off"].includes(address.get("motion") ?? "") ? (address.get("motion") as string) : "on";
 /** One row of buttons for each port that can take a craft. The choice is `docked` on the ship and in the address. */
@@ -932,12 +933,19 @@ function showDocked() {
 
 function showMotion() {
   const moves = motionsOf(state.rocket).length > 0;
+  const slots = variantOf(state.rocket, state.variant)?.slots ?? [];
+  const arrays = (state.rocket === "fleet-ship-03" || state.rocket === "fleet-kaminari") && (slots.includes("chute") || slots.includes("kit"));
+  const sunTrack = address.get("sun-track") === "off" ? "off" : "on";
   byId("motion-field").hidden = !moves;
   byId("motion-speed-field").hidden = !moves || motionChoice === "off";
   const note = byId("motion-note");
   note.hidden = !moves;
   note.textContent = moves ? `${reducedMotion ? `${say("motionReduced")} ` : ""}${motionNote(state.rocket)}` : "";
   hero.setAttribute("motion", moves ? motionChoice : "off");
+  byId("sun-track-field").hidden = !arrays;
+  if (arrays) hero.setAttribute("sun-track", sunTrack);
+  else hero.removeAttribute("sun-track");
+  press(sunTrackBox, `sun-track-${sunTrack}`);
   press(motionBox, motionChoice === "off" ? "motion-off" : "motion-on");
   press(speedBox, motionChoice === "fast" ? "motion-fast" : "motion-real");
   address.set("motion", motionChoice === "on" ? null : motionChoice);
@@ -950,6 +958,11 @@ function chooseMotion(choice: string) {
 }
 motionBox.append(chip("", "motion-off", () => chooseMotion("off"), "motion_off"), chip("", "motion-on", () => chooseMotion(motionChoice === "off" ? "on" : motionChoice), "motion_on"));
 speedBox.append(chip("", "motion-real", () => chooseMotion("on"), "motion_real"), chip("", "motion-fast", () => chooseMotion("fast"), "motion_fast"));
+sunTrackBox.append(...(["on", "off"] as const).map((choice) => chip("", `sun-track-${choice}`, () => {
+  address.set("sun-track", choice === "off" ? "off" : null);
+  showMotion();
+  drawEmbed();
+}, `sunTrack_${choice}`)));
 
 // ------------------------------------------------------------- copy the rocket that is on screen
 const embedStatus = byId("embed-status");
@@ -961,9 +974,10 @@ function embedOptions(): RocketOptions {
   const lights = hero.getAttribute("lights");
   const thrusters = hero.getAttribute("thrusters");
   const motion = hero.getAttribute("motion");
+  const sunTrack = hero.getAttribute("sun-track");
   // what turns here by the controls turns there by itself, as fast: left is `cw`, the near side going left
   const turning = bar.state.turning ? { spin: String(Math.round(360 / (TURN_SPEED * (Number(bar.getAttribute("pace")) || 1)))), way: turnWay === "left" ? "cw" : "ccw" } : {};
-  return { rocket: state.rocket, variant: state.variant, show: state.show, look: state.look, view: state.view, ...turning, ...(engines === "on" ? { engines } : {}), ...(lights === "off" || lights === "running" ? { lights } : {}), ...(thrusters === "show" || thrusters === "station-keeping" ? { thrusters } : {}), ...(motion === "on" || motion === "fast" ? { motion } : {}), ...(flying.active ? { phase: flying.phase } : {}) };
+  return { rocket: state.rocket, variant: state.variant, show: state.show, look: state.look, view: state.view, ...turning, ...(engines === "on" ? { engines } : {}), ...(lights === "off" || lights === "running" ? { lights } : {}), ...(thrusters === "show" || thrusters === "station-keeping" ? { thrusters } : {}), ...(motion === "on" || motion === "fast" ? { motion } : {}), ...(sunTrack ? { "sun-track": sunTrack } : {}), ...(flying.active ? { phase: flying.phase } : {}) };
 }
 panel.kinds = KINDS;
 panel.labels = LABELS;

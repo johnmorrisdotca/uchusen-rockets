@@ -164,7 +164,7 @@ type OrientationCtor = typeof DeviceOrientationEvent & { requestPermission?: () 
  * ```
  */
 export class UchusenRocket extends HTMLBase {
-  static readonly observedAttributes = ["rocket", "variant", "show", "look", "view", "build", "mode", "assets", "spin", "way", "label", "engines", "lights", "thrusters", "phase", "motion", "labels", "inspector", "beside", "captions", "scale-note", "off-screen", "scale", "progress", "float", "idle-stop", "names", "leave", "docked", "edges", "world", "world-turn", "form", "sun", "flags", "part", "showcase", "showcase-paused"];
+  static readonly observedAttributes = ["rocket", "variant", "show", "look", "view", "build", "mode", "assets", "spin", "way", "label", "engines", "lights", "thrusters", "phase", "motion", "labels", "inspector", "beside", "captions", "scale-note", "off-screen", "scale", "progress", "float", "idle-stop", "names", "leave", "docked", "edges", "world", "world-turn", "form", "sun", "sun-track", "flags", "part", "showcase", "showcase-paused"];
 
   private descriptionValue: Description | null = null;
   private picture: HTMLElement | null = null;
@@ -428,6 +428,7 @@ export class UchusenRocket extends HTMLBase {
     else if (name === "idle-stop") this.viewer?.setIdleStop(idleStopSeconds(after));
     else if (name === "edges") this.viewer?.setEdges(after === "open");
     else if (name === "sun") this.viewer?.setSun(parseSun(after));
+    else if (name === "sun-track") this.viewer?.setArrayTrack(after === "on" || after === "off" ? after : null);
     else if (name === "world") this.viewer?.setOrbit(after === "earth");
     else if (name === "world-turn") this.viewer?.setWorldTurn(Number(after));
     else if (name === "names") this.viewer?.setNameLabels(after !== "off");
@@ -1196,6 +1197,8 @@ export class UchusenRocket extends HTMLBase {
       made.setFloating(this.hasAttribute("float"));
       made.setEdges(this.getAttribute("edges") === "open");
       made.setSun(parseSun(this.getAttribute("sun")));
+      const track = this.getAttribute("sun-track");
+      made.setArrayTrack(track === "on" || track === "off" ? track : null);
       made.setNameLabels(this.getAttribute("names") !== "off");
       made.setShowcaseVisible(this.showcaseVisible);
       made.setShowcasePaused(this.hasAttribute("showcase-paused"));

@@ -37,6 +37,8 @@ export interface UchusenRocketProps extends Omit<HTMLAttributes<HTMLElement>, "s
   thrusters?: "off" | "show" | "station-keeping";
   /** A phase of the rocket's flight, by its id. */
   phase?: string;
+  /** Lets deployed solar arrays follow the key light, or holds them in place. */
+  "sun-track"?: "on" | "off";
   ref?: Ref<HTMLElement>;
 }
 

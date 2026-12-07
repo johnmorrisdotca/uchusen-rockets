@@ -14,6 +14,8 @@ The demo shows a **Motion** choice (Still, Moving) and a **Speed** choice (Real,
 
 The view draws the moving parts at most thirty times a second, only while it is on screen and the tab is shown, and stops when nothing moves. It uses the one context the view already has; `e2e/fleet-motion.demo.ts` holds it to that and `e2e/freeze.demo.ts` still passes.
 
+The open chute arrays, blanket mast, roll-out blanket and square sail use **Solar tracking**. The first joint turns the array toward the light and the second tilts the array face up or down. On the ring and umbrella, each petal also turns about its own radial bearing as the disc moves. Each joint turns at up to 20 degrees per second in the demo. The view stops requesting frames for the array once it faces the light. The International Space Station uses separate rotary joints for the two pointing axes. [NASA, Operating an Outpost in the New Frontier](https://www.nasa.gov/wp-content/uploads/2018/04/iss-operating_an_outpost-tagged.pdf#page=202)
+
 ## What moves
 
 | Ship | Part | What it does | Real ancestor and rate |

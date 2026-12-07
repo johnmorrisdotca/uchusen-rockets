@@ -29,6 +29,8 @@ console.log(LOOK_NAMES, LOOKS.thick.outline, cleanLook("glossy"));
 
 A craft in space can be lit as it is there: `sun="1, 0.2, -0.5"`, the direction towards the Sun in the craft's own frame, gives one light from that side, the far side dark and next to no fill. Left out, the showroom light stays. `parseSun` reads the attribute, and anything that is not three numbers is no Sun.
 
+The open chute arrays and solar kits on Miyamoto and Kaminari turn and tilt toward that Sun. `sun-track="on"` also follows the showroom's main light. `sun-track="off"` holds the current angle, as does reduced motion. The demo's **Solar tracking** choice is under **Motion** and keeps a hold in the address as `sun-track=off`.
+
 ## Views
 
 ![The booster from below: 33 engines in their rings, three grid fins and the long chines.](../images/booster-below.jpg)
