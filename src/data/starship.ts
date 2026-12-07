@@ -5,6 +5,7 @@ import { blank, type Figure, type Variant } from "./types.ts";
 const WP = "wikipedia-starship" as const;
 const SH = "wikipedia-super-heavy" as const;
 const LAUNCHES = "wikipedia-launches" as const;
+const NEXT_GEN = "spacex-next-gen-starship" as const;
 const m = (value: number, source: Figure["source"], extra: Partial<Figure> = {}): Figure => ({ value, source, ...extra });
 const said = (value: string, source: Figure<string>["source"], extra: Partial<Figure<string>> = {}): Figure<string> => ({ value, source, ...extra });
 const num = (value: number, source: Figure<number | string>["source"], extra: Partial<Figure<number | string>> = {}): Figure<number | string> => ({ value, source, ...extra });
@@ -21,7 +22,12 @@ export const STARSHIP_VARIANTS: readonly Variant[] = [
     slots: ["booster", "ship"],
     note: "The one vehicle of flight test 1, with no vented ring: that came with the next flight. Its stated height and its parts do not add up, by 1.7 m: the parts are drawn to the parts' figures, so it is drawn 119.3 m tall.",
     facts: {
-      height: m(121, "wikipedia-flight-1", { date: "2023-04-20", brief: "as stated; its parts add to 119.3 m", note: "The flight's article says 121 m. Its parts' own figures add to 119.3 m, and the drawing follows the parts." }),
+      height: m(121, "wikipedia-flight-1", {
+        date: "2023-04-20",
+        brief: "as stated; its parts add to 119.3 m",
+        note: "The flight's article says 121 m. Its parts' own figures add to 119.3 m, and the drawing follows the parts.",
+        others: [{ value: 120, source: "faa-starship-flight-1", note: "Approximately 120 m for the vehicle covered by the first three test flights. The review gives no exact height for Ship 24 and Booster 7." }],
+      }),
       diameter: m(9, WP),
       parts: {
         booster: m(69, SH, { note: "Wikipedia's infobox: 69 m without the vented interstage. It gives no reference for that figure." }),
@@ -103,8 +109,8 @@ export const STARSHIP_VARIANTS: readonly Variant[] = [
     firstFlight: said("2026-05-22", LAUNCHES, { note: "Flight test 12, Booster 19 and Ship 39." }),
     slots: ["booster", "ship"],
     facts: {
-      height: m(124.4, WP, {
-        date: "2026",
+      height: m(124.4, NEXT_GEN, {
+        date: "2025-05-29",
         others: [
           { value: 124, source: "spacex-starship", note: "SpaceX's vehicle page, read 2026-11-26: 124 m (407 ft), rounded." },
           { value: 124, source: "satnews-v3", note: "About 124 m, roughly 1.5 m taller than V2, from SpaceX's briefing." },
@@ -112,15 +118,14 @@ export const STARSHIP_VARIANTS: readonly Variant[] = [
       }),
       diameter: m(9, SH),
       parts: {
-        booster: m(72.3, SH, {
-          date: "2025-05-30",
-          note: "Wikipedia cites NASASpaceflight, 2025-05-30, which could not be read directly.",
+        booster: m(72.3, NEXT_GEN, {
+          note: "The booster in the middle of SpaceX's Future Starship slide, labelled Next Gen.",
           others: [
             { value: 72, source: "spacex-starship", note: "SpaceX's vehicle page, read 2026-11-26: 72 m (236 ft), rounded." },
             { value: 81, source: WP, note: "81 m is Block 4's cell in Wikipedia's table, where colspans shift the columns. A site that printed it for Block 3 misread it: 81 m plus 52.1 m does not make 124.4 m." },
           ],
         }),
-        ship: m(52.1, WP, { others: [{ value: 52, source: "spacex-starship", note: "SpaceX's vehicle page, read 2026-11-26: 52 m (171 ft), rounded." }] }),
+        ship: m(52.1, NEXT_GEN, { others: [{ value: 52, source: "spacex-starship", note: "SpaceX's vehicle page, read 2026-11-26: 52 m (171 ft), rounded." }] }),
       },
       engines: {
         booster: said("33 Raptor 3", SH),
