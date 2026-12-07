@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Added a browser freeze test for the `idle-stop` setting. The test checks that the view stops drawing after four seconds and still turns after five seconds when the setting is removed. `idle-stop` のブラウザー試験を追加しました。4 秒の設定で描画が止まり、設定を解除すると 5 秒後も回転が続くことを確認します。
+
 ## [0.40.1] - 2026-12-06
 
 - Corrected the Parker Solar Probe and Pioneer 10 launch dates and recorded both Voyager launches and the Viking landers' launches and landings.

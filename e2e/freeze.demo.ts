@@ -1456,6 +1456,50 @@ test("nobody at the page: it stops turning after five minutes, and a move starts
   await expect.poll(() => earthDraws(page)).toBeGreaterThan(mark);
 });
 
+test("idle-stop ends the element's own turn after four seconds", async ({ page }) => {
+  await page.addInitScript(COUNT);
+  await page.goto(`${URL}element-check.html`);
+  const rocket = page.locator("#drawn");
+  await rocket.evaluate((node) => {
+    node.style.display = "block";
+    node.style.width = "320px";
+    node.style.height = "320px";
+    node.removeAttribute("mode");
+  });
+  await expect(rocket).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
+  const canvas = rocket.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-moving", "false");
+
+  await page.clock.install();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  const azimuth = () => canvas.getAttribute("data-azimuth");
+  const beforeTurn = await azimuth();
+  await rocket.evaluate((node) => {
+    node.setAttribute("idle-stop", "4");
+    node.setAttribute("spin", "fast");
+  });
+  await page.clock.runFor(500);
+  expect(await azimuth()).not.toBe(beforeTurn);
+
+  await page.clock.fastForward(4500);
+  await page.clock.runFor(250);
+  const still = await azimuth();
+  const before = await usage(page);
+  await page.clock.runFor(500);
+  const after = await usage(page);
+  expect(await azimuth()).toBe(still);
+  expect(after.draws).toBe(before.draws);
+  expect(after.asked).toBe(before.asked);
+
+  await rocket.evaluate((node) => {
+    node.removeAttribute("idle-stop");
+    node.setAttribute("spin", "slow");
+  });
+  await page.clock.fastForward(5000);
+  await page.clock.runFor(500);
+  expect(await azimuth()).not.toBe(still);
+});
+
 test("the Earth's context lost: the rocket goes on; the rocket's lost: the Earth goes back to lines, and one context is never two again", async ({ page }) => {
   await page.addInitScript(COUNT);
   test.setTimeout(240_000);
