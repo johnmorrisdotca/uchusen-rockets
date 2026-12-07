@@ -52,7 +52,9 @@ test("the block sizes are the sources' figures", () => {
   assert.equal(page.read, "direct");
   assert.equal(page.url, "https://www.spacex.com/vehicles/starship");
   const v3 = variantOf("starship", "v3");
-  const notes = [v3?.facts.height, v3?.facts.parts.booster, v3?.facts.parts.ship].map((figure) => figure?.others?.find((other) => other.source === "spacex-starship")?.note ?? "");
+  const heights = [v3?.facts.height, v3?.facts.parts.booster, v3?.facts.parts.ship];
+  assert.ok(heights.every((figure) => figure?.source === "spacex-next-gen-starship"));
+  const notes = heights.map((figure) => figure?.others?.find((other) => other.source === "spacex-starship")?.note ?? "");
   assert.deepEqual(notes, [
     "SpaceX's vehicle page, read 2026-11-26: 124 m (407 ft), rounded.",
     "SpaceX's vehicle page, read 2026-11-26: 72 m (236 ft), rounded.",
@@ -106,7 +108,9 @@ test("an announced figure says so wherever it is shown", () => {
 });
 
 test("a stated height its parts do not add to says so beside the number", () => {
-  assert.equal(figureWords(variantOf("starship", "v1-flight1")?.facts.height, " m"), "121 m, as stated; its parts add to 119.3 m");
+  const height = variantOf("starship", "v1-flight1")?.facts.height;
+  assert.equal(figureWords(height, " m"), "121 m, as stated; its parts add to 119.3 m");
+  assert.ok(height?.others?.some((figure) => figure.value === 120 && figure.source === "faa-starship-flight-1"));
 });
 
 test("blanks stay blank", () => {
