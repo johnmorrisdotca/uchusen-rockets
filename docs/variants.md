@@ -10,7 +10,7 @@ ROCKETS.starship.variants.map((variant) => variant.id).includes("v3"); // true
 const v3 = variantOf("starship", "v3");
 v3.facts.height.value; // 124.4
 v3.facts.parts.booster.value; // 72.3
-SOURCES[v3.facts.parts.booster.source].publisher; // "Wikipedia"
+SOURCES[v3.facts.parts.booster.source].publisher; // "SpaceX"
 v3.facts.parts.booster.others.some((other) => other.value === 81); // true
 variantOf("starship", "2019").facts.diameter.value === null; // true
 ```
