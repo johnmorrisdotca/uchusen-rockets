@@ -1,4 +1,4 @@
-// ISV Kyotori's two-shaft idea (John): two parallel shafts joined along their length so she can split into two ships. V1: one shaft is longer and carries the four-arm cross, the shorter ends before the cross and is a lean runner. V2: two equal shafts, and the
+// ISV Kyotori's two-shaft idea: two parallel shafts joined along their length so she can split into two ships. V1: one shaft is longer and carries the four-arm cross, the shorter ends before the cross and is a lean runner. V2: two equal shafts, and the
 // end that carries the cross comes away as a third piece, a station, so the two ships that leave have no wheel. Each ship has its own drive (coil rings, no bell), its own crew space and its own docking port. Parts plus a variant: `twinParts` gives the parts,
 // `TWIN_VARIANTS` says where each ship stands joined and apart. Concepts only. Pure: no three.js and no DOM.
 import { box, collar, ibeam, KIT, place, rod, separationJoint, type Piece, type Vec3 } from "./adapter.ts";

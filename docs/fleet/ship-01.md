@@ -106,7 +106,7 @@ Every voyage the ring that turns slowest is given a name by the children; the ga
 
 ## Docking plan
 
-John's rules: every port is on the still keel, never on a turning ring, and outside the hull as at a space station. Hanabusa is a habitat, so visiting ships can park for the whole journey and their crews live aboard; she is not a carrier, so a full Starship stack is not berthed, but one Starship upper stage (52 m by 9 m) is. Every port and berth is recorded as typed data (`PORTS` in `src/model/fleet/ship-01/docking.ts`: name, collar class, position, direction, mount, the craft that may use it, long stay or not, services, walkway, and the size of the biggest craft it takes) for the shared docking feature to read.
+Rules: every port is on the still keel, never on a turning ring, and outside the hull as at a space station. Hanabusa is a habitat, so visiting ships can park for the whole journey and their crews live aboard; she is not a carrier, so a full Starship stack is not berthed, but one Starship upper stage (52 m by 9 m) is. Every port and berth is recorded as typed data (`PORTS` in `src/model/fleet/ship-01/docking.ts`: name, collar class, position, direction, mount, the craft that may use it, long stay or not, services, walkway, and the size of the biggest craft it takes) for the shared docking feature to read.
 
 | Port or berth | Class | Takes | Stay |
 |---|---|---|---|
