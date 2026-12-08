@@ -64,13 +64,13 @@ test("the page opens with Earth to Mars chosen, a verdict, a route, a map and th
   await page.getByTestId("scrub").fill("1000");
   await expect(page.getByTestId("when-date")).not.toHaveText(atStart);
   expect(await width("dest")).toBeGreaterThan(destStart * 2);
-  // the shared view bar has its own More control once the painted model is up; the journey's rows stay buttons
+  // the shared view bar has its own More control once the painted model is up, and the family Menu has its opener; the journey's rows stay buttons
   const disclosures = await page.locator("details, [aria-expanded]").evaluateAll((nodes) =>
     nodes
       .filter((node) => {
         let current: Element | null = node;
         while (current) {
-          if (current.tagName === "KAZOKU-VIEW-CONTROLS") return false;
+          if (current.tagName === "KAZOKU-VIEW-CONTROLS" || current.tagName === "KAZOKU-MENU") return false;
           const root = current.getRootNode();
           current = current.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
         }

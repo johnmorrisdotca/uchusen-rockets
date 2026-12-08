@@ -497,7 +497,9 @@ test("the page itself is in Japanese when asked, and the language picker switche
   const headings = await page.locator("main h2, #sources h3").allTextContents();
   for (const heading of headings) expect(heading, "a heading left in English").toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
   // and back to English by the picker, which changes all of it again
+  await page.locator("header kazoku-menu.fam-menu button.opener").click();
   await page.locator("kazoku-language-picker").getByRole("button", { name: /English/ }).click();
+  await page.keyboard.press("Escape");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("#maker-title")).toHaveText("Maker");
   await expect(text("look-painted")).toHaveText("Painted");
