@@ -30,6 +30,6 @@ test("every reader page uses the shell", () => {
 });
 
 test("the docs site uses the same family shell", () => {
-  const source = read("scripts/docs-site.mjs");
+  const source = read("node_modules/@johnmorrisdotca/kazoku-ui/dist/docs-site/index.mjs");
   for (const call of ["familyHead(", "familyHeader(", "familyFooter(", "familyUnreviewed("]) assert.ok(source.includes(call), call);
 });
