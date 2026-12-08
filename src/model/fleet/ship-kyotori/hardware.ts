@@ -1,5 +1,5 @@
 // The ship-side hardware of Kyotori V2 that the boards called weak: tanks with insulation blankets and valve clusters, the payload bay with its doors drawn from the Shuttle photographs (sectioned doors, hinge fittings, centreline latch gangs, radiator
-// panels on the doors' inner faces, door drive units at the bulkheads), the figured JWST-style mirror with its backplane, the load-bearing latch frames between the two shafts, and two designed bows. Concepts for the V2. Pure: no three.js and no DOM.
+// panels on the doors' inner faces, door drive units at the bulkheads), the figured JWST-style mirror with its backplane, the load-bearing latch frames between the two shafts, and two designed bows. Concepts for John's V2. Pure: no three.js and no DOM.
 import { lampHalo } from "../lights.ts";
 import { antenna, ball, beam, box, collar, hoop, horn, ibeam, lamps, moving, navLight, pipeRun, place, quad, rod, roundStrut, type Lathe, type MaterialName, type Piece, type Vec3 } from "./adapter.ts";
 import { framedTank, payloadBay2 } from "./pods.ts";

@@ -1,6 +1,6 @@
 // The Kyotori station: a destination. A hub with docking ports, airlocks and lift machinery; four arms of lifts and corridors to four quarters of eight decks each (quarters.ts); a slim rim; a docking stub at every quarter for large ships,
 // so people dock at a quadrant and walk in; ISS-style solar wings on diagonal masts that stow and deploy (tagged with a Move for the viewer's motion); and the housing at the stern into which the two shafts dock, with collars, latches,
-// umbilicals and lights. Concepts for the V2. Pure: no three.js and no DOM.
+// umbilicals and lights. Concepts for John's V2. Pure: no three.js and no DOM.
 import { box, collar, hoop, ibeam, lamps, moving, place, quad, rod, ringOf, stamp, type Lathe, type MaterialName, type Piece, type Pose, type Vec3 } from "./adapter.ts";
 import { figuredMirror } from "./hardware.ts";
 import { mod, truss } from "./parts.ts";
