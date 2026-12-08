@@ -33,7 +33,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: The site and the documentation site, as the demo's tests read them
-        run: pnpm site && node scripts/docs-site.mjs build
+        run: pnpm site && kazoku-docs-site build
       - uses: actions/upload-artifact@v4
         with:
           name: demo-site
