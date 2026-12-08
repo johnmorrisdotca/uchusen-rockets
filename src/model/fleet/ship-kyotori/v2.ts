@@ -1,6 +1,6 @@
-// ISV Kyotori, V2 (John's pick): two equal ships side by side that dock into the housing at the stern of a station, a destination with four quarters. The long ship A carries the payload bay and the glass lift; the other, B, the laboratory and the larger
+// ISV Kyotori, V2 (the chosen one): two equal ships side by side that dock into the housing at the stern of a station, a destination with four quarters. The long ship A carries the payload bay and the glass lift; the other, B, the laboratory and the larger
 // crew space; each has its own drive of coil rings, its own crew port and its own crew space. Joined, the ships are held together by latch frames along their length and by the station's housing at the bow; separated, the ships leave and the station
-// stays. Parts plus a variant. Concepts for John's V2. Pure: no three.js and no DOM.
+// stays. Parts plus a variant. Concepts for the V2. Pure: no three.js and no DOM.
 import { ibeam, KIT, place, type Piece, type Vec3 } from "./adapter.ts";
 import { bay, bowLong, bowRunner, insulatedTank, latchHalf } from "./hardware.ts";
 import { crewPort, elevator, inlineDrive, mod, truss } from "./parts.ts";

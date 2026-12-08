@@ -2,7 +2,7 @@
 // Pure: no imports.
 
 /**
- * The fleet's acronyms and what they stand for. A ship's name is written "ISV Kaminari, SPX-207": ISV is the prefix (never USS, never ISS, which reads as the space station), the registry number comes from John and is
+ * The fleet's acronyms and what they stand for. A ship's name is written "ISV Kaminari, SPX-207": ISV is the prefix (never USS, never ISS, which reads as the space station), the registry number comes from the maintainer and is
  * never explained, and a class code follows: IHT, ICV or IXV.
  *
  * @example
