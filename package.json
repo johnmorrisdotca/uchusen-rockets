@@ -135,7 +135,7 @@
     "check": "pnpm lint && node scripts/check-copies.ts && pnpm typecheck && pnpm test && pnpm build && node scripts/check-package.ts",
     "verify": "pnpm check && node scripts/check-readme-examples.ts && pnpm test:demo",
     "prepublishOnly": "pnpm check",
-    "site": "pnpm build && node scripts/site.ts && kazoku-family-css site",
+    "site": "pnpm build && node scripts/site.ts && kazoku-family-css site && kazoku-parts site",
     "dev": "pnpm site && node scripts/dev.ts",
     "test:demo": "pnpm site && kazoku-docs-site build && playwright test",
     "test:e2e:image": "kazoku-ci-image --cpus 4 --setup \"pnpm site && kazoku-docs-site build\" -- test",
