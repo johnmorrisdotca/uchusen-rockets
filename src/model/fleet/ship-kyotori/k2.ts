@@ -1,4 +1,4 @@
-// ISV Kyotori, concept K2 "Crown", refined: the bouquet of twelve framed tanks aft, the long bare stem with the glass elevator, the payload barrel with its hinged doors, John's four-arm cross at the front (four thick habitable arms with three floors and rows of
+// ISV Kyotori, concept K2 "Crown", refined: the bouquet of twelve framed tanks aft, the long bare stem with the glass elevator, the payload barrel with its hinged doors, the four-arm cross at the front (four thick habitable arms with three floors and rows of
 // windows, four distinct pods, a slim rim) with the mirror reaching out through its centre. Concepts only. Pure: no three.js and no DOM.
 import { ibeam, KIT, place, type Piece } from "./adapter.ts";
 import { crewPort, elevator, inlineDrive, mod, telescope, truss } from "./parts.ts";

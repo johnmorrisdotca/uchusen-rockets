@@ -10,7 +10,7 @@ export const G0 = 9.80665;
 export const LIGHT_YEAR = 9_460_730_472_580_800;
 export const YEAR = 31_557_600;
 
-/** Who operates the fleet: just SPX, never spelled out. One line, so it can change if John says so. */
+/** Who operates the fleet: just SPX, never spelled out. One line, so it can change if the maintainer says so. */
 export const OPERATOR = FLEET_MAKER;
 
 /** Who and what the ship is. The name is checked by the Japanese reviewer. */

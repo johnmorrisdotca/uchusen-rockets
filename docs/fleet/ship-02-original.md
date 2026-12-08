@@ -259,7 +259,7 @@ The reference pictures are mood only. Nothing is traced; every shape is built in
 
 `node scripts/fleet-render.ts <folder>` draws every render and sheet from the real model, in one headless browser in software.
 
-**Size, decided by John.** A fleet ship's full-detail mesh is far larger than the package's 600 KB mesh limit (the whole ship is tens of megabytes), so fleet ships (a flag kept in the data, shown nowhere) ship **no prebuilt .glb** and only light drawings (under 80 KB, simple stand-ins for the detail). The 3D view is built in code at run time. The viewer's panel has a **Download 3D model** button that makes the full-detail .glb on demand from the ship on screen (the whole ship, or the one part shown alone), with `build().glb()` in the browser; `test/ship-02.test.ts` opens an exported file and checks that its parts and triangle counts match. The exemption is in `scripts/make-assets.ts`, `scripts/check-package.ts` and `test/build.test.ts`.
+**Size, decided.** A fleet ship's full-detail mesh is far larger than the package's 600 KB mesh limit (the whole ship is tens of megabytes), so fleet ships (a flag kept in the data, shown nowhere) ship **no prebuilt .glb** and only light drawings (under 80 KB, simple stand-ins for the detail). The 3D view is built in code at run time. The viewer's panel has a **Download 3D model** button that makes the full-detail .glb on demand from the ship on screen (the whole ship, or the one part shown alone), with `build().glb()` in the browser; `test/ship-02.test.ts` opens an exported file and checks that its parts and triangle counts match. The exemption is in `scripts/make-assets.ts`, `scripts/check-package.ts` and `test/build.test.ts`.
 
 ## Build time and memory, and the budget
 
@@ -284,10 +284,10 @@ How it stays inside the budget:
 
 ## The drive, mended: the thruster-arrays variant (MODULES-437)
 
-John likes this hull and asked for it to be revisited: what was wrong was the drive (eight chemical-rocket bells, 50 m across the lip, blown up to fleet size: LESSONS 29) and the beam. The hull stays as it was; a variant, `fleet-02-arrays` ("first design, thruster arrays", at `fleet-02` and `fleet-02-original`), swaps one part, `drive-engines`:
+This hull is liked and a revisit was requested: what was wrong was the drive (eight chemical-rocket bells, 50 m across the lip, blown up to fleet size: LESSONS 29) and the beam. The hull stays as it was; a variant, `fleet-02-arrays` ("first design, thruster arrays", at `fleet-02` and `fleet-02-original`), swaps one part, `drive-engines`:
 
 - Each of the eight torch places (four columns by two rows, as before) holds a ring of seven magnetic-nozzle thrusters, one on the axis and six round it at 14.5 m, 56 in all. A thruster is the kit concepts' `mnThruster` at scale 1.9 (`src/model/fleet/ship-02/arrays.ts`): a plasma chamber with a helicon antenna, superconducting coils, and a nozzle that is five separate field-coil rings, no bell. The array reaches 21.5 m from its axis, inside the old bell's 25 m lip. The thrusters hang from the drive raft's underside, so the stern is shorter by the old bells' 96 m.
 - The thrust is the first design's thrust divided over the 56, worked out from the engine card, not typed. It is a design figure of this package, with no source, as the first design's own are. The spec rows and labels of the variant name thrusters, not bells; the standard variant keeps its words.
 - A propulsion card for one thruster stands on its own (`fleet-02-thruster-array`).
 
-Not done, because it needs John: the beam (410 m at the bow shield, 910 m with the wings out: slim it, or keep it and say why), the new name and registry number (a placeholder until he gives them), and the ship's own role in the fleet. The pinned geometry of the original is untouched.
+Not done, because it needs the maintainer: the beam (410 m at the bow shield, 910 m with the wings out: slim it, or keep it and say why), the new name and registry number (a placeholder until they are given), and the ship's own role in the fleet. The pinned geometry of the original is untouched.

@@ -1,4 +1,4 @@
-// The ship picker, drawn two ways from one model. layout=browser is the three columns John picked. layout=card is the Card stack. The window around it is the Card frame.
+// The ship picker, drawn two ways from one model. layout=browser is the three columns that were chosen. layout=card is the Card stack. The window around it is the Card frame.
 import "@johnmorrisdotca/kazoku-ui/options-window/define";
 import { MAKERS, ROCKETS, variantOf, type MakerId } from "../src/index.ts";
 import { WORDS } from "./words.ts";

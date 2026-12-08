@@ -17,7 +17,7 @@ import { tank } from "./ship-02/tanks.ts";
 import { habitat } from "./ship-03/habitat.ts";
 
 /**
- * One ship's public lettering. `registry` is null where John has not given the number yet: the hull then shows a placeholder.
+ * One ship's public lettering. `registry` is null where no number has been given yet: the hull then shows a placeholder.
  *
  * @example
  * ```ts

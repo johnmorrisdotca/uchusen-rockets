@@ -55,7 +55,7 @@ Free to use: the NASA-3D-Resources README says its assets "are free and without 
 
 The base address is https://assets.science.nasa.gov/content/dam/science/cds/3d/resources/. Aquarius, Aura, Ben Franklin, Cassini and the Scarecrow rover were looked at and not used.
 
-John's pictures are credited as: design reference: images supplied by the project owner (kept privately, not distributed). Nothing is traced or copied from them.
+The reference pictures are credited as: design reference: images supplied by the project owner (kept privately, not distributed). Nothing is traced or copied from them.
 
 ## Rebuilding the models
 
@@ -63,4 +63,4 @@ John's pictures are credited as: design reference: images supplied by the projec
 UCHUSEN_MODEL_SOURCES=<folder> node scripts/make-drone.ts
 ```
 
-The folder holds `cluster-ii.glb`, `hete.glb`, `grease-gun.glb`, `insight-arm-deployed.glb` and `curiosity-detailed/{upper-arm,lower-arm,mahli-apxs}.stl`. The same input gives the same bytes. The pictures, which show the drone beside John's own, are made with `scripts/ship-03-render.ts`.
+The folder holds `cluster-ii.glb`, `hete.glb`, `grease-gun.glb`, `insight-arm-deployed.glb` and `curiosity-detailed/{upper-arm,lower-arm,mahli-apxs}.stl`. The same input gives the same bytes. The pictures, which show the drone beside the maintainer's own, are made with `scripts/ship-03-render.ts`.

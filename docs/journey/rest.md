@@ -1,6 +1,6 @@
 # The rest of a trip (MODULES-400)
 
-John, 2026-11-04: cover what a real trip needs beyond the basics. This is the list, written before any of it is built. Each row after the first table is one later slice, in the order a person would miss it, and each one ships on its own.
+Requested 2026-11-04: cover what a real trip needs beyond the basics. This is the list, written before any of it is built. Each row after the first table is one later slice, in the order a person would miss it, and each one ships on its own.
 
 The reference pictures stay outside the repository. They set the mood. Nothing in them is copied.
 
@@ -24,7 +24,7 @@ These are in `src/journey/` and on `demo/journey.html`. They are not built again
 
 ## Still to build
 
-Nothing on this list. A ship that burns all the way still has no escape-speed lines, and the spec requires that. Changing it is John's to ask for.
+Nothing on this list. A ship that burns all the way still has no escape-speed lines, and the spec requires that. Changing it is the maintainer's to ask for.
 
 ## What done looks like for this list
 

@@ -1,6 +1,6 @@
 // The four quarters of the Kyotori station: each a radial tower of many decks (eight floors of rooms furnished from the kit: cabins, mess and galley, gym, medical bay, lounge, school, garden), a faceted shell with a row of windows on every
 // floor that are lit one by one, and an end of its own (a bridge with a Cupola, a laboratory under radiator fins, an observatory with two telescopes, an engineering block with a reactor can and tanks). Built standing up (floor at y 0,
-// the roof at the top) from plates only, then turned to lie along the arm. A cutaway leaves a sector of the shell off. Concepts for John's V2. Pure: no three.js and no DOM.
+// the roof at the top) from plates only, then turned to lie along the arm. A cutaway leaves a sector of the shell off. Concepts for the V2. Pure: no three.js and no DOM.
 import { antenna, box, horn, moving, place, prism, quad, rod, room, rng, type MaterialName, type Piece, type Vec3 } from "./adapter.ts";
 import { moved } from "../../moves.ts";
 

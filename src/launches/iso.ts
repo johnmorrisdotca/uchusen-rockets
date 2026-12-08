@@ -23,7 +23,7 @@ export const GCAT_STATE_ISO: Readonly<Record<string, string | null>> = {
   DZ: "DZ", // Algeria
   ESCN: null, // Canary Is: a part of Spain with no ISO 3166-1 code of its own (IC is only an exceptional reservation)
   F: "FR", // France
-  GUF: "GF", // French Guiana: it has an ISO 3166-1 code of its own, which GCAT's code also names; John decides (FR or GF)
+  GUF: "GF", // French Guiana: it has an ISO 3166-1 code of its own, which GCAT's code also names; the maintainer decides (FR or GF)
   I: "IT", // Italy
   "I-ELDO": null, // ELDO: an international body
   "I-ESA": null, // ESA: an international body
@@ -38,7 +38,7 @@ export const GCAT_STATE_ISO: Readonly<Record<string, string | null>> = {
   N: "NO", // Norway
   NZ: "NZ", // New Zealand
   RU: "RU", // Russia
-  SU: null, // USSR (GCAT: 1922 Dec 30 to 1991 Dec 26): no current ISO 3166-1 code, and Russia's would rewrite history; John decides (RU, none or SU)
+  SU: null, // USSR (GCAT: 1922 Dec 30 to 1991 Dec 26): no current ISO 3166-1 code, and Russia's would rewrite history; the maintainer decides (RU, none or SU)
   TTPI: null, // Trust Territory of the Pacific Islands (GCAT: 1947 Jul 18 to 1979)
   UK: "GB", // United Kingdom
   US: "US", // United States
