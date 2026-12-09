@@ -2,6 +2,7 @@
 // graphics memory (buffers, vertex arrays, textures) that grow with each change, on a canvas past its pixel budget at any zoom on a 5K screen, and on a lost context that is not let go. With the Earth behind the rocket they
 // also fail on more than one frame request for it per page frame, on drawing it faster than its own low rate, on anything drawn out of sight or on a hidden tab, on its context or pictures kept after it is turned off, and on growth over 50 rounds of changes.
 import { execSync } from "node:child_process";
+import { SOFTWARE_GL_ARGS } from "@johnmorrisdotca/kazoku-ui/testing";
 import { chromium, expect as plainExpect, type Locator, type Page } from "@playwright/test";
 import { test } from "./base.ts";
 import { build } from "../src/build/index.ts";
@@ -1550,7 +1551,7 @@ test.describe("50 rounds", () => {
   test("the Earth on and off, and changing rocket and look: GPU objects flat after the first round, its context and pictures given back, and the memory measured", async () => {
     test.setTimeout(60 * 60_000);
     // a browser of its own, so its processes can be read
-    const server = await chromium.launchServer({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+    const server = await chromium.launchServer({ args: [...SOFTWARE_GL_ARGS] });
     let browser: Awaited<ReturnType<typeof chromium.connect>> | undefined;
     try {
       const pid = String(server.process().pid);

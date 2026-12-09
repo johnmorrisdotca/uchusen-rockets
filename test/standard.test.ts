@@ -7,7 +7,7 @@ import { test } from "node:test";
 
 const standard = (await import(new URL("../scripts/check-standard.mjs", import.meta.url).href)) as { STANDARD_VERSION: string; standardProblems(root: string): string[] };
 
-const RECORDED = { version: "2026-12-09", sha256: "77ac81c32432494aec041f817c4c67c7231d807c1106f4f64b5b240e2ba4ee1e" };
+const RECORDED = { version: "2026-12-09", sha256: "d98caa8399ea9c4a00138d02dd6a320ef92335b84258916bcc0ff647d26e70b2" };
 
 test("the check is kazoku-ui's, byte for byte", () => {
   assert.equal(standard.STANDARD_VERSION, RECORDED.version);
