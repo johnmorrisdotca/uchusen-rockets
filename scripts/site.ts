@@ -34,7 +34,7 @@ writeFileSync(join(site, "yard.html"), renderIndex("yard.html").replace("</head>
 writeFileSync(join(site, "embed-page.html"), renderIndex("embed-page.html").replace("</head>", `  ${thumbnailHead(pkg, { alt: ALT })}\n  </head>`));
 writeFileSync(join(site, "builder.html"), frame(readFileSync(join(root, "demo", "builder.html"), "utf8").replace("<!--page-bar-->", pageBar("builder.html")), "builder.html", "Choose a rocket, how it looks and which parts show, and copy the code that puts exactly that on your own page."));
 publishThumbnails(root, site);
-for (const file of ["showcase.css", "demo.css", "compare.css", "journey.css", "poster.css", "beam.css", "swarm.css", "inspect.css", "fleet-db.css", "fleet-compare.css", "yard.css", "family.css", "react-check.html", "element-check.html", "embed.html"]) cpSync(join(root, "demo", file), join(site, file));
+for (const file of ["showcase.css", "demo.css", "compare.css", "journey.css", "poster.css", "beam.css", "swarm.css", "inspect.css", "fleet-db.css", "fleet-compare.css", "yard.css", "react-check.html", "element-check.html", "embed.html"]) cpSync(join(root, "demo", file), join(site, file));
 cpSync(join(root, "dist", "assets"), join(site, "assets"), { recursive: true });
 // the realistic Earth's pictures, from the package: no wider than the demo asks for (`max-texture` in demo/earth.ts)
 const earthPictures = join(root, "node_modules", "@johnmorrisdotca", "chikyu-earth", "dist", "textures");

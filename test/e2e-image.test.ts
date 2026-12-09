@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const bin = fileURLToPath(new URL("../node_modules/.bin/kazoku-ci-image", import.meta.url));
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { scripts: Record<string, string> };
-const setup = "pnpm site && node scripts/docs-site.mjs build";
+const setup = "pnpm site && kazoku-docs-site build";
 
 test("pnpm test:e2e:image runs the demo in CI's Playwright image at 4 CPUs, two at a time", () => {
   const script = pkg.scripts["test:e2e:image"];
@@ -18,5 +18,5 @@ test("pnpm test:e2e:image runs the demo in CI's Playwright image at 4 CPUs, two 
   const shown = `${ran.stdout}\n${ran.stderr}`;
   assert.match(shown, /--workers=2/);
   assert.match(shown, /--cpus 4/);
-  assert.match(shown, /pnpm site && node scripts\/docs-site\.mjs build/);
+  assert.match(shown, /pnpm site && kazoku-docs-site build/);
 });

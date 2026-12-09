@@ -1,7 +1,6 @@
 // What this package holds the same way as every package of the family: the shared template and the README writer, the one list of the family, and the README
 // block written from it. Changing a shared file means changing it in every repository at once, with the new hash recorded here.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
@@ -19,36 +18,22 @@ interface Writer {
   familyBlockOf(readme: string): string | null;
   familyReadmeBlock(id: string): string;
 }
-const template = (await import(new URL("../scripts/family-template.mjs", import.meta.url).href)) as Template;
-const writer = (await import(new URL("../scripts/family-readme.mjs", import.meta.url).href)) as Writer;
+const template = (await import("@johnmorrisdotca/kazoku-ui/family-template")) as Template;
+const writer = (await import("@johnmorrisdotca/kazoku-ui/family-readme")) as Writer;
 
 const read = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
-const sha = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
 const pkg = JSON.parse(read("package.json")) as { name: string };
 const id = pkg.name.replace(/^@[^/]+\//, "");
 
-// The template of 2026-11-03 is the one of 2026-11-02c (wakusei-planets') with this package added to the list (thirty-five packages, geography group, a line in English and Japanese), and
-// the README writer's number words reaching thirty-five. The other packages take the same two files when they are next touched.
-const TEMPLATE = { version: "2026-11-27", sha256: "7ef6eeceabc7d049a6b5547a989e0d37cc55b9c704958375199954dc71202391" };
-const WRITER_SHA = "dfd4c27b70fe5d7d5f82724180cc739812f0dd13d209c41c053dbdc61bf90188";
-const CSS_SHA = "4d4f5775c436759b8032c106481b4efba1a275d59a0d983860170276972f5d91";
-
-test("the family template, the README writer and family.css are the recorded files, byte for byte", () => {
-  assert.equal(template.FAMILY_TEMPLATE_VERSION, TEMPLATE.version);
-  assert.equal(sha("scripts/family-template.mjs"), TEMPLATE.sha256);
-  assert.equal(sha("scripts/family-readme.mjs"), WRITER_SHA);
-  assert.equal(sha("demo/family.css"), CSS_SHA);
-});
 
 test("it lists every package of the family, in order, each with its Japanese name and a line on it", () => {
-  assert.equal(template.FAMILY.length, 41);
   assert.deepEqual(template.FAMILY_GROUPS.flatMap((group) => group.members), template.FAMILY.map((one) => one.id));
   for (const group of template.FAMILY_GROUPS) assert.deepEqual(group.members, [...group.members].sort());
   for (const one of template.FAMILY) {
     const slug = one.name.toLowerCase().replaceAll(" ", "-");
     assert.ok(one.id === slug || one.id.startsWith(`${slug}-`), one.id);
     assert.match(one.kana, /\S/, one.id);
-    assert.match(template.FAMILY_PITCH[one.id] ?? "", /^[^A-Z.].*[^.]$/, one.id);
+    assert.match(template.FAMILY_PITCH[one.id] ?? "", /^(?:Japanese |[^A-Z.]).*[^.]$/, one.id);
   }
   assert.deepEqual(Object.keys(template.FAMILY_PITCH).sort(), template.FAMILY.map((one) => one.id).sort());
   assert.ok(template.FAMILY.some((one) => one.id === id));

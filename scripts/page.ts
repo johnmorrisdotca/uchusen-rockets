@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { pageCreditsHtml, pageHeaderHtml, type PageTexts } from "@johnmorrisdotca/kazoku-ui/page-frame";
 
 import { WORDS } from "../demo/words.ts";
-import { FAMILY_SCRIPT, familyFooter, familyHead, familyHeader, familyUnreviewed } from "./family-template.mjs";
+import { FAMILY_SCRIPT, familyFooter, familyHead, familyHeader, familyUnreviewed } from "@johnmorrisdotca/kazoku-ui/family-template";
 
 const id = "uchusen-rockets";
 /** Where every credit is written in full. */
