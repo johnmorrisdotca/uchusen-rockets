@@ -39,8 +39,8 @@ importers:
         specifier: 1.8.0
         version: 1.8.0
       '@johnmorrisdotca/kazoku-ui':
-        specifier: ^1.3.0
-        version: 1.3.0(esbuild@0.25.12)(marked@18.1.3)(pagefind@1.6.0)(three@0.186.1)(typescript@5.9.3)
+        specifier: ^1.3.3
+        version: 1.3.3(esbuild@0.25.12)(marked@18.1.3)(pagefind@1.6.0)(three@0.186.1)(typescript@5.9.3)
       '@johnmorrisdotca/wakusei-planets':
         specifier: 0.61.0
         version: 0.61.0(@johnmorrisdotca/chikyu-earth@0.36.0)(three@0.186.1)
@@ -599,8 +599,8 @@ packages:
       three:
         optional: true
 
-  '@johnmorrisdotca/kazoku-ui@1.3.0':
-    resolution: {integrity: sha512-HUO6W4CUGsRyIvrGmZ8hRLgcMB/77/CfbbhzvgLGcsUGVrXQX0j4SSCXPJFpgf5qP3mNe5/dIwWcZpieezk2Vw==}
+  '@johnmorrisdotca/kazoku-ui@1.3.3':
+    resolution: {integrity: sha512-nm/vsY5VTveaJS22noiSyaBuYiAdQ4sKHiwcE51B+1NC/vWc40+yGyyNtWCWHqX3VbKcQH4+WbXzRdCiNCDomQ==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -2617,7 +2617,7 @@ snapshots:
     optionalDependencies:
       three: 0.186.1
 
-  '@johnmorrisdotca/kazoku-ui@1.3.0(esbuild@0.25.12)(marked@18.1.3)(pagefind@1.6.0)(three@0.186.1)(typescript@5.9.3)':
+  '@johnmorrisdotca/kazoku-ui@1.3.3(esbuild@0.25.12)(marked@18.1.3)(pagefind@1.6.0)(three@0.186.1)(typescript@5.9.3)':
     optionalDependencies:
       esbuild: 0.25.12
       marked: 18.1.3
