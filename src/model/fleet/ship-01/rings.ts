@@ -10,7 +10,7 @@ import { industrialWheel, liftTube, reach, rIn, roundSection, solar, type Geo, t
 const TAU = 2 * Math.PI;
 const deg = (a: number): number => (a * Math.PI) / 180;
 
-/** Where each ring stands. `bow` puts the smallest ring nearest the bow (the default); `aft` puts it at the stern, the build option. */
+/** Where each ring stands. `bow` puts the smallest ring nearest the bow (the default, John's pick); `aft` puts it at the stern, the build option. */
 export type Order = "bow" | "aft";
 export const RING_ORDER_DEFAULT: Order = "bow";
 

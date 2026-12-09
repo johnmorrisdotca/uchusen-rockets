@@ -23,7 +23,7 @@ export interface PickerCraft {
 const KINDS: readonly PickerKind[] = ["rocket", "craft", "station", "fleet"];
 
 /**
- * Reads the layout attribute. `strip` is Card. Anything else unknown is Browser, the chosen layout.
+ * Reads the layout attribute. `strip` is Card. Anything else unknown is Browser, the layout John picked.
  * @param raw The attribute or the address value.
  */
 export function parseLayout(raw: string | null | undefined): PickerLayout {
