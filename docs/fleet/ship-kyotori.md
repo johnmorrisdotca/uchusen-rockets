@@ -1,6 +1,6 @@
 # ISV 鏡鳥 Kyotori, SPX-045 (the mirror bird)
 
-Planned first flight 2469. The fleet's explorer of ships and a station: four ships of one class that dock into the housing at the stern of a station with a figured mirror ahead and four quarters of eight decks each. This package's own design; every figure is a design and says so. Concepts for the V2, built to the standard of Hanabusa. Names of the four ships come later: A, B, C and D stand in.
+Planned first flight 2469. The fleet's explorer of ships and a station: four ships of one class that dock into the housing at the stern of a station with a figured mirror ahead and four quarters of eight decks each. This package's own design; every figure is a design and says so. Concepts for John's V2, built to the standard of Hanabusa. Names of the four ships come later: A, B, C and D stand in.
 
 **鏡鳥 · Kyotori · "mirror bird".** Designation SPX-045. Class: explorer. The English is `IDENTITY.plain` in `src/model/fleet/ship-kyotori/specs.ts`. The record has no kana reading.
 

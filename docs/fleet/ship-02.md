@@ -257,7 +257,7 @@ The reference pictures are mood only. Nothing is traced; every shape is built in
 
 `node scripts/fleet-render.ts <folder>` draws every render and sheet from the real model, in one headless browser in software.
 
-**Size, decided.** A fleet ship's full-detail mesh is far larger than the package's 600 KB mesh limit (the whole ship is tens of megabytes), so fleet ships (a flag kept in the data, shown nowhere) ship **no prebuilt .glb** and only light drawings (under 80 KB, simple stand-ins for the detail). The 3D view is built in code at run time. The viewer's panel has a **Download 3D model** button that makes the full-detail .glb on demand from the ship on screen (the whole ship, or the one part shown alone), with `build().glb()` in the browser; `test/ship-02.test.ts` opens an exported file and checks that its parts and triangle counts match. The exemption is in `scripts/make-assets.ts`, `scripts/check-package.ts` and `test/build.test.ts`.
+**Size, decided by John.** A fleet ship's full-detail mesh is far larger than the package's 600 KB mesh limit (the whole ship is tens of megabytes), so fleet ships (a flag kept in the data, shown nowhere) ship **no prebuilt .glb** and only light drawings (under 80 KB, simple stand-ins for the detail). The 3D view is built in code at run time. The viewer's panel has a **Download 3D model** button that makes the full-detail .glb on demand from the ship on screen (the whole ship, or the one part shown alone), with `build().glb()` in the browser; `test/ship-02.test.ts` opens an exported file and checks that its parts and triangle counts match. The exemption is in `scripts/make-assets.ts`, `scripts/check-package.ts` and `test/build.test.ts`.
 
 ## Build time and memory, and the budget
 
