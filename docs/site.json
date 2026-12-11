@@ -20,6 +20,7 @@
     "./launches": { "en": "The launch log: orbital launch attempts since 1957, with lookups and counts", "ja": "打ち上げ記録：1957年以降の軌道打ち上げの試行と、検索・集計" },
     "./launches/source": { "en": "Launch log source and credit", "ja": "打ち上げ記録の出典とクレジット" },
     "./sites": { "en": "Launch sites, agency centres and tracking stations", "ja": "射場・宇宙機関の拠点・追跡局" },
-    "./sites/source": { "en": "Launch-site sources and credits", "ja": "射場データの出典とクレジット" }
+    "./sites/source": { "en": "Launch-site sources and credits", "ja": "射場データの出典とクレジット" },
+    "./sheets": { "en": "Printable sheets for children: a rocket to colour, a rocket to cut out and a to-scale line-up", "ja": "子ども向けの印刷用シート：ぬりえ、切り抜いて立てるロケット、大きさくらべ" }
   }
 }

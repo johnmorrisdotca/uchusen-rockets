@@ -1,0 +1,10 @@
+.kids-stage { display: grid; justify-items: center; gap: 10px; padding: 18px 12px 14px; margin-top: 1rem; }
+.kids-stage h1 { margin: 0; font-size: 1.5rem; }
+.kids-lede { max-width: 70ch; margin: 0; text-align: center; }
+.kids-picks { display: grid; gap: 8px; justify-items: center; }
+.kids-picks .fam-row { justify-content: center; }
+.kids-picks .fam-seg button, .kids-picks .fam-button { min-height: 48px; min-width: 48px; font-family: inherit; }
+.kids-seg { flex-wrap: wrap; justify-content: center; border-radius: 24px; }
+.kids-paper { width: min(1100px, 100%); overflow: hidden; position: relative; border-radius: 6px; background: var(--line, #1a2233); }
+.kids-picks [hidden] { display: none; }
+.kazoku-page { margin: 0; }

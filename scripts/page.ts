@@ -27,6 +27,7 @@ const TITLES = {
   "fleet-db.html": ["Uchusen Rockets 宇宙船: fleet record", "The SPX ships, then one ship's sections, chosen in one row and kept in the address."],
   "fleet-compare.html": ["Uchusen Rockets 宇宙船: three ships at one scale", "The explorer, the command ship and the heavy transport stand side by side at one scale, from their own models, and the view stays in the address."],
   "yard.html": ["Uchusen Rockets 宇宙船: yard", "Three bays side by side. The name is a placeholder. Choose a bay, the lounge, the visitor port or the free spine, and play that bay's ship being built."],
+  "kids.html": ["Uchusen Rockets 宇宙船: sheets for children", "Printable sheets for children: a rocket to colour, a rocket to cut out and stand up, and rockets beside a person and a building at one scale, on A4 or US Letter, in English and Japanese. Print them or save a PDF."],
   "embed-page.html": ["Uchusen Rockets 宇宙船: embed", "Choose a rocket and copy the code that puts exactly that on a page of your own. The same choices open the bare frame."],
 } as const;
 /** What each page is, in both languages, for the page frame's header line (and its title and description in the reader's language). The English is the page's title and description above. */
@@ -43,6 +44,7 @@ const WHAT: Record<string, PageName> = {
   "fleet-db.html": { en: "fleet record", ja: "艦隊の記録", jaDescription: "SPX の船と、1隻の区画を、1列のボタンで選びます。選んだものはアドレスに残ります。" },
   "fleet-compare.html": { en: "three ships at one scale", ja: "3隻を同じ縮尺で", jaDescription: "探査船、指揮船、大型輸送船を、それぞれのモデルから同じ縮尺で並べます。表示はアドレスに残ります。" },
   "yard.html": { en: "yard", ja: "造船所", jaDescription: "3つのベイが並んでいます。名前は仮のものです。ベイ、ラウンジ、見学用の港、空いている背骨を選び、そのベイの船ができていく様子を再生します。" },
+  "kids.html": { en: "sheets to print", ja: "印刷用シート", jaDescription: "子ども向けの印刷用シートです。色を塗るロケット、切り抜いて立てるロケット、人やビルとロケットの大きさを比べる図を、英語と日本語で用意します。A4 でも US レターでも、印刷するか PDF で保存できます。" },
   "embed-page.html": { en: "embed", ja: "自分のページに置く", jaDescription: "ロケットを選び、そのとおりの絵を自分のページに置くコードをコピーします。同じ選び方で、枠だけのページも開けます。" },
   "builder.html": { en: "code builder", ja: "コードを作る", jaDescription: "ロケット、見た目、見せる部品を選び、そのとおりの絵を自分のページに置くコードをコピーします。" },
 };
@@ -55,7 +57,7 @@ export function frame(html: string, file: string, description: string, what = WH
     ja: { name: "宇宙船 Uchusen Rockets", what: what.ja, description: what.jaDescription },
   };
   const credits = pageCreditsHtml({ en: (WORDS.en as Record<string, string>).creditLine!, ja: (WORDS.ja as Record<string, string>).creditLine! }, { href: NOTICE });
-  return html.replace("<!--frame:header-->", pageHeaderHtml(texts, { meta: true })).replace("<!--frame:credits-->", credits);
+  return html.replace("<!--frame:header-->", pageHeaderHtml(texts, { meta: true, sheets: "kids.html" })).replace("<!--frame:credits-->", credits);
 }
 
 const PAGES = [
