@@ -1,7 +1,7 @@
 // Every page a reader opens uses the family's shell. A new page in demo/ fails here until it does.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 
 const read = (path: string) => readFileSync(path, "utf8");
 

@@ -1,7 +1,7 @@
 // Burns and transfers: impulsive and finite burns, transfers flown by propagation and checked against the closed forms of
 // journey/physics.ts, the change of plane at a node, the bi-elliptic transfer, and where two orbits cross.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { biElliptic, burnStart, crossings, deltaV, directionOf, elementsOf, exhaustSpeedOf, flyBurn, flyPlan, gravityAt, impulse, massAfter, nodes, planeChange, propagate, relativeInclination, speedChangeFor, stateOf, type Engine, type State, type Vec3 } from "../src/physics/index.ts";
 import { hohmann } from "../src/journey/physics.ts";
 
@@ -173,9 +173,9 @@ test("where two orbits in one plane cross: both points are on both, orbits that 
   for (const nu of found) assert.ok(Math.abs(transfer.semiLatus / (1 + transfer.e * Math.cos(nu)) - middle) < 1e-3);
   const far = elementsOf(GM, [1e9, 0, 0], [0, Math.sqrt(GM / 1e9), 0]);
   assert.deepEqual(crossings(transfer, far), []);
-  const escape = elementsOf(GM, [R1, 0, 0], [0, 12_000, 0]);
-  assert.equal(crossings(escape, far).length, 2);
-  assert.ok(crossings(escape, far).every((nu) => 1 + escape.e * Math.cos(nu) > 0));
+  const escapeOrbit = elementsOf(GM, [R1, 0, 0], [0, 12_000, 0]);
+  assert.equal(crossings(escapeOrbit, far).length, 2);
+  assert.ok(crossings(escapeOrbit, far).every((nu) => 1 + escapeOrbit.e * Math.cos(nu) > 0));
 });
 
 test("a plan whose burns overlap is refused", () => {

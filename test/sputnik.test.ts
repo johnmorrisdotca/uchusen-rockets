@@ -1,6 +1,6 @@
 // Sputnik 1: the launch announcement's sphere. The mount locations and rod diameters are unsourced.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
 

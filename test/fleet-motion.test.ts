@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { angleAt, MOTIONS, motionNote, motionsOf, motionSpeed, motionWanted, slideAt, type Motion } from "../src/index.ts";
 import { parts as hanabusa } from "../src/model/fleet/ship-01/index.ts";
 import { parts as miyamoto } from "../src/model/fleet/ship-03/index.ts";

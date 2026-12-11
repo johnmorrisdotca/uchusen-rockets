@@ -1,6 +1,6 @@
 // Names under each craft's foot, and the plinth a craft in space stands on. Pure: no picture is drawn.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { placeNameLabels } from "../src/element/namePlace.ts";
 import { plinthBoxes } from "../src/element/plinth.ts";
 import { fliesInSpace } from "../src/rockets.ts";
@@ -34,7 +34,9 @@ test("names that would pile into one column step apart and stay inside", () => {
     { footX: 620, footY: 470, w: 240, h: 16 },
   ];
   const placed = placeNameLabels(labels, 1000, 500);
-  placed.forEach((at, index) => assert.ok(inside(at, labels[index].w, labels[index].h, 1000, 500), String(index)));
+  placed.forEach((at, index) => {
+    assert.ok(inside(at, labels[index].w, labels[index].h, 1000, 500), String(index));
+  });
   for (let i = 0; i < placed.length; i++) {
     for (let j = i + 1; j < placed.length; j++) assert.ok(clear(placed[i], labels[i].w, labels[i].h, placed[j], labels[j].w, labels[j].h), `${i} covers ${j}`);
   }

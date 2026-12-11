@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { flag } from "@johnmorrisdotca/hata/load";
 import { MAKER_COUNTRIES, PLANNED_ROCKETS, ROCKETS } from "../src/index.ts";
 import { flagSvg, setFlagLoader } from "../src/element/flag.ts";

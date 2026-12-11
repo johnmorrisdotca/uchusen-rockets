@@ -1,6 +1,6 @@
 // Ship 02, the fictional Heavy Transport: the voyage arithmetic (relativistic, constant proper acceleration, a flip at halfway), the spec block against the physics, the engine cards, the sections, the parts.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { C, G0, LY, YEAR_S, jetPowerW, massRatio, rangeLightYears, ship02Budget, thrustN, voyage } from "../src/model/fleet/ship-02/journey.ts";
 import { DECKS, BUDGET, DESIGN, ENGINE_CARDS, HULL_STACK_RING, INSETS, SPEC, TANK_CAPACITY_T } from "../src/model/fleet/ship-02/specs.ts";
 import { SECTIONS } from "../src/model/fleet/ship-02/sections.ts";

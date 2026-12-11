@@ -1,6 +1,6 @@
 // Chute arrays (MODULES-491): one part, three forms, shared by Miyamoto and Kaminari. A ring is an annulus on spokes, an umbrella is petals to the hub, a fan is pleated fins in one plane. Each opens from a slim bundle.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { chute, CHUTE_FORMS, type ChuteForm } from "../src/model/fleet/chute.ts";
 import { motionsOf } from "../src/model/fleet/motion.ts";
 import { KAMINARI_VARIANTS } from "../src/data/kaminari-concepts.ts";

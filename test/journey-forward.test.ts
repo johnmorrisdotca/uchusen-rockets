@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { bodySpan, destinationGrow, forwardStar, perceivedAlong, perceivedSpan } from "../src/journey/forward.ts";
 
 test("a star stays put at rest and crowds the nose as the ship nears light", () => {

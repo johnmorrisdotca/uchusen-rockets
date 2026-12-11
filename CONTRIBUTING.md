@@ -15,7 +15,7 @@ Thank you for helping. Bug reports, ideas and pull requests are all welcome. Bug
 - **The core has no dependency.** The root and build entries import neither three.js nor the DOM. The element loads three.js only for a 3D view.
 - **Anything from outside is treated as text.** A new option that reaches markup has a test with a hostile value.
 - **Test what you change.** Tests sit in `test/` and `e2e/`. A rule you change has a test that would have caught it.
-- **Needs Node 22 or later** to use the package, and **22.18 or later** to work on it: the tests and scripts run TypeScript directly with Node's own type stripping. So the TypeScript uses only syntax that can be erased (`erasableSyntaxOnly`), `import type` for types and a `.ts` extension on every relative import.
+- **Needs Node 22 or later** to use the package, and **22.18 or later** to work on it: the scripts run TypeScript directly with Node's own type stripping. Vitest runs the unit tests. So the TypeScript uses only syntax that can be erased (`erasableSyntaxOnly`), `import type` for types and a `.ts` extension on every relative import.
 - **Ports.** This package owns local ports 8275 to 8299 and nothing outside them. The demo's server is on 8275 (`scripts/dev.ts`), the tests' on 8276 (`playwright.config.ts`; `TEST_PORT` names another), the picture scripts' on 8277, and any other server takes 8278 and up. Check with `lsof -iTCP:<port> -sTCP:LISTEN` first, and stop a server by its process id, never by name.
 
 ## A new rocket
@@ -33,10 +33,11 @@ One change per pull request. Say what changed and how you checked it, and add a 
 ## Commands
 
 ```sh
-pnpm check          # lint, types, tests, the build and the packed package
+pnpm check          # Biome, types, copy check, coverage, build and package checks
 pnpm verify         # all of that, the docs' examples and the browser tests
-pnpm test           # the unit tests
-pnpm test:demo      # build the site and play it in a real browser at a phone's width and a desk's
+pnpm test           # Vitest unit tests
+pnpm test:coverage  # Vitest with coverage, followed by the serial timing checks
+pnpm test:demo      # Playwright on phone and desktop, with axe and Linux screenshots
 pnpm test:e2e:image # the same tests in CI's Playwright image, at 4 CPUs. Playwright arguments go after --
 pnpm test:freeze    # only the freeze test: what the page asks of the machine, in software, at a desk's width
 pnpm test:package   # pack it as npm does, install it in an empty project, import every entry

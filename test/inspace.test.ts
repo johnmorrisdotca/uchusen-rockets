@@ -1,6 +1,6 @@
 // In space the lower stages are gone. The launch stack is what a picture shows until it is asked otherwise.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { besideCraft } from "../src/beside.ts";
 import { build } from "../src/build/index.ts";
 import { spaceLength, spaceSlots } from "../src/inspace.ts";

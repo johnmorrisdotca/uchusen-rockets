@@ -1,6 +1,6 @@
 // The render comparison tool: it reads a PNG and counts the pixels that differ by more than a tolerance.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { deflateSync } from "node:zlib";
 import { differing, readPng } from "../scripts/render-diff.ts";
 

@@ -1,6 +1,6 @@
 // Picking one part draws it full and the rest dimmed. The list names each part, and a launch date only when a source gives one.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { partsOf } from "../src/partList.ts";
 

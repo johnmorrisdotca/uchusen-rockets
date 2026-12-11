@@ -21,9 +21,9 @@ test("the poster shows the rockets, the fleet and what is still to add, and the 
   const before = await wide();
   const bar = page.locator('kazoku-view-controls[for="poster-stage"]');
   await expect(bar).toBeVisible();
-  await bar.evaluate((node) => (node.shadowRoot?.querySelector("[data-b='in']") as HTMLButtonElement).click());
+  await bar.evaluate((node) => node.shadowRoot!.querySelector<HTMLButtonElement>("[data-b='in']")!.click());
   await expect.poll(wide).toBeGreaterThan(before);
-  await bar.evaluate((node) => (node.shadowRoot?.querySelector("[data-b='fit']") as HTMLButtonElement).click());
+  await bar.evaluate((node) => node.shadowRoot!.querySelector<HTMLButtonElement>("[data-b='fit']")!.click());
   await expect.poll(wide).toBeCloseTo(before, 0);
 });
 

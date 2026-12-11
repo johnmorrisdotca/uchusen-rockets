@@ -1,6 +1,6 @@
 // A ship that fills the frame is near, even when the camera itself has not moved in.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { fineDue } from "../src/element/scene.ts";
 
 test("the fine model follows the camera, and a large craft on a page with the Earth", () => {

@@ -1,6 +1,6 @@
 // Journey mode's arithmetic against the numbers the sources print: the Hohmann transfers, the burns that leave and enter a well, the synodic period, constant acceleration with a flip, and the launch windows from real positions.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { WAKUSEI_SOURCE } from "../demo/journey-bodies.ts";
 import { AU_KM, C, circularSpeed, DAY_S, escapeBurn, flipAndBurn, G0, GM_KM3_S2, hohmann, kepler, LY_M, synodicPeriod, windows, YEAR_S } from "../src/journey/index.ts";
 import { transferPoint } from "../src/journey/physics.ts";

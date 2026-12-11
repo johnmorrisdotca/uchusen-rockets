@@ -2,7 +2,7 @@
 // the 1976 U.S. Standard Atmosphere against rows of its printed Table I (test/data/ussa1976-table1.json), and drag in flight.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { test } from "vitest";
 import { airVelocity, atmosphereAt, dragAcceleration, dynamicPressure, EARTH_ATMOSPHERE, exhaustSpeedOf, gravityAt, machNumber, MARS_ATMOSPHERE, propagate, standardAtmosphere, thrustAt, VENUS_ATMOSPHERE, type AtmosphereModel, type State, type Vec3 } from "../src/physics/index.ts";
 
 const ORBITER = JSON.parse(readFileSync(new URL("data/orbiter-atmosphere.json", import.meta.url), "utf8")) as { air: { planet: string; altitude: number; temperature: number; pressure: number; density: number }[] };

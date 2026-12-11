@@ -213,6 +213,8 @@ export function quarterPart(index: number, o: { cut?: boolean; furnish?: boolean
 /** The whole station: core, the four quarters (the one at `cutQuarter`, if any, cut open and furnished), the wings in a state, and the stern housing. */
 export function station(o: { wings?: WingState; cutQuarter?: number; shaftX?: number; furnish?: boolean } = {}): Piece[] {
   const out: Piece[] = [...stationCore(), ...wings(o.wings ?? "full"), ...housing(335, o.shaftX ?? 13.5)];
-  STATION.kinds.forEach((_, k) => out.push(...quarterPart(k, { cut: o.cutQuarter === k, furnish: o.furnish !== false })));
+  STATION.kinds.forEach((_, k) => {
+    out.push(...quarterPart(k, { cut: o.cutQuarter === k, furnish: o.furnish !== false }));
+  });
   return out;
 }

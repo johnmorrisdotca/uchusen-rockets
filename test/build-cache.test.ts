@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { test } from "node:test";
+import { test } from "vitest";
 
 test("visiting fleet models releases old geometry and rebuilds the same bounds", () => {
   const buildUrl = new URL("../src/build/index.ts", import.meta.url).href;

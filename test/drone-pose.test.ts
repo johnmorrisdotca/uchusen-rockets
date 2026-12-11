@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { Mesh } from "three";
 import { blendPoses, posedDrone } from "../src/element/nearPoses.ts";
 import { farPieces } from "../src/model/fleet/drone/far.ts";

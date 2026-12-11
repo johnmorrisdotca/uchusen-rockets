@@ -239,7 +239,9 @@ The published package has no runtime dependency of its own. These are peer depen
 | typescript | 5.9 | Apache-2.0 | The build |
 | esbuild | 0.25 | MIT | Bundling the demo |
 | @playwright/test | 1.64.0 | Apache-2.0 | The browser tests |
-| eslint, @eslint/js, typescript-eslint | 9, 9, 8 | MIT | Lint |
+| @biomejs/biome | 2.6.10 | MIT OR Apache-2.0 | Lint |
+| vitest, @vitest/coverage-v8 | 5.1.2 | MIT | Unit tests and coverage |
+| @axe-core/playwright | 4.14.1 | MPL-2.0 | Browser accessibility tests |
 | @gltf-transform/core, extensions, functions | 4.5.1 | MIT | Reducing the models, by hand, never at build time |
 | draco3dgltf | 1.5.7 | Apache-2.0 | Reading NASA's compressed files, by hand, never at build time |
 | meshoptimizer | 1.3.0 | MIT | Simplifying the models, by hand |

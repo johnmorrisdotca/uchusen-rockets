@@ -1,6 +1,6 @@
 // The swarm count follows the ship, and a drone stays outside the hull until the last move into its slot.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
 import { assemblyOf, buildOf, PHASE_SHARE, playFrame, SHOP_LIMIT_M, stepPhase } from "../src/buildPlay.ts";
 import { growPart, ringPiece, sectorNormals, spinUp } from "../src/element/buildArc.ts";

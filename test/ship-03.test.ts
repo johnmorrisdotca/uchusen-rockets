@@ -1,6 +1,6 @@
 // ISV Miyamoto (SPX-452): the physics the bible prints, its parts in metres, the detail on every module, one mesh for one description, the named sections and decks, and how long it takes to build.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { toGlb } from "../src/build/glb.ts";
 import { build } from "../src/build/index.ts";
 import { BUILD_BUDGET_MS, MATERIALS, PART_ENTRIES, ROCKETS, check } from "../src/index.ts";

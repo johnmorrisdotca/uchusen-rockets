@@ -1,7 +1,7 @@
 // The model-reduction script's own helpers: finding a vertex within a tolerance, the connected pieces of an instanced mesh, and the stop for a recipe part nothing falls in.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import { Document } from "@gltf-transform/core";
 import { piecesOf } from "../scripts/pieces.ts";
 import { skipsEmptyPart } from "../scripts/recipe-parts.ts";

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { dronePieces } from "../src/model/fleet/drone/index.ts";
 import { contextOf, drum } from "../src/model/fleet/hull.ts";
 import { isCoarse } from "../src/model/fleet/levels.ts";

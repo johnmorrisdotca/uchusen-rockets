@@ -445,7 +445,7 @@ test("a look chosen while the 3D view starts, or while a rocket loads, is the lo
 test("leaving the painted look clears data-painted, even while a model is still on its way", async ({ page, browserName }) => {
   test.skip(!is3d(browserName), "WebGL is drawn in Chromium here");
   // a model that never comes in leaves the painted look at "loading"
-  await page.route("**/assets/models/**", () => {});
+  await page.route("**/assets/models/**", () => undefined);
   await page.goto(`${URL}?look=line`);
   await foldPicker(page);
   await reach3d(page);
@@ -1466,7 +1466,7 @@ test("a superseded load does not announce the newer variant twice", async ({ pag
     type State = { held: boolean; events: string[]; release: () => void };
     const view = (node as unknown as { viewer: Viewer }).viewer;
     const load = view.load.bind(view);
-    let release = () => {};
+    let release: () => void = () => undefined;
     const gate = new Promise<void>((done) => { release = done; });
     const state: State = { held: false, events: [], release };
     Object.assign(window, { __loadRace: state });

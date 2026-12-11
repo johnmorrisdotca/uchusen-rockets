@@ -1,6 +1,6 @@
 // The shared docking choice: a craft meets the collar it is allowed at, one to a port, and a later build does not keep the previous craft.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { CREW_PORT_Y, dockedCraft, dockedReach, dockMenu, dockPlan } from "../src/model/fleet/docked.ts";
 import { DOCK } from "../src/model/fleet/ship-01/docking.ts";

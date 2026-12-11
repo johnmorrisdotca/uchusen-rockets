@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { shownInWindow, type StageBox } from "../src/element/onScreen.ts";
 
 const frame = { width: 390, height: 844 };

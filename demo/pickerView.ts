@@ -30,7 +30,7 @@ export class ShipPickerElement extends HTMLElement {
   #family: MakerId | "all" = "all";
   #ready = false;
   #focusSearch = false;
-  onChoose: (choice: ShipChoice) => void = () => {};
+  onChoose: (choice: ShipChoice) => void = () => undefined;
 
   connectedCallback(): void {
     this.#ready = true;

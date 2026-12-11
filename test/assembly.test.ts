@@ -1,6 +1,6 @@
 // The assembly order of the fleet ships that had none: the first design, and the ships made of kit modules. Every slot is one flight, the keel goes up from the first module, and what hangs waits for what it stands on.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { buildOf, flightNow, kitAssembly, playFrame, SAMPLE_SHIPS } from "../src/index.ts";
 import type { BuildStep } from "../src/model/fleet/buildSpan.ts";
 import { SHIP_02_BUILD_DAYS } from "../src/model/fleet/ship-02/buildOrder.ts";

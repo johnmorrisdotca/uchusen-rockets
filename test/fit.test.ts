@@ -1,6 +1,6 @@
 // The fit check: only the records and joints count, wherever a part came from; a mix says what it is.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { check, PART_ENTRIES, partEntry } from "../src/index.ts";
 import { build, FitError } from "../src/build/index.ts";
 

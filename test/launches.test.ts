@@ -1,7 +1,7 @@
 // The launch log: its spot checks against launches everybody knows, its lookups and counts, its link to this package's rockets, its credit, and that it stays a sub-path of its own.
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import { ROCKETS } from "../src/index.ts";
 import {
   countLaunches,

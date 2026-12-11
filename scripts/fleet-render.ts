@@ -153,7 +153,8 @@ function place(items: { id: string; label: string; x: number; y: number }[], W: 
     const side = i % 2 === 0 ? "top" : "bottom";
     const w = it.label.length * 8.1 + 14;
     const key = (top ? side : side) + "";
-    const list = (ends[key] ??= new Array(levels).fill(-1e9));
+    ends[key] ??= new Array<number>(levels).fill(-1e9);
+    const list = ends[key];
     let lvl = list.findIndex((end) => end + gap < it.x - w / 2);
     if (lvl < 0) lvl = list.indexOf(Math.min(...list));
     list[lvl] = it.x + w / 2;

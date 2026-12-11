@@ -131,13 +131,14 @@
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json && node scripts/make-assets.ts",
     "assets": "node scripts/make-assets.ts",
-    "lint": "eslint .",
+    "lint": "biome lint . --diagnostic-level=error",
     "typecheck": "tsc -p tsconfig.check.json && tsc -p tsconfig.tools.json && tsc -p tsconfig.demo.json",
-    "test": "node --test --test-skip-pattern=budget test/*.test.ts && pnpm test:budget",
-    "test:budget": "node --test --test-concurrency=1 --test-name-pattern=budget test/*.test.ts",
+    "test": "vitest run --testNamePattern=\"^(?!.*budget)\" && pnpm test:budget",
+    "test:budget": "vitest run --no-file-parallelism --testNamePattern=budget",
+    "test:coverage": "vitest run --testNamePattern=\"^(?!.*budget)\" --coverage && pnpm test:budget",
     "test:package": "pnpm build && node scripts/check-package.ts",
     "test:readme": "pnpm build && node scripts/check-readme-examples.ts",
-    "check": "pnpm lint && node scripts/check-copies.ts && pnpm typecheck && pnpm test && pnpm build && node scripts/check-package.ts",
+    "check": "pnpm lint && node scripts/check-copies.ts && pnpm typecheck && pnpm test:coverage && pnpm build && node scripts/check-package.ts",
     "verify": "pnpm check && node scripts/check-readme-examples.ts && pnpm test:demo",
     "prepublishOnly": "pnpm check",
     "site": "pnpm build && node scripts/site.ts && kazoku-family-css site && kazoku-parts site",
@@ -176,13 +177,14 @@
     "@angular/compiler": "^22.2.4",
     "@angular/core": "^22.2.4",
     "@angular/platform-browser": "^22.2.4",
-    "@eslint/js": "9.39.5",
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.10",
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
     "@johnmorrisdotca/chikyu-earth": "0.36.0",
     "@johnmorrisdotca/hata": "1.8.0",
-    "@johnmorrisdotca/kazoku-ui": "^1.3.0",
+    "@johnmorrisdotca/kazoku-ui": "^1.5.0",
     "@johnmorrisdotca/wakusei-planets": "0.61.0",
     "@playwright/test": "1.64.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
@@ -191,9 +193,9 @@
     "@types/react-dom": "19.2.3",
     "@types/three": "0.186.0",
     "@vitejs/plugin-vue": "^6.0.10",
+    "@vitest/coverage-v8": "5.1.2",
     "draco3dgltf": "1.5.7",
     "esbuild": "0.25.12",
-    "eslint": "9.39.5",
     "jscpd": "4.0.5",
     "marked": "^18.1.3",
     "meshoptimizer": "1.3.0",
@@ -204,8 +206,8 @@
     "svelte": "^5.57.3",
     "three": "0.186.1",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.72.1",
     "vite": "^8.3.5",
+    "vitest": "5.1.2",
     "vue": "^3.5.44",
     "webpack": "^5.112.2",
     "webpack-cli": "^7.3.1"
@@ -213,10 +215,5 @@
   "publishConfig": {
     "access": "public"
   },
-  "packageManager": "pnpm@10.11.0",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  }
+  "packageManager": "pnpm@10.34.10"
 }

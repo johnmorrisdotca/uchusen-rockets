@@ -1,7 +1,7 @@
 // The kids' sheets: every rocket offered has a drawing, every sheet draws on every paper in both languages, the sizes are the sourced heights, the text fits its room, no mark or maker's name is on a sheet and a hostile value is escaped.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import { DEFAULT_MARGIN_MM, PAGE_NAMES, printableSize, TYPE_PRESETS } from "@johnmorrisdotca/kazoku-ui/print";
 import { build, COMPARES } from "../src/build/index.ts";
 import { check } from "../src/fit.ts";

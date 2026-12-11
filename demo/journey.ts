@@ -1113,7 +1113,9 @@ function draw(force = false): void {
     const p = preheat(state.missionS);
     const segments = byId("segments");
     if (segments.childElementCount !== 10) segments.replaceChildren(...Array.from({ length: 10 }, () => document.createElement("i")));
-    [...segments.children].forEach((node, i) => ((node as HTMLElement).dataset.on = i < p.full ? "1" : i === p.full && p.partial > 0.2 ? "half" : "0"));
+    [...segments.children].forEach((node, i) => {
+      (node as HTMLElement).dataset.on = i < p.full ? "1" : i === p.full && p.partial > 0.2 ? "half" : "0";
+    });
     setText(byId("preheat-percent"), `${p.percent} %`);
   }
   const ign = byId("ignition");

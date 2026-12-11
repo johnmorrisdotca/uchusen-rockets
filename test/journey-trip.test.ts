@@ -1,6 +1,6 @@
 // Journey mode's crafts, verdicts, timeline and countdown: every figure has a source or is marked an estimate, every verdict says why, and every moment of a trip can be drawn on its own.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { WAKUSEI_SOURCE as S } from "../demo/journey-bodies.ts";
 import { BUDGET, DESIGN } from "../src/model/fleet/ship-02/specs.ts";
 import { DRY_T } from "../src/model/fleet/ship-02/dims.ts";

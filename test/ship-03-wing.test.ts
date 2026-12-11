@@ -1,6 +1,6 @@
 // Miyamoto's bird-wing solar array (MODULES-490): a jointed spar and overlapping feathers behind the glass elevator, folded, half open and open.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { motionsOf } from "../src/model/fleet/motion.ts";
 import { ELEVATOR, ENVELOPE } from "../src/model/fleet/ship-03/dims.ts";
 import { birdWing, type WingPose } from "../src/model/fleet/ship-03/wing.ts";

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { slewAngle, trackAngle, trackTilt } from "../src/model/fleet/sunTrack.ts";
 import { turnedVector } from "../src/model/moves.ts";
 import type { Vec3 } from "../src/model/pieces.ts";

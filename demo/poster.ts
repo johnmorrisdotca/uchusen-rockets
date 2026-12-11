@@ -59,7 +59,7 @@ const ENGLISH: PosterCopy = {
   scale: "20 m",
 };
 
-const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escapeXml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export interface PosterCraft {
   key: string;
@@ -257,17 +257,17 @@ export function posterSvg(copy: PosterCopy = ENGLISH, look: LookName = "painted"
   const inner = SHEET_W - PAD * 2;
   const rows = packRows(craft, POSTER_UNIT, inner);
   const parts: string[] = [];
-  parts.push(`<text x="${PAD}" y="40" fill="#172033" font-size="32" font-family="sans-serif">${escape(copy.title)}</text>`);
-  parts.push(`<text x="${PAD}" y="62" fill="#3d4b60" font-size="14" font-family="sans-serif">${escape(copy.same)}</text>`);
+  parts.push(`<text x="${PAD}" y="40" fill="#172033" font-size="32" font-family="sans-serif">${escapeXml(copy.title)}</text>`);
+  parts.push(`<text x="${PAD}" y="62" fill="#3d4b60" font-size="14" font-family="sans-serif">${escapeXml(copy.same)}</text>`);
   const bar = 20 * POSTER_UNIT;
   const barX = SHEET_W - PAD - bar;
   parts.push(`<line x1="${barX}" y1="34" x2="${barX + bar}" y2="34" stroke="#172033" stroke-width="3"/>`);
-  parts.push(`<text x="${barX}" y="52" fill="#172033" font-size="13" font-family="sans-serif">${escape(copy.scale)}</text>`);
+  parts.push(`<text x="${barX}" y="52" fill="#172033" font-size="13" font-family="sans-serif">${escapeXml(copy.scale)}</text>`);
   const personH = 1.8 * POSTER_UNIT;
   const personX = barX - 36;
   parts.push(`<circle cx="${personX}" cy="${36 - personH}" r="${personH * 0.18}" fill="#172033"/>`);
   parts.push(`<rect x="${personX - personH * 0.16}" y="${38 - personH * 0.78}" width="${personH * 0.32}" height="${personH * 0.62}" rx="1" fill="#172033"/>`);
-  parts.push(`<text x="${personX}" y="64" text-anchor="middle" fill="#3d4b60" font-size="9" font-family="sans-serif">${escape(copy.person)}</text>`);
+  parts.push(`<text x="${personX}" y="64" text-anchor="middle" fill="#3d4b60" font-size="9" font-family="sans-serif">${escapeXml(copy.person)}</text>`);
   let legendX = PAD;
   let legendY = 78;
   for (const id of Object.keys(MAKERS) as MakerId[]) {
@@ -278,7 +278,7 @@ export function posterSvg(copy: PosterCopy = ENGLISH, look: LookName = "painted"
       legendY += 18;
     }
     parts.push(`<rect x="${legendX}" y="${legendY}" width="9" height="9" rx="2" fill="${MARK[id]}"/>`);
-    parts.push(`<text x="${legendX + 13}" y="${legendY + 9}" fill="#172033" font-size="11" font-family="sans-serif">${escape(MAKERS[id])}</text>`);
+    parts.push(`<text x="${legendX + 13}" y="${legendY + 9}" fill="#172033" font-size="11" font-family="sans-serif">${escapeXml(MAKERS[id])}</text>`);
     legendX += chip;
   }
   let y = legendY + 32;
@@ -300,9 +300,9 @@ export function posterSvg(copy: PosterCopy = ENGLISH, look: LookName = "painted"
       const lines = wrapName(one.name);
       const stagger = index % 2 === 1 ? 40 : 0;
       const nameTop = base + 16 + stagger;
-      const nameLines = lines.map((line, lineIndex) => `<tspan x="${x + cell / 2}" dy="${lineIndex === 0 ? 0 : 9}">${escape(line)}</tspan>`).join("");
-      const flight = one.flight ? `<tspan x="${x + cell / 2}" dy="10">${escape(one.flight)}</tspan>` : "";
-      parts.push(`<text data-poster-label="1" x="${x + cell / 2}" y="${nameTop}" text-anchor="middle" fill="#172033" font-size="8" font-family="sans-serif">${nameLines}<tspan x="${x + cell / 2}" dy="10">${escape(one.height)}</tspan>${flight}</text>`);
+      const nameLines = lines.map((line, lineIndex) => `<tspan x="${x + cell / 2}" dy="${lineIndex === 0 ? 0 : 9}">${escapeXml(line)}</tspan>`).join("");
+      const flight = one.flight ? `<tspan x="${x + cell / 2}" dy="10">${escapeXml(one.flight)}</tspan>` : "";
+      parts.push(`<text data-poster-label="1" x="${x + cell / 2}" y="${nameTop}" text-anchor="middle" fill="#172033" font-size="8" font-family="sans-serif">${nameLines}<tspan x="${x + cell / 2}" dy="10">${escapeXml(one.height)}</tspan>${flight}</text>`);
       x += cell + gap;
     }
     y = base + LABEL + 4;
@@ -318,16 +318,16 @@ export function posterSvg(copy: PosterCopy = ENGLISH, look: LookName = "painted"
   const fleetUnit = Math.min(POSTER_UNIT, (inner * 0.96) / longest);
   const ratio = Math.max(1, Math.round(POSTER_UNIT / fleetUnit));
   y += 8;
-  parts.push(`<text x="${PAD}" y="${y + 16}" fill="#172033" font-size="14" font-family="sans-serif">${escape(copy.fleet.replace("{n}", String(ratio)))}</text>`);
+  parts.push(`<text x="${PAD}" y="${y + 16}" fill="#172033" font-size="14" font-family="sans-serif">${escapeXml(copy.fleet.replace("{n}", String(ratio)))}</text>`);
   y += 28;
   for (const ship of ships) {
     const drawn = drawShip(ship.built, fleetUnit, look, PAD, y);
     parts.push(drawn.svg);
-    parts.push(`<text x="${PAD}" y="${y + drawn.tall * fleetUnit + 12}" fill="#172033" font-size="9" font-family="sans-serif">${escape(ship.name)}</text>`);
+    parts.push(`<text x="${PAD}" y="${y + drawn.tall * fleetUnit + 12}" fill="#172033" font-size="9" font-family="sans-serif">${escapeXml(ship.name)}</text>`);
     y += drawn.tall * fleetUnit + 22;
   }
   y += 10;
-  parts.push(`<text x="${PAD}" y="${y}" fill="#3d4b60" font-size="12" font-family="sans-serif">${escape(`${copy.later}: ${later.join(", ")}`)}</text>`);
+  parts.push(`<text x="${PAD}" y="${y}" fill="#3d4b60" font-size="12" font-family="sans-serif">${escapeXml(`${copy.later}: ${later.join(", ")}`)}</text>`);
   y += 28;
   const height = Math.max(y, Math.round(SHEET_W * 1.2));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SHEET_W}" height="${height}" viewBox="0 0 ${SHEET_W} ${height}" fill="none"><rect width="100%" height="100%" fill="#e7eef5"/>${defsOf(look)}${parts.join("")}</svg>`;

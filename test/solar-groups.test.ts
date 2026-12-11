@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { skyGroupOf, skyQuery, skyShown, thinSky } from "../src/element/solarGroups.ts";
 
 test("a body belongs to one sky group", () => {

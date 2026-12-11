@@ -183,7 +183,7 @@ export class SwarmRig {
   private readonly limbTo: (PoseName | undefined)[] = [];
   private readonly limbStart: number[] = [];
 
-  constructor(parent: Object3D, load?: DroneLoader, wake: () => void = () => {}) {
+  constructor(parent: Object3D, load?: DroneLoader, wake: () => void = () => undefined) {
     void load;
     void wake;
     this.group.name = "swarm";

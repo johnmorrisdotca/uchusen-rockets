@@ -1,6 +1,6 @@
 // ISV 加美鳴 (かみなり) Kaminari, SPX-207: the three concept hulls. Their sizes, their thrusters, the size slider's scaled lengths, the numbers of their specification and how long they take to build.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { bellsOf, BUILD_BUDGET_MS, canScale, CONCEPT_IDS, MATERIALS, PART_ENTRIES, partEntry, ROCKETS, SCALE_PERCENT, scaleFactor, scalePercent, scalePieces, check, variantOf } from "../src/index.ts";
 import { coarsen, detail } from "../src/model/detail.ts";

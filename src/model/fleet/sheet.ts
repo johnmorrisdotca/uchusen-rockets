@@ -113,7 +113,9 @@ export function deckSummary(ship: ShipList): (Deck & { id: string })[] {
   const all: (Deck & { id: string })[] = [];
   for (const p of placed) for (const section of SECTIONS[p.module.id] ?? []) if (section.deck) all.push({ id: section.id, number: 0, name: section.name, does: section.does, role: section.role, module: p.module.id, place: p.index, from: p.at[1] + p.module.length * section.from, to: p.at[1] + p.module.length * section.to });
   all.sort((a, b) => b.to - a.to || b.from - a.from);
-  all.forEach((deck, i) => (deck.number = i + 1));
+  all.forEach((deck, i) => {
+    deck.number = i + 1;
+  });
   return all;
 }
 

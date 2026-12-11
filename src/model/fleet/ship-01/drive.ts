@@ -21,7 +21,9 @@ export const mainDriveNozzles = [...ringNozzles, centreNozzle].map(({ x, z, scal
 export function mnThruster(s: number): Piece[] {
   const out: Piece[] = [{ kind: "lathe", material: "hull-white", segs: 20, only: "mesh", body: true, profile: [[0.01, 6.4 * s], [0.7 * s, 6.2 * s], [1.0 * s, 5.8 * s], [1.0 * s, 0.2 * s], [0.8 * s, 0] ] } as Lathe];
   for (let i = 0; i < 6; i++) out.push(hoop("coil", 1.3 * s, (0.9 + i * 0.85) * s, 0.2 * s, 28, 8));
-  rings.forEach((r, i) => out.push(hoop("coil-lit", r * s, ringY(i) * s, 0.17 * s, 36, 8)));
+  rings.forEach((r, i) => {
+    out.push(hoop("coil-lit", r * s, ringY(i) * s, 0.17 * s, 36, 8));
+  });
   for (const a of [0, 90, 180, 270]) {
     const c = Math.cos(deg(a));
     const n = Math.sin(deg(a));

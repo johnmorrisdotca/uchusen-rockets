@@ -2,7 +2,7 @@
 // rocket's credit goes with every tab that draws it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import { parseTemplate } from "@angular/compiler";
 import { build } from "esbuild";
 import { compile } from "svelte/compiler";

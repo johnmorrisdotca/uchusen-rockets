@@ -87,7 +87,9 @@ function shaft(): Piece[] {
 function barrels(): Piece[] {
   const { y, count, ringR, R, L } = C.barrels;
   const out: Piece[] = [];
-  [y[0], y[1] + 0].forEach((yy, i) => out.push(...bundle({ count, ringR, tankR: R, length: L }, C.truss.half, yy + i * L * 0.12, i + 3, 0.4)));
+  [y[0], y[1] + 0].forEach((yy, i) => {
+    out.push(...bundle({ count, ringR, tankR: R, length: L }, C.truss.half, yy + i * L * 0.12, i + 3, 0.4));
+  });
   out.push(...lampHalo("port", [-18, y[0] + 48, 0], 3), ...lampHalo("starboard", [18, y[1] + 48, 0], 3), ...lampHalo("beacon", [0, y[0] + 70, 0], 3), ...lampHalo("nav-white", [0, y[1] + 24, 0], 3));
   return out;
 }

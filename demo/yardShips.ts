@@ -178,7 +178,7 @@ export function mountBays(root: Object3D, addMesh: (mesh: PartMesh, parent: Grou
     place: (id: BayId, rocket: string, variant: string): boolean => {
       const bay = bays.find((one) => one.id === id);
       if (!bay) return false;
-      let made;
+      let made: ReturnType<typeof build>;
       try {
         made = build({ rocket, variant }, { detail: "coarse" });
       } catch {

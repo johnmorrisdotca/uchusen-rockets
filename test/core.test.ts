@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { cleanLook, cleanShow, cleanView, CROSSFADE_MS, DEFAULT_LOOK, DEFAULT_VIEW, directionOf, DRAWING_HOLD_MS, frameFor, MAX_PIXELS, MAX_SIDE, pixelRatioFor, placesFor, REDUCED_FADE_MS, revealDelay, rolledUp, showsOf, tiltMode, tiltTurn, turnedBy, VIEWS } from "../src/index.ts";
 
 test("a hostile look, view or show falls back to the default", () => {

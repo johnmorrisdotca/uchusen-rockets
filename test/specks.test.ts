@@ -1,7 +1,7 @@
 // Parker's and Europa Clipper's painted models have no loose specks, and the trimming that took them out finds the rest of the painted craft untouched.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { describe, test } from "vitest";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { loosePiecesOf, SPECK_FLOOR, trimSpecks } from "../scripts/trim-specks.ts";
@@ -12,9 +12,9 @@ const metresPerUnit = (doc: Awaited<ReturnType<typeof read>>) => {
   return Math.hypot(m[0], m[1], m[2]);
 };
 
-test("each trimmed painted model has no connected piece under the speck floor", async (t) => {
+describe("each trimmed painted model has no connected piece under the speck floor", () => {
   for (const [file, minPieces] of [["parker-solar-probe-craft.glb", 20], ["europa-clipper-craft.glb", 100]] as const) {
-    await t.test(file, async () => {
+    test(file, async () => {
       const doc = await read(file);
       const primitive = doc.getRoot().listMeshes()[0].listPrimitives()[0];
       const pieces = loosePiecesOf(primitive, metresPerUnit(doc));

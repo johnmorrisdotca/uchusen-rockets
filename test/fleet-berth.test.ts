@@ -1,7 +1,7 @@
 // A craft berthed in space is the ship, not the launch stack. Super Heavy returns to Earth.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import { STACK_M, berthPieces } from "../src/model/fleet/kaminari-concepts/berth.ts";
 import { STARSHIP_DRAWS } from "../src/model/starship.ts";
 

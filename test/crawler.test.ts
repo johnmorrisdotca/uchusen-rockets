@@ -1,6 +1,6 @@
 // The crawler-transporter: the fact sheet's length, width and retracted height, and NASA's model for the painted look.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
 

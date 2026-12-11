@@ -1,6 +1,6 @@
 // The docking scene: two Miyamoto-class ships berthed at Kaminari's dock with the small craft flying between them, all from the ships' own tables.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { ATC, ATC_IDS, spareOf } from "../src/model/fleet/craft/index.ts";
 import { doorOf, ENVELOPE } from "../src/model/fleet/ship-03/dims.ts";
 import { EXIT_RUN, LANE_CLEAR, MOORING_GAP, SHIPS, TRIPS, doorOfShip, laneHeight, laneOf, tripAt } from "../src/model/fleet/scene.ts";

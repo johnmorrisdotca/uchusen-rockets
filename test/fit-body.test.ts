@@ -1,7 +1,7 @@
 // The default fit: a craft is shown whole, and a part that names a fit width is framed narrower. No built-in craft names one, so Juno's 20 m arrays are all inside the frame, and every painted model is inside the 3D frame too (a part's `reach` widens that frame, not the drawing).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { build } from "../src/build/index.ts";

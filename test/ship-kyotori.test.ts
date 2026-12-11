@@ -2,7 +2,7 @@
 // pieces carry the Move tags the viewer's motion needs.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import { toGlb } from "../src/build/glb.ts";
 import { BUILD_BUDGET_MS, PART_ENTRIES, ROCKETS } from "../src/index.ts";
 import { clearance, PORTS } from "../src/model/fleet/ship-kyotori/docking.ts";

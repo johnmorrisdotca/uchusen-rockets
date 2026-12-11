@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { easedDistance } from "../src/framing.ts";
 
 test("a camera ease is even in scale and meets both ends", () => {

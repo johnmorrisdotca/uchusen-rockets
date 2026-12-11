@@ -50,6 +50,7 @@ export type Acceleration = (t: number, position: Vec3, velocity: Vec3) => Vec3;
 export type Method = "rk4" | "sy2" | "sy4" | "sy6" | "sy8";
 
 /** Yoshida's weights from the middle out, after the centre one, as Orbiter's SY4, SY6 and SY8 hold them. */
+// biome-ignore lint/correctness/noPrecisionLoss: Keep the full source coefficient even though JavaScript rounds it.
 const CBRT2 = 1.25992104989487319066654436028;
 const WEIGHTS: Record<Exclude<Method, "rk4">, readonly number[]> = {
   sy2: [],

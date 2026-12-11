@@ -1,6 +1,6 @@
 // The fleet module kit: sizes in metres, the collar standard, ships as lists on a spine, detail on every module, one mesh for one description, and the kit as parts of the registry.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { toGlb } from "../src/build/glb.ts";
 import { build } from "../src/build/index.ts";
 import { check, FLEET_PALETTE, MATERIALS, PART_ENTRIES, ROCKETS } from "../src/index.ts";
@@ -168,7 +168,10 @@ test("combinations: every collar mates with every other collar of its class, so 
   assert.ok(pairs >= 150, `${pairs} pairs of modules go together`);
   // a thousand ships picked at random by walking the kit's joints, from the engines to a module with nothing on top: every one checks, and its parts add up
   let seed = 7;
-  const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const next = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
   const seen = new Set<string>();
   for (let n = 0; n < 1000; n++) {
     const ship: { module: string }[] = [];

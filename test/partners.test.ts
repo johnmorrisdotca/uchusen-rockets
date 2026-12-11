@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { FLAG_CODES } from "@johnmorrisdotca/hata";
 import { flag } from "@johnmorrisdotca/hata/load";
 import { COUNTRY_CODES, countryOf, ESA_MEMBER_STATES, FORMER_COUNTRY_CODES, partnersOf, PLANNED_ROCKETS, ROCKET_PARTNERS, ROCKETS, SOURCES } from "../src/index.ts";

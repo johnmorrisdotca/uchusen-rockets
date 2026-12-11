@@ -1,6 +1,6 @@
 // The Agena target vehicle: the early-years summary's length and diameter, and NASA's model with its flag painted out.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
 

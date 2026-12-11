@@ -1,9 +1,9 @@
 // What MODULES-412 must not change: the geometry of ISV Kaminari (SPX-207, every slot, byte for byte) and of ISV Miyamoto (SPX-03, every part, by count, size and materials). `test/data/fleet-fingerprint.json` was taken
-// before the ship moved onto the resizable kit parts; the hashes and counts below are how "no visible loss of detail" is held to a number. `UPDATE_FINGERPRINT=1 node --test test/fleet-fingerprint.test.ts` retakes it.
+// before the ship moved onto the resizable kit parts; the hashes and counts below are how "no visible loss of detail" is held to a number. `UPDATE_FINGERPRINT=1 pnpm exec vitest run test/fleet-fingerprint.test.ts` retakes it.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import test from "node:test";
+import { test } from "vitest";
 import { SHIP_02_SLOTS } from "../src/model/fleet/ship-02/index.ts";
 import { MIYAMOTO_PARTS } from "../src/model/fleet/ship-03/variants.ts";
 import { boundsOf, meshOf, type Piece } from "../src/model/pieces.ts";
@@ -21,7 +21,7 @@ interface Stat {
 const round = (_: string, v: unknown) => (typeof v === "number" ? Math.round(v * 1e4) / 1e4 : v);
 
 /** The numbers that stand for a part's geometry. `exact` adds a hash of every piece, to the fourth decimal. */
-export function stat(pieces: readonly Piece[], exact: boolean): Stat {
+function stat(pieces: readonly Piece[], exact: boolean): Stat {
   const mesh = meshOf([...pieces]);
   let triangles = 0;
   for (const faces of mesh.faces.values()) triangles += faces.indices.length / 3;

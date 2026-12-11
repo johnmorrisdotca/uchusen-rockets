@@ -1,6 +1,6 @@
 // Mir: the base block and Kvant as two tubes at the lengths and diameters in NASA SP-4225. The side modules have no clock angle in that book, so they are not drawn.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, partnersOf, variantOf } from "../src/index.ts";
 

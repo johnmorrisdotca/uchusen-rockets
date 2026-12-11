@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { gardenInterior } from "../src/model/fleet/ship-01/interiors.ts";
 import type { Piece } from "../src/model/pieces.ts";
 

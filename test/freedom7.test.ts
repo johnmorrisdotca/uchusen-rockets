@@ -1,6 +1,6 @@
 // Freedom 7: the early-years table's 2.9 m by 1.9 m, not Friendship 7's 3.3 m by 1.8 m, and NASA's model with no mark.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
 

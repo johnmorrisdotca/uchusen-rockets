@@ -1,7 +1,7 @@
 // The flight physics on its own terms: what an orbit keeps over many turns, Kepler's equation, the flattening's pull against its
 // potential, the node's drift against the textbook rate, and the rocket equation against a burn flown step by step.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { burnSeconds, deltaV, eccentricAnomaly, elementsOf, exhaustSpeedOf, gravityAt, massAfter, massFlow, path, propagate, stateOf, step, thrustAt, type Engine, type GravityBody, type State, type Vec3 } from "../src/physics/index.ts";
 import { G0 } from "../src/journey/constants.ts";
 
@@ -77,9 +77,9 @@ test("Kepler's equation is solved for ellipses and hyperbolas, far out too", () 
 });
 
 test("an open path goes out and comes back the way it was flown", () => {
-  const escape = elementsOf(MU, [7_000_000, 0, 0], [0, 12_000, 500]);
-  assert.ok(escape.e > 1 && escape.a < 0 && escape.period === Infinity && escape.apoapsis === Infinity);
-  const later = stateOf(escape, 20_000);
+  const escapeOrbit = elementsOf(MU, [7_000_000, 0, 0], [0, 12_000, 500]);
+  assert.ok(escapeOrbit.e > 1 && escapeOrbit.a < 0 && escapeOrbit.period === Infinity && escapeOrbit.apoapsis === Infinity);
+  const later = stateOf(escapeOrbit, 20_000);
   const flown = propagate({ t: 0, position: [7_000_000, 0, 0], velocity: [0, 12_000, 500] }, 20_000, { step: 10, method: "sy8", acceleration: pull });
   assert.ok(apart(later.position, flown.position) < 1);
 });

@@ -1,6 +1,6 @@
 // Starship and Super Heavy beside another craft: at true scale, clear of it, on the same ground, and in the box the camera fits.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { BESIDE_GAP } from "../src/beside.ts";
 import { BESIDE_ROCKET, besideBounds, besideLabel, besideLayout, canBeside, check, partEntry, ROCKETS, variantOf } from "../src/index.ts";
 import { build } from "../src/build/index.ts";

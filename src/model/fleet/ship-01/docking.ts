@@ -160,7 +160,9 @@ export function dockingPieces(): Piece[] {
     out.push({ kind: "lathe", material: "hull-white", at: [x, z], segs: 32, only: "mesh", body: true, profile: [[w / 2, y], [w / 2, y + 2.2]] } as Lathe, { kind: "lathe", material: "hull-grey-dark", at: [x, z], segs: 32, only: "mesh", profile: [[w / 2 + 0.1, y + 2.2], [w / 2 + 0.1, y + 2.4]] } as Lathe);
     out.push(...place(dockingHardware(port.collar === "S" ? 1 : 2), { at: [x, y, z], yaw: (Math.atan2(-d[1], d[0]) * 180) / Math.PI }));
     // the five services run down the arm in a bundle: power, coolant, water, air and data
-    ["copper", "coolant", "hull-blue", "hull-white", "lamp-blue"].forEach((m, i) => out.push(rod(m as "copper", at(8.4, y + 1.0 + i * 0.28), at(DOCK.reach, y + 1.0 + i * 0.28), 0.1, 8, { only: "mesh" })));
+    ["copper", "coolant", "hull-blue", "hull-white", "lamp-blue"].forEach((m, i) => {
+      out.push(rod(m as "copper", at(8.4, y + 1.0 + i * 0.28), at(DOCK.reach, y + 1.0 + i * 0.28), 0.1, 8, { only: "mesh" }));
+    });
     // the pressurised walkway: a tube from the port's housing along the arm to a lock ring on the solarium's hull, with a flange and a lit hatch at each end
     out.push(...tube(at(DOCK.reach - 1.8, y + 0.2), at(8.6, y + 0.2), 1.0), box("lamp-amber", at(8.9, y + 0.2), 0.5, 0.5, 0.4, 0, { only: "mesh", plain: true }));
   }
@@ -180,7 +182,9 @@ export function dockingPieces(): Piece[] {
   }
   const mid = b.y0 + b.length * 0.45;
   out.push(discZ("hull-grey", 0, mid, b.z - b.radius - 1.2, b.z - b.radius - 0.55, 1.8, 24, { only: "mesh" }), discZ("hull-grey-dark", 0, mid, b.z - b.radius - 0.8, b.z - b.radius - 0.4, 1.2, 24, { only: "mesh" }), discZ("lamp-amber", 0, mid, b.z - b.radius - 0.45, b.z - b.radius - 0.35, 0.3, 12, { only: "mesh" }));
-  [0, 1, 2, 3, 4].forEach((i) => out.push(...pipeRun("pipe-steel", [[1 + i * 0.5, b.y0 + 8 + i * 0.4, keelR(b.y0 + 8)], [1 + i * 0.5, b.y0 + 8 + i * 0.4, keelR(b.y0 + 8) + 2], [1.4 + i * 0.5, b.y0 + 2 + i * 0.4, b.z - b.radius - 0.2]], 0.1, { clampEvery: 3 })));
+  [0, 1, 2, 3, 4].forEach((i) => {
+    out.push(...pipeRun("pipe-steel", [[1 + i * 0.5, b.y0 + 8 + i * 0.4, keelR(b.y0 + 8)], [1 + i * 0.5, b.y0 + 8 + i * 0.4, keelR(b.y0 + 8) + 2], [1.4 + i * 0.5, b.y0 + 2 + i * 0.4, b.z - b.radius - 0.2]], 0.1, { clampEvery: 3 }));
+  });
   out.push(...tube([0, mid, b.z - b.radius - 1.2], [0, mid, keelR(mid) + 0.2], 1.0), box("lamp-amber", [0, mid, keelR(mid) + 0.5], 0.5, 0.5, 0.4, 0, { only: "mesh", plain: true }));
   out.push(cub("hazard", [-3, 3], [b.y0 - 0.5, b.y0], [b.z - 0.5, b.z + 0.5]));
   // the bow dust shield, a whipple stack of three solid plates: a tile bumper, a gold blanket layer and an aluminium rear wall, spaced 1.6 m apart on posts and held by eight stays from the dome, with a rim bumper and tile seams, so the whole crown and the berth sit in its shadow

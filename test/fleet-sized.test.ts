@@ -1,6 +1,6 @@
 // The resizable kit parts: the size in metres is the input, the limits are named, a part is the size it says, and its detail scales with it.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { BUILD_BUDGET_MS, hardpointEntries, ringDecks, SIZED, SIZED_LIMITS } from "../src/index.ts";
 import { boundsOf, meshOf, type Piece } from "../src/model/pieces.ts";
 

@@ -1,6 +1,6 @@
 // One description, one mesh and one drawing: the same bytes every time, real sizes, and the counts the sources give.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { LOOK_NAMES, LOOKS, ROCKETS, VIEW_NAMES, showsOf, variantOf } from "../src/index.ts";
 import { build, buildPart, drawnPieces, lineupSvg } from "../src/build/index.ts";
 import { PART_ENTRIES, partEntry } from "../src/model/registry.ts";

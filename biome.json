@@ -1,0 +1,62 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "extends": [
+    "@johnmorrisdotca/kazoku-ui/biome.json"
+  ],
+  "linter": {
+    "domains": {
+      "react": "none",
+      "test": "none"
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/react.ts",
+        "demo/react-check.ts",
+        "examples/react/**",
+        "test/react.test.ts"
+      ],
+      "linter": {
+        "domains": {
+          "react": "recommended"
+        }
+      }
+    },
+    {
+      "includes": [
+        "test/**",
+        "e2e/**"
+      ],
+      "linter": {
+        "domains": {
+          "test": "recommended"
+        }
+      }
+    },
+    {
+      "includes": [
+        "demo/**/*.html"
+      ],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useSemanticElements": "warn"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "examples/svelte/RocketView.svelte"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    }
+  ]
+}

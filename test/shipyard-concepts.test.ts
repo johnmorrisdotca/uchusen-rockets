@@ -1,6 +1,6 @@
 // The three yard concepts: a 2 km slot, a rack of kit modules, berth lights off the arrival line.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { boundsOf, meshOf } from "../src/model/pieces.ts";
 import { YARD_LENGTH, yardConcepts } from "../src/model/fleet/shipyard-concepts/concepts.ts";
 

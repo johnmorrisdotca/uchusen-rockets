@@ -1,6 +1,6 @@
 // A flat panel drawn as cells is drawn into a picture: a rectangle of cells is one sheet, a gap between rectangles is a gap, and the front and the back of a cell are two pictures.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { bakeSheets, pngOf } from "../scripts/sheets.ts";
 
 /** A flat square cell in the x-z plane at height y, two triangles facing up, from (x, z) to (x + 1, z + 1). */

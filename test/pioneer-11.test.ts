@@ -1,6 +1,6 @@
 // Pioneer 11's launch date, read from NASA's mission page.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { PIONEER_11_LAUNCH } from "../src/data/pioneer-11.ts";
 import { SOURCES, variantOf } from "../src/index.ts";
 

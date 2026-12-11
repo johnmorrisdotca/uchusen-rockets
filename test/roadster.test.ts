@@ -1,7 +1,7 @@
 // The Roadster: one kind, three cars, only the first of them flown; Starman in the seat of each; Falcon Heavy's test flight carrying the first in its fairing; each model small and credited; the Sun read safely.
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import { check, flightOf, parseSun, ROCKETS, spaceSlots, variantOf } from "../src/index.ts";
 import { build } from "../src/build/index.ts";
 

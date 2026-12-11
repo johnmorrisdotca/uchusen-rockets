@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { hasLaunchStack, isSpacecraft } from "../demo/craftKind.ts";
 import { familiesOf, filterCraft, parseLayout, pickerCatalogue, pickerKind, pickerKinds } from "../demo/pickerModel.ts";
 import { kindOf } from "../demo/shipPicker.ts";

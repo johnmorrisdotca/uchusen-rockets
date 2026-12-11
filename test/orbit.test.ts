@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { EARTH_ORBIT, groupKm, nearestOrbit, orbitOpen, orbitQuery, orbitStepsFor, parseOrbitKm } from "../demo/orbit.ts";
 
 test("the Earth has the named orbit distances, and another body scales them", () => {

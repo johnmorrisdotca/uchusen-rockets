@@ -68,7 +68,10 @@ export class Panel {
       this.hooks.marks(this.open.parts.map((p) => ({ id: `${this.open!.id}-${p.n}`, text: String(p.n), at: [...p.at] as [number, number, number], slot: p.slot, numbered: true })));
       return;
     }
-    if (!this.labelsOn) return this.hooks.marks(null);
+    if (!this.labelsOn) {
+      this.hooks.marks(null);
+      return;
+    }
     this.hooks.marks(
       this.inspector.sections
         .filter((s) => !s.inside)

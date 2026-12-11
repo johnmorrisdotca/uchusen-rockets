@@ -1,6 +1,6 @@
 // The first design's mended drive (MODULES-437): the eight scaled-up torch bells become eight rings of seven magnetic-nozzle thrusters, as a variant beside the original, which stays as it was.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { check, partEntry, ROCKETS, variantOf } from "../src/index.ts";
 import { ARRAY, ARRAY_REACH, arrayPieces, driveArrays, PER_TORCH, THRUSTERS } from "../src/model/fleet/ship-02/arrays.ts";
 import { DRIVE } from "../src/model/fleet/ship-02/dims.ts";
