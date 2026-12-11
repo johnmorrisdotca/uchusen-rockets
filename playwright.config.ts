@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 import { SOFTWARE_GL_ARGS } from "@johnmorrisdotca/kazoku-ui/testing";
 
 const port = Number(process.env.TEST_PORT ?? 8276);
+if (!Number.isInteger(port) || port < 8275 || port > 8299) {
+  throw new Error("TEST_PORT must be a port from 8275 to 8299.");
+}
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 // Every WebGL page is drawn in software (SwiftShader), never on the machine's graphics card: a test run once panicked a Mac's graphics driver.
 const gl = { launchOptions: { args: [...SOFTWARE_GL_ARGS] } };

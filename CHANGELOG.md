@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Migrated lint to Biome and unit tests to Vitest with a V8 coverage floor. Added Playwright screenshots and axe accessibility checks, and set dependency install rules in pnpm. リントを Biome、単体テストを Vitest に移行し、V8 カバレッジに下限を設けました。Playwright の画像比較と axe のアクセシビリティ検査を追加し、pnpm で依存関係のインストール規則を設定しました。
 - Added printable sheets for children, as the `sheets` entry and a page of the demo: a rocket to colour, a rocket to cut out and stand up, and a to-scale line-up of rockets beside a person and a building, on A4, US Letter, A3 or Tabloid, in English and Japanese. 子ども向けの印刷用シートを追加しました。ぬりえ、切り抜いて立てるロケット、人やビルと並べた大きさくらべの3種類を、A4、US レター、A3、タブロイドで、英語と日本語で印刷できます。
 - Migrated the copy check, CI test sharding and demo translations to TypeScript. Node runs the scripts with built-in type stripping. 重複チェック、CI のテスト分割、デモの翻訳データを TypeScript に移行しました。スクリプトは Node.js 標準の型除去で実行します。
 - Cited SpaceX's May 2025 briefing for Block 3's exact heights and the FAA's early test review for Block 1's approximate height. SpaceX の2025年5月の発表資料をブロック3の寸法の出典とし、ブロック1の概算値には FAA の初期試験資料を記載しました。
