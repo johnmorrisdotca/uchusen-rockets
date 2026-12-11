@@ -5,7 +5,7 @@ import { WAKUSEI_SOURCE as S } from "../demo/journey-bodies.ts";
 import { BUDGET, DESIGN } from "../src/model/fleet/ship-02/specs.ts";
 import { DRY_T } from "../src/model/fleet/ship-02/dims.ts";
 import { ROCKETS, SOURCES, variantOf } from "../src/index.ts";
-import { bestDate, burnTimer, CRAFTS, craftOf, duration, ignition, percentOfLight, placeAt, planTrip, playSeconds, preheat, speedWords, stateAt, windows, type Craft, type Quantity } from "../src/journey/index.ts";
+import { astronomicalUnits, AU_KM, bestDate, burnTimer, C, CRAFTS, craftOf, duration, gWords, ignition, kilometres, lightTime, percentOfLight, placeAt, planTrip, playSeconds, preheat, speedWords, stateAt, tonnesWords, windows, YEAR_S, type Craft, type Quantity } from "../src/journey/index.ts";
 
 const near = (a: number, b: number, tolerance: number, what: string) => assert.ok(Math.abs(a - b) <= tolerance, `${what}: ${a} against ${b}`);
 const NOW = Date.UTC(2026, 10, 4);
@@ -347,4 +347,26 @@ test("a payload without an engine flies past and never brakes", () => {
   assert.equal(trip.dv.arrival, 0);
   assert.equal(trip.ballistic!.brakeS, 0);
   assert.equal(trip.fuel.usedT, null);
+});
+
+test("the journey readouts keep their units and precision across scales", () => {
+  assert.equal(kilometres(1_234_567.8), "1\u202f234\u202f568 km");
+  assert.equal(astronomicalUnits(AU_KM), "1.000 AU");
+  assert.equal(astronomicalUnits(AU_KM / 100), "0.0100 AU");
+
+  const lightDistance = (seconds: number) => seconds * C / 1000;
+  assert.equal(lightTime(lightDistance(3)), "3.00 light-seconds");
+  assert.equal(lightTime(lightDistance(600)), "10.0 light-minutes");
+  assert.equal(lightTime(lightDistance(3 * 3600)), "3.0 light-hours");
+  assert.equal(lightTime(lightDistance(3 * 86_400)), "3.0 light-days");
+  assert.equal(lightTime(lightDistance(2 * YEAR_S)), "2.00 light-years");
+
+  assert.equal(duration(-1), "0.0 s");
+  assert.equal(duration(2 * YEAR_S), "2.00 years");
+  assert.equal(speedWords(123_456_000), "123\u202f456 km/s");
+  assert.equal(gWords(-0.015), "0.015 g");
+  assert.equal(gWords(1.125), "1.13 g");
+  assert.equal(tonnesWords(43.54), "43.5 t");
+  assert.equal(tonnesWords(1560), "1\u202f560 t");
+  assert.equal(tonnesWords(6_350_000), "6.35 million t");
 });

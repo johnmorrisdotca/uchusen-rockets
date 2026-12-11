@@ -130,3 +130,25 @@ test("a size sets the iframe's largest width and the linked picture's width and 
   assert.equal(embedCode(OPTIONS, "link", { size: 480 }), embedCode(OPTIONS, "link"));
   assert.match(embedCode(OPTIONS, "link", { size: 0 }), /width="480" height="640"/);
 });
+
+test("a saved query ignores unrelated and empty fields and keeps its label as text", () => {
+  const query = new URLSearchParams({
+    rocket: "falcon-9",
+    variant: "block-5",
+    show: "",
+    label: "Falcon 9 & its second stage",
+    wide: "1",
+  });
+  const options = rocketFromParams(new URLSearchParams(query.toString()));
+  assert.deepEqual(options, { rocket: "falcon-9", variant: "block-5", label: "Falcon 9 & its second stage" });
+  assert.deepEqual(rocketFromParams(rocketToParams(options)), options);
+  assert.match(embedCode(options, "element"), /label="Falcon 9 &amp; its second stage"/);
+});
+
+test("invalid saved builds still draw the rocket named beside the build", () => {
+  const stock = { rocket: "falcon-9", variant: "block-5", look: "line" };
+  const expected = embedCode(stock, "svg");
+  for (const savedBuild of ["{broken", "null", "[]", '{"rocket":42}']) {
+    assert.equal(embedCode({ ...stock, build: savedBuild }, "svg"), expected);
+  }
+});
