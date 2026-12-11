@@ -1,6 +1,6 @@
 // What is left of a rocket after each burn, drawn with the rockets' own parts at the scale of the whole rocket; Falcon Heavy at lift-off with its three cores; the Fuel and Payload rows' figures.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { WAKUSEI_SOURCE as S } from "../demo/journey-bodies.ts";
 import { stagedSvg, viewOf } from "../demo/journey-craft.ts";
 import { build } from "../src/build/index.ts";

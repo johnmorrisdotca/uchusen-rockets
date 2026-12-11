@@ -1,6 +1,6 @@
 // The service fittings of MODULES-435: two Starship bodies in each box, the exterior saddles, the two stack berths, and Miyamoto's two collars.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { BAYS, ENVELOPE } from "../src/model/fleet/ship-03/dims.ts";
 import { BODY, SERVICE_PORTS, cradleAxes } from "../src/model/fleet/ship-03/service.ts";
 import { MIYAMOTO_VARIANT_SLOTS } from "../src/model/fleet/ship-03/variants.ts";

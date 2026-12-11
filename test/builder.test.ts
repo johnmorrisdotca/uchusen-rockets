@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import { builderState, check, PART_ENTRIES, ROCKETS } from "../src/index.ts";
 import { build } from "../src/build/index.ts";

@@ -1,6 +1,6 @@
 // LAGEOS-1: a 0.60 m sphere. The retroreflectors have a count and no size, so they are not drawn.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
 

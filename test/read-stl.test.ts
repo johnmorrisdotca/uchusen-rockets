@@ -1,6 +1,6 @@
 // A binary STL is triangles in the file's own axes, and a move turns them before they are placed.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { applyMove, readBinaryStl } from "../scripts/read-stl.ts";
 
 /** One triangle, (0,0,0) (1,0,0) (0,1,0), normal +Z. */

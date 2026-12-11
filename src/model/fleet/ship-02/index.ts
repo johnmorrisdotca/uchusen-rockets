@@ -61,7 +61,9 @@ const deckSlots: Ship02Slot[] = [];
 // one part to a deck of each ring: the kit's per-deck parts at this ring's size, each with the seed the ring's decks have always had
 const RING = { major: HABITAT.radius, tube: HABITAT.tube, mass: 0 } as const;
 for (const [ring_, y] of [["a", STATION.habitatA.y], ["b", STATION.habitatB.y]] as const)
-  ringDecks(RING, ["homes", "streets", "parks"], 2040).forEach((deck, i) => deckSlots.push(S(`habitat-${ring_}-deck-${i + 1}`, `Habitat ring ${ring_.toUpperCase()}, ${deck.name.replace(/^.*?, deck/, "deck")}`, "deck", [0, y, 0], 40, 400, () => deck.pieces(), true)));
+  ringDecks(RING, ["homes", "streets", "parks"], 2040).forEach((deck, i) => {
+    deckSlots.push(S(`habitat-${ring_}-deck-${i + 1}`, `Habitat ring ${ring_.toUpperCase()}, ${deck.name.replace(/^.*?, deck/, "deck")}`, "deck", [0, y, 0], 40, 400, () => deck.pieces(), true));
+  });
 void deckSlots;
 
 export const SHIP_02_SLOTS: readonly Ship02Slot[] = [

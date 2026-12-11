@@ -1,6 +1,6 @@
 // Kaminari's outrigger wings: a boom straight out on each side, and two panels on each boom running along the hull.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { STATION } from "../src/model/fleet/ship-02/dims.ts";
 import { OUTRIGGER, outrigger } from "../src/model/fleet/ship-02/outrigger.ts";
 import { boundsOf, meshOf } from "../src/model/pieces.ts";

@@ -1,6 +1,6 @@
 // Skylab: three tubes at NASA SP-400's lengths and diameters. The shroud's other diameters, the telescope mount and the solar wings have no place or size in a source, so they are not drawn.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
 

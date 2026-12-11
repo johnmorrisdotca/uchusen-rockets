@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { LOOK_NAMES, MAKERS, VIEW_NAMES } from "../src/index.ts";
 import { WORDS } from "../demo/words.ts";

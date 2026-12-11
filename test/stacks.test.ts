@@ -1,6 +1,6 @@
 // The rockets drawn wholly by this package's code: each is drawn to its sourced height, its engines are the sourced count, and each part has the record every part has.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { check, figureWords, FLIGHT_LOG, flightLogOf, MODEL_CREDITS, PART_ENTRIES, partEntry, PLANNED_ROCKETS, ROCKETS, SOURCES, variantOf, type Figure } from "../src/index.ts";
 import type { Piece } from "../src/model/pieces.ts";
 import { build, buildPart } from "../src/build/index.ts";

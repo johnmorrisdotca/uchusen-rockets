@@ -1,6 +1,6 @@
 // A swing past Jupiter: it is offered on the way out, the path meets Jupiter and comes near the destination, and the Moon's own help is left as it was.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { WAKUSEI_SOURCE as S } from "../demo/journey-bodies.ts";
 import { assistApplies, assistWindows, swingPoint } from "../src/journey/assist.ts";
 import { craftOf, planTrip, windows } from "../src/journey/index.ts";

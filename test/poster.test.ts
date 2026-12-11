@@ -1,6 +1,6 @@
 // The poster is one sheet: the package's own craft at one scale, shortest first, and the ships in their own band.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { cellOf, fitSheet, heightLabel, fleetKeys, laterNames, packRows, posterCraft, posterSvg, SHEETS } from "../demo/poster.ts";
 
 test("the craft run from short to tall, and a row stays within the sheet", () => {

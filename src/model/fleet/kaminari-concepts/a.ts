@@ -89,7 +89,9 @@ function spine(): Piece[] {
 
 function fins(): Piece[] {
   const out: Piece[] = [];
-  [45, 135, 225, 315].forEach((az, i) => out.push(...radiatorFin(deg(az), A.fins.r0, A.fins.reach, A.fins.y[0], A.fins.y[1], A.fins.bays, i)));
+  [45, 135, 225, 315].forEach((az, i) => {
+    out.push(...radiatorFin(deg(az), A.fins.r0, A.fins.reach, A.fins.y[0], A.fins.y[1], A.fins.bays, i));
+  });
   return out;
 }
 

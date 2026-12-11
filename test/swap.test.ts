@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { buildOf, check, fitsMount, flightNow, KIT, kitSwaps, mates, matingOnly, SAMPLE_SHIPS, swapCandidates } from "../src/index.ts";
 import { chosenSwap, mountsOf, swapParts, swapQuery } from "../src/swap.ts";
 

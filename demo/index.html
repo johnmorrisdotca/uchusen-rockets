@@ -186,7 +186,8 @@
         <div class="chips" id="compare-picks" role="group" aria-label="Which variants to compare" data-say-label="comparePicks"></div>
         <div class="chips" id="compare-filter" role="group" aria-label="Which kind to show" data-say-label="compareFilter"></div>
         <div class="chips" id="compare-real" role="group" aria-label="Real craft for scale" data-say-label="compareRealLabel"></div>
-        <div class="compare-frame" id="compare-view" data-testid="compare-view" tabindex="0">
+        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable comparison needs to receive keyboard focus. -->
+        <div class="compare-frame" id="compare-view" data-testid="compare-view" role="group" aria-labelledby="compare-title" tabindex="0">
           <uchusen-lineup id="lineup" data-testid="lineup" unit="3.4" ruler labels view="front"></uchusen-lineup>
         </div>
         <kazoku-view-controls id="compare-bar" data-testid="compare-bar" for="compare-view" flat address address-keys="zoom:cz,panX:cx,panY:cy,pace:cp" theme="dark" controls="basic"></kazoku-view-controls>

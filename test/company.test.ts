@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { COMPANIES, COMPANY_KINDS, companyOf } from "../src/model/fleet/company.ts";
 import { MASS } from "../src/model/fleet/ship-01/specs.ts";
 import { SPEC } from "../src/model/fleet/ship-02/specs.ts";

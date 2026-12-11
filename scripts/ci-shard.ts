@@ -38,5 +38,5 @@ for (const test of tests) {
 }
 console.log(`job ${job} of ${jobs}: ${mine.length} of ${tests.length} tests, about ${Math.round(loads[job - 1])} s (the jobs: ${loads.map((one) => Math.round(one)).join(" ")})`);
 if (mine.length === 0 || process.env.PLAN_ONLY) process.exit(0);
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-process.exit(run([...extra, "--grep", `(?:${[...new Set(mine.map((test) => escape(test.title)))].join("|")})$`]).status ?? 1);
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+process.exit(run([...extra, "--grep", `(?:${[...new Set(mine.map((test) => escapeRegExp(test.title)))].join("|")})$`]).status ?? 1);

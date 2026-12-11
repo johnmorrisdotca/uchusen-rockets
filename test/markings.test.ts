@@ -1,7 +1,7 @@
 // The fleet's hull markings: lettering made from open-licence outlines, laid on a wall or wrapped on a hull in metres, in the three looks; the licence of the face that ships with it; the public words; and the budget.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import { toGlb } from "../src/build/glb.ts";
 import { BUILD_BUDGET_MS, FLEET_MARKS, KIT, MATERIALS, PART_ENTRIES, ROCKETS } from "../src/index.ts";
 import { clearGlyphCache, glyphCacheSize, hazardMarking, dockingMarking, layoutOf, marking, markingWidth } from "../src/model/fleet/marking.ts";

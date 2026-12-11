@@ -1,6 +1,6 @@
 // The build order names every slot of the flown ship once, and it lasts the four years the bible states.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { type BuildStep } from "../src/model/fleet/buildSpan.ts";
 import { emiakeBuild, kaminariBuild, KAMINARI_BUILD_DAYS, LONG_SHIP_BUILD_DAYS, romaryuBuild } from "../src/model/fleet/kaminari-concepts/buildOrder.ts";
 import { SLOTS_A } from "../src/model/fleet/kaminari-concepts/a.ts";

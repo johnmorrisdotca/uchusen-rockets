@@ -77,7 +77,7 @@ test("Romaryu's docked ships are built in full once the view is zoomed in on the
   await expect(hero).toHaveAttribute("data-docked", "coarse");
   const bar = page.locator('kazoku-view-controls[for="hero"]').first();
   // the buttons zoom the picture and leave the camera where it is: the carrier's shorter side on screen, which the view reports, is what says it is being looked at
-  for (let step = 0; step < 6; step += 1) await bar.evaluate((node) => (node.shadowRoot?.querySelector("[data-b='in']") as HTMLButtonElement).click());
+  for (let step = 0; step < 6; step += 1) await bar.evaluate((node) => node.shadowRoot!.querySelector<HTMLButtonElement>("[data-b='in']")!.click());
   await expect.poll(async () => Number(await canvas.getAttribute("data-lod-span")), { timeout: 60_000 }).toBeGreaterThanOrEqual(150);
   await expect(hero).toHaveAttribute("data-docked", "full", { timeout: 240_000 });
 });

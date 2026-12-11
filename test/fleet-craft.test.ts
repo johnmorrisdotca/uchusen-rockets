@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { ATC_VARIANTS } from "../src/data/atc.ts";
 import { check, HULL_STACKS, ROCKETS, stackDepth } from "../src/index.ts";
 import { CRAFT_STACKS, PROPULSION, SECTIONS, STACK_OF } from "../src/model/fleet/craft/cards.ts";

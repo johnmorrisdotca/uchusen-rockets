@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { boundsOf, meshOf } from "../src/model/pieces.ts";
 import { multiBay, yardFixed, yardLoose } from "../src/model/fleet/shipyard-concepts/multibay.ts";
 

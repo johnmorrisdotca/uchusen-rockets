@@ -3,7 +3,7 @@
 // against where Horizons puts it. What is left over is named in each test: it is what the flight leaves out, not the integrator.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { test } from "vitest";
 import { elementsOf, gravityAt, propagate, type GravityBody, type Method, type State, type Vec3 } from "../src/physics/index.ts";
 
 interface Flight { jd0: number; step: string; craft: number[][]; bodies: Record<string, number[][]> }

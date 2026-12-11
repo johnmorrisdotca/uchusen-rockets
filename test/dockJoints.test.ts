@@ -1,6 +1,6 @@
 // A visiting craft is held by a deep truss and a short port, not by one thin rod.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { deepTruss, dockingPort, TRUSS_DEEP } from "../src/model/fleet/dockJoints.ts";
 
 const adapterLength = (asked: number): number => {

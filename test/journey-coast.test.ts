@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { ANDROMEDA_LY, ANDROMEDA_PC, C, COAST_MAX_LY, G0, GALACTIC_CENTRE_LY, GALACTIC_CENTRE_PC, LY_M, PROXIMA_LY, coastPlace, keptGoing } from "../src/journey/index.ts";
 
 test("keeping on at the reference extreme covers about fourteen light minutes in a minute and a half aboard", () => {

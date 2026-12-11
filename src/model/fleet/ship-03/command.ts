@@ -157,7 +157,9 @@ export function observation(seed: string, twin = false): Piece[] {
   const z0 = HZ;
   // the dome: an armoured base ring, then stacked facets narrowing to a crown, glass above the ring and armoured ribs over it
   out.push(discZ("hull-grey", 0, dy, z0, z0 + 1.2, 6.2, 16), discZ("hull-grey-dark", 0, dy, z0 + 1.2, z0 + 1.7, 5.6, 16));
-  [[5, 1.6], [4.4, 3], [3.5, 4.1], [2.4, 4.9], [1.2, 5.4]].forEach(([r, h], i) => out.push(discZ(i < 4 ? "glass" : "hull-grey-dark", 0, dy, z0 + h - 0.5, z0 + h, r, 16)));
+  [[5, 1.6], [4.4, 3], [3.5, 4.1], [2.4, 4.9], [1.2, 5.4]].forEach(([r, h], i) => {
+    out.push(discZ(i < 4 ? "glass" : "hull-grey-dark", 0, dy, z0 + h - 0.5, z0 + h, r, 16));
+  });
   for (let k = 0; k < 8; k++) {
     const a = (Math.PI * 2 * k) / 8;
     const pts: [number, number, number][] = [[5.4, 1.7], [4.7, 3.1], [3.7, 4.2], [2.5, 5], [0.3, 5.5]].map(([r, h]) => [r * Math.cos(a), dy + r * Math.sin(a), z0 + h]);

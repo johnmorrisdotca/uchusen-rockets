@@ -1,6 +1,6 @@
 // Real craft for scale in the fleet band: Starship with Super Heavy, Saturn V, SLS and the ISS lie sideways at the fleet ships' own scale, nose right, each with its name and length.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { variantOf } from "../src/index.ts";
 import { build, lineupSvg, REAL_CRAFT } from "../src/build/index.ts";
 import { lyingCamera } from "../src/build/lineup.ts";

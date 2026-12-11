@@ -1,6 +1,6 @@
 // The belts are the published spans, and a major moon sits where the package says it does.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { beltAim, beltPlaces, bodyScene, majorMoons } from "../src/element/solarPlace.ts";
 
 const when = Date.UTC(2026, 10, 6);

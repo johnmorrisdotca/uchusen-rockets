@@ -59,7 +59,7 @@ if (lineupPage) {
   if (fold) fold.hidden = false;
   // The wide stage stays in the page, hidden. It still wears the view mark.
   const parked = document.getElementById("hero");
-  if (parked instanceof HTMLElement) bindStage(parked, () => {});
+  if (parked instanceof HTMLElement) bindStage(parked, () => undefined);
   // the parked stage is not shown on this layout: its bar's auto-turn has nothing to turn
   (document.getElementById("view-bar") as ViewControlsElement | null)?.pause?.();
   await import("./fleet-compare.ts");

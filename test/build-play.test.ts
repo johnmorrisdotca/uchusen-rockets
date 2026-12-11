@@ -1,6 +1,6 @@
 // The player reads the build order: the keel is underway at the start, everything is finished at the end, and a ship with no order is not offered.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { PLAY_RATES, WATCH_FLIGHT_S, buildOf, playFrame, playFrom, steppedPlace, stills } from "../src/buildPlay.ts";
 import { BUILD_DAYS } from "../src/model/fleet/ship-03/buildOrder.ts";
 import { ROCKETS } from "../src/rockets.ts";

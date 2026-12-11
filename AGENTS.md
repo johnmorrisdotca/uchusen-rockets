@@ -47,6 +47,12 @@ This repo is one of the family of John Morris's npm packages. The rules every pa
 | Release | `release.yml` → `reusable-release.yml`; trusted publisher entry: `release.yml` |
 | Hand-off project | `uchusen-rockets` |
 
+## Tooling
+
+- Biome uses the shared kazoku-ui config. Run `pnpm lint` and `pnpm typecheck`. / Biome は kazoku-ui の共通設定を使います。`pnpm lint` と `pnpm typecheck` を実行します。
+- Vitest runs unit tests with V8 coverage in `pnpm test:coverage`, as part of `pnpm check`. The four coverage thresholds in `vitest.config.ts` may only rise. / `pnpm check` 内の `pnpm test:coverage` で Vitest の単体テストと V8 カバレッジを実行します。`vitest.config.ts` の4つのカバレッジ下限は引き上げのみです。
+- `pnpm test:demo` runs Playwright, including axe accessibility checks and screenshot comparisons in Linux Chromium. `pnpm verify` runs the full local gate. / `pnpm test:demo` で Playwright を実行し、axe のアクセシビリティ検査と Linux Chromium での画像比較を行います。`pnpm verify` ですべてのローカル検査を実行します。
+
 ## This repo
 
 Rockets drawn by code from sourced sizes. `CONTRIBUTING.md` has the rules and the commands; the ones an agent gets wrong:

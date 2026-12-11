@@ -707,7 +707,7 @@ export class RocketViewer {
   /** Brings the globe in once. A page that never asks never loads it. */
   private mountOrbit(): void {
     if (this.orbitGone || this.scene.getObjectByName("orbit-world")) return;
-    this.orbitGone = () => {};
+    this.orbitGone = () => undefined;
     void import("./orbitWorld.ts").then(({ applySolarGroups, moveOrbit, orbitWorld, turnOrbit }) => {
       if (this.disposed) return;
       const world = orbitWorld(() => {
@@ -1877,6 +1877,7 @@ export class RocketViewer {
   }
 
   /** The painted model fades in over the coarse picture. The coarse picture hides when the fade ends. */
+  // biome-ignore lint/correctness/noUnusedPrivateClassMembers: The current model handoff does not start a separate fade.
   private beginPaintFade(part: PartView): void {
     if (!part.model) return;
     part.model.visible = true;

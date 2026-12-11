@@ -3,7 +3,7 @@
 // autopilot's kill-rotation and hold modes converging.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { test } from "vitest";
 import { angularAcceleration, fireFor, gravityAt, gravityGradientTorque, holdDirection, killRotation, propagate, quatFromAxisAngle, rotateVector, spinFor, stepCraft, stepSpin, thrusterPush, torqueLimits, turnBy, unrotateVector, type Craft, type Quat, type Spin, type Thruster, type Vec3 } from "../src/physics/index.ts";
 
 const DATA = JSON.parse(readFileSync(new URL("data/orbiter-attitude.json", import.meta.url), "utf8")) as {

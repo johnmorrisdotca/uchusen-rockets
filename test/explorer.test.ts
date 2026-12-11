@@ -1,6 +1,6 @@
 // Explorer 1: a 2.03 m tube. The antennas have no length in a source, so they are not drawn.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
 

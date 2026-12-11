@@ -1,6 +1,6 @@
 // A finished hull stays put. The drones stay outside it, apart from each other, and each one holds still on a spot.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { inspectAt } from "../src/inspect.ts";
 import type { HullBox } from "../src/swarm.ts";
 

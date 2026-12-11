@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import { build } from "../src/build/index.ts";
 import { PROPELLANTS, propellantOf } from "../src/data/propellants.ts";

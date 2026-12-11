@@ -1,6 +1,6 @@
 // The sourced stage lengths of Ariane 5, the N1 and the Titan II GLV: every figure names a source that is listed, a figure with no source is blank, and the numbers are the ones read.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { FUTURE_STAGE_LENGTHS, ROCKETS, SOURCES, type Figure } from "../src/index.ts";
 
 const figures = (): Array<[string, Figure]> => Object.entries(FUTURE_STAGE_LENGTHS).flatMap(([id, rocket]) => [[`${id} height`, rocket.height] as [string, Figure], ...Object.entries(rocket.diameters).map(([key, figure]) => [`${id} diameter ${key}`, figure] as [string, Figure]), ...Object.entries(rocket.parts).map(([key, figure]) => [`${id} ${key}`, figure] as [string, Figure])]);

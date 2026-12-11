@@ -95,7 +95,7 @@
             <div class="chips" id="backgrounds" role="group" aria-labelledby="background-title"></div>
             <p class="moon-heading"><span data-say="turnPace">Turn</span> <span data-say="turnPaceNote">0 is still, 1 is slow, 10 is faster, and 100 is real time.</span></p>
             <kazoku-speed-buttons id="turn-pace" data-testid="turn-pace" steps="0 1 10 100" value="1" unit="" no-label></kazoku-speed-buttons>
-            <h3 id="moon-heading" hidden></h3>
+            <h3 id="moon-heading" hidden>Moons</h3>
             <div class="chips moon-row" id="moons" data-testid="moons" role="group" hidden></div>
           </div>
         </div>
@@ -113,7 +113,8 @@
           </div>
         </div>
         <div class="chips" id="cmp-views" data-testid="cmp-views" role="group" aria-labelledby="cmp-title"></div>
-        <div class="cmp-view" id="cmp-view" data-testid="cmp-view" tabindex="0">
+        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable comparison needs to receive keyboard focus. -->
+        <div class="cmp-view" id="cmp-view" data-testid="cmp-view" role="region" aria-labelledby="cmp-title" tabindex="0">
           <uchusen-lineup id="lineup" data-testid="cmp-lineup" pose="stand" filter="fleet" ruler labels look="painted" contain></uchusen-lineup>
         </div>
         <kazoku-view-controls id="cmp-bar" data-testid="cmp-bar" for="cmp-view" theme="dark" controls="advanced" zoom-min="0.25" zoom-max="8"></kazoku-view-controls>

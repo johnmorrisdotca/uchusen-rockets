@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { KAMINARI_VARIANTS } from "../src/data/kaminari-concepts.ts";
 import { MIYAMOTO_VARIANT_SLOTS } from "../src/model/fleet/ship-03/variants.ts";
 import { solarKit, type SolarKit } from "../src/model/fleet/solarKit.ts";

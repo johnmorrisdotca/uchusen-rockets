@@ -1,6 +1,6 @@
 // A faceted file stores a fresh normal on every face, so a weld that insists on the normal never joins them and a simplifier has no edge to collapse.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { weld } from "../scripts/weld.ts";
 
 // Two triangles of a quad. The shared corners are stored twice, once for each face.

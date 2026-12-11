@@ -1,6 +1,6 @@
 // The sums behind the demo's Earth: a slow turn, the Sun keeping its place in the picture, and a planet much wider than the view.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { DISC_TURN_SECONDS, earthWithPan, placementIn, START_TIME, stepSeconds, TURN_SECONDS, turnAt } from "../demo/earth-model.ts";
 import { subsolarPoint } from "@johnmorrisdotca/chikyu-earth/realistic";
 

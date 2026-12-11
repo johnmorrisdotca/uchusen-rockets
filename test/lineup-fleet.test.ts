@@ -1,6 +1,6 @@
 // The comparison page with the fleet in it: ships lie lengthwise in their own band, the scale fits whatever is shown, and the switch picks rockets, the fleet or both.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build, lineupSvg } from "../src/build/index.ts";
 
 const KAMINARI = "fleet-02:fleet-02";

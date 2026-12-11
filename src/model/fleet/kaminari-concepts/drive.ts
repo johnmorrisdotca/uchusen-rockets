@@ -46,7 +46,9 @@ export function mnThruster(s: number): Piece[] {
   out.push(revolve("bell", [[0.75 * s, -0.25 * s], [0.6 * s, 0.1 * s], [0.62 * s, 0.4 * s], [0.9 * s, 0.4 * s], [0.9 * s, 0.1 * s], [0.75 * s, -0.25 * s]], 24, [0, 0], { outline: true }));
   // the magnetic nozzle: six coil rings, each wider than the one before, held on struts
   const radii = [1.5, 1.95, 2.45, 3.0, 3.6, 3.7];
-  radii.slice(0, 5).forEach((r, i) => out.push(hoop("coil-lit", r * s, -(0.7 + i * 0.95) * s, 0.17 * s, 32, 8, { outline: i === 4 })));
+  radii.slice(0, 5).forEach((r, i) => {
+    out.push(hoop("coil-lit", r * s, -(0.7 + i * 0.95) * s, 0.17 * s, 32, 8, { outline: i === 4 }));
+  });
   for (let k = 0; k < 6; k++) {
     const a = deg(60 * k);
     const c = Math.cos(a);

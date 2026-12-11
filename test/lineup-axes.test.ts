@@ -1,6 +1,6 @@
 // The comparison drawing stays readable: the numbers on the height ruler never lie on each other, a label has its own cell, the metres unit is not cut off at the right edge, and a phone's frame holds the whole drawing.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { lineupSvg } from "../src/build/index.ts";
 
 const STARSHIPS = ["starship:v1-flight1", "starship:v1", "starship:v2", "starship:v3", "starship:v4", "building", "person"];

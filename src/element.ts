@@ -848,7 +848,10 @@ export class UchusenRocket extends HTMLBase {
     this.flagKey = key;
     picture.querySelector(".flag")?.remove();
     if (!on) return void delete this.dataset.flag;
-    if (!code) return void (this.dataset.flag = "");
+    if (!code) {
+      this.dataset.flag = "";
+      return;
+    }
     delete this.dataset.flag;
     void flagSvg(code).then((svg) => {
       if (this.flagKey !== key || this.picture !== picture) return;

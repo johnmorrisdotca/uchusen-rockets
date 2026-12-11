@@ -1,6 +1,6 @@
 // Vanguard 1: a sphere and six antennas sized from NASA TN D-495.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
 

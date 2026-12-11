@@ -2,7 +2,7 @@
 // gave the elements and the positions in test/data/orbiter-elements.json for six orbits, closed and open; the port must give the same.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { test } from "vitest";
 import { elementsOf, stateAtTrueAnomaly, stateOf, timeToTrueAnomaly, type Vec3 } from "../src/physics/index.ts";
 
 interface Answer { anomalies: { trueAnomaly: number; meanAnomaly: number; speed: number; position: Vec3; velocity: Vec3 }[]; a: number; e: number; i: number; node: number; argPeriapsis: number; longitudePeriapsis: number; trueAnomaly: number; eccentricAnomaly: number; meanAnomaly: number; periapsis: number; semiLatus: number; period: number | null; apoapsis: number | null; timeToPeriapsis: number; states: { t: number; position: Vec3; velocity: Vec3 }[] }

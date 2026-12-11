@@ -90,8 +90,12 @@ function garden(): Piece[] {
   const a = (SANCHEZ.turn * Math.PI) / 180;
   const row = (along: number, across: number): [number, number] => [SANCHEZ.x + along * Math.cos(a) - across * Math.sin(a), SANCHEZ.z + along * Math.sin(a) + across * Math.cos(a)];
   const out: Piece[] = [slab("concrete", SANCHEZ.x, SANCHEZ.z, SANCHEZ.wide, SANCHEZ.deep, SANCHEZ.turn, 0, 0.3)];
-  [-90, -50, -10].forEach((along) => out.push(...plainRocket(...row(along, 40), 0.3, true, false)));
-  [30, 70, 110].forEach((along) => out.push(...plainRocket(...row(along, 40), 0.3, false, true)));
+  [-90, -50, -10].forEach((along) => {
+    out.push(...plainRocket(...row(along, 40), 0.3, true, false));
+  });
+  [30, 70, 110].forEach((along) => {
+    out.push(...plainRocket(...row(along, 40), 0.3, false, true));
+  });
   return out;
 }
 

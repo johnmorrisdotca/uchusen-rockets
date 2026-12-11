@@ -62,7 +62,9 @@ export function buildCoast(svg: SVGSVGElement, trip: Trip, say: Say): CoastArt {
       add(el("circle", { class: mark.key === "jProxima" ? "coast-star" : "coast-body", cx: x.toFixed(1), cy: LINE, r: 5 }));
       const node = el("text", name);
       if (lines.length < 2 || !wide) node.textContent = label;
-      else lines.forEach((line, index) => node.append(el("tspan", { x: nx.toFixed(1), y: top + index * 14 }, index === 0 ? line : ` ${line}`)));
+      else lines.forEach((line, index) => {
+        node.append(el("tspan", { x: nx.toFixed(1), y: top + index * 14 }, index === 0 ? line : ` ${line}`));
+      });
       add(node);
       if (mark.under) add(el("text", { class: "coast-name coast-under", x: nx.toFixed(1), y: top + 14, "text-anchor": anchor }, say(mark.under)));
     } else {

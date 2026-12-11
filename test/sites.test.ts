@@ -1,7 +1,7 @@
 // The sites: what every row must carry, spot checks against places everybody knows, the summaries against the launch log, the credit, and that the entry stays a lazy sub-path of its own with its own size baseline.
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { launches } from "../src/launches/index.ts";

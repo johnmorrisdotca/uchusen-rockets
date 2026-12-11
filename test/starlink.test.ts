@@ -1,6 +1,6 @@
 // Starlink F9-1 and F9-2: the filing's bus, arrays and debris-software mass. A size the filing does not give stays blank.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
 

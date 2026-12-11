@@ -307,7 +307,7 @@ test("changes give back what they took: contexts, buffers, vertex arrays and tex
   // A licensed model is let through only once the view has drawn this package's own paint, which shows until the model is in. Left to itself it is a race: when the model comes before the next frame the own
   // paint is never drawn, and three.js holds no vertex arrays for it. Those are let go with the rocket, so the count went up and down by round (72, 55, 55, 55 here; 55 then 72 on a hosted runner) and a
   // round that drew the own paint after one that did not read as growth. Held, every round draws the same things.
-  let open = () => {};
+  let open: () => void = () => undefined;
   let gate = Promise.resolve();
   await page.route("**/assets/models/**", async (route) => {
     await gate;
@@ -1067,7 +1067,7 @@ test.describe("a played timeline", () => {
     // A new variant is first drawn in this package's own paint, and its licensed model comes in after: when the model is already in by that first frame the paint is never drawn or uploaded, so a round reads
     // 180 buffers fewer than when it is not, and which it is depends on how busy the machine is (a reading of 56 in the first rounds, 236 in a later one under load). The models are held back until the new
     // variant's first frame is drawn, so every round takes the same way and reads the same.
-    let release = () => {};
+    let release: () => void = () => undefined;
     let held: Promise<void> | null = null;
     await page.route("**/models/*.glb", async (route) => {
       if (held) await held;

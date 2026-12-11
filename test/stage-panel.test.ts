@@ -1,7 +1,7 @@
 // The ship's specification sits under the 3D stage. A locked aspect box puts that panel on top of the picture.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { test } from "vitest";
 
 const css = readFileSync(new URL("../demo/demo.css", import.meta.url), "utf8");
 

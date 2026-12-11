@@ -1,6 +1,6 @@
 // Tiangong-1: the catalogue's 10.4 m, 3.35 m and 2.8 m, with the experiment section as the remainder. The front cone and the solar panels are not drawn.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { PLANNED_ROCKETS, ROCKETS, partnersOf, variantOf } from "../src/index.ts";
 

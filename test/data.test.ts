@@ -1,6 +1,6 @@
 // A figure names its source or is blank; a variant goes in only if a source documents it; a disagreement keeps the choice and says what else was said.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { type Figure, figureWords, MAKERS, PLANNED_ROCKETS, ROCKETS, SOURCES, variantOf } from "../src/index.ts";
 
 const figuresOf = (rocket: string, id: string): [string, Figure<number | string>][] => {

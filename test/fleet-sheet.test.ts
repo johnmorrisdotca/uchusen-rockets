@@ -1,7 +1,7 @@
 // What the fleet's ships share as data: engine cards whose numbers agree, the performance and the trip that follow, hull-layer stacks, named sections with labels and decks, the spec block, the legend, the scale
 // bar and the views at one scale.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { arrangement, assemble, deckSummary, ENGINE_CARDS, engineTable, exploded, G0, HULL_STACKS, KIT, labelDensity, labelsOf, LEGEND, performanceOf, PROXIMA_LY, rocketSpeed, SAMPLE_SHIPS, scaleBar, SECTIONS, specBlock, stackDepth, trip } from "../src/index.ts";
 import { layerShells } from "../src/model/fleet/layers.ts";
 import { C } from "../src/model/fleet/engines.ts";

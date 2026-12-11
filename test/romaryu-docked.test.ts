@@ -1,6 +1,6 @@
 // A ship docked on Romaryu is that ship, not the coarse hull.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { SLOTS_C, docked } from "../src/model/fleet/kaminari-concepts/c.ts";
 

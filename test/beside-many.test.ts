@@ -1,6 +1,6 @@
 // Two or three craft in one scene: each stands on the ground at true size, in a row from the left, clear of the one before; the element's `beside` list is read with care.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { BESIDE_MOST, BESIDE_ROCKET, besideCraft, craftName, ROCKETS } from "../src/index.ts";
 import { build } from "../src/build/index.ts";
 

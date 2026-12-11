@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
-import test from "node:test";
+import { test } from "vitest";
 import { buildPart } from "../src/build/index.ts";
 import { check, DRONE, DRONE_FILES, ROCKETS } from "../src/index.ts";
 import { ARMS, joints, wristOf } from "../src/model/fleet/drone/layout.ts";

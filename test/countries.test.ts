@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { COUNTRY_CODES, countryOf, MAKER_COUNTRIES, MAKERS, PLANNED_ROCKETS, ROCKETS, SOURCES, type MakerId } from "../src/index.ts";
 import { ROCKET_COUNTRIES } from "../src/data/countries.ts";
 

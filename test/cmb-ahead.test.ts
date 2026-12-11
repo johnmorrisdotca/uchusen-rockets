@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { C } from "../src/journey/constants.ts";
 import { CMB_REST_K, cmbAhead } from "../src/journey/physics.ts";
 

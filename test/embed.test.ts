@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import { assetPathOf, attributesFromOptions, embedCode, EMBED_KINDS, embedNote, optionsFromAttributes, paintedCredit, rocketFromParams, ROCKETS, rocketToParams, THREE_VERSION } from "../src/index.ts";
 import { readFileSync } from "node:fs";

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { coast, wrapShift } from "../src/element/drift.ts";
 
 test("a throw keeps moving at the speed it was given", () => {

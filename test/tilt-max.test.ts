@@ -1,6 +1,6 @@
 // How far each variant's view may be tipped: 90 degrees for a craft in space, 45 for a rocket or a site on the ground.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { ROCKETS, variantOf } from "../src/index.ts";
 
 const SPACE = ["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "sputnik-1", "explorer-1", "vanguard-1", "skylab", "mir", "tiangong-1", "agena", "freedom-7", "fleet-ship-03", "fleet-ship-ariake", "fleet-02"];

@@ -1,6 +1,6 @@
 // The to-scale lineup stands three famous things beside the rockets, at heights taken from a source.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { COMPARES, lineupSvg } from "../src/build/index.ts";
 
 test("the Statue of Liberty, a 747 and the Eiffel Tower stand at sourced heights", () => {

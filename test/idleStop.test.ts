@@ -1,6 +1,6 @@
 // A still view stops drawing after 90 seconds. A page may name a shorter wait; a blank or bad value keeps the 90 seconds.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { IDLE_STOP_MS, idleStopMs, idleStopSeconds } from "../src/element/idleStop.ts";
 
 test("a still view stops after 90 seconds unless the page sets a shorter wait", () => {

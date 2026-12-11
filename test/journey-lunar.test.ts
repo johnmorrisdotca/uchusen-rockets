@@ -1,6 +1,6 @@
 // Leaving the Moon: the cheap five-day Hohmann, the three-day return the page flies (Apollo's trans-Earth injection was about 1 km/s), and a departure onward to another planet.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { GM_KM3_S2, PARKING_ALTITUDE_KM } from "../src/journey/constants.ts";
 import { APOLLO_RETURN_S, ENTRY_ALTITUDE_KM, atmosphereReturn, conicPoint, hohmannReturn, leaveForPlanet } from "../src/journey/lunar.ts";
 import { circularSpeed } from "../src/journey/physics.ts";

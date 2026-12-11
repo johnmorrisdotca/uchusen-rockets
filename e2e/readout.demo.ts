@@ -58,7 +58,7 @@ for (const one of PAGES) {
     expect(await b.evaluate((node) => node.shadowRoot?.querySelector("[data-live]")?.getAttribute("role"))).toBe("status");
 
     // the plus button
-    await b.evaluate((node) => (node.shadowRoot?.querySelector("[data-b='in']") as HTMLButtonElement).click());
+    await b.evaluate((node) => node.shadowRoot!.querySelector<HTMLButtonElement>("[data-b='in']")!.click());
     await expect.poll(async () => (await zoomNow(b)) > 1).toBe(true);
     await expect.poll(async () => (await shown(b)) === zoomText(await zoomNow(b))).toBe(true);
     expect(await shown(b)).not.toBe("1×");
@@ -76,7 +76,7 @@ for (const one of PAGES) {
     await expect.poll(async () => (await live(b)).endsWith(await shown(b))).toBe(true);
 
     // a pinch, from Fit: the wheel may have reached the page's top zoom
-    await b.evaluate((node) => (node.shadowRoot?.querySelector("[data-b='fit']") as HTMLButtonElement).click());
+    await b.evaluate((node) => node.shadowRoot!.querySelector<HTMLButtonElement>("[data-b='fit']")!.click());
     await expect.poll(() => shown(b)).toBe("1×");
     const afterWheel = await zoomNow(b);
     await pinch(stage);
@@ -85,7 +85,7 @@ for (const one of PAGES) {
     await expect.poll(async () => (await live(b)).endsWith(await shown(b))).toBe(true);
 
     // Fit brings it back
-    await b.evaluate((node) => (node.shadowRoot?.querySelector("[data-b='fit']") as HTMLButtonElement).click());
+    await b.evaluate((node) => node.shadowRoot!.querySelector<HTMLButtonElement>("[data-b='fit']")!.click());
     await expect.poll(() => shown(b)).toBe("1×");
   });
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { craftJets, endQuads, hasThrusters, PUFF_LIFE, PUFF_REACH, puffStep, pushJets, thrusterMode, turnPair, yardJets } from "../src/thrusters.ts";
 
 test("the three thruster choices, and nothing else", () => {

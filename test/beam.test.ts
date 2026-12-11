@@ -1,6 +1,6 @@
 // The beam is a cone in both looks, a dotted line when motion is reduced, and it is gone once the part is home.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { tractorBeam } from "../src/beam.ts";
 import { beamLight } from "../src/draw/beamLight.ts";
 import { drawPart, perspective } from "../src/draw/svg.ts";
