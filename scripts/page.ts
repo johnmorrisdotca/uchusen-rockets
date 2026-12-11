@@ -49,6 +49,11 @@ const WHAT: Record<string, PageName> = {
   "builder.html": { en: "code builder", ja: "コードを作る", jaDescription: "ロケット、見た目、見せる部品を選び、そのとおりの絵を自分のページに置くコードをコピーします。" },
 };
 
+const CODE_PANEL = `<section aria-label="The code">
+        <h2>The code</h2>
+        <kazoku-embed-panel id="embed-panel" data-testid="embed-panel" aspect="1.3333" docs-href="docs/"></kazoku-embed-panel>
+      </section>`;
+
 /** The family's page frame for a page: what it is, a way home, and its credits, in the place of the source's <!--frame:header--> and <!--frame:credits--> (kazoku-ui's page-frame). */
 export function frame(html: string, file: string, description: string, what = WHAT[file]): string {
   if (!what) throw new Error(`no page frame words for ${file}`);
@@ -57,7 +62,7 @@ export function frame(html: string, file: string, description: string, what = WH
     ja: { name: "宇宙船 Uchusen Rockets", what: what.ja, description: what.jaDescription },
   };
   const credits = pageCreditsHtml({ en: (WORDS.en as Record<string, string>).creditLine!, ja: (WORDS.ja as Record<string, string>).creditLine! }, { href: NOTICE });
-  return html.replace("<!--frame:header-->", pageHeaderHtml(texts, { meta: true, sheets: "kids.html" })).replace("<!--frame:credits-->", credits);
+  return html.replace("<!--code-panel-->", CODE_PANEL).replace("<!--frame:header-->", pageHeaderHtml(texts, { meta: true, sheets: "kids.html" })).replace("<!--frame:credits-->", credits);
 }
 
 const PAGES = [
