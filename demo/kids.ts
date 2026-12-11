@@ -54,18 +54,18 @@ function fit(): void {
 
 function render(): void {
   const language = lang();
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-kind]")) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>("#kinds button")) {
     const kind = button.dataset["kind"] as KidsKind;
     button.textContent = say(`kd_k_${kind}`);
     button.setAttribute("aria-pressed", String(kind === state.kind));
   }
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-rocket]")) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>("#rockets button")) {
     const rocket = button.dataset["rocket"] as KidsRocket;
     button.textContent = kidsRocketName(rocket, language);
     button.setAttribute("aria-pressed", String(rocket === state.rocket));
   }
   $("#rocket-row").hidden = state.kind === "lineup";
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-paper]")) button.setAttribute("aria-pressed", String(button.dataset["paper"] === state.paper));
+  for (const button of document.querySelectorAll<HTMLButtonElement>("#papers button")) button.setAttribute("aria-pressed", String(button.dataset["paper"] === state.paper));
   $("#print").textContent = wordsFor(language).button;
   const choice = { kind: state.kind, rocket: state.rocket, page: state.paper, language, version: $("#paper").dataset["version"] ?? "" };
   let style = document.getElementById("kids-style");
@@ -89,9 +89,9 @@ function choose(change: Partial<typeof state>): void {
   render();
 }
 
-for (const button of document.querySelectorAll<HTMLButtonElement>("[data-kind]")) button.addEventListener("click", () => choose({ kind: button.dataset["kind"] as KidsKind }));
-for (const button of document.querySelectorAll<HTMLButtonElement>("[data-rocket]")) button.addEventListener("click", () => choose({ rocket: button.dataset["rocket"] as KidsRocket }));
-for (const button of document.querySelectorAll<HTMLButtonElement>("[data-paper]")) button.addEventListener("click", () => choose({ paper: button.dataset["paper"] as PageName }));
+for (const button of document.querySelectorAll<HTMLButtonElement>("#kinds button")) button.addEventListener("click", () => choose({ kind: button.dataset["kind"] as KidsKind }));
+for (const button of document.querySelectorAll<HTMLButtonElement>("#rockets button")) button.addEventListener("click", () => choose({ rocket: button.dataset["rocket"] as KidsRocket }));
+for (const button of document.querySelectorAll<HTMLButtonElement>("#papers button")) button.addEventListener("click", () => choose({ paper: button.dataset["paper"] as PageName }));
 $("#print").addEventListener("click", () => {
   if (sheet !== undefined) printSheet(sheet);
 });
