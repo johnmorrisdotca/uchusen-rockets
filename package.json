@@ -109,6 +109,11 @@
       "import": "./dist/sites/source.js",
       "default": "./dist/sites/source.js"
     },
+    "./sheets": {
+      "types": "./dist/sheets/index.d.ts",
+      "import": "./dist/sheets/index.js",
+      "default": "./dist/sheets/index.js"
+    },
     "./assets/*": "./dist/assets/*",
     "./package.json": "./package.json"
   },
