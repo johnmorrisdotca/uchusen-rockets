@@ -44,7 +44,7 @@ const WHAT: Record<string, PageName> = {
   "fleet-db.html": { en: "fleet record", ja: "艦隊の記録", jaDescription: "SPX の船と、1隻の区画を、1列のボタンで選びます。選んだものはアドレスに残ります。" },
   "fleet-compare.html": { en: "three ships at one scale", ja: "3隻を同じ縮尺で", jaDescription: "探査船、指揮船、大型輸送船を、それぞれのモデルから同じ縮尺で並べます。表示はアドレスに残ります。" },
   "yard.html": { en: "yard", ja: "造船所", jaDescription: "3つのベイが並んでいます。名前は仮のものです。ベイ、ラウンジ、見学用の港、空いている背骨を選び、そのベイの船ができていく様子を再生します。" },
-  "kids.html": { en: "sheets to print", ja: "印刷するシート", jaDescription: "子ども向けの印刷用シートです。色をぬるロケット、切りぬいて立てるロケット、人やビルとロケットの大きさをくらべる図を、A4 か US レターで、英語と日本語で用意しました。印刷するか PDF で保存できます。" },
+  "kids.html": { en: "sheets to print", ja: "印刷用シート", jaDescription: "子ども向けの印刷用シートです。色を塗るロケット、切り抜いて立てるロケット、人やビルとロケットの大きさを比べる図を、英語と日本語で用意します。A4 でも US レターでも、印刷するか PDF で保存できます。" },
   "embed-page.html": { en: "embed", ja: "自分のページに置く", jaDescription: "ロケットを選び、そのとおりの絵を自分のページに置くコードをコピーします。同じ選び方で、枠だけのページも開けます。" },
   "builder.html": { en: "code builder", ja: "コードを作る", jaDescription: "ロケット、見た目、見せる部品を選び、そのとおりの絵を自分のページに置くコードをコピーします。" },
 };

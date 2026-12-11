@@ -164,7 +164,7 @@ export function kidsFacts(key: KidsRocket, lang: Lang = "en"): string[] {
       : ja
         ? `10かいだての ビル（${COMPARES.building.height}m）より ひくい。`
         : `A ten-storey building (${COMPARES.building.height} m) is taller.`;
-  const flew = year === null ? [] : [ja ? `この かたちの ロケットが はじめて とんだのは ${year}ねん。` : `This version first flew in ${year}.`];
+  const flew = year === null ? [] : [ja ? `この がたの ロケットが はじめて とんだのは ${year}ねん。` : `This version first flew in ${year}.`];
   return [tall, building, ...flew];
 }
 
@@ -189,14 +189,14 @@ export const SAY = {
   ja: {
     brand: "Space Program X",
     pack: "宇宙船 Uchusen Rockets",
-    credits: "ロケットの たかさは、だれでも みられる しりょうから。すうじから かいた えです。",
+    credits: "ロケットの たかさは、だれでも みられる しりょうから。すうじを もとに かいた えで、うつして いません。",
     lineup: "おなじ ものさしで ならべた ロケット",
     colouring: "ぬりえ",
     cutout: "きりぬき",
     person: "ひと",
     building: "ビル",
     steps: ["いろを ぬってから、つながった せんで きってね。", "てんせんで あしを おってね。ひとつは まえへ、ひとつは うしろへ。", "ほんものの たかさは {h}m。この ロケットは {c}cm。"],
-    tallest: "ここで いちばん たかい: {name}、{h}m。",
+    tallest: "ここで いちばん たかいのは {name}。{h}m です。",
     same: "{name}は ビルの {b}ばい、ひと {p}にんぶんの たかさ。",
   },
 } as const;
