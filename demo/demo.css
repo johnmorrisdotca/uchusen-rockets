@@ -19,7 +19,7 @@ body.demo { --ground: var(--page); --raised: var(--surface); --card: var(--surfa
 * { box-sizing: border-box; }
 body:not(.demo) { margin: 0; background: radial-gradient(1200px 700px at 30% -10%, #16263f 0%, transparent 70%), var(--ground); color: var(--ink); line-height: 1.5; }
 a { color: var(--accent); }
-body.demo main > header a, body.demo footer a { color: inherit; }
+body.demo main > header a:not([aria-current="page"]), body.demo footer a { color: inherit; }
 body:not(.demo) .top { max-width: 1240px; margin: 0 auto; padding: 2rem 1rem 0.5rem; }
 body:not(.demo) h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.6rem); font-weight: 650; letter-spacing: -0.01em; }
 .jp { color: var(--muted); font-weight: 400; font-size: 0.7em; margin-left: 0.3em; }

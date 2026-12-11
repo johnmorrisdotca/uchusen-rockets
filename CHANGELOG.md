@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Migrated lint to Biome and unit tests to Vitest with a V8 coverage floor. Added Playwright screenshots and axe accessibility checks, and set dependency install rules in pnpm. リントを Biome、単体テストを Vitest に移行し、V8 カバレッジに下限を設けました。Playwright の画像比較と axe のアクセシビリティ検査を追加し、pnpm で依存関係のインストール規則を設定しました。
+
 ## [0.41.0] - 2026-12-12
 
 - Added printable sheets for children, as the `sheets` entry and a page of the demo: a rocket to colour, a rocket to cut out and stand up, and a to-scale line-up of rockets beside a person and a building, on A4, US Letter, A3 or Tabloid, in English and Japanese. 子ども向けの印刷用シートを追加しました。ぬりえ、切り抜いて立てるロケット、人やビルと並べた大きさくらべの3種類を、A4、US レター、A3、タブロイドで、英語と日本語で印刷できます。

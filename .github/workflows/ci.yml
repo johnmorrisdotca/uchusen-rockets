@@ -107,6 +107,7 @@ jobs:
         env:
           DEMO_SET: ${{ matrix.set }}
           FLEET_PART: ${{ matrix.part }}
+          TEST_PORT: "8276"
       # What a failed test left (its trace, where it keeps one), so a failure on a runner can be read rather than run again.
       - uses: actions/upload-artifact@v4
         if: failure()
