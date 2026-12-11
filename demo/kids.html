@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!--family:head-->
+    <link rel="stylesheet" href="family.css" />
+    <link rel="stylesheet" href="demo.css" />
+    <link rel="stylesheet" href="kids.css" />
+  </head>
+  <body class="demo kids">
+    <main>
+      <!--family:header--><!--frame:header-->
+      <section class="kids-stage" aria-labelledby="kids-h">
+        <h1 id="kids-h"><span data-say="kd_title">Rocket sheets for children</span></h1>
+        <p class="fam-fine kids-lede" data-say="kd_lede">Colour a rocket, cut one out to stand up, or see the rockets beside a person and a building at one scale. Pick the sheet and the paper, then print it or save it as a PDF.</p>
+        <div class="kids-picks">
+          <div class="fam-row">
+            <span class="fam-label" data-say="kd_kind">Sheet</span>
+            <div class="fam-seg kids-seg" id="kinds" role="group" aria-label="Sheet" data-say-label="kd_kind"></div>
+          </div>
+          <div class="fam-row" id="rocket-row">
+            <span class="fam-label" data-say="kd_rocket">Rocket</span>
+            <div class="fam-seg kids-seg" id="rockets" role="group" aria-label="Rocket" data-say-label="kd_rocket"></div>
+          </div>
+          <div class="fam-row">
+            <span class="fam-label" data-say="kd_paper">Paper</span>
+            <div class="fam-seg" id="papers" role="group" aria-label="Paper" data-say-label="kd_paper">
+              <button type="button" data-paper="a4" aria-pressed="true" data-say="kd_a4">A4</button>
+              <button type="button" data-paper="letter" aria-pressed="false" data-say="kd_letter">US Letter</button>
+              <button type="button" data-paper="a3" aria-pressed="false" data-say="kd_a3">A3</button>
+              <button type="button" data-paper="tabloid" aria-pressed="false" data-say="kd_tabloid">Tabloid</button>
+            </div>
+            <button type="button" class="fam-button" id="print" data-primary="true">Print / save PDF</button>
+          </div>
+        </div>
+        <p class="fam-fine" id="info" role="status"></p>
+        <div id="paper" class="kids-paper" data-version="__VERSION__" role="group" aria-label="Preview of the sheet" data-say-label="kd_preview"><div id="paper-inner"></div></div>
+        <p class="fam-fine" data-say="kd_credits">Heights: the sources named in NOTICE.md. The person (1.8 m) and the building (30 m) are plain round sizes for scale.</p>
+      </section>
+      <!--frame:credits-->
+      <!--family:footer-->
+    </main>
+    <!--family:scripts js/kids.js-->
+  </body>
+</html>
