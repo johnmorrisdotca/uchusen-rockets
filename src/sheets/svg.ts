@@ -117,7 +117,9 @@ function numbered(list: readonly string[], width: number, y: number, mark: strin
     const rowHeight = Math.max(2 * dot, lines.length * lineHeight);
     const mid = at + rowHeight / 2;
     out.push(`<circle cx="${n(dot)}" cy="${n(mid)}" r="${dot}" fill="#000"/>`, `<text x="${n(dot)}" y="${n(mid + BODY_MM * 0.36)}" font-size="${n(BODY_MM)}" font-weight="700" fill="#fff" text-anchor="middle">${i + 1}</text>`);
-    lines.forEach((line, k) => out.push(text(left, mid - (lines.length * lineHeight) / 2 + lineHeight * (k + 0.72), BODY_MM, line, ` ${mark}=""`)));
+    out.push(`<g data-${mark}="">`);
+    lines.forEach((line, k) => out.push(text(left, mid - (lines.length * lineHeight) / 2 + lineHeight * (k + 0.72), BODY_MM, line)));
+    out.push("</g>");
     at += rowHeight + 3.5;
   });
   return { markup: `<g data-${mark}s="">${out.join("")}</g>`, height: at - y - 3.5 };

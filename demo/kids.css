@@ -7,3 +7,4 @@
 .kids-seg { flex-wrap: wrap; justify-content: center; border-radius: 24px; }
 .kids-paper { width: min(1100px, 100%); overflow: hidden; position: relative; border-radius: 6px; background: var(--line, #1a2233); }
 .kids-picks [hidden] { display: none; }
+.kazoku-page { margin: 0; }

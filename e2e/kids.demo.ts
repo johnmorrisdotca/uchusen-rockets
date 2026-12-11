@@ -130,7 +130,7 @@ test("the sheet speaks Japanese when the address asks, and follows the page's la
   await expect(sheet.locator("svg [data-fact]").first()).toContainText("たかさは 56.97m");
   await expect(page.locator("#print")).toHaveText("いんさつ / PDFで ほぞん");
   await expect(page.locator("#kinds button").first()).toHaveText("ぬりえ");
-  await expect(page.locator("#info")).toHaveText("USレター、よこ: 1ページ");
+  await expect(page.locator("#info")).toHaveText("US レター、よこむき、1ページ");
   await page.evaluate(() => (window as unknown as { uchusenLanguage: { set(lang: string): void } }).uchusenLanguage.set("en"));
   await expect(sheet.locator(".kazoku-title")).toHaveText("Long March 5");
   await expect(page.locator("#kinds button").first()).toHaveText("Colour it");
