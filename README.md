@@ -284,7 +284,7 @@ rocket.svg({ look: "thick", view: "below", show: "booster" }).startsWith("<svg")
 | `.../sites` | 55 spaceports and launch sites (`sites`, `siteById`, `findSites`), plus 70 agency centres and tracking stations (`centres`, `centreById`). Both lists have English and Japanese names, coordinates and sources. Credit GCAT where its part is shown, as [NOTICE.md](NOTICE.md) says | Nothing |
 | `.../launches/source` | `LAUNCH_LOG_SOURCE`, the launch log credit and source metadata | Nothing |
 | `.../sites/source` | `SITES_SOURCE`, the launch-site credit and source metadata | Nothing |
-| `.../sheets` | Printable sheets for children, as SVG strings in millimetres: a rocket to colour, a rocket to cut out and stand up, and a to-scale line-up beside a person and a building, on A4, US Letter, A3 or Tabloid, in English and Japanese (`kidsSvg`, `kidsRoom`, `kidsFacts`). See the [printable sheets guide](docs/guides/printable-sheets.md) | Nothing |
+| `.../sheets` | Printable sheets for children, as SVG strings in millimetres: a rocket to colour, a rocket to cut out and stand up, and a to-scale line-up beside a person and a building, on A4, US Letter, A3 or Tabloid, in English, Japanese and French (`kidsSvg`, `kidsRoom`, `kidsFacts`). See the [printable sheets guide](docs/guides/printable-sheets.md) | Nothing |
 
 ## To scale
 
@@ -451,7 +451,7 @@ Each guide has a Japanese twin in [docs/guides/ja](docs/guides/ja).
 | [Build a rocket from parts](docs/guides/build-from-parts.md) | Part records, the fit check, `build`, the builder |
 | [Lit engines and flights](docs/guides/engines-and-flights.md) | Engines at full thrust, flights, what is sourced |
 | [Rockets to scale](docs/guides/scale-lineups.md) | `<uchusen-lineup>` and `lineupSvg` |
-| [Printable sheets for children](docs/guides/printable-sheets.md) | A rocket to colour, one to cut out and stand up, and a to-scale line-up beside a person and a building, on A4 or US Letter, in English and Japanese |
+| [Printable sheets for children](docs/guides/printable-sheets.md) | A rocket to colour, one to cut out and stand up, and a to-scale line-up beside a person and a building, on A4 or US Letter, in English, Japanese and French |
 | [Journey mode](docs/guides/journey.md) | Fly a rocket or a fleet ship to the Moon or a planet: windows, burns, the flip |
 | [Flight physics](docs/guides/flight-physics.md) | Orbits, gravity from the bodies of a scene, propagation, the rocket equation, burns, transfers, attitude and thrusters, the air, and how exact they are |
 | [Put a rocket on your own site](docs/guides/embed-on-your-site.md) | Six ways, and the credit |

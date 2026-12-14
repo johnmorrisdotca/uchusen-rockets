@@ -1,8 +1,8 @@
-// What the kids' sheets say: the rockets they offer with their names, the three facts worked out from each rocket's sourced height and first flight, and the words of the sheets, in English and Japanese.
+// What the kids' sheets say: the rockets they offer with their names, the three facts worked out from each rocket's sourced height and first flight, and the words of the sheets, in English, Japanese and French.
 import { COMPARES } from "../build/lineup.ts";
 import { variantOf } from "../rockets.ts";
 
-export type Lang = "en" | "ja";
+export type Lang = "en" | "ja" | "fr";
 
 /**
  * The rockets that have a sheet, each as `rocket:variant`: eleven that flew, from the smallest to the biggest, every one with a sourced height and first flight.
@@ -80,25 +80,25 @@ export const cleanKidsRocket = (value: unknown): KidsRocket => ((KIDS_ROCKETS as
  */
 export const cleanKidsKind = (value: unknown): KidsKind => ((KIDS_KINDS as readonly unknown[]).includes(value) ? (value as KidsKind) : "colouring");
 
-const NAMES: Readonly<Record<KidsRocket, { en: string; ja: string }>> = {
-  "electron:electron": { en: "Electron", ja: "エレクトロン" },
-  "h3:22s": { en: "H3", ja: "H3" },
-  "soyuz:soyuz-2": { en: "Soyuz", ja: "ソユーズ" },
-  "long-march-5:cz-5": { en: "Long March 5", ja: "ちょうせい5ごう（長征5号）" },
-  "falcon-9:block-5": { en: "Falcon 9", ja: "ファルコン9" },
-  "ariane-6:a62": { en: "Ariane 6", ja: "アリアン6" },
-  "space-shuttle:stack": { en: "Space Shuttle", ja: "スペースシャトル" },
-  "falcon-heavy:falcon-heavy": { en: "Falcon Heavy", ja: "ファルコンヘビー" },
-  "sls:block-1": { en: "SLS", ja: "SLS" },
-  "saturn-v:saturn-v": { en: "Saturn V", ja: "サターンV" },
-  "starship:v3": { en: "Starship", ja: "スターシップ" },
+const NAMES: Readonly<Record<KidsRocket, { en: string; ja: string; fr: string }>> = {
+  "electron:electron": { en: "Electron", ja: "エレクトロン", fr: "Electron" },
+  "h3:22s": { en: "H3", ja: "H3", fr: "H3" },
+  "soyuz:soyuz-2": { en: "Soyuz", ja: "ソユーズ", fr: "Soyouz" },
+  "long-march-5:cz-5": { en: "Long March 5", ja: "ちょうせい5ごう（長征5号）", fr: "Longue Marche 5" },
+  "falcon-9:block-5": { en: "Falcon 9", ja: "ファルコン9", fr: "Falcon 9" },
+  "ariane-6:a62": { en: "Ariane 6", ja: "アリアン6", fr: "Ariane 6" },
+  "space-shuttle:stack": { en: "Space Shuttle", ja: "スペースシャトル", fr: "Navette spatiale" },
+  "falcon-heavy:falcon-heavy": { en: "Falcon Heavy", ja: "ファルコンヘビー", fr: "Falcon Heavy" },
+  "sls:block-1": { en: "SLS", ja: "SLS", fr: "SLS" },
+  "saturn-v:saturn-v": { en: "Saturn V", ja: "サターンV", fr: "Saturn V" },
+  "starship:v3": { en: "Starship", ja: "スターシップ", fr: "Starship" },
 };
 
 /**
- * A rocket's name for a child, in English or Japanese.
+ * A rocket's name for a child, in English, Japanese or French.
  *
  * @param key A name from `KIDS_ROCKETS`.
- * @param lang `en` or `ja`.
+ * @param lang `en`, `ja` or `fr`.
  * @returns The name.
  * @example
  * ```ts
@@ -107,7 +107,7 @@ const NAMES: Readonly<Record<KidsRocket, { en: string; ja: string }>> = {
  * console.log(kidsRocketName("long-march-5:cz-5", "ja"));
  * ```
  */
-export const kidsRocketName = (key: KidsRocket, lang: Lang = "en"): string => NAMES[cleanKidsRocket(key)][lang === "ja" ? "ja" : "en"];
+export const kidsRocketName = (key: KidsRocket, lang: Lang = "en"): string => NAMES[cleanKidsRocket(key)][lang === "ja" || lang === "fr" ? lang : "en"];
 
 /** The name alone, as it is said: a Japanese name's reading without its kanji. */
 export const kidsRocketSay = (key: KidsRocket, lang: Lang): string => (lang === "ja" ? kidsRocketName(key, lang).replace(/（.*）/, "") : kidsRocketName(key, lang));
@@ -132,6 +132,9 @@ const round = (n: number, places: number): number => Math.round(n * 10 ** places
 /** A number as words for a child: one decimal below 10, whole above. */
 const times = (n: number): string => (n >= 10 ? Math.round(n).toString() : round(n, 1).toString());
 
+/** A number as a sheet writes it: French puts a comma where English and Japanese put a point. */
+export const kidsNumber = (value: number | string, lang: Lang): string => (lang === "fr" ? String(value).replace(".", ",") : String(value));
+
 /** How many people of the line-up's person (1.8 m) and how many of its building (30 m) a height is. */
 export const peopleHigh = (metres: number): number => Math.round(metres / COMPARES.person.height);
 export const buildingsHigh = (metres: number): number => metres / COMPARES.building.height;
@@ -140,7 +143,7 @@ export const buildingsHigh = (metres: number): number => metres / COMPARES.build
  * The three facts on a rocket's colouring sheet, in plain words, worked out from the rocket's sourced height and first flight: how tall it is and how many people that is, how it compares with a ten-storey building, and the year it first flew.
  *
  * @param key A name from `KIDS_ROCKETS`.
- * @param lang `en` or `ja`.
+ * @param lang `en`, `ja` or `fr`.
  * @returns Three short sentences.
  * @example
  * ```ts
@@ -155,16 +158,26 @@ export function kidsFacts(key: KidsRocket, lang: Lang = "en"): string[] {
   const year = kidsFirstFlight(id);
   const buildings = buildingsHigh(h);
   const ja = lang === "ja";
-  const tall = ja ? `たかさは ${h}m。ひと ${peopleHigh(h)}にんぶんの たかさ。` : `${h} m tall: as tall as ${peopleHigh(h)} people on top of each other.`;
+  const fr = lang === "fr";
+  const tall = ja
+    ? `たかさは ${h}m。ひと ${peopleHigh(h)}にんぶんの たかさ。`
+    : fr
+      ? `${kidsNumber(h, lang)}\u00a0m de haut\u00a0: aussi haut que ${peopleHigh(h)} personnes empilées.`
+      : `${h} m tall: as tall as ${peopleHigh(h)} people on top of each other.`;
   const building =
     buildings >= 1
       ? ja
         ? `10かいだての ビル（${COMPARES.building.height}m）の ${times(buildings)}ばいの たかさ。`
-        : `${times(buildings)} times as tall as a ten-storey building (${COMPARES.building.height} m).`
+        : fr
+          ? `${kidsNumber(times(buildings), lang)} fois la hauteur d’un immeuble de dix étages (${COMPARES.building.height}\u00a0m).`
+          : `${times(buildings)} times as tall as a ten-storey building (${COMPARES.building.height} m).`
       : ja
         ? `10かいだての ビル（${COMPARES.building.height}m）より ひくい。`
-        : `A ten-storey building (${COMPARES.building.height} m) is taller.`;
-  const flew = year === null ? [] : [ja ? `この がたの ロケットが はじめて とんだのは ${year}ねん。` : `This version first flew in ${year}.`];
+        : fr
+          ? `Un immeuble de dix étages (${COMPARES.building.height}\u00a0m) est plus haut.`
+          : `A ten-storey building (${COMPARES.building.height} m) is taller.`;
+  const first = ja ? `この がたの ロケットが はじめて とんだのは ${year}ねん。` : fr ? `Cette version a fait son premier vol en ${year}.` : `This version first flew in ${year}.`;
+  const flew = year === null ? [] : [first];
   return [tall, building, ...flew];
 }
 
@@ -199,13 +212,26 @@ export const SAY = {
     tallest: "ここで いちばん たかいのは {name}。{h}m です。",
     same: "{name}は ビルの {b}ばい、ひと {p}にんぶんの たかさ。",
   },
+  fr: {
+    brand: "Space Program X",
+    pack: "Uchusen Rockets",
+    credits: "Les hauteurs viennent de sources publiques, citées dans NOTICE.md. Dessin tracé à partir de chiffres, sans rien copier.",
+    lineup: "Fusées à la même échelle",
+    colouring: "Feuille à colorier",
+    cutout: "À découper",
+    person: "Personne",
+    building: "Immeuble",
+    steps: ["Coloriez-la, puis découpez le long du trait plein.", "Pliez les pieds le long du trait pointillé\u00a0: un vers l’avant, un vers l’arrière.", "La vraie fusée mesure {h}\u00a0m de haut. Celle-ci fait {c}\u00a0cm."],
+    tallest: "La fusée la plus haute\u00a0: {name}, {h}\u00a0m.",
+    same: "{name} fait la hauteur de {b} immeubles ou de {p} personnes.",
+  },
 } as const;
 
 /** A sheet's title: the rocket's name; for the cut-out the name and the kind; for the line-up its own. */
 export function kidsTitle(kind: KidsKind, key: KidsRocket, lang: Lang): string {
-  const words = SAY[lang === "ja" ? "ja" : "en"];
+  const words = SAY[lang === "ja" || lang === "fr" ? lang : "en"];
   if (kind === "lineup") return words.lineup;
   const name = kidsRocketName(key, lang);
   if (kind === "colouring") return name;
-  return lang === "ja" ? `${name}の ${words.cutout}` : `${words.cutout}: ${name}`;
+  return lang === "ja" ? `${name}の ${words.cutout}` : lang === "fr" ? `${words.cutout}\u00a0: ${name}` : `${words.cutout}: ${name}`;
 }

@@ -1,7 +1,7 @@
 // The printable page of a kids' sheet: kazoku-ui's print sheet (header with the brand, the package, the title and a Name line; footer with credits, version, date and a QR code back to the demo) around the sheet's one SVG.
 // The preview on the page and the print copy are this same element.
 import { buildSheet, printCss, type Layout, type PageName } from "@johnmorrisdotca/kazoku-ui/print";
-import { kidsTitle, SAY, type KidsKind, type KidsRocket, type Lang } from "../src/sheets/data.ts";
+import { kidsTitle, SAY, type KidsKind, type KidsRocket } from "../src/sheets/data.ts";
 import { kidsOrientation, kidsRoom, kidsSvg } from "../src/sheets/svg.ts";
 
 /** Where the sheets are on the web: the demo's page, and the QR code on each sheet leads to its own. */
@@ -11,7 +11,7 @@ export interface SheetChoice {
   kind: KidsKind;
   rocket: KidsRocket;
   page: PageName;
-  language: Lang;
+  language: "en" | "ja";
   version: string;
 }
 

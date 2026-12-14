@@ -59,7 +59,7 @@ import { countryOf, ROCKETS } from "@johnmorrisdotca/uchusen-rockets";
 console.log(ROCKETS["falcon-9"]?.country.value, countryOf("iss").value, countryOf("iss").note);
 ```
 
-`country` は1つの国、またはなしです。参加したすべての国は `partnersOf(id)` で得られます。各パートナーには、`country` のコード（ISO 3166-1 のコード、またはソ連の `SUHH` のように hata が国旗を描ける旧国のコード）、`contribution.en` と `contribution.ja` に書かれた貢献の内容、そして `source` があります。スペースシャトルのパートナーは、米国、カナダ（カナダアーム）、それにスペースラブを担った10か国です。ISS には5つのパートナーと、NASA が挙げる ESA の国々があります。アポロ・ソユーズには `US` と `SUHH` があります。国が1つのロケットでは、パートナーも1つで、貢献の内容は「開発国」です。ESA を通じた貢献では、各国に `via` が付きます。`via.named` が false のときは、読んだページに、その機体へどの国が出資したかが書かれていないため、国は今日の ESA 加盟国（`ESA_MEMBER_STATES`）になっています。正確に示したいときは、ESA という1つのグループとして表示してください。
+`country` は1つの国、またはなしです。参加したすべての国は `partnersOf(id)` で得られます。各パートナーには、`country` のコード（ISO 3166-1 のコード、またはソ連の `SUHH` のように hata が国旗を描ける旧国のコード）、`contribution.en`、`contribution.ja`、`contribution.fr` に書かれた貢献の内容、そして `source` があります。スペースシャトルのパートナーは、米国、カナダ（カナダアーム）、それにスペースラブを担った10か国です。ISS には5つのパートナーと、NASA が挙げる ESA の国々があります。アポロ・ソユーズには `US` と `SUHH` があります。国が1つのロケットでは、パートナーも1つで、貢献の内容は「開発国」です。ESA を通じた貢献では、各国に `via` が付きます。`via.named` が false のときは、読んだページに、その機体へどの国が出資したかが書かれていないため、国は今日の ESA 加盟国（`ESA_MEMBER_STATES`）になっています。正確に示したいときは、ESA という1つのグループとして表示してください。
 
 ```ts
 import { partnersOf } from "@johnmorrisdotca/uchusen-rockets";

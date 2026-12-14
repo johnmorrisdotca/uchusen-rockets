@@ -2,7 +2,7 @@
 title: Printable sheets for children
 section: how-to
 order: 7
-description: A rocket to colour, a rocket to cut out and stand up, and a to-scale line-up of rockets beside a person and a building, on A4 or US Letter, in English and Japanese.
+description: A rocket to colour, a rocket to cut out and stand up, and a to-scale line-up of rockets beside a person and a building, on A4 or US Letter, in English, Japanese and French.
 ---
 
 `/sheets` makes one printable sheet as one SVG string, measured in millimetres, so a millimetre of the picture is a millimetre of the paper. It needs no browser and no dependency, so it runs in Node, in a build step or in a page. There are three kinds of sheet for eleven rockets that flew, each with a sourced height and a first flight:
@@ -29,7 +29,7 @@ console.log(svg.includes("data-fold"), svg.length < 150_000);
 | Function | Gives |
 | --- | --- |
 | `KIDS_ROCKETS`, `KIDS_KINDS` | the rockets (`rocket:variant`) and the kinds of sheet (`colouring`, `cutout`, `lineup`) |
-| `kidsSvg(kind, rocket, { widthMm, heightMm, lang })` | the sheet's one SVG, in English (`en`) or Japanese (`ja`). The line-up ignores `rocket` |
+| `kidsSvg(kind, rocket, { widthMm, heightMm, lang })` | the sheet's one SVG, in English (`en`), Japanese (`ja`) or French (`fr`). The line-up ignores `rocket` |
 | `kidsRoom(page, orientation)`, `kidsOrientation(kind)` | the room the picture has on `a4`, `letter`, `a3` or `tabloid`, and which way the paper is turned |
 | `kidsFacts(rocket, lang)`, `kidsRocketName(rocket, lang)` | the three facts of a colouring sheet, and a rocket's name for a child |
 | `cleanKidsRocket(value)`, `cleanKidsKind(value)` | a value from outside as a rocket or a kind: the first for anything unknown, so nothing hostile reaches the markup |

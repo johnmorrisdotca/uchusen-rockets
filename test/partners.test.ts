@@ -15,7 +15,7 @@ test("the former countries are the ones hata keeps a flag for, by its own codes"
   for (const code of FORMER_COUNTRY_CODES) assert.ok(!(COUNTRY_CODES as readonly string[]).includes(code), code);
 });
 
-test("every partner has a valid code, a source, and its contribution in English and Japanese", () => {
+test("every partner has a valid code, a source, and its contribution in English, Japanese and French", () => {
   const valid = new Set<string>([...COUNTRY_CODES, ...FORMER_COUNTRY_CODES]);
   for (const [id, partners] of Object.entries(ROCKET_PARTNERS)) {
     assert.ok(partners.length > 0, id);
@@ -26,6 +26,8 @@ test("every partner has a valid code, a source, and its contribution in English 
       assert.ok(partner.contribution.en.trim().length > 0, `${where} has English`);
       assert.match(partner.contribution.ja, /[぀-ヿ一-鿿]/, `${where} has Japanese`);
       assert.doesNotMatch(partner.contribution.en, /[぀-ヿ一-鿿]/, `${where} English is English`);
+      assert.ok(partner.contribution.fr.trim().length > 0 && partner.contribution.fr !== partner.contribution.en, `${where} has French`);
+      assert.doesNotMatch(partner.contribution.fr, /[぀-ヿ一-鿿]| :|\u00a0\u00a0/, `${where} French is French, with no plain space before a colon`);
       if (partner.via) {
         assert.equal(partner.via.group, "esa");
         assert.ok(partner.via.source in SOURCES, `${where} names the page that lists it`);
@@ -96,6 +98,7 @@ test("every country of an ESA group has the same line, in both languages", () =>
     const through = partnersOf(id).filter((partner) => partner.via);
     assert.equal(new Set(through.map((partner) => partner.contribution.en)).size, 1, id);
     assert.equal(new Set(through.map((partner) => partner.contribution.ja)).size, 1, id);
+    assert.equal(new Set(through.map((partner) => partner.contribution.fr)).size, 1, id);
   }
 });
 

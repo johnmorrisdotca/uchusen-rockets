@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Added French: the printable sheets take `lang: "fr"` (the facts, steps, titles and rocket names, with a decimal comma), and each partner's `contribution` has a `fr` line. 印刷用シートが `lang: "fr"` でフランス語に対応し（豆知識、手順、題名、ロケット名。小数点はコンマ）、各国の貢献の説明に `fr` が加わりました。
 - Migrated lint to Biome and unit tests to Vitest with a V8 coverage floor. Added Playwright screenshots and axe accessibility checks, and set dependency install rules in pnpm. リントを Biome、単体テストを Vitest に移行し、V8 カバレッジに下限を設けました。Playwright の画像比較と axe のアクセシビリティ検査を追加し、pnpm で依存関係のインストール規則を設定しました。
 
 ## [0.41.0] - 2026-12-12

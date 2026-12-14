@@ -1,4 +1,4 @@
-// The kids' sheets: every rocket offered has a drawing, every sheet draws on every paper in both languages, the sizes are the sourced heights, the text fits its room, no mark or maker's name is on a sheet and a hostile value is escaped.
+// The kids' sheets: every rocket offered has a drawing, every sheet draws on every paper in all three languages, the sizes are the sourced heights, the text fits its room, no mark or maker's name is on a sheet and a hostile value is escaped.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "vitest";
@@ -7,9 +7,9 @@ import { build, COMPARES } from "../src/build/index.ts";
 import { check } from "../src/fit.ts";
 import { variantOf } from "../src/rockets.ts";
 import { BODY_MM, kidsOrientation, kidsRoom, kidsSvg, NAME_MM, OUTLINE_MM, textWidth, wrap } from "../src/sheets/svg.ts";
-import { buildingsHigh, cleanKidsKind, cleanKidsRocket, KIDS_KINDS, KIDS_ROCKETS, kidsFacts, kidsFirstFlight, kidsHeight, kidsRocketName, kidsTitle, LINEUP_ROCKETS, peopleHigh, SAY, type KidsRocket } from "../src/sheets/data.ts";
+import { buildingsHigh, cleanKidsKind, cleanKidsRocket, KIDS_KINDS, KIDS_ROCKETS, kidsFacts, kidsFirstFlight, kidsHeight, kidsNumber, kidsRocketName, kidsTitle, LINEUP_ROCKETS, peopleHigh, SAY, type KidsRocket } from "../src/sheets/data.ts";
 
-const LANGS = ["en", "ja"] as const;
+const LANGS = ["en", "ja", "fr"] as const;
 const BRANDS = /spacex|nasa\b|logo|wordmark|boring company|tesla|musk/i;
 const numbers = (svg: string, attribute: string): number[] => [...svg.matchAll(new RegExp(`${attribute}="(-?[\\d.]+)"`, "g"))].map((m) => Number(m[1]));
 /** The text of a sheet with the place each line has on the page, adding the `translate` of the group it is in. */
@@ -38,7 +38,7 @@ test("every rocket offered builds, has a sourced height and a first flight, and 
     const bounds = built.boundsOf(built.shows[0]);
     assert.ok(Math.abs(bounds.max[1] - bounds.min[1] - kidsHeight(key)) < 0.01, `${key}: the drawing is ${bounds.max[1] - bounds.min[1]} m tall, its height ${kidsHeight(key)} m`);
     assert.ok(built.svg().startsWith("<svg"), key);
-    assert.ok(kidsRocketName(key, "en") !== "" && kidsRocketName(key, "ja") !== "", key);
+    assert.ok(kidsRocketName(key, "en") !== "" && kidsRocketName(key, "ja") !== "" && kidsRocketName(key, "fr") !== "", key);
   }
   for (const key of LINEUP_ROCKETS) assert.ok(KIDS_ROCKETS.includes(key), `${key} is one of the rockets offered`);
   assert.deepEqual(KIDS_KINDS, ["colouring", "cutout", "lineup"]);
@@ -60,7 +60,7 @@ test("the room is the paper inside kazoku-ui's margins, less the header and foot
   assert.deepEqual(kidsRoom("nonsense" as "a4"), kidsRoom("a4"));
 });
 
-test("every sheet draws on every paper in both languages, for the room it has, with no bad number", () => {
+test("every sheet draws on every paper in all three languages, for the room it has, with no bad number", () => {
   for (const page of PAGE_NAMES)
     for (const kind of KIDS_KINDS)
       for (const lang of LANGS)
@@ -84,6 +84,7 @@ test("no sheet carries a logo, a maker's name, a picture, a script or an address
         assert.ok(!/<image|<script|<foreignObject|href=|onload|javascript:/i.test(svg), `${kind} ${key} ${lang}`);
       }
   for (const lang of LANGS) for (const word of Object.values(SAY[lang]).flat()) assert.ok(!BRANDS.test(word), word);
+  for (const word of Object.values(SAY.fr).flat()) assert.doesNotMatch(word, / [:;!?]/, `${word}: French takes a no-break space before a colon and none before the others`);
 });
 
 test("the lines are a child's: the outline 1.2 mm, none thinner than half of it, and no weld lines", () => {
@@ -144,9 +145,9 @@ test("the line-up stands the person, the building and the rockets on one ground 
       assert.deepEqual(badges.map((b) => b[1]), groups.map((_, i) => i + 1), label);
       for (let i = 1; i < badges.length; i += 1) assert.ok(badges[i]![0] - badges[i - 1]![0] >= 8.8, `${label}: numbers ${i} and ${i + 1} are ${(badges[i]![0] - badges[i - 1]![0]).toFixed(1)} mm apart`);
       assert.ok(badges[0]![0] >= 4.4 - 0.01 && badges.at(-1)![0] <= room.widthMm - 4.4 + 0.01, `${label}: the numbers are inside the page`);
-      const named = texts(svg).filter((one) => /\d (m)$|\dm$/.test(one.body));
+      const named = texts(svg).filter((one) => /\d[ \u00a0]m$|\dm$/.test(one.body));
       assert.equal(named.length, heights.size, `${label}: every item is named in the legend with its height`);
-      for (const [name, height] of heights) assert.ok(named.some((one) => one.body.includes(String(height))), `${label}: ${name}'s ${height} m is said`);
+      for (const [name, height] of heights) assert.ok(named.some((one) => one.body.includes(kidsNumber(height, lang))), `${label}: ${name}'s ${height} m is said`);
     }
 });
 
@@ -154,6 +155,12 @@ test("the facts are worked out from the sourced height and first flight", () => 
   assert.deepEqual(kidsFacts("saturn-v:saturn-v", "en"), ["110.64 m tall: as tall as 61 people on top of each other.", "3.7 times as tall as a ten-storey building (30 m).", "This version first flew in 1967."]);
   assert.deepEqual(kidsFacts("electron:electron", "en"), ["18 m tall: as tall as 10 people on top of each other.", "A ten-storey building (30 m) is taller.", "This version first flew in 2017."]);
   assert.equal(kidsFacts("electron:electron", "ja")[0], "たかさは 18m。ひと 10にんぶんの たかさ。");
+  assert.deepEqual(kidsFacts("saturn-v:saturn-v", "fr"), ["110,64\u00a0m de haut\u00a0: aussi haut que 61 personnes empilées.", "3,7 fois la hauteur d’un immeuble de dix étages (30\u00a0m).", "Cette version a fait son premier vol en 1967."]);
+  assert.equal(kidsFacts("electron:electron", "fr")[1], "Un immeuble de dix étages (30\u00a0m) est plus haut.");
+  assert.equal(kidsTitle("cutout", "saturn-v:saturn-v", "fr"), "À découper\u00a0: Saturn V");
+  assert.equal(kidsRocketName("space-shuttle:stack", "fr"), "Navette spatiale");
+  assert.equal(kidsNumber(1.5, "fr"), "1,5");
+  assert.equal(kidsNumber(1.5, "en"), "1.5");
   assert.equal(peopleHigh(124.4), 69);
   assert.ok(Math.abs(buildingsHigh(60) - 2) < 1e-9);
   for (const key of KIDS_ROCKETS)
@@ -186,7 +193,7 @@ test("the text fits: every line is inside the room, in type no smaller than the 
         }
 });
 
-test("a sentence wraps at spaces (English) or after a full stop (Japanese) and never runs past the width", () => {
+test("a sentence wraps at spaces (English, French) or after a full stop (Japanese) and never runs past the width", () => {
   const text = "Fold the feet along the dashed line: one forward, one back.";
   const lines = wrap(text, 80, 6.35);
   assert.ok(lines.length >= 2 && lines.join(" ") === text);
@@ -202,7 +209,7 @@ test("a value from outside is a known rocket and kind, and nothing hostile reach
   assert.equal(cleanKidsKind("<script>"), "colouring");
   const hostile = '"><script>alert(1)</script><svg onload=alert(1)>';
   for (const kind of [hostile, ...KIDS_KINDS])
-    for (const lang of [hostile, "ja", "en"]) {
+    for (const lang of [hostile, "ja", "fr", "en"]) {
       const svg = kidsSvg(kind as "lineup", hostile, { widthMm: Number.NaN, heightMm: -5, lang: lang as "en" });
       assert.ok(svg.startsWith("<svg") && !/<script|onload|alert|NaN/.test(svg), `${kind} ${lang}`);
       assert.equal((svg.match(/<svg/g) ?? []).length, 1);

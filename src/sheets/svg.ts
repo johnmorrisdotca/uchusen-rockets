@@ -7,7 +7,7 @@ import { axesOf, cleanView, directionOf, VIEWS } from "../framing.ts";
 import { type Camera, drawPart, orthographic } from "../draw/svg.ts";
 import { LOOKS } from "../looks.ts";
 import { variantOf } from "../rockets.ts";
-import { buildingsHigh, cleanKidsKind, cleanKidsRocket, kidsFacts, kidsHeight, kidsRocketSay, kidsTitle, LINEUP_ROCKETS, peopleHigh, SAY, type KidsKind, type KidsRocket, type Lang } from "./data.ts";
+import { buildingsHigh, cleanKidsKind, cleanKidsRocket, kidsFacts, kidsHeight, kidsNumber, kidsRocketSay, kidsTitle, LINEUP_ROCKETS, peopleHigh, SAY, type KidsKind, type KidsRocket, type Lang } from "./data.ts";
 
 export type Orientation = "portrait" | "landscape";
 export type PageName = "a4" | "letter" | "a3" | "tabloid";
@@ -64,7 +64,7 @@ const n = (v: number): string => (Math.round(v * 100) / 100).toString();
 /** The width of a text in millimetres, estimated on the wide side so a font wider than the rounded ones (a fallback on a server) still fits: a full-width character is as wide as the type is tall, a Latin capital or a digit 0.82 of it, a small letter 0.7, a space or a stop 0.38. */
 export function textWidth(text: string, sizeMm: number): number {
   let total = 0;
-  for (const ch of text) total += /[\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef]/.test(ch) ? sizeMm : /[ .,:;!'|]/.test(ch) ? 0.38 * sizeMm : /[A-Z0-9]/.test(ch) ? 0.82 * sizeMm : 0.7 * sizeMm;
+  for (const ch of text) total += /[\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef]/.test(ch) ? sizeMm : /[\u00a0 .,:;!'|]/.test(ch) ? 0.38 * sizeMm : /[A-Z0-9]/.test(ch) ? 0.82 * sizeMm : 0.7 * sizeMm;
   return total;
 }
 
@@ -231,7 +231,7 @@ function cutoutSheet(key: KidsRocket, lang: Lang, width: number, height: number)
   const left = cx - wide / 2;
   const right = cx + wide / 2;
   const centimetres = Math.round(shape.height * unit) / 10;
-  const steps = words.steps.map((step) => step.replace("{h}", String(shape.height)).replace("{c}", String(centimetres)));
+  const steps = words.steps.map((step) => step.replace("{h}", kidsNumber(shape.height, lang)).replace("{c}", kidsNumber(centimetres, lang)));
   const block = numbered(steps, width - column - 8, 0, "step");
   const line = (d: string, extra: string, name: string): string => `<path d="${d}" fill="none" stroke="#000" ${extra} stroke-linecap="round" stroke-linejoin="round" data-${name}=""/>`;
   const feet = `${line(`M${n(left)} ${n(base)}V${n(bottom)}H${n(right)}V${n(base)}`, `stroke-width="${OUTLINE_MM}"`, "cut-foot")}${line(`M${n(cx)} ${n(bottom)}V${n(fold)}`, `stroke-width="${OUTLINE_MM}"`, "cut-slit")}${line(`M${n(left)} ${n(fold)}H${n(right)}`, 'stroke-width="1" stroke-dasharray="3 2.5"', "fold")}`;
@@ -283,7 +283,7 @@ function lineupSheet(lang: Lang, width: number, height: number): string {
   const rows = Math.ceil(items.length / 2);
   const pitch = BODY_MM * 1.5;
   const tallest = items[items.length - 1]!;
-  const facts = numbered([words.tallest.replace("{name}", tallest.name).replace("{h}", String(tallest.height)), words.same.replace("{name}", tallest.name).replace("{b}", String(Math.round(buildingsHigh(tallest.height)))).replace("{p}", String(peopleHigh(tallest.height)))], width, 0, "fact");
+  const facts = numbered([words.tallest.replace("{name}", tallest.name).replace("{h}", kidsNumber(tallest.height, lang)), words.same.replace("{name}", tallest.name).replace("{b}", String(Math.round(buildingsHigh(tallest.height)))).replace("{p}", String(peopleHigh(tallest.height)))], width, 0, "fact");
   // the scale: as tall as the room allows, then smaller if the numbers under the items would touch
   let k = (height - facts.height - rows * pitch - 2 * badge - 22) / tallest.height;
   const spacing = 2 * badge + 2.4;
@@ -311,14 +311,14 @@ function lineupSheet(lang: Lang, width: number, height: number): string {
     const y = legendTop + (i % rows) * pitch + BODY_MM;
     const dotX = Math.floor(i / rows) * cell + badge;
     out.push(`<circle cx="${n(dotX)}" cy="${n(y - BODY_MM * 0.33)}" r="${badge}" fill="#000"/>`, `<text x="${n(dotX)}" y="${n(y - BODY_MM * 0.33 + BODY_MM * 0.36)}" font-size="${n(BODY_MM)}" font-weight="700" fill="#fff" text-anchor="middle">${i + 1}</text>`);
-    out.push(text(Math.floor(i / rows) * cell + 2 * badge + 2, y, BODY_MM, `${one.name} ${lang === "ja" ? `${one.height}m` : `${one.height} m`}`, ' data-item-name=""'));
+    out.push(text(Math.floor(i / rows) * cell + 2 * badge + 2, y, BODY_MM, `${one.name} ${lang === "ja" ? `${one.height}m` : lang === "fr" ? `${kidsNumber(one.height, lang)}\u00a0m` : `${one.height} m`}`, ' data-item-name=""'));
   });
   out.push(`<g transform="translate(0 ${n(height - facts.height)})">${facts.markup}</g>`);
   return out.join("");
 }
 
 /**
- * One sheet as an SVG string measured in millimetres: a rocket to colour with three facts, a rocket to cut out and stand up with its steps, or the line-up of rockets beside a person and a building at one scale, in English or Japanese.
+ * One sheet as an SVG string measured in millimetres: a rocket to colour with three facts, a rocket to cut out and stand up with its steps, or the line-up of rockets beside a person and a building at one scale, in English, Japanese or French.
  * `widthMm` and `heightMm` are the room it is drawn for (`kidsRoom`), and the viewBox is that room, so a millimetre is a millimetre on paper. Every height is the rocket's sourced height; the person (1.8 m) and the building (30 m) are the line-up's plain round sizes.
  *
  * @param kind `colouring`, `cutout` or `lineup`.
@@ -336,7 +336,7 @@ function lineupSheet(lang: Lang, width: number, height: number): string {
 export function kidsSvg(kind: KidsKind, rocket: string, options: { widthMm: number; heightMm: number; lang?: Lang }): string {
   const sheet = cleanKidsKind(kind);
   const key = cleanKidsRocket(rocket);
-  const lang: Lang = options.lang === "ja" ? "ja" : "en";
+  const lang: Lang = options.lang === "ja" || options.lang === "fr" ? options.lang : "en";
   const w = Number.isFinite(options.widthMm) && options.widthMm > 0 ? options.widthMm : 100;
   const h = Number.isFinite(options.heightMm) && options.heightMm > 0 ? options.heightMm : 100;
   const label = kidsTitle(sheet, key, lang);

@@ -2,7 +2,7 @@
 title: 子ども向けの印刷用シート
 section: how-to
 order: 7
-description: 色を塗るロケット、切り抜いて立てるロケット、人やビルとロケットを同じ縮尺で並べた図を、A4 と US レターで、英語と日本語で用意します。
+description: 色を塗るロケット、切り抜いて立てるロケット、人やビルとロケットを同じ縮尺で並べた図を、A4 と US レターで、英語、日本語、フランス語で用意します。
 ---
 
 `/sheets` は、印刷用のシートを SVG の文字列1つで作ります。単位はミリメートルなので、絵の 1 ミリは紙の 1 ミリです。ブラウザにもほかのパッケージにも頼らないので、Node でも、ビルドの途中でも、ページの中でも動きます。シートは3種類あり、実際に飛んだ11種類のロケットで作れます。どのロケットも、出典つきの高さと初飛行がそろっています。
@@ -29,7 +29,7 @@ console.log(svg.includes("data-fold"), svg.length < 150_000);
 | 関数 | 返すもの |
 | --- | --- |
 | `KIDS_ROCKETS`, `KIDS_KINDS` | ロケット（`rocket:variant`）と、シートの種類（`colouring`、`cutout`、`lineup`） |
-| `kidsSvg(kind, rocket, { widthMm, heightMm, lang })` | シートの SVG 1つ。英語は `en`、日本語は `ja`。大きさくらべは `rocket` を使いません |
+| `kidsSvg(kind, rocket, { widthMm, heightMm, lang })` | シートの SVG 1つ。英語は `en`、日本語は `ja`、フランス語は `fr`。大きさくらべは `rocket` を使いません |
 | `kidsRoom(page, orientation)`, `kidsOrientation(kind)` | `a4`、`letter`、`a3`、`tabloid` で絵が使える広さと、紙の向き |
 | `kidsFacts(rocket, lang)`, `kidsRocketName(rocket, lang)` | ぬりえの3つの豆知識と、子ども向けのロケット名 |
 | `cleanKidsRocket(value)`, `cleanKidsKind(value)` | 外から来た値をロケットや種類として読みます。分からない値は一覧の先頭のものとして扱うので、悪意のある文字列がマークアップに入りません |
