@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fleet hull lettering uses Microma JP for Latin, kana and Japanese punctuation, with M PLUS 1p Bold for kanji (MODULES-2171). 艦隊の船体表記に Microma JP のラテン文字・仮名・和文記号を使い、漢字には M PLUS 1p Bold を使います。
+
 ## [0.42.0] - 2026-12-15
 
 - Added French: the printable sheets take `lang: "fr"` (the facts, steps, titles and rocket names, with a decimal comma), and each partner's `contribution` has a `fr` line. 印刷用シートが `lang: "fr"` でフランス語に対応し（豆知識、手順、題名、ロケット名。小数点はコンマ）、各国の貢献の説明に `fr` が加わりました。

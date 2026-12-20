@@ -1,10 +1,10 @@
-// Lettering for a hull: a registry, a name, a port, hangar or deck number, a stencil. Text is real geometry made from the outlines of an open-licence face (Michroma for letters
-// and figures, M PLUS 1p Bold for kanji and katakana, `typeface.ts`), so it stays sharp at 10 m and reads from the whole ship's distance. It is laid on a flat wall or wrapped on a hull of revolution, following its
+// Lettering for a hull: a registry, a name, a port, hangar or deck number, a stencil. Text is geometry from font outlines (Microma JP for the default Latin face, kana and Japanese punctuation,
+// M PLUS 1p Bold for kanji, `typeface.ts`), so it stays sharp at 10 m and reads from the whole ship's distance. It is laid on a flat wall or wrapped on a hull of revolution, following its
 // curve, and comes out as the same plain pieces as everything else: filled shapes for the painted look, and the outline of every letter as lines for the line and thick looks. Sizes are metres. Pure: no three.js
 // and no DOM; the same arguments always give the same bytes. A glyph is cut into triangles once and kept (`glyphCacheSize`), shared by every marking.
 import { type MaterialName, MATERIALS } from "../materials.ts";
 import type { Frame, Piece, Plate, Vec3 } from "../pieces.ts";
-import { GOLDMAN, GOLDMAN_KERN, ORBITRON, ORBITRON_KERN, OXANIUM, OXANIUM_KERN, KANJI, KERN, LATIN } from "./typeface.ts";
+import { GOLDMAN, GOLDMAN_KERN, ORBITRON, ORBITRON_KERN, OXANIUM, OXANIUM_KERN, KANA, KANJI, KERN, LATIN } from "./typeface.ts";
 import { areaOf, contains, coverage, grown, simplified, triangulate } from "./triangulate.ts";
 
 /**
@@ -96,9 +96,9 @@ export interface MarkingStyle {
   ink?: MaterialName;
   /** How much each letter is made bolder, in capital heights added to each side of a stem; 0.016 by default, 0 for the face as drawn. */
   weight?: number;
-  /** The face the Latin letters are drawn in: `michroma` (the default), `orbitron`, `oxanium` or `goldman`. */
+  /** The Latin face: `michroma` (the default, drawn from Microma JP), `orbitron`, `oxanium` or `goldman`. */
   face?: FaceName;
-  /** The extra space between letters, in capital heights; each face has its own default (0.14 for Michroma). */
+  /** The extra space between letters, in capital heights; each face has its own default (0.14 for Microma JP). */
   tracking?: number;
   /** How thick the paint stands, in metres; the default grows with the letters. */
   thickness?: number;
@@ -131,6 +131,7 @@ type Glyph = readonly [number, readonly (readonly number[])[]];
 
 /** The Latin faces: each with its outlines and its kerning. */
 export const FACES = {
+  /** Drawn from Microma JP. */
   michroma: { glyphs: LATIN, kern: KERN, weight: 0.016, tracking: 0.14 },
   orbitron: { glyphs: ORBITRON, kern: ORBITRON_KERN, weight: 0, tracking: 0.12 },
   oxanium: { glyphs: OXANIUM, kern: OXANIUM_KERN, weight: 0, tracking: 0.12 },
@@ -138,11 +139,11 @@ export const FACES = {
 } as const;
 export type FaceName = keyof typeof FACES;
 
-const glyphFor = (ch: string, face: FaceName = "michroma"): Glyph | undefined => FACES[face].glyphs[ch] ?? FACES[face].glyphs[ch.toUpperCase()] ?? KANJI[ch];
+const glyphFor = (ch: string, face: FaceName = "michroma"): Glyph | undefined => FACES[face].glyphs[ch] ?? FACES[face].glyphs[ch.toUpperCase()] ?? KANA[ch] ?? KANJI[ch];
 
 /** Where each letter of a text stands along the baseline, in capital heights, and how wide the whole is: each letter's advance, the face's kerning for the pair, and the tracking. */
 export function layoutOf(text: string, tracking = 0.14, face: FaceName = "michroma"): { x: number[]; chars: string[]; width: number } {
-  const chars = [...text];
+  const chars = [...text.normalize("NFC")];
   const x: number[] = [];
   const kern = FACES[face].kern;
   let at = 0;
@@ -530,11 +531,11 @@ function fieldOf(place: MarkingPlace, map: Mapper, material: MaterialName, box: 
 }
 
 /**
- * Text on a hull. The letters are geometry made from the outlines of Michroma (and M PLUS 1p Bold for kanji), a filled shape for the painted look and an outline of lines for the line and thick looks, laid on a
- * flat wall or wrapped on a hull of revolution so that it follows the curve. Sizes are metres: `place.height` is the height of a capital, and `markingWidth` says how wide the text comes out. The same arguments
+ * Text on a hull. The default geometry uses Microma JP outlines for Latin, kana and Japanese punctuation, and M PLUS 1p Bold for kanji. The painted look uses filled letters, and the line and thick looks use
+ * outlines. They sit on a flat wall or follow a curved hull. Sizes are metres: `place.height` is the height of a capital, and `markingWidth` says how wide the text comes out. The same arguments
  * always give the same bytes.
  *
- * @param text What to write: capitals, figures, `- . / : # ( ) + & , ' ! ?`, and a few kanji and katakana. Lowercase is drawn as capitals.
+ * @param text What to write: capitals, figures, `- . / : # ( ) + & , ' ! ?`, hiragana, katakana, Japanese punctuation and the fleet's kanji. Lowercase Latin is drawn as capitals.
  * @param place Where and how large.
  * @param style The paint and the details; everything has a default.
  * @returns The pieces to add to a module's or a ship's own.

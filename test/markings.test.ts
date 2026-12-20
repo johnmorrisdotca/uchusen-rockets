@@ -6,9 +6,9 @@ import { toGlb } from "../src/build/glb.ts";
 import { BUILD_BUDGET_MS, FLEET_MARKS, KIT, MATERIALS, PART_ENTRIES, ROCKETS } from "../src/index.ts";
 import { clearGlyphCache, glyphCacheSize, hazardMarking, dockingMarking, layoutOf, marking, markingWidth } from "../src/model/fleet/marking.ts";
 import { HULL_MARKS, hullMarkings } from "../src/model/fleet/hullMarks.ts";
-import { CONCEPT_FACES, conceptHull, conceptStyle, demoHull, heightFor, lockup, markedHauler, miyamotoHull, nameplate } from "../src/model/fleet/markingSets.ts";
+import { CONCEPT_FACES, conceptHull, conceptStyle, demoHull, heightFor, lockup, markedHauler, miyamotoHull, nameplate, trackingFor } from "../src/model/fleet/markingSets.ts";
 import { areaOf, contains, coverage, simplified, triangulate } from "../src/model/fleet/triangulate.ts";
-import { GOLDMAN, KANJI, LATIN, ORBITRON, TYPEFACE_CREDITS } from "../src/model/fleet/typeface.ts";
+import { GOLDMAN, KANA, KANJI, LATIN, ORBITRON, TYPEFACE_CREDITS } from "../src/model/fleet/typeface.ts";
 import { boundsOf, meshOf, pointOf, type Piece, type Plate, type Vec3 } from "../src/model/pieces.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -24,7 +24,10 @@ const triangles = (pieces: readonly Piece[]) => [...meshOf(pieces).faces.values(
 test("the face: every public word is drawn, and each glyph's triangles cover exactly its outline", () => {
   const words = Object.values(FLEET_MARKS.ships).flatMap((ship) => [ship.prefix, ship.name, ship.registry ?? "SPX-???", ship.classLine?.latin ?? ""]).concat(["SPX", "NO STEP", "HANGAR 2", "DECK 07", "P1", "EVA 2", "C-01"]);
   for (const word of words) for (const ch of word) assert.ok(LATIN[ch], `${ch} in ${word}`);
-  for (const ship of Object.values(FLEET_MARKS.ships)) for (const ch of ship.kanji + (ship.classLine?.kanji ?? "")) assert.ok(KANJI[ch], ch);
+  for (const ship of Object.values(FLEET_MARKS.ships)) {
+    for (const ch of ship.kanji) assert.ok(KANJI[ch], ch);
+    for (const ch of ship.classLine?.kanji ?? "") assert.ok(KANA[ch] ?? KANJI[ch], ch);
+  }
   for (const [name, face] of [["latin", LATIN], ["kanji", KANJI]] as const)
     for (const [ch, [advance, contours]] of Object.entries(face)) {
       assert.ok(advance > 0, `${name} ${ch}`);
@@ -43,6 +46,21 @@ test("the face: every public word is drawn, and each glyph's triangles cover exa
       // a kanji's strokes overlap, so its outlines count some ink twice
       assert.ok(Math.abs(got - want) <= want * (name === "kanji" ? 0.2 : 0.02) + 1e-6, `${name} ${ch}: ${got} against ${want}`);
     }
+});
+
+test("Microma JP kana and punctuation lay out and paint alongside Latin and kanji", () => {
+  for (const ch of "こうのとりロムルス「」、。・ー！ㇷﾛ") {
+    assert.ok(KANA[ch]?.[1].length, ch);
+    assert.equal(KANJI[ch], undefined, ch);
+    assert.ok(Math.abs(markingWidth(ch, 1) - KANA[ch][0]) < 1e-9, ch);
+    assert.ok(triangles(marking(ch, flat(1), { lines: false })) > 0, ch);
+  }
+  assert.deepEqual(layoutOf("HTV-X か\u3099"), layoutOf("HTV-X が"));
+  assert.equal(trackingFor("HTV-X か\u3099", 1, 9), trackingFor("HTV-X が", 1, 9));
+  const mixed = "ROMURUSU ロムルス級";
+  const { chars, width } = layoutOf(mixed);
+  const advance = chars.reduce((sum, ch) => sum + (LATIN[ch] ?? KANA[ch] ?? KANJI[ch])[0], 0);
+  assert.ok(Math.abs(width - (advance + (chars.length - 1) * 0.14)) < 1e-9);
 });
 
 test("triangulation handles a square with a hole, and a line is thinned to fewer points", () => {
@@ -161,7 +179,7 @@ test("the extras: a frame, a plate under the text, floodlights, kanji, a hazard 
   assert.deepEqual(bytes(marking("ISV KAMINARI", flat(1))), bytes(marking("ISV KAMINARI", flat(1))));
 });
 
-test("bolder Michroma: a heavier weight and an outline ring add paint round every letter, a solid fill has no inline, and the name takes its ratio of the registry", () => {
+test("bolder Microma JP: a heavier weight and an outline ring add paint round every letter, a solid fill has no inline, and the name takes its ratio of the registry", () => {
   const plain = marking("SPX-207", flat(1), { lines: false, weight: 0.016 });
   const bold = marking("SPX-207", flat(1), { lines: false, weight: 0.08 });
   const area = (pieces: Piece[]) => pieces.reduce((sum, piece) => (piece.kind === "plate" ? sum + Math.abs(areaOf(piece.outline.flat())) : sum), 0);
@@ -190,25 +208,28 @@ test("glyphs are cut once and shared: many markings share a small cache, and cle
 });
 
 test("the face's licence ships with it, and the credits are in NOTICE.md", () => {
-  for (const file of ["LICENSES/OFL-Michroma.txt", "LICENSES/OFL-MPLUS1p.txt", "LICENSES/OFL-Oxanium.txt", "LICENSES/OFL-Goldman.txt", "fonts/OFL-Michroma.txt"]) {
+  for (const file of ["LICENSES/OFL-Michroma.txt", "LICENSES/OFL-M-PLUS-2.txt", "LICENSES/OFL-MPLUS1p.txt", "LICENSES/OFL-Oxanium.txt", "LICENSES/OFL-Goldman.txt", "fonts/OFL-Michroma.txt", "fonts/OFL-M-PLUS-2.txt"]) {
     assert.ok(existsSync(new URL(`../${file}`, import.meta.url)), file);
     assert.match(read(file), /SIL OPEN FONT LICENSE Version 1\.1/);
   }
   assert.match(read("LICENSES/OFL-Michroma.txt"), /Copyright 2011 The Michroma Project Authors/);
+  assert.match(read("LICENSES/OFL-M-PLUS-2.txt"), /Copyright 2021 The M\+ FONTS Project Authors/);
+  assert.equal(read("fonts/OFL-M-PLUS-2.txt"), read("LICENSES/OFL-M-PLUS-2.txt"));
   assert.match(read("LICENSES/OFL-MPLUS1p.txt"), /Copyright 2016 The M\+ Project Authors/);
   assert.match(read("LICENSES/OFL-Orbitron.txt"), /Copyright \(c\) 2009, Matt McInerney/);
   assert.match(read("LICENSES/OFL-Orbitron.txt"), /SIL OPEN FONT LICENSE Version 1\.1|Open Font License/i);
-  assert.ok(existsSync(new URL("../fonts/Michroma-Regular.ttf", import.meta.url)));
+  assert.ok(existsSync(new URL("../fonts/MicromaJP-Regular.ttf", import.meta.url)));
   // these licences reserve no font name (Orbitron's does, and NOTICE.md says how it is kept)
-  for (const file of ["LICENSES/OFL-Michroma.txt", "LICENSES/OFL-MPLUS1p.txt", "LICENSES/OFL-Oxanium.txt", "LICENSES/OFL-Goldman.txt"]) assert.doesNotMatch(read(file).split("PREAMBLE")[0], /Reserved Font Name/i);
+  for (const file of ["LICENSES/OFL-Michroma.txt", "LICENSES/OFL-M-PLUS-2.txt", "LICENSES/OFL-MPLUS1p.txt", "LICENSES/OFL-Oxanium.txt", "LICENSES/OFL-Goldman.txt"]) assert.doesNotMatch(read(file).split("PREAMBLE")[0], /Reserved Font Name/i);
   const notice = read("NOTICE.md");
-  assert.match(notice, /Michroma/);
+  assert.match(notice, /Microma JP/);
   assert.match(notice, /M PLUS 1p/);
   assert.match(notice, /SIL Open Font License/);
-  assert.equal(TYPEFACE_CREDITS.length, 5);
+  assert.equal(TYPEFACE_CREDITS.length, 6);
   for (const credit of TYPEFACE_CREDITS) assert.ok(read("NOTICE.md").includes(credit.split(",")[0]));
   assert.ok((JSON.parse(read("package.json")) as { files: string[] }).files.includes("LICENSES"));
   assert.match(read("src/model/fleet/typeface.ts"), /LICENSES\/OFL-Michroma\.txt/);
+  assert.match(read("src/model/fleet/typeface.ts"), /LICENSES\/OFL-M-PLUS-2\.txt/);
 });
 
 test("only public words are painted: the ships' names, registries, class and operator, never the word fictional", () => {

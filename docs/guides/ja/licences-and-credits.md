@@ -7,7 +7,7 @@ description: どれが MIT で、どれが CC BY 4.0、パブリックドメイ�
 
 このパッケージには複数のライセンスの作品が含まれ、彩色したロケットを配布するときにはその違いが重要です。
 
-## 5種類の作品
+## パッケージに含まれるもの
 
 | 内容 | ライセンス |
 | --- | --- |
@@ -15,9 +15,12 @@ description: どれが MIT で、どれが CC BY 4.0、パブリックドメイ�
 | `models/` の彩色モデル | CC BY 4.0。ただし1点は CC0、NASA のものはパブリックドメイン |
 | スターベースの座標・輪郭・標高、タワーの13 mの敷地 | © OpenStreetMap contributors、ODbL 1.0 |
 | 打ち上げ記録のデータ（`launches`） | CC BY 4.0。ジョナサン・C・マクダウェルの GCAT による |
+| 艦隊の船体表記の字形 | SIL Open Font License 1.1 |
 | 上記以外の外部由来のもの | MIT、ISC、BSD、Apache のいずれかでなければならない |
 
 **彩色モデルは MIT ではなく、使うならクレジットを付ける必要があります。** パッケージ自身のライセンス表記が `MIT AND CC-BY-4.0 AND ODbL-1.0` なのはそのためです。
+
+艦隊の船体表記では、標準のラテン文字、数字、ひらがな、カタカナ、日本語の句読点や記号に Microma JP を使います。Microma JP には [Michroma](../../../LICENSES/OFL-Michroma.txt) と [M PLUS 2](../../../LICENSES/OFL-M-PLUS-2.txt) のライセンス文書が付属します。漢字の字形は [M PLUS 1p Bold](../../../LICENSES/OFL-MPLUS1p.txt) に由来します。船体表記のクレジットは [NOTICE.md](../../../NOTICE.md) を参照してください。
 
 ## 表示するもののクレジットを探す
 
