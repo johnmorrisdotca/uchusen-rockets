@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-20
+
 - Fleet hull lettering uses Microma JP for Latin, kana and Japanese punctuation, with M PLUS 1p Bold for kanji (MODULES-2171). 艦隊の船体表記に Microma JP のラテン文字・仮名・日本語の句読点を使い、漢字には M PLUS 1p Bold を使います。
 
 ## [0.42.0] - 2026-12-15
