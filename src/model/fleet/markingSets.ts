@@ -425,10 +425,10 @@ export function miyamotoHull(id: string): KitEntry[] {
 
 /** The extra letter-spacing, in capital heights, that sets `text` exactly `width` metres wide at a capital height: how a smaller line is justified to a larger one above or below it. */
 export function trackingFor(text: string, height: number, width: number, face: FaceName = "michroma"): number {
-  const n = [...text].length;
+  const { chars, width: natural } = layoutOf(text, 0, face);
+  const n = chars.length;
   if (n < 2) return FACES[face].tracking;
-  const natural = layoutOf(text, 0, face).width * height;
-  return Math.min(0.6, Math.max(0.04, (width - natural) / (height * (n - 1))));
+  return Math.min(0.6, Math.max(0.04, (width - natural * height) / (height * (n - 1))));
 }
 
 /**

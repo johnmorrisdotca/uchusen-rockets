@@ -7,7 +7,7 @@ description: What is MIT, what is CC BY 4.0, what is public domain and ODbL, and
 
 This package holds work under several licences, and the difference matters when you ship a painted rocket.
 
-## Five kinds of work
+## What the package ships
 
 | What | Licence |
 | --- | --- |
@@ -15,9 +15,12 @@ This package holds work under several licences, and the difference matters when 
 | The painted models in `models/` | CC BY 4.0, except one under CC0 and NASA's, which are public domain |
 | Starbase's coordinates, outlines and map heights, and the tower's 13 m footprint | © OpenStreetMap contributors, ODbL 1.0 |
 | The launch log's data (`launches`) | CC BY 4.0, from GCAT by Jonathan C. McDowell |
+| Fleet hull lettering outlines | SIL Open Font License 1.1 |
 | Nothing else from outside | Anything else must be MIT, ISC, BSD or Apache |
 
 **The painted models are not MIT: using them means crediting them.** The package's own licence line reads `MIT AND CC-BY-4.0 AND ODbL-1.0` for that reason.
+
+The fleet's default hull lettering uses Microma JP for Latin letters, digits, hiragana, katakana and Japanese punctuation. Its two notices credit [Michroma](../../LICENSES/OFL-Michroma.txt) and [M PLUS 2](../../LICENSES/OFL-M-PLUS-2.txt). The kanji come from [M PLUS 1p Bold](../../LICENSES/OFL-MPLUS1p.txt). See [NOTICE.md](../../NOTICE.md) for the lettering credits.
 
 ## Find the credit for what you show
 

@@ -1,16 +1,18 @@
-// Reads the outlines of the few letters the fleet paints on its hulls out of two open-licence fonts and writes src/model/fleet/typeface.ts. The outlines are plain numbers, so the package ships no font file
-// and needs no font at run time; the two licences ship with it (LICENSES/OFL-Michroma.txt, LICENSES/OFL-MPLUS1p.txt) and NOTICE.md credits both.
+// Rebuilds the fleet's primary hull lettering in src/model/fleet/typeface.ts and keeps the existing concept faces unless their fonts are supplied. The package ships geometry and the notices in LICENSES/.
 //
-//   node scripts/make-glyphs.ts fonts/Michroma-Regular.ttf /path/to/MPLUS1p-Bold.ttf
+//   node scripts/make-glyphs.ts fonts/MicromaJP-Regular.ttf /path/to/MPLUS1p-Bold.ttf
 //
-// Michroma (SIL OFL 1.1, Vernon Adams, https://github.com/googlefonts/Michroma-font) is the wide technical face for Latin letters and figures. M PLUS 1p Bold (SIL OFL 1.1, the M+ Project Authors,
-// https://github.com/google/fonts/tree/main/ofl/mplus1p) gives the kanji and katakana. The M+ file is 1.7 MB and is not kept in this repository: download it and pass its path.
+// Microma JP supplies Latin letters, figures and signs from Michroma (Copyright 2011 The Michroma Project Authors, OFL-Michroma.txt), and kana and Japanese punctuation adapted from
+// M PLUS 2 (Copyright 2021 The M+ FONTS Project Authors, OFL-M-PLUS-2.txt). M PLUS 1p Bold supplies kanji (Copyright 2016 The M+ Project Authors, OFL-MPLUS1p.txt).
+// All are under SIL OFL 1.1. Download MPLUS1p-Bold.ttf from https://github.com/google/fonts/tree/main/ofl/mplus1p and pass its path.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const LATIN_SET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -./:#()+&,'!?·×";
-const CJK = "加美鳴宮本有明花房ロムルス級";
+const KANJI = "加美鳴宮本有明花房級";
+// Japanese punctuation, hiragana and katakana, Katakana Phonetic Extensions, and fullwidth punctuation and halfwidth kana.
+const KANA_RANGES = [[0x3000, 0x30ff], [0x31f0, 0x31ff], [0xff00, 0xff9f]] as const;
 /** Flattening error of a curve, in cap heights. */
 const FLAT = 0.0015;
 /** Decimals kept. */
@@ -454,10 +456,26 @@ function latinFace(path: string, optical: boolean): { cap: number; glyphs: [stri
   return { cap, glyphs, kern: [...pairs, ...extra] };
 }
 
-/** The kanji and katakana, drawn about 1.15 cap heights tall and centred on the Latin capitals' height band. */
-function cjkFace(path: string): [string, number, number[][]][] {
+/** Kana and Japanese punctuation in the same coordinates as Microma JP's Latin capitals. */
+function kanaFace(path: string, cap: number): [string, number, number[][]][] {
   const font = open(path);
-  const raw = [...CJK].map((ch) => {
+  const scale = 1 / cap;
+  const glyphs: [string, number, number[][]][] = [];
+  for (const [first, last] of KANA_RANGES)
+    for (let code = first; code <= last; code++) {
+      const index = glyphOf(font, code);
+      if (!index) continue;
+      const contours = outlineOf(font, index).map((c) => flatten(c, scale, 0)).filter((c) => c.length >= 6);
+      glyphs.push([String.fromCodePoint(code), Math.round(advanceOf(font, index) * scale * KEEP) / KEEP, contours]);
+    }
+  if (!glyphs.length) throw new Error(`${path}: no kana glyphs`);
+  return glyphs;
+}
+
+/** The kanji, drawn about 1.15 cap heights tall and centred on the Latin capitals' height band. */
+function kanjiFace(path: string): [string, number, number[][]][] {
+  const font = open(path);
+  const raw = [...KANJI].map((ch) => {
     const index = glyphOf(font, ch.codePointAt(0) ?? 0);
     if (!index) throw new Error(`${path}: no glyph for ${ch}`);
     return { ch, index, contours: outlineOf(font, index) };
@@ -480,25 +498,31 @@ if (process.argv[2] === "--face") {
   process.stdout.write(`export const ${name}: Readonly<Record<string, GlyphData>> = {\n${face.glyphs.map(rowOf).join("\n")}\n};\nexport const ${name}_KERN: Readonly<Record<string, number>> = {\n${face.kern.map(([pair, v]) => `  ${JSON.stringify(pair)}: ${v},`).join("\n")}\n};\n`);
   process.exit(0);
 }
-const [latinPath, cjkPath, orbitronPath, oxaniumPath] = process.argv.slice(2);
-if (!latinPath || !cjkPath) throw new Error("usage: node scripts/make-glyphs.ts <Michroma-Regular.ttf> <MPLUS1p-Bold.ttf> [<Orbitron-Bold.ttf> <Oxanium-ExtraBold.ttf>]");
-const latin = latinFace(latinPath, true);
+const [micromaPath, kanjiPath, orbitronPath, oxaniumPath] = process.argv.slice(2);
+if (!micromaPath || !kanjiPath) throw new Error("usage: node scripts/make-glyphs.ts <MicromaJP-Regular.ttf> <MPLUS1p-Bold.ttf> [<Orbitron-Bold.ttf> <Oxanium-ExtraBold.ttf>]");
+const latin = latinFace(micromaPath, true);
+const kana = kanaFace(micromaPath, latin.cap);
+const kanji = kanjiFace(kanjiPath);
 const orbitron = orbitronPath ? latinFace(orbitronPath, false) : null;
 const oxanium = oxaniumPath ? latinFace(oxaniumPath, false) : null;
-const cjk = cjkFace(cjkPath);
+const output = join(here, "..", "src", "model", "fleet", "typeface.ts");
+const previous = readFileSync(output, "utf8");
+const concepts = previous.match(/^(\/\*\* A second Latin face[\s\S]+?)(\/\*\* A third Latin face[\s\S]+?)(\/\*\* A concept face: Goldman[\s\S]+?)(?=\/\*\* The kanji)/m);
+if (!concepts) throw new Error(`${output}: missing concept faces`);
 
 const row = ([ch, advance, contours]: [string, number, number[][]]) => `  ${JSON.stringify(ch)}: [${advance}, [${contours.map((c) => `[${c.join(",")}]`).join(",")}]],`;
 const text = `// Letter outlines for the fleet's hull markings, in cap heights (1 is the height of a capital letter, y up, the baseline at 0). Made by \`node scripts/make-glyphs.ts\`; do not edit.
 //
-// Latin letters, figures and signs: Michroma, Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font), SIL Open Font License 1.1 (LICENSES/OFL-Michroma.txt).
-// Kanji and katakana: M PLUS 1p Bold, Copyright 2016 The M+ Project Authors, SIL Open Font License 1.1 (LICENSES/OFL-MPLUS1p.txt).
+// Microma JP Latin letters, figures and signs: Michroma, Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font), SIL Open Font License 1.1 (LICENSES/OFL-Michroma.txt).
+// Microma JP kana and Japanese punctuation: adapted from M PLUS 2, Copyright 2021 The M+ FONTS Project Authors, SIL Open Font License 1.1 (LICENSES/OFL-M-PLUS-2.txt).
+// Kanji: M PLUS 1p Bold, Copyright 2016 The M+ Project Authors, SIL Open Font License 1.1 (LICENSES/OFL-MPLUS1p.txt).
 // The outlines are cut out of the fonts and flattened to straight runs; the fonts' own files are not part of the package. Each entry is [advance, contours], a contour a flat list of x y numbers.
 // Pure data: no imports.
 
 /** A glyph: how far the pen moves, and its closed contours as flat lists of x, y in cap heights. */
 export type GlyphData = readonly [advance: number, contours: readonly (readonly number[])[]];
 
-/** The Latin face (Michroma). */
+/** The Latin face from Microma JP. */
 export const LATIN: Readonly<Record<string, GlyphData>> = {
 ${latin.glyphs.map(row).join("\n")}
 };
@@ -516,7 +540,7 @@ ${orbitron.glyphs.map(row).join("\n")}
 export const ORBITRON_KERN: Readonly<Record<string, number>> = {
 ${orbitron.kern.map(([pair, v]) => `  ${JSON.stringify(pair)}: ${v},`).join("\n")}
 };
-` : ""}${oxanium ? `/** A third Latin face for concepts: Oxanium ExtraBold, a squared technical face. */
+` : concepts[1]}${oxanium ? `/** A third Latin face for concepts: Oxanium ExtraBold, a squared technical face. */
 export const OXANIUM: Readonly<Record<string, GlyphData>> = {
 ${oxanium.glyphs.map(row).join("\n")}
 };
@@ -524,16 +548,25 @@ ${oxanium.glyphs.map(row).join("\n")}
 export const OXANIUM_KERN: Readonly<Record<string, number>> = {
 ${oxanium.kern.map(([pair, v]) => `  ${JSON.stringify(pair)}: ${v},`).join("\n")}
 };
-` : ""}/** The kanji and katakana face (M PLUS 1p Bold). */
+` : concepts[2]}${concepts[3]}/** The kanji face (M PLUS 1p Bold). */
 export const KANJI: Readonly<Record<string, GlyphData>> = {
-${cjk.map(row).join("\n")}
+${kanji.map(row).join("\n")}
+};
+
+/** Hiragana, katakana and Japanese punctuation from Microma JP. */
+export const KANA: Readonly<Record<string, GlyphData>> = {
+${kana.map(row).join("\n")}
 };
 
 /** The credit for each face, as NOTICE.md gives it. */
 export const TYPEFACE_CREDITS = [
   "Michroma, Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font), SIL Open Font License 1.1",
+  "M PLUS 2, Copyright 2021 The M+ FONTS Project Authors (https://github.com/coz-m/MPLUS_FONTS), SIL Open Font License 1.1",
   "M PLUS 1p Bold, Copyright 2016 The M+ Project Authors (https://github.com/google/fonts/tree/main/ofl/mplus1p), SIL Open Font License 1.1",
-${orbitron ? '  "Orbitron Bold, Copyright (c) 2009, Matt McInerney, with Reserved Font Name Orbitron (https://github.com/theleagueof/orbitron), SIL Open Font License 1.1",\n' : ""}${oxanium ? '  "Oxanium ExtraBold, Copyright 2019 The Oxanium Project Authors (https://github.com/sevmeyer/oxanium), SIL Open Font License 1.1",\n' : ""}] as const;
+  "Orbitron Bold, Copyright (c) 2009, Matt McInerney, with Reserved Font Name Orbitron (https://github.com/theleagueof/orbitron), SIL Open Font License 1.1",
+  "Oxanium ExtraBold, Copyright 2019 The Oxanium Project Authors (https://github.com/sevmeyer/oxanium), SIL Open Font License 1.1",
+  "Goldman Bold, Copyright 2018 The Goldman Project Authors (https://github.com/magictype/goldman), SIL Open Font License 1.1",
+] as const;
 `;
-writeFileSync(join(here, "..", "src", "model", "fleet", "typeface.ts"), text);
-console.log(`Michroma cap height ${latin.cap} units; ${latin.glyphs.length} Latin glyphs, ${cjk.length} kanji and katakana, ${(text.length / 1024).toFixed(0)} KB`);
+writeFileSync(output, text);
+console.log(`Microma JP cap height ${latin.cap} units; ${latin.glyphs.length} Latin glyphs, ${kana.length} kana and Japanese punctuation, ${kanji.length} kanji, ${(text.length / 1024).toFixed(0)} KB`);

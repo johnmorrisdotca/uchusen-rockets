@@ -317,6 +317,8 @@ check({ rocket: "starship", variant: "v3" }).credits[0].licence; // "CC BY 4.0"
 
 **The spaceports and launch sites (`.../sites`) are data from Wikidata (CC0, public domain) and GCAT (CC BY 4.0), not MIT. Where GCAT's part (the launch counts) is shown, credit it: Data from GCAT (J. McDowell, planet4589.org/space/gcat).** [NOTICE.md](NOTICE.md) says what was taken, what was typed by hand and what was changed.
 
+The fleet's default hull lettering uses Microma JP outlines for Latin letters, digits, hiragana, katakana and Japanese punctuation. Kanji use M PLUS 1p Bold. Both Microma JP notices ship under SIL Open Font License 1.1 ([Michroma](LICENSES/OFL-Michroma.txt), [M PLUS 2](LICENSES/OFL-M-PLUS-2.txt)). The [M PLUS 1p Bold notice](LICENSES/OFL-MPLUS1p.txt) ships under the same licence.
+
 | Painted | Title | Creator | Source | Changed |
 | --- | --- | --- | --- | --- |
 | Block 3 | SpaceX Starship Block 3 | [Clarence365](https://sketchfab.com/clarence365) | [Sketchfab](https://sketchfab.com/3d-models/spacex-starship-block-3-6f6c6f88a3eb4b4d822fdca66733fbb2) | Reduced, logos and serial number removed, rescaled to sourced sizes, parts separated |
