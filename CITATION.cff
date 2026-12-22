@@ -13,8 +13,43 @@ url: "https://johnmorrisdotca.github.io/uchusen-rockets/"
 license: MIT
 abstract: "Rockets drawn from sourced sizes: line drawings and painted 3D views of each variant, together, apart and each part alone, rockets at one scale beside a person and a building, and journeys to other worlds, as a web component, an SVG string and a typed model. Every size names its source; every model and picture is credited in NOTICE.md."
 keywords:
+  - rocket
   - rockets
+  - spaceship
+  - starship
+  - super-heavy
+  - falcon-9
+  - dragon
   - spaceflight
-  - 3D models
-  - scale comparison
-  - astronomy education
+  - line-drawing
+  - svg
+  - "3d"
+  - "3d-models"
+  - glb
+  - gltf
+  - three
+  - threejs
+  - webgl
+  - web-component
+  - custom-element
+  - react
+  - typescript
+  - data
+  - spaceprogramx
+  - space-program-x
+  - spx
+  - space
+  - spacex
+  - spacecraft
+  - launch-vehicle
+  - saturn-v
+  - apollo
+  - soyuz
+  - space-shuttle
+  - falcon-heavy
+  - new-glenn
+  - sls
+  - nasa
+  - launch-sites
+  - "ロケット"
+  - "宇宙船"

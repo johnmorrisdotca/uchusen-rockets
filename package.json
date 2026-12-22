@@ -39,7 +39,10 @@
     "falcon-heavy",
     "new-glenn",
     "sls",
-    "nasa"
+    "nasa",
+    "launch-sites",
+    "ロケット",
+    "宇宙船"
   ],
   "homepage": "https://johnmorrisdotca.github.io/uchusen-rockets/",
   "repository": {
