@@ -215,6 +215,22 @@ One of them is a class of two, the Romurusu class: ISV Miyamoto, SPX-452, and it
 | Hangar bodies | two Starship bodies side by side in each box, on cradles | the same, in all four boxes |
 | Service | a collar L for a Starship and a collar M for a Dragon, on the ventral side | the service ship: an open berth for a full stack, drawn in two placements, and a methane and oxygen depot |
 
+## Find models by kind
+
+Search the model catalogue or the demo's ship picker for a kind such as “crew capsules” or “recovery ships”. Tags have names and search words in English, Japanese and French.
+
+```ts
+import { findParts, findRockets, findRocketVariants, rocketFacets, TAGS } from "@johnmorrisdotca/uchusen-rockets";
+
+console.log(findRockets("crew capsules").map((rocket) => rocket.id));
+console.log(findRocketVariants("recovery ships").map(({ variant }) => variant.name));
+console.log(findParts("", { tag: "engine", rocket: "starship" }).map(({ record }) => record.id));
+console.log(rocketFacets("", { tag: "space-telescope" }).tags["space-telescope"]); // 2
+console.log(TAGS.find((tag) => tag.id === "space-telescope")?.ja);
+```
+
+Each family, variant and part record has sorted `tags` with any broader kinds included. For example, a space telescope also has `spacecraft`. A family's tags cover all its variants. Use `findRocketVariants` to see exactly which variants match, or `partEntry(id)` to read one part's tags. Pass one tag or a list of alternative tags to narrow the results. `rocketFacets` counts each matching family once per tag.
+
 ## Variants, with their sources
 
 Sizes changed over time, so each variant lists its own, as data with types. A variant goes in only if a source documents it. A size no source gives is blank, never estimated. Where sources disagree, the data keeps the one chosen and says what else was said.

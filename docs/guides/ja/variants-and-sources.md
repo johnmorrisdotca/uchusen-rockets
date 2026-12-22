@@ -69,6 +69,20 @@ for (const partner of partnersOf("space-shuttle").slice(0, 2)) console.log(partn
 
 要素に `flags` 属性を付けると、絵の隅、ロケットの横にロケットの国旗を出します。国旗をロケットに重ねて描くことはありません。国旗は `@johnmorrisdotca/hata` のもので、入れなくてもよい peer 依存です。入れておくと、国旗が初めて必要になったときに、要素が動的インポートで読み込みます。入れていなければ、要素はこれまでどおり描かれ、国旗もエラーも出ません。`setFlagLoader` を使うと、ページに出す国旗だけを読み込むモジュールなど、自分で用意したモジュールを渡せます。
 
+## 種類でモデルを探す
+
+デモの機体選択や `findRockets` では、「有人カプセル」や「宇宙望遠鏡」などの種類で検索できます。タグの名前と検索語は英語、日本語、フランス語に対応しています。
+
+```ts
+import { findRockets, findRocketVariants, rocketFacets } from "@johnmorrisdotca/uchusen-rockets";
+
+console.log(findRockets("宇宙望遠鏡").map((rocket) => rocket.id));
+console.log(findRocketVariants("回収船").map(({ variant }) => variant.name));
+console.log(rocketFacets("", { tag: "space-telescope" }).tags["space-telescope"]);
+```
+
+機体のグループ、型式、部品には `tags` があり、より広い種類も含まれます。たとえば、宇宙望遠鏡には宇宙船のタグも付きます。グループのタグは全型式のタグをまとめたものです。型式ごとに探すには `findRocketVariants`、部品を探すには `findParts` を使います。
+
 ## ステータス
 
 型式の `status` は `flown`、`announced`、`artist-model`、`test-vehicle`、`support` のいずれかです。実在の型式として表示されるロケットは、その型式に当てはまる部品だけを使います。部品を混ぜたものはカスタム構成であり、そう明記されます。

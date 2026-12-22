@@ -1,3 +1,5 @@
+import { KIT, SAMPLE_SHIPS } from "../model/fleet/kit.ts";
+import type { ModuleKind } from "../model/fleet/types.ts";
 import type { PartKind, PartRecord } from "../parts.ts";
 import { expandTags, type RocketTagId } from "./tags.ts";
 import type { Variant } from "./types.ts";
@@ -51,6 +53,21 @@ const VARIANT_KINDS: Readonly<Record<string, Readonly<Record<string, RocketTagId
   "fleet-atc": { "crew-shuttle": "shuttle", "survey-lander": "lander" },
 };
 
+const MODULE_KINDS: Partial<Record<ModuleKind, RocketTagId>> = {
+  cargo: "cargo-module",
+  engine: "engine",
+  thruster: "engine",
+  habitat: "habitat",
+};
+
+function kitTags(ids: readonly string[]): RocketTagId[] {
+  return ids.flatMap((id) => {
+    const kind = KIT[id]?.kind;
+    const tag = kind && MODULE_KINDS[kind];
+    return tag ? [tag] : [];
+  });
+}
+
 export function variantTags(familyId: string, variant: Variant): readonly RocketTagId[] {
   const kind = familyKinds.get(familyId);
   if (kind === undefined) throw new Error(`Missing model kind for ${familyId}`);
@@ -58,6 +75,8 @@ export function variantTags(familyId: string, variant: Variant): readonly Rocket
   if (familyId === "dragon") tags.push(DRAGON_CARGO.has(variant.id) ? "cargo-module" : "crew-capsule");
   const extra = VARIANT_KINDS[familyId]?.[variant.id];
   if (extra) tags.push(extra);
+  if (variant.partIds?.module) tags.push(...kitTags([variant.partIds.module.replace(/-cutaway$/, "")]));
+  if (familyId === "fleet-samples") tags.push(...kitTags(SAMPLE_SHIPS[variant.id].map((place) => place.module)));
   return expandTags(tags);
 }
 
@@ -75,7 +94,6 @@ const PART_KINDS: Partial<Record<PartKind, RocketTagId>> = {
   orbiter: "shuttle",
   engine: "engine",
   trunk: "cargo-module",
-  tank: "part",
   mount: "ground-equipment",
   arms: "ground-equipment",
   site: "ground-equipment",
@@ -111,5 +129,11 @@ export function partTags(record: PartRecord): readonly RocketTagId[] {
   if (record.kind === "tower" && record.rocket === "launch-tower") tags.push("launch-tower");
   const extra = PART_OVERRIDES[record.id];
   if (extra) tags.push(extra);
+  if (record.rocket.startsWith("fleet-")) {
+    const id = record.rocket === "fleet-samples"
+      ? record.id.replace(/^fleet-samples-hauler-/, "").replace(/-\d+$/, "")
+      : record.id.replace(/-cutaway$/, "");
+    tags.push(...kitTags([id]));
+  }
   return expandTags(tags);
 }

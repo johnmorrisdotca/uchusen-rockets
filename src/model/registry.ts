@@ -4,6 +4,7 @@ import { FALCON_9_VARIANTS, FALCON_HEAVY_VARIANTS } from "../data/falcon.ts";
 import { STARSHIP_VARIANTS } from "../data/starship.ts";
 import type { Figure, Variant } from "../data/types.ts";
 import { partTags } from "../data/modelTags.ts";
+import type { RocketTagId } from "../data/tags.ts";
 import type { CreditId } from "../data/credits.ts";
 import type { PartKind, PartRecord } from "../parts.ts";
 import type { Piece } from "./pieces.ts";
@@ -349,10 +350,10 @@ entries.push(...Object.keys(CONCEPT_FACES).flatMap((id) => [...conceptHull(id), 
  * console.log(PART_ENTRIES.length, PART_ENTRIES[0]?.record.name);
  * ```
  */
-export const PART_ENTRIES = entries.map((entry) => ({
+export const PART_ENTRIES: readonly (PartEntry & { record: PartRecord & { readonly tags: readonly RocketTagId[] } })[] = entries.map((entry) => ({
   ...entry,
   record: { ...entry.record, tags: partTags(entry.record) },
-})) as readonly (PartEntry & { record: PartRecord & { readonly tags: ReturnType<typeof partTags> } })[];
+}));
 const byId = new Map(PART_ENTRIES.map((entry) => [entry.record.id, entry]));
 /**
  * Finds a part by its id.
