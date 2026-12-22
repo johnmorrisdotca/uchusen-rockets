@@ -22,7 +22,7 @@ description: Lit engines and flights, NASA's models and the table of the public-
 
 ## NASA's models
 
-The Apollo lunar module, Apollo docked to Soyuz, Gemini, Mercury, Jupiter-C, the Space Shuttle, the International Space Station, Voyager and Juno are painted by NASA's own public-domain models, each with its marks removed and its sizes set from a source. The Hubble Space Telescope and Tiangong are painted by Sketchfab models under CC BY 4.0, credited above.
+The Apollo lunar module, Apollo docked to Soyuz, Gemini, Mercury, Jupiter-C, the Space Shuttle, the International Space Station, Voyager and Juno are painted by NASA's own public-domain models, each with its marks removed and its sizes set from a source. The Hubble Space Telescope and Tiangong are painted by Sketchfab models under CC BY 4.0, credited in the [README](../../README.md).
 
 <p align="center">
   <img alt="The Apollo lunar module painted from NASA's model." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/lunar-module.jpg" width="300">

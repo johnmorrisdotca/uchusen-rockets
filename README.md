@@ -6,7 +6,7 @@
 Uchūsen means "spaceship". Each modelled variant comes with its own sourced sizes: a line drawing, thick lines and a painted 3D view, together, apart and each part alone, and a typed model that checks whether a rocket really goes together. The SPX fleet ships are original designs.</p>
 
 <p align="center" lang="ja"><strong>出典のある寸法で描いたロケットを、ページに置いて、分解して、回せます。</strong><br>
-「宇宙船」は「うちゅうせん」と読みます。モデル化した型式には、それぞれ出典のある寸法があります。線画、太い線、塗装した 3D の表示を、組み立てた形、分解した形、部品ごとに見られます。ロケットが本当に組み合わせられるかを確かめる、型つきのモデルもあります。SPX の船団の宇宙船は独自のデザインです。</p>
+「宇宙船」は「うちゅうせん」と読みます。モデル化した型式には、それぞれ出典のある寸法があります。線画、太い線、塗装した 3D の表示を、組み立てた形、分解した形、部品ごとに見られます。ロケットの部品が本当に組み合わさるかを確かめる、型つきのモデルもあります。SPX の船団の宇宙船は独自のデザインです。</p>
 
 <p align="center">Part of <strong>Space Program X (SPX)</strong>, the space packages: <a href="https://github.com/johnmorrisdotca/wakusei-planets">Wakusei Planets</a> · <a href="https://github.com/johnmorrisdotca/hoshi-stars">Hoshi Stars</a> · <a href="https://github.com/johnmorrisdotca/chikyu-earth">Chikyu Earth</a> · <a href="https://github.com/johnmorrisdotca/uchusen-rockets">Uchusen Rockets</a></p>
 
@@ -130,7 +130,7 @@ That is all a page needs with a bundler. The drawing shows at once; when the ele
 - Six ways to copy a rocket into your own page, with the credit written in.
   <br>ロケットを自分のページに入れるコードを6つの方法でコピーでき、クレジットも書き込まれます。
 - A strict content security policy is enough. No network request but the painted model you ask for.
-  <br>厳格なコンテンツセキュリティポリシーで使えます。ネットワークへの要求は、指定した塗装モデルだけです。
+  <br>厳格なコンテンツセキュリティポリシーで使えます。ネットワーク通信は、指定した塗装モデルの読み込みだけです。
 
 ## Use it in your project / 自分のプロジェクトで使う
 
@@ -193,9 +193,9 @@ The other painted models are public domain or CC0: Discovery is a scan by the [S
 
 ほかの塗装モデルはパブリックドメインか CC0 です。Discovery は [Smithsonian Institution, National Air and Space Museum](https://3d.si.edu/) のスキャンで、残りは [NASA](https://science.nasa.gov/3d-resources/) と NASA VTAD のものです。出典と変更点は[その一覧表](docs/guides/ja/tour-flight-and-models.md#パブリックドメインの塗装モデル)にあります。
 
-All but Discovery and NASA's are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NASA is named as the source of its models, as its guidelines ask, with no suggestion that it endorses this package, and no NASA logo, insignia, flag or lettering is shipped: [NOTICE.md](NOTICE.md) says what that rests on. Starship Blocks 1, 2 and 4 and the older Falcon 9s are painted by this package's own code: no model is stretched to stand in for another version.
+Every model in the table above is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NASA is named as the source of its models, as its guidelines ask, with no suggestion that it endorses this package, and no NASA logo, insignia, flag or lettering is shipped: [NOTICE.md](NOTICE.md) says what that rests on. Starship Blocks 1, 2 and 4 and the older Falcon 9s are painted by this package's own code: no model is stretched to stand in for another version.
 
-Discovery と NASA のモデルを除き、すべて [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) です。NASA のモデルは、そのガイドラインの求めに従って出典を NASA と示しています。NASA がこのパッケージを推奨しているという意味ではなく、NASA のロゴ、記章、旗、文字は含めていません。その根拠は [NOTICE.md](NOTICE.md) にあります。Starship の Block 1、2、4 と古い Falcon 9 は、このパッケージのコードで塗っています。ある版のモデルを伸ばして別の版の代わりにすることはありません。
+上の表のモデルは、すべて [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) です。NASA のモデルは、そのガイドラインの求めに従って出典を NASA と示しています。NASA がこのパッケージを推奨しているという意味ではなく、NASA のロゴ、記章、旗、文字は含めていません。その根拠は [NOTICE.md](NOTICE.md) にあります。Starship の Block 1、2、4 と古い Falcon 9 は、このパッケージのコードで塗っています。ある版のモデルを伸ばして別の版の代わりにすることはありません。
 
 **No mesh or drawing carries a logo, a wordmark or a flag.** Rocket names appear only as plain descriptive words. The element's `flags` attribute can show a rocket's country flag in the corner of the picture, beside the drawing and never on it, from the optional peer `@johnmorrisdotca/hata` (see [Variants and sourced sizes](docs/guides/variants-and-sources.md)). All trademarks belong to their owners, and this project is not affiliated with or endorsed by SpaceX, NASA or any other maker or agency named here. [NOTICE.md](NOTICE.md) names each source and what was taken from it.
 
