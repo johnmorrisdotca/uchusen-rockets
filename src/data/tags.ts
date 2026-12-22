@@ -135,7 +135,8 @@ const byId = new Map(TAGS.map((tag) => [tag.id, tag]));
 /** Return the supplied IDs and all of their parents, once each, in ID order. */
 export function expandTags(ids: Iterable<RocketTagId>): readonly RocketTagId[] {
   const tags = new Set<RocketTagId>();
-  for (let id: RocketTagId | undefined of ids) {
+  for (const tag of ids) {
+    let id: RocketTagId | undefined = tag;
     while (id !== undefined && !tags.has(id)) {
       tags.add(id);
       id = byId.get(id)?.parent;
