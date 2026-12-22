@@ -276,7 +276,7 @@ Each guide has a Japanese twin in [docs/guides/ja](docs/guides/ja).
 
 ## How to cite / 引用方法
 
-> Morris, J. (2026). *Uchusen Rockets* (version 0.43.0) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
+> Morris, J. (2026). *Uchusen Rockets* (version 0.44.0) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
 
 
 

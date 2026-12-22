@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-23
+
 - Search models and parts by kind with tags in English, Japanese and French. 英語、日本語、フランス語のタグで、モデルや部品を種類ごとに探せます。
 
 ## [0.43.0] - 2026-12-20
