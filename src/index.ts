@@ -2,7 +2,9 @@
 export { PLANNED_ROCKETS, ROCKETS, partIdOf, SLOT_NAMES, variantOf } from "./rockets.ts";
 export { partsOf } from "./partList.ts";
 export type { PartInfo } from "./partList.ts";
-export type { PlannedRocket, RocketEntry, RocketStatus } from "./rockets.ts";
+export type { PlannedRocket, RocketEntry, RocketStatus, TaggedVariant } from "./rockets.ts";
+export { TAGS, type RocketTag, type RocketTagId } from "./data/tags.ts";
+export { findParts, findRockets, findRocketVariants, rocketFacets, type RocketFilters } from "./catalogue.ts";
 export { blank, figureWords } from "./data/types.ts";
 export type { Disagreement, Figure, Variant, VariantFacts, VariantStatus } from "./data/types.ts";
 export { MAKERS } from "./data/makers.ts";

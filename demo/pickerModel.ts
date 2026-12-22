@@ -1,5 +1,6 @@
 // The ship picker's data, apart from how it is drawn. layout is the one attribute that switches Card, Browser and Grid.
 import { figureWords, MAKERS, ROCKETS, variantOf, type MakerId } from "../src/index.ts";
+import { catalogueMatches } from "../src/data/tagSearch.ts";
 import { isSpacecraft } from "./craftKind.ts";
 import { isListed } from "./listed.ts";
 
@@ -62,16 +63,18 @@ export function pickerCatalogue(): PickerCraft[] {
 /**
  * The rows a kind, a family and a search leave.
  * @param rows The catalogue.
- * @param query Kind `all` is every kind. Family `all` is every family. Search matches the name, the variant and the family.
+ * @param query Kind `all` is every kind. Family `all` is every family. Search matches names and tags.
  */
 export function filterCraft(rows: readonly PickerCraft[], query: { kind: PickerKind | "all"; family: MakerId | "all"; search: string }): PickerCraft[] {
-  const q = query.search.trim().toLowerCase();
-  return rows.filter((row) => {
+  const selected = rows.filter((row) => {
     if (query.kind !== "all" && row.kind !== query.kind) return false;
     if (query.family !== "all" && row.family !== query.family) return false;
-    if (q === "") return true;
-    return `${row.name} ${row.variantName} ${row.familyName} ${row.rocket}`.toLowerCase().includes(q);
+    return true;
   });
+  return catalogueMatches(selected, query.search, (row) => ({
+    words: [row.name, row.variantName, row.familyName, row.rocket],
+    tags: ROCKETS[row.rocket]?.tags ?? [],
+  }));
 }
 
 /** Families that still have a craft under the kind, in catalogue order. */

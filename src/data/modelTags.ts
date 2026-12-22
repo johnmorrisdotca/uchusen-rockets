@@ -1,0 +1,115 @@
+import type { PartKind, PartRecord } from "../parts.ts";
+import { expandTags, type RocketTagId } from "./tags.ts";
+import type { Variant } from "./types.ts";
+
+// The model named by each catalogue family. Mixed families add narrower kinds per variant.
+const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
+  "launch-vehicle": [
+    "starship", "falcon-9", "falcon-heavy", "falcon-1", "saturn-v", "sls", "new-glenn", "electron",
+    "vulcan-centaur", "ariane-5", "ariane-6", "atlas-v", "delta-iv-heavy", "h3", "long-march-5",
+    "n1", "titan-ii-glv", "soyuz", "jupiter-c", "mercury-redstone",
+  ],
+  booster: ["grasshopper"],
+  spacecraft: ["dragon", "agena"],
+  "crew-capsule": ["apollo-soyuz", "gemini", "mercury", "freedom-7"],
+  lander: ["lunar-module", "viking-lander"],
+  probe: ["voyager", "juno", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper"],
+  satellite: ["starlink", "lageos", "explorer-1", "vanguard-1", "sputnik-1"],
+  "space-telescope": ["hubble", "jwst"],
+  "space-station": ["iss", "tiangong", "skylab", "mir", "tiangong-1"],
+  "ground-equipment": ["crawler", "landing-zone", "starbase"],
+  "launch-tower": ["launch-tower"],
+  "recovery-ship": ["droneship"],
+  shuttle: ["space-shuttle"],
+  payload: ["roadster"],
+  "fictional-ship": [
+    "fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
+    "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu", "fleet-samples",
+  ],
+  engine: ["fleet-engines"],
+  habitat: ["fleet-habitats"],
+  "cargo-module": ["fleet-cargo"],
+  part: [
+    "fleet-decks", "fleet-labs", "fleet-systems", "fleet-structure", "fleet-tanks", "fleet-markings",
+    "fleet-insets", "fleet-insets-ship-01", "fleet-insets-ship-03",
+  ],
+};
+
+const familyKinds = new Map(
+  Object.entries(FAMILIES).flatMap(([tag, ids]) => ids.map((id) => [id, tag as RocketTagId] as const)),
+);
+
+// Crew Dragon's two views carry crew. Cargo Dragon's capsule and trunk serve cargo.
+const DRAGON_CARGO = new Set(["dragon-1", "cargo-dragon-2"]);
+
+// Add a kind when a variant depicts another identifiable craft or a substantial assembly.
+const VARIANT_KINDS: Readonly<Record<string, Readonly<Record<string, RocketTagId>>>> = {
+  "falcon-9": { "block-5-dragon-2": "crew-capsule", "v1.0-dragon": "cargo-module" },
+  "mercury-redstone": { redstone: "crew-capsule" },
+  "space-shuttle": { stack: "launch-vehicle" },
+  starbase: { "launch-site": "launch-tower", city: "launch-tower" },
+  "fleet-atc": { "crew-shuttle": "shuttle", "survey-lander": "lander" },
+};
+
+export function variantTags(familyId: string, variant: Variant): readonly RocketTagId[] {
+  const kind = familyKinds.get(familyId);
+  if (kind === undefined) throw new Error(`Missing model kind for ${familyId}`);
+  const tags = [kind];
+  if (familyId === "dragon") tags.push(DRAGON_CARGO.has(variant.id) ? "cargo-module" : "crew-capsule");
+  const extra = VARIANT_KINDS[familyId]?.[variant.id];
+  if (extra) tags.push(extra);
+  return expandTags(tags);
+}
+
+const PART_KINDS: Partial<Record<PartKind, RocketTagId>> = {
+  booster: "booster",
+  "first-stage": "booster",
+  "solid-booster": "booster",
+  "liquid-booster": "booster",
+  "test-vehicle": "booster",
+  ship: "upper-stage",
+  "second-stage": "upper-stage",
+  "third-stage": "upper-stage",
+  "fourth-stage": "upper-stage",
+  "fifth-stage": "upper-stage",
+  orbiter: "shuttle",
+  engine: "engine",
+  trunk: "cargo-module",
+  tank: "part",
+  mount: "ground-equipment",
+  arms: "ground-equipment",
+  site: "ground-equipment",
+  payload: "payload",
+};
+
+const PART_FAMILY_KINDS = new Set<RocketTagId>([
+  "cargo-module", "engine", "ground-equipment", "habitat", "lander", "payload", "probe", "recovery-ship",
+  "satellite", "space-station", "space-telescope",
+]);
+
+// The inventory calls these parts "module" or "spacecraft". Their catalogue slots and notes specify the role.
+const PART_OVERRIDES: Readonly<Record<string, RocketTagId>> = {
+  "falcon-heavy-falcon-heavy-centre": "upper-stage",
+  "iss-iss-zvezda": "habitat",
+  "tiangong-tiangong-tianhe": "habitat",
+  "tiangong-tiangong-tianzhou": "cargo-module",
+  "apollo-soyuz-apollo-soyuz-csm": "crew-capsule",
+  "apollo-soyuz-apollo-soyuz-soyuz": "crew-capsule",
+};
+
+export function partTags(record: PartRecord): readonly RocketTagId[] {
+  const tags: RocketTagId[] = ["part"];
+  const family = familyKinds.get(record.rocket);
+  const role = PART_KINDS[record.kind];
+  if (role) tags.push(role);
+  else if (family && PART_FAMILY_KINDS.has(family)) tags.push(family);
+  if (record.kind === "capsule") {
+    const cargo = record.rocket === "dragon" && record.trueTo.some((id) => DRAGON_CARGO.has(id));
+    tags.push(cargo ? "cargo-module" : "crew-capsule");
+  }
+  // Escape towers are part of crewed rockets. Only the integration tower is ground equipment.
+  if (record.kind === "tower" && record.rocket === "launch-tower") tags.push("launch-tower");
+  const extra = PART_OVERRIDES[record.id];
+  if (extra) tags.push(extra);
+  return expandTags(tags);
+}
