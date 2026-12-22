@@ -217,19 +217,7 @@ One of them is a class of two, the Romurusu class: ISV Miyamoto, SPX-452, and it
 
 ## Find models by kind
 
-Search the model catalogue or the demo's ship picker for a kind such as “crew capsules” or “recovery ships”. Tags have names and search words in English, Japanese and French.
-
-```ts
-import { findParts, findRockets, findRocketVariants, rocketFacets, TAGS } from "@johnmorrisdotca/uchusen-rockets";
-
-console.log(findRockets("crew capsules").map((rocket) => rocket.id));
-console.log(findRocketVariants("recovery ships").map(({ variant }) => variant.name));
-console.log(findParts("", { tag: "engine", rocket: "starship" }).map(({ record }) => record.id));
-console.log(rocketFacets("", { tag: "space-telescope" }).tags["space-telescope"]); // 2
-console.log(TAGS.find((tag) => tag.id === "space-telescope")?.ja);
-```
-
-Each family, variant and part record has sorted `tags` with any broader kinds included. For example, a space telescope also has `spacecraft`. A family's tags cover all its variants. Use `findRocketVariants` to see exactly which variants match, or `partEntry(id)` to read one part's tags. Pass one tag or a list of alternative tags to narrow the results. `rocketFacets` counts each matching family once per tag.
+`findRockets`, `findRocketVariants`, `findParts` and the demo's ship picker search for a kind such as “crew capsules” or “recovery ships”, in English, Japanese or French. [The guide](docs/guides/variants-and-sources.md#find-models-by-kind) has the calls.
 
 ## Variants, with their sources
 
