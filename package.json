@@ -194,6 +194,7 @@
     "@types/three": "0.186.0",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vitest/coverage-v8": "5.1.2",
+    "astronomy-engine": "2.1.19",
     "draco3dgltf": "1.5.7",
     "esbuild": "0.25.12",
     "jscpd": "4.0.5",
