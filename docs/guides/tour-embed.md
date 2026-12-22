@@ -36,7 +36,7 @@ import { attributesFromOptions, embedCode, optionsFromAttributes, rocketFromPara
 
 const options = { rocket: "falcon-9", variant: "block-5", look: "thick", view: "below", show: "apart" };
 const attributes = attributesFromOptions(options);
-function read(name) {
+function read(name: string) {
   return Object.hasOwn(attributes, name) ? attributes[name] : null;
 }
 const back = optionsFromAttributes(read);

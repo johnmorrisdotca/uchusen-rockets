@@ -70,11 +70,11 @@ Sizes changed over time, so each variant lists its own, as data with types. A va
 ```ts
 import { SOURCES, variantOf } from "@johnmorrisdotca/uchusen-rockets";
 
-const v3 = variantOf("starship", "v3");
+const v3 = variantOf("starship", "v3")!;
 v3.facts.height.value; // 124.4
 v3.facts.parts.booster.value; // 72.3
-SOURCES[v3.facts.parts.booster.source].publisher; // the name of whoever published that figure
-v3.facts.parts.booster.others.some((other) => other.value === 81); // true
+SOURCES[v3.facts.parts.booster.source!].publisher; // the name of whoever published that figure
+v3.facts.parts.booster.others!.some((other) => other.value === 81); // true
 ```
 
 | Variant | Whole | Super Heavy | Ship | First flew |

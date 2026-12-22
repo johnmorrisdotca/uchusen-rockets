@@ -39,7 +39,7 @@ Uchusen Rockets は、学ぶ、教える、比べる、描くためのもので�
 ```ts
 import { variantOf } from "@johnmorrisdotca/uchusen-rockets";
 
-variantOf("starship", "2019").facts.diameter.value; // null
+variantOf("starship", "2019")?.facts.diameter.value; // null
 ```
 
 ## アクセシビリティ

@@ -39,7 +39,7 @@ Uchusen Rockets is made for learning, teaching, comparing and drawing. It is not
 ```ts
 import { variantOf } from "@johnmorrisdotca/uchusen-rockets";
 
-variantOf("starship", "2019").facts.diameter.value; // null
+variantOf("starship", "2019")?.facts.diameter.value; // null
 ```
 
 ## Accessibility
