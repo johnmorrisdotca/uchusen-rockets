@@ -12,7 +12,10 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
     "n1", "titan-ii-glv", "soyuz", "jupiter-c", "mercury-redstone",
   ],
   booster: ["grasshopper"],
-  spacecraft: ["dragon", "agena"],
+  spacecraft: [
+    "dragon", "agena", "fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
+    "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu", "fleet-samples",
+  ],
   "crew-capsule": ["apollo-soyuz", "gemini", "mercury", "freedom-7"],
   lander: ["lunar-module", "viking-lander"],
   probe: ["voyager", "juno", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper"],
@@ -24,10 +27,6 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   "recovery-ship": ["droneship"],
   shuttle: ["space-shuttle"],
   payload: ["roadster"],
-  "fictional-ship": [
-    "fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
-    "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu", "fleet-samples",
-  ],
   engine: ["fleet-engines"],
   habitat: ["fleet-habitats"],
   "cargo-module": ["fleet-cargo"],
