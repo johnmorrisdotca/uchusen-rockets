@@ -14,9 +14,9 @@ description: Lit engines and flights, NASA's models and the table of the public-
 <uchusen-flight for="rocket"></uchusen-flight>
 ```
 
-<p align="center"><img alt="Falcon 9 painted, seen from below with its engines lit." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/engines.jpg" width="360"></p>
+![Falcon 9 painted, seen from below with its engines lit.](../images/engines.jpg)
 
-<p align="center"><img alt="The flight bar: play, back, a slider and next, what happens at hot staging and a chart of the engines that burn." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/flight.jpg" width="720"></p>
+![The flight bar: play, back, a slider and next, what happens at hot staging and a chart of the engines that burn.](../images/flight.jpg)
 
 `engines="on"` lights each engine that shows, in the colour of what its engine burns (each from a page), and a flight lights only the engines that burn in each phase, from a published timeline, with the altitude and speed where its page gives them. Grid fins, legs and flaps turn in a flight where the pages say they do. How the picture moves between phases, how far a part turns, and a flame's length, is illustrative; the times, counts, altitudes and speeds are sourced. [The guide](engines-and-flights.md) has the details.
 
@@ -24,10 +24,8 @@ description: Lit engines and flights, NASA's models and the table of the public-
 
 The Apollo lunar module, Apollo docked to Soyuz, Gemini, Mercury, Jupiter-C, the Space Shuttle, the International Space Station, Voyager and Juno are painted by NASA's own public-domain models, each with its marks removed and its sizes set from a source. The Hubble Space Telescope and Tiangong are painted by Sketchfab models under CC BY 4.0, credited in the [README](../../README.md).
 
-<p align="center">
-  <img alt="The Apollo lunar module painted from NASA's model." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/lunar-module.jpg" width="300">
-  <img alt="The Space Shuttle stacked for launch, painted from NASA's models." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/shuttle.jpg" width="300">
-</p>
+![The Apollo lunar module painted from NASA's model.](../images/lunar-module.jpg)
+![The Space Shuttle stacked for launch, painted from NASA's models.](../images/shuttle.jpg)
 
 ## Public domain painted models
 

@@ -68,9 +68,9 @@ ROCKETS.starlink.variants.map((variant) => variant.id).join(","); // "f9-1,f9-2"
 
 Changing `look` keeps the angle. Changing `show` is an animated move, and a cut under reduced motion. Each part alone fills the frame and has its own listed size. Every look works for every variant and every choice of parts. Front is the windward, tiled side; back is the steel side. Mir is the base block and Kvant, end to end. Kvant 2, Kristall, Spektr, Priroda and the solar arrays are not drawn: NASA SP-4225 does not say where they sit.
 
-<p align="center"><img alt="The code builder: a row of makers, rockets, variants, parts, looks and views beside the rocket, and under it the embed panel: a size, ten tabs from HTML to Image link, the drawing beside the code, and Copy code, Open the embed page and Read the docs." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/builder.jpg" width="820"></p>
+![The code builder: a row of makers, rockets, variants, parts, looks and views beside the rocket, and under it the embed panel: a size, ten tabs from HTML to Image link, the drawing beside the code, and Copy code, Open the embed page and Read the docs.](../images/builder.jpg)
 
-<p align="center"><img alt="The demo on a phone, the rocket on a screen 390 pixels wide." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/phone.jpg" width="320"></p>
+![The demo on a phone, the rocket on a screen 390 pixels wide.](../images/phone.jpg)
 
 The [flown Roadster demo](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=roadster&variant=first-generation&date=2027-05-13) lights the car from the Sun at the chosen UTC date. The demo starts with today's date, keeps the date in the address when you change it, and uses showroom lighting outside the prediction. The display holds the car in a fixed right-handed frame (model X along ecliptic X, up along ecliptic Z, and nose along negative ecliptic Y) because the orbit predicts position without measuring the car's attitude. The light points back towards the Sun from that predicted position.
 

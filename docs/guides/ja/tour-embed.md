@@ -68,9 +68,9 @@ ROCKETS.starlink.variants.map((variant) => variant.id).join(","); // "f9-1,f9-2"
 
 `look` を変えても角度は保ちます。`show` の変更はアニメーションで動き、動きを減らす設定では切り替わります。部品を1つだけ表示すると枠いっぱいになり、その部品の寸法が載ります。どの見た目も、すべての型式とすべての部品の組み合わせで使えます。正面は風を受けるタイルの側、背面は鋼の側です。ミールは基本モジュールとクバントを端どうしでつないだものです。クバント2、クリスタル、スペクトル、プリローダ、太陽電池パドルは描きません。NASA SP-4225 に取り付け位置が書かれていないためです。
 
-<p align="center"><img alt="The code builder: a row of makers, rockets, variants, parts, looks and views beside the rocket, and under it the embed panel: a size, ten tabs from HTML to Image link, the drawing beside the code, and Copy code, Open the embed page and Read the docs." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/builder.jpg" width="820"></p>
+![The code builder: a row of makers, rockets, variants, parts, looks and views beside the rocket, and under it the embed panel: a size, ten tabs from HTML to Image link, the drawing beside the code, and Copy code, Open the embed page and Read the docs.](../../images/builder.jpg)
 
-<p align="center"><img alt="The demo on a phone, the rocket on a screen 390 pixels wide." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/phone.jpg" width="320"></p>
+![The demo on a phone, the rocket on a screen 390 pixels wide.](../../images/phone.jpg)
 
 [打ち上げたロードスターのデモ](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=roadster&variant=first-generation&date=2027-05-13)は、選んだ UTC の日付の太陽の光で車を照らします。デモは今日の日付で始まり、日付を変えるとアドレスに残し、予測の範囲外ではショールームの照明を使います。軌道の予測は車の位置だけで姿勢を測っていないため、表示では車を固定した右手系（モデルの X は黄道の X、上は黄道の Z、先端は黄道の -Y）に置きます。光は、予測した位置から太陽の方向を指します。
 

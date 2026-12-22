@@ -14,9 +14,9 @@ description: エンジンの点火と飛行、NASA のモデル、パブリッ�
 <uchusen-flight for="rocket"></uchusen-flight>
 ```
 
-<p align="center"><img alt="Falcon 9 painted, seen from below with its engines lit." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/engines.jpg" width="360"></p>
+![Falcon 9 painted, seen from below with its engines lit.](../../images/engines.jpg)
 
-<p align="center"><img alt="The flight bar: play, back, a slider and next, what happens at hot staging and a chart of the engines that burn." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/flight.jpg" width="720"></p>
+![The flight bar: play, back, a slider and next, what happens at hot staging and a chart of the engines that burn.](../../images/flight.jpg)
 
 `engines="on"` は、見えているエンジンを、燃やすものの色で点火します（色はそれぞれ出典のページから）。飛行では、公表された時系列に沿って、各段階で燃えるエンジンだけを点け、ページに高度と速度があれば示します。グリッドフィン、着陸脚、フラップは、ページがそうしていると述べる箇所で動きます。段階の間の画面の動き、部品がどこまで回るか、炎の長さはイメージです。時刻、個数、高度、速度には出典があります。詳しくは[ガイド](engines-and-flights.md)をご覧ください。
 
@@ -24,10 +24,8 @@ description: エンジンの点火と飛行、NASA のモデル、パブリッ�
 
 アポロ月着陸船、ソユーズとドッキングしたアポロ、ジェミニ、マーキュリー、Jupiter-C、スペースシャトル、国際宇宙ステーション、ボイジャー、ジュノーは、NASA 自身のパブリックドメインのモデルで塗装しています。どれもマークを取り除き、寸法は出典に合わせています。ハッブル宇宙望遠鏡と天宮は、CC BY 4.0 の Sketchfab のモデルで塗装し、クレジットは [README](../../../README.md) にあります。
 
-<p align="center">
-  <img alt="The Apollo lunar module painted from NASA's model." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/lunar-module.jpg" width="300">
-  <img alt="The Space Shuttle stacked for launch, painted from NASA's models." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/shuttle.jpg" width="300">
-</p>
+![The Apollo lunar module painted from NASA's model.](../../images/lunar-module.jpg)
+![The Space Shuttle stacked for launch, painted from NASA's models.](../../images/shuttle.jpg)
 
 ## パブリックドメインの塗装モデル
 

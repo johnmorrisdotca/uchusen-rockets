@@ -20,7 +20,7 @@ Object.keys(SOURCES).length > 20; // true
 Object.keys(MODEL_CREDITS).length > 10; // true
 ```
 
-<p align="center"><img alt="The documentation site: a search box, the entry points, the guides in sections, and every export with its example." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/docs-site.jpg" width="720"></p>
+![The documentation site: a search box, the entry points, the guides in sections, and every export with its example.](../../images/docs-site.jpg)
 
 ## 制限
 
