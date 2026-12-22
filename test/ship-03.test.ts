@@ -333,10 +333,10 @@ test("the class table, the variant records, the docs and the viewer agree: pod, 
   assert.match(power("miyamoto")["Solar array"], /near a star/);
   assert.match(power("miyamoto").Power, /fusion is the main power/);
   assert.match(power("ariake")["Solar array"], /^none/);
-  // the table is in the bible and the README, word for word
+  // the table is in the bible and the catalogue guide, word for word
   const table = classTableMarkdown();
   assert.ok(readFileSync("docs/fleet/ship-03.md", "utf8").includes(table), "the bible has the table");
-  assert.ok(readFileSync("README.md", "utf8").includes(table), "the README has the table");
+  assert.ok(readFileSync("docs/guides/tour-catalogue.md", "utf8").includes(table), "the catalogue guide has the table");
   assert.match(readFileSync("docs/fleet/ship-03.md", "utf8"), /^## The Romurusu class: Miyamoto and Ariake$/m);
   // the viewer's spec tab: a "Sister ship" row that links to the other ship, both ways, to a variant that exists
   for (const [rocket, variant, other, otherVariant] of [["fleet-ship-03", "miyamoto", "fleet-ship-ariake", "ariake"], ["fleet-ship-ariake", "ariake", "fleet-ship-03", "miyamoto"], ["fleet-ship-03", "miyamoto-cutaway", "fleet-ship-ariake", "ariake-cutaway"]] as const) {

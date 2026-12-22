@@ -129,10 +129,10 @@ test("no bell in the drives: the drive is coil rings, and its pieces use no bell
   assert.ok(drive.filter((piece) => piece.kind === "lathe" && piece.material.startsWith("coil")).length >= 12);
 });
 
-test("the four ships are one class: the table is the one source, and the bible, the README, the panel and the parts agree with it (LESSONS 30)", () => {
+test("the four ships are one class: the table is the one source, and the bible, the catalogue guide, the panel and the parts agree with it (LESSONS 30)", () => {
   const table = classTableMarkdown();
   assert.ok(readFileSync("docs/fleet/ship-kyotori.md", "utf8").includes(table), "the bible has the table");
-  assert.ok(readFileSync("README.md", "utf8").includes(table), "the README has the table");
+  assert.ok(readFileSync("docs/guides/tour-catalogue.md", "utf8").includes(table), "the catalogue guide has the table");
   const row = (name: string, L: (typeof LETTERS)[number]) => CLASS_TABLE.find((r) => r.row === name)![L];
   const rocket = ROCKETS["fleet-kyotori"];
   const roleParts = new Set<string>();
