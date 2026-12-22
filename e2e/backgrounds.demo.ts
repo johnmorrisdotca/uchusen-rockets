@@ -1,4 +1,5 @@
 // Planets and a moon behind the rocket. Each picture is drawn, and the one before it is taken off the page.
+import { MOONS_OF } from "@johnmorrisdotca/wakusei-planets";
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
 
@@ -65,7 +66,7 @@ test("two planets and a moon stand behind the rocket, and the picture before is 
   await expect.poll(() => new globalThis.URL(page.url()).searchParams.get("moon")).toBeNull();
   await page.locator('[data-testid="moon-all"]').click();
   await expect(sky).toHaveAttribute("data-moons", /io/);
-  await expect(sky.locator("wakusei-body[data-moon]")).toHaveCount(4);
+  await expect(sky.locator("wakusei-body[data-moon]")).toHaveCount(MOONS_OF.jupiter.length);
   await expect(sky.locator("wakusei-body").first()).not.toHaveAttribute("moons");
   await expect.poll(async () => (await sky.locator('wakusei-body[data-moon="io"]').boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(16);
   await expect(page.locator('[data-testid="moon-heading"]')).toHaveText("Jupiter's moons");
@@ -136,8 +137,8 @@ test("each look uses its own kind of picture for the body and for a moon beside 
   await page.goto(`${URL}?background=jupiter&look=line&moon=all`);
   await expect(sky).toHaveAttribute("data-form", "line");
   await expect(sky).toHaveAttribute("data-moons", /io/);
-  await expect(sky.locator("wakusei-body")).toHaveCount(5);
-  await expect(sky.locator("svg")).toHaveCount(5);
+  await expect(sky.locator("wakusei-body")).toHaveCount(MOONS_OF.jupiter.length + 1);
+  await expect(sky.locator("svg")).toHaveCount(MOONS_OF.jupiter.length + 1);
   await expect(sky.locator("wakusei-body").first()).not.toHaveAttribute("moons");
   await expect(moons).toBeHidden();
 
@@ -152,7 +153,9 @@ test("each look uses its own kind of picture for the body and for a moon beside 
   await hero.scrollIntoViewIfNeeded();
   await expect(sky).toHaveAttribute("data-form", "painted", { timeout: 30_000 });
   await expect(sky.locator("svg")).toHaveCount(0);
-  await expect(sky.locator("wakusei-body")).toHaveCount(2);
+  // the moons that go round nearer than Io may stand in the view too, one farther out does not
+  await expect(sky.locator('wakusei-body[data-moon="io"]')).toHaveCount(1);
+  await expect(sky.locator('wakusei-body[data-moon="europa"]')).toHaveCount(0);
   await expect(sky.locator("wakusei-body").first()).not.toHaveAttribute("moons");
   await expect(sky.locator('wakusei-body[data-moon="io"]')).toHaveAttribute("time", "now");
   await expect.poll(async () => (await sky.locator('wakusei-body[data-moon="io"]').boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(16);
