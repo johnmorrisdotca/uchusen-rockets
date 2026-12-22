@@ -9,7 +9,7 @@ interface TagWords {
 const vocabulary = [
   {
     id: "launch-vehicle", en: "Launch vehicle", ja: "打ち上げロケット", fr: "Lanceur", reading: "うちあげろけっと",
-    search: { en: ["launch vehicles", "carrier rocket"], ja: ["打上げロケット", "うちあげロケット"], fr: ["lanceurs", "fusée de lancement"] },
+    search: { en: ["launch vehicles", "carrier rocket", "rocket", "rockets"], ja: ["打上げロケット", "うちあげロケット", "ロケット"], fr: ["lanceurs", "fusée de lancement", "fusée", "fusées"] },
   },
   {
     id: "booster", en: "Booster", ja: "ブースター", fr: "Propulseur d'appoint", reading: "ぶーすたー", parent: "part",

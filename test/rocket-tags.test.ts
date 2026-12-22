@@ -95,3 +95,13 @@ test("the ship picker searches kinds alongside its existing kind and maker filte
   assert.deepEqual(filterCraft(rows, { kind: "fleet", family: "all", search: "recovery ships" }), []);
   assert.ok(filterCraft(rows, { kind: "craft", family: "all", search: "crew capsules" }).some((row) => row.rocket === "dragon"));
 });
+
+test("a short or partial word finds no kind from inside another word", () => {
+  for (const search of ["ion", "sas", "pace"]) {
+    assert.deepEqual(findParts(search), [], search);
+  }
+  assert.deepEqual(findRockets("lescope"), []);
+  // One word from each of two kinds is not a kind.
+  assert.deepEqual(findRockets("crewed station"), []);
+  assert.ok(findRockets("rocket").some((rocket) => rocket.id === "saturn-v"));
+});
