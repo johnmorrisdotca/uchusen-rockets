@@ -89,16 +89,45 @@ const vocabulary = [
   },
 ] as const satisfies readonly (TagWords & { readonly id: string; readonly parent?: string })[];
 
-/** A stable ID used in the model catalogue's tags. */
+/**
+ * A stable ID used in the model catalogue's tags.
+ *
+ * @example
+ * ```ts
+ * import { findRockets, type RocketTagId } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * const id: RocketTagId = "space-telescope";
+ * console.log(findRockets("", { tag: id }).length);
+ * ```
+ */
 export type RocketTagId = (typeof vocabulary)[number]["id"];
 
-/** One kind in the rocket catalogue, with its labels, reading and search words. */
+/**
+ * One kind in the rocket catalogue, with its labels, reading and search words.
+ *
+ * @example
+ * ```ts
+ * import { TAGS, type RocketTag } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * const tag: RocketTag | undefined = TAGS.find(({ id }) => id === "recovery-ship");
+ * console.log(tag?.en, tag?.ja, tag?.fr);
+ * ```
+ */
 export interface RocketTag extends TagWords {
   readonly id: RocketTagId;
   readonly parent?: RocketTagId;
 }
 
-/** The catalogue's vocabulary in English, Japanese and French. */
+/**
+ * The catalogue's vocabulary in English, Japanese and French.
+ *
+ * @example
+ * ```ts
+ * import { TAGS } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * console.log(TAGS.map(({ id, en }) => [id, en]));
+ * ```
+ */
 export const TAGS: readonly RocketTag[] = vocabulary;
 
 const byId = new Map(TAGS.map((tag) => [tag.id, tag]));

@@ -46,6 +46,7 @@ test("every family, variant and part uses sorted tags with their parents", () =>
   }
   assert.ok(variantOf("dragon", "dragon-2")?.tags.includes("crew-capsule"));
   assert.ok(!variantOf("dragon", "cargo-dragon-2")?.tags.includes("crew-capsule"));
+  assert.ok(variantOf("sls", "block-1")?.tags.includes("crew-capsule"));
   assert.ok(variantOf("fleet-samples", "hauler")?.tags.includes("cargo-module"));
   assert.ok(partEntry("fleet-samples-hauler-container-12-5")?.record.tags.includes("cargo-module"));
   assert.ok(partEntry("raptor-vacuum")?.record.tags.includes("engine"));

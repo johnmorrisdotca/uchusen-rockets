@@ -4,7 +4,17 @@ import { TAGS, type RocketTagId } from "./data/tags.ts";
 import { PART_ENTRIES } from "./model/registry.ts";
 import { ROCKETS, type RocketEntry, type TaggedVariant } from "./rockets.ts";
 
-/** Select a maker and any of the given model tags. */
+/**
+ * Select a maker and any of the given model tags.
+ *
+ * @example
+ * ```ts
+ * import { findRockets, type RocketFilters } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * const filters: RocketFilters = { maker: "nasa", tag: ["probe", "space-telescope"] };
+ * console.log(findRockets("", filters).map(({ name }) => name));
+ * ```
+ */
 export interface RocketFilters {
   readonly maker?: MakerId;
   readonly tag?: RocketTagId | readonly RocketTagId[];

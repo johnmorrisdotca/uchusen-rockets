@@ -41,14 +41,13 @@ const familyKinds = new Map(
   Object.entries(FAMILIES).flatMap(([tag, ids]) => ids.map((id) => [id, tag as RocketTagId] as const)),
 );
 
-// Crew Dragon's two views carry crew. Cargo Dragon's capsule and trunk serve cargo.
+// Cargo Dragon's capsule and trunk serve cargo, including Dragon 1 on Falcon 9.
 const DRAGON_CARGO = new Set(["dragon-1", "cargo-dragon-2"]);
 
 // Add a kind when a variant depicts another identifiable craft or a substantial assembly.
 const VARIANT_KINDS: Readonly<Record<string, Readonly<Record<string, RocketTagId>>>> = {
-  "falcon-9": { "block-5-dragon-2": "crew-capsule", "v1.0-dragon": "cargo-module" },
-  "mercury-redstone": { redstone: "crew-capsule" },
   "space-shuttle": { stack: "launch-vehicle" },
+  "launch-tower": { stack: "launch-vehicle", catch: "booster" },
   starbase: { "launch-site": "launch-tower", city: "launch-tower" },
   "fleet-atc": { "crew-shuttle": "shuttle", "survey-lander": "lander" },
 };
@@ -72,7 +71,12 @@ export function variantTags(familyId: string, variant: Variant): readonly Rocket
   const kind = familyKinds.get(familyId);
   if (kind === undefined) throw new Error(`Missing model kind for ${familyId}`);
   const tags = [kind];
-  if (familyId === "dragon") tags.push(DRAGON_CARGO.has(variant.id) ? "cargo-module" : "crew-capsule");
+  if (variant.slots.includes("capsule")) {
+    const cargo = (familyId === "dragon" && DRAGON_CARGO.has(variant.id)) ||
+      (familyId === "falcon-9" && variant.id === "v1.0-dragon");
+    tags.push(cargo ? "cargo-module" : "crew-capsule");
+  }
+  if (familyId === "fleet-kyotori" && variant.slots.includes("s-core")) tags.push("space-station");
   const extra = VARIANT_KINDS[familyId]?.[variant.id];
   if (extra) tags.push(extra);
   if (variant.partIds?.module) tags.push(...kitTags([variant.partIds.module.replace(/-cutaway$/, "")]));

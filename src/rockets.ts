@@ -108,7 +108,17 @@ export interface RocketEntry {
   country: Figure<CountryCode>;
 }
 
-/** A catalogue variant with the kinds it shows, including parent tags. */
+/**
+ * A catalogue variant with the kinds it shows, including parent tags.
+ *
+ * @example
+ * ```ts
+ * import { variantOf, type TaggedVariant } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * const dragon: TaggedVariant | undefined = variantOf("dragon", "dragon-2");
+ * console.log(dragon?.tags);
+ * ```
+ */
 export interface TaggedVariant extends Variant {
   readonly tags: readonly RocketTagId[];
 }
