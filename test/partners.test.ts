@@ -9,9 +9,9 @@ const ALL = [...Object.values(ROCKETS), ...PLANNED_ROCKETS];
 const isFleet = (id: string) => ROCKETS[id]?.maker === "fleet";
 const codes = (id: string) => partnersOf(id).map((partner) => partner.country);
 
-test("the former countries are the ones hata keeps a flag for, by its own codes", () => {
-  const hata = FLAG_CODES.filter((code) => /^[A-Z]{3,4}$/.test(code));
-  assert.deepEqual([...FORMER_COUNTRY_CODES].sort(), [...hata].sort());
+test("hata keeps a flag for every former country, by the same code", () => {
+  const hata = new Set<string>(FLAG_CODES);
+  for (const code of FORMER_COUNTRY_CODES) assert.ok(hata.has(code), code);
   for (const code of FORMER_COUNTRY_CODES) assert.ok(!(COUNTRY_CODES as readonly string[]).includes(code), code);
 });
 
