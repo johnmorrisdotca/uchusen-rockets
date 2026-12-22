@@ -105,3 +105,13 @@ test("a short or partial word finds no kind from inside another word", () => {
   assert.deepEqual(findRockets("crewed station"), []);
   assert.ok(findRockets("rocket").some((rocket) => rocket.id === "saturn-v"));
 });
+
+test("fleet fittings are not ground equipment, and a swapped module keeps its kind", () => {
+  for (const id of ["fleet-02-fleet-02-radiator-port", "fleet-kaminari-fleet-kaminari-cargo-1", "fleet-romaryu-fleet-romaryu-cradle-1"]) {
+    assert.ok(!partEntry(id)?.record.tags.includes("ground-equipment"), id);
+  }
+  assert.ok(partEntry("fleet-kaminari-fleet-kaminari-cargo-1")?.record.tags.includes("cargo-module"));
+  assert.ok(partEntry("fleet-02-fleet-02-habitat-a")?.record.tags.includes("habitat"));
+  assert.ok(partEntry("fleet-samples-hauler-container-12-cold-6-as-container-12")?.record.tags.includes("cargo-module"));
+  assert.ok(partEntry("agena-agena-craft")?.record.tags.includes("spacecraft"));
+});

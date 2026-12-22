@@ -123,7 +123,9 @@ export function partTags(record: PartRecord): readonly RocketTagId[] {
   const tags: RocketTagId[] = ["part"];
   const family = familyKinds.get(record.rocket);
   const role = PART_KINDS[record.kind];
-  if (role) tags.push(role);
+  // In the fleet, a mount or an arm is a part of the ship: a cargo station, a radiator, a fin.
+  const fleetFitting = record.rocket.startsWith("fleet-") && (record.kind === "mount" || record.kind === "arms");
+  if (role && !fleetFitting) tags.push(role);
   else if (family && PART_FAMILY_KINDS.has(family)) tags.push(family);
   if (record.kind === "capsule") {
     const cargo = record.rocket === "dragon" && record.trueTo.some((id) => DRAGON_CARGO.has(id));
@@ -134,10 +136,24 @@ export function partTags(record: PartRecord): readonly RocketTagId[] {
   const extra = PART_OVERRIDES[record.id];
   if (extra) tags.push(extra);
   if (record.rocket.startsWith("fleet-")) {
+    // A sample ship's part is named for its place, and after "-as-" for the module swapped into it.
     const id = record.rocket === "fleet-samples"
-      ? record.id.replace(/^fleet-samples-hauler-/, "").replace(/-\d+$/, "")
+      ? record.id.includes("-as-")
+        ? record.id.replace(/^.*-as-/, "")
+        : record.id.replace(/^fleet-samples-hauler-/, "").replace(/-\d+$/, "")
       : record.id.replace(/-cutaway$/, "");
     tags.push(...kitTags([id]));
+    // The named ships' parts are not kit modules, so their names say what they are.
+    if (record.rocket !== "fleet-markings") {
+      if (/\bhabitat(ion)?\b|^living ring|^crew drum/i.test(record.name)) tags.push("habitat");
+      if (/^cargo\b/i.test(record.name) && record.kind !== "spacecraft") tags.push("cargo-module");
+    }
+  }
+  // These parts are each a whole craft.
+  if (record.kind === "spacecraft" && (record.rocket === "agena" || record.rocket === "fleet-atc")) {
+    tags.push("spacecraft");
+    if (record.id.startsWith("fleet-atc-crew-shuttle-")) tags.push("shuttle");
+    if (record.id.startsWith("fleet-atc-survey-lander-")) tags.push("lander");
   }
   return expandTags(tags);
 }
