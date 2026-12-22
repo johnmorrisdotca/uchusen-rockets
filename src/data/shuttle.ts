@@ -44,7 +44,7 @@ export const SHUTTLE_VARIANTS: readonly Variant[] = [
     status: "flown",
     firstFlight: said("1984-08-30", D, { note: "STS-41-D." }),
     slots: ["orbiter"],
-    note: "A real orbiter: the Smithsonian's scan, painted, with its landing gear down as it stands on display. The agency mark, the flags, the country's name and its own name are painted out, which leaves plain patches on its wings and sides. Its line looks are this package's own orbiter, with no gear. It is under CC0: the owner of this package confirmed that from the Smithsonian's record, https://www.si.edu/object/nasm_A20120325000, on 2026-11-02.",
+    note: "A real orbiter: the Smithsonian's scan, painted, with its landing gear down as it stands on display. The agency mark, the flags, the country's name and its own name are painted out, which leaves plain patches on its wings and sides. Its line looks are this package's own orbiter, with no gear. The Smithsonian's record lists it under CC0 (https://www.si.edu/object/nasm_A20120325000, checked 2026-11-02).",
     facts: {
       height: m(37.24, R, { note: "122.17 feet, the dimensions table. On its gear the same table says 17.25 m (56.58 feet)." }),
       diameter: ORBITER_SPAN,
