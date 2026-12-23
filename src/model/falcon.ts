@@ -166,7 +166,8 @@ export function trunk(d: DragonDraw): Piece[] {
     const half = (y: number): readonly [number, number] => { void y; return [-Math.PI / 2, Math.PI / 2]; };
     pieces.push({ kind: "lathe", material: "solar", segs: 40, body: true, profile: [[r, 0], [r, H]], arc: half, rings: [H - 0.02] });
     pieces.push({ kind: "lathe", material: "white", segs: 40, body: true, profile: [[r, 0], [r, H]], arc: () => [Math.PI / 2, (3 * Math.PI) / 2], rings: [H - 0.02] });
-    for (const az of [45, 135, 225, 315]) pieces.push({ kind: "plate", material: "white", frame: radial(deg(az)), outline: [[r - 0.05, 0], [r + 0.6, 0], [r + 0.25, 1.4], [r - 0.05, 1.8]], thickness: 0.12 });
+    // the cargo version, the one with no windows, has two
+    for (const az of d.windows ? [45, 135, 225, 315] : [90, 270]) pieces.push({ kind: "plate", material: "white", frame: radial(deg(az)), outline: [[r - 0.05, 0], [r + 0.6, 0], [r + 0.25, 1.4], [r - 0.05, 1.8]], thickness: 0.12 });
   } else {
     pieces.push({ kind: "lathe", material: "white", segs: 40, body: true, outline: true, profile: [[r, 0], [r, H]], rings: [0.02, H - 0.02], welds: [H * 0.5] });
   }

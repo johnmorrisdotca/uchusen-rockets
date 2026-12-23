@@ -156,6 +156,8 @@ const PAINTED: Readonly<Record<string, { file: string; credit: CreditId; ownNozz
   "falcon-9-block-5-fairing": { file: "falcon-9-block-5-fairing.glb", credit: "stanley-falcon-9" },
   "dragon-dragon-2-capsule": { file: "dragon-dragon-2-capsule.glb", credit: "kubaha-dragon-2" },
   "dragon-dragon-2-trunk": { file: "dragon-dragon-2-trunk.glb", credit: "kubaha-dragon-2" },
+  "dragon-cargo-dragon-2-capsule": { file: "dragon-cargo-dragon-2-capsule.glb", credit: "kubaha-dragon-2" },
+  "dragon-cargo-dragon-2-trunk": { file: "dragon-cargo-dragon-2-trunk.glb", credit: "kubaha-dragon-2" },
   "dragon-dragon-1-capsule": { file: "dragon-dragon-1-capsule.glb", credit: "progressth-dragon-1" },
   "dragon-dragon-1-trunk": { file: "dragon-dragon-1-trunk.glb", credit: "progressth-dragon-1" },
   "falcon-heavy-falcon-heavy-centre": { file: "falcon-heavy-falcon-heavy-centre.glb", credit: "stanley-falcon-9" },
@@ -237,7 +239,7 @@ for (const id of Object.keys(FALCON_DRAWS)) {
 const DRAGON_FROM: Readonly<Record<string, string>> = {
   "dragon-1": "This package's code for the two line looks, proportions taken from ProgressTH's model; ProgressTH's model for the painted look. It shows the original Dragon 1, with solar wings, not Cargo Dragon 2.",
   "dragon-2": "This package's code for the two line looks, proportions taken from KUBAHA's model; KUBAHA's model for the painted look. It shows Crew Dragon, with windows.",
-  "cargo-dragon-2": "This package's code in every look, on Dragon 2's sourced sizes, with no windows as its article says. No licensed model shows it.",
+  "cargo-dragon-2": "This package's code for the two line looks, on Dragon 2's sourced sizes, with no windows as its article says. The painted look is KUBAHA's Crew Dragon, changed to the cargo version as photographs show it: windows and engine bays closed, two fins instead of four.",
 };
 for (const variant of DRAGON_VARIANTS) {
   const d = DRAGON_DRAWS[variant.id];

@@ -90,7 +90,7 @@ export const MODEL_CREDITS = {
     sourceUrl: "https://sketchfab.com/3d-models/spacex-dragon-2-1b125e30a2cb442288580290536fbe5d",
     licence: "CC BY 4.0",
     licenceUrl: LICENCE_URL,
-    changes: "Reduced from 42,974 triangles; rescaled to sourced sizes; separated into capsule and trunk; materials merged and renamed.",
+    changes: "Reduced from 42,974 triangles; rescaled to sourced sizes; separated into capsule and trunk; its materials made into one new picture drawn by this package. Changed further by this package into the cargo version.",
   },
   "progressth-dragon-1": {
     title: "SpaceX Cargo Dragon",
