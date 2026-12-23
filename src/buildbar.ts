@@ -18,6 +18,7 @@ button:focus-visible, input:focus-visible, ::slotted(button:focus-visible) { out
 ::slotted(button[aria-pressed="true"]) { font-weight: 700; }
 input[type="range"] { flex: 1 1 10rem; min-width: 8rem; min-height: 44px; margin: 0; accent-color: var(--uchusen-accent, currentColor); }
 .now { margin: 0.45rem 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+:where(button,select,summary,label,input[type=range],input[type=checkbox],input[type=radio],[role=button],[role=tab]){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 `;
 
 /**

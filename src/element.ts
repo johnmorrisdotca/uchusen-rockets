@@ -119,6 +119,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) {
   .drawing, .canvas { filter: none !important; transition: opacity var(--uchusen-fade, 400ms) ease; }
 }
+:where(button,select,summary,label,input[type=range],input[type=checkbox],input[type=radio],[role=button],[role=tab]){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 `;
 
 function adopt(root: ShadowRoot, css: string, holder: { sheet: CSSStyleSheet | null }): void {

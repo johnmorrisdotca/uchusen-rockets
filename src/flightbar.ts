@@ -22,6 +22,7 @@ figure { margin: 0; width: 5.5rem; }
 figure svg { display: block; width: 100%; height: auto; }
 figcaption { font-size: 0.74rem; line-height: 1.25; margin-top: 0.2rem; }
 a { color: inherit; }
+:where(button,select,summary,label,input[type=range],input[type=checkbox],input[type=radio],[role=button],[role=tab]){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 `;
 
 const sheet: { made: CSSStyleSheet | null } = { made: null };
