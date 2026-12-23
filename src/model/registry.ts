@@ -142,6 +142,15 @@ const PAINTED: Readonly<Record<string, { file: string; credit: CreditId; ownNozz
   "starship-v1-flight1-booster": { file: "starship-v1-flight1-booster.glb", credit: "clarence365-s24b7" },
   "starship-v1-flight1-ship": { file: "starship-v1-flight1-ship.glb", credit: "clarence365-s24b7" },
   "starship-2019-ship": { file: "starship-2019-ship.glb", credit: "martiandays-2019" },
+  "falcon-9-v1.0-first-stage": { file: "falcon-9-v1.0-first-stage.glb", credit: "stanley-falcon-9" },
+  "falcon-9-v1.0-second-stage": { file: "falcon-9-v1.0-second-stage.glb", credit: "stanley-falcon-9", ownNozzle: true },
+  "falcon-9-v1.0-fairing": { file: "falcon-9-v1.0-fairing.glb", credit: "stanley-falcon-9" },
+  "falcon-9-v1.1-first-stage": { file: "falcon-9-v1.1-first-stage.glb", credit: "stanley-falcon-9" },
+  "falcon-9-v1.1-second-stage": { file: "falcon-9-v1.1-second-stage.glb", credit: "stanley-falcon-9", ownNozzle: true },
+  "falcon-9-v1.1-fairing": { file: "falcon-9-block-5-fairing.glb", credit: "stanley-falcon-9" },
+  "falcon-9-ft-first-stage": { file: "falcon-9-ft-first-stage.glb", credit: "stanley-falcon-9" },
+  "falcon-9-ft-second-stage": { file: "falcon-9-block-5-second-stage.glb", credit: "stanley-falcon-9", ownNozzle: true },
+  "falcon-9-ft-fairing": { file: "falcon-9-block-5-fairing.glb", credit: "stanley-falcon-9" },
   "falcon-9-block-5-first-stage": { file: "falcon-9-block-5-first-stage.glb", credit: "stanley-falcon-9" },
   "falcon-9-block-5-second-stage": { file: "falcon-9-block-5-second-stage.glb", credit: "stanley-falcon-9", ownNozzle: true },
   "falcon-9-block-5-fairing": { file: "falcon-9-block-5-fairing.glb", credit: "stanley-falcon-9" },
@@ -207,13 +216,17 @@ const facts = (variants: readonly Variant[], id: string, slot: string): { height
   return { height: height?.brief ? { ...blankFigure, note: `${height.value} m, ${height.brief}.` } : (height ?? blankFigure), diameter: variant?.facts.diameter ?? blankFigure };
 };
 
-const FROM_CODE = "This package's code, sized from sourced totals; parts' proportions judged from photographs. No licensed model shows this version.";
+const FROM_EARLY: Readonly<Record<string, string>> = {
+  "v1.0": "This package's code for the two line looks, sized from sourced totals; parts' proportions judged from photographs. The painted look is made by this package round the engines and raceways of Stanley Creative's Falcon 9, changed to this version: nine engines three by three, a white interstage, no legs or fins. The photographs read here do not show the plate its engines come through.",
+  "v1.1": "This package's code for the two line looks, sized from sourced totals; parts' proportions judged from photographs. The painted look is Stanley Creative's Falcon 9, changed to this version: white interstage and legs, no grid fins. The first v1.1 flew without legs, and the last ones carried small grid fins.",
+  ft: "This package's code for the two line looks, sized from sourced totals; parts' proportions judged from photographs. The painted look is Stanley Creative's Falcon 9, changed to this version: white interstage and legs, and the small aluminium grid fins, which this package made.",
+};
 const FROM_F9 = "This package's code for the two line looks, proportions taken from Stanley Creative's Falcon 9 at the sourced sizes; Stanley Creative's model for the painted look. It shows Block 5: black interstage and legs, grid fins.";
 
 for (const id of Object.keys(FALCON_DRAWS)) {
   const d = FALCON_DRAWS[id];
   const painted = (slot: string) => PAINTED[`falcon-9-${id}-${slot}`] ?? null;
-  const drawnFrom = id === "block-5" ? FROM_F9 : FROM_CODE;
+  const drawnFrom = FROM_EARLY[id] ?? FROM_F9;
   entries.push(
     { record: { id: `falcon-9-${id}-first-stage`, kind: "first-stage", name: `First stage, Falcon 9 ${id}`, rocket: "falcon-9", trueTo: id === "block-5" ? [id, "block-5-dragon-2"] : id === "v1.0" ? [id, "v1.0-dragon"] : [id], height: d.first.height, diameter: 3.7, sourced: facts(FALCON_9_VARIANTS, id, "first-stage"), joints: { top: { kind: "stage", y: d.first.height, diameter: 3.7 } }, painted: painted("first-stage"), drawnFrom }, pieces: () => falconFirstStage(id) },
     { record: { id: `falcon-9-${id}-second-stage`, kind: "second-stage", name: `Second stage, Falcon 9 ${id}`, rocket: "falcon-9", trueTo: id === "block-5" ? [id, "block-5-dragon-2"] : id === "v1.0" ? [id, "v1.0-dragon"] : [id], height: d.second.height, diameter: 3.7, sourced: facts(FALCON_9_VARIANTS, id, "second-stage"), joints: { bottom: { kind: "stage", y: d.second.joint, diameter: 3.7 }, top: { kind: "stage", y: d.second.height, diameter: 3.7 } }, painted: painted("second-stage"), drawnFrom }, pieces: () => falconSecondStage(id) },

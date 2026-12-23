@@ -164,7 +164,7 @@ test("a nozzle nested in the stage below is not drawn over it in a stack, and is
   assert.equal(bells(drawnPieces(first, true)), 9);
 });
 
-test("the painted Falcon 9 second stage is told to draw this package's own nozzle at the sourced exit width, and no other painted part is", () => {
+test("the painted Falcon 9 second stages are told to draw this package's own nozzle, at the sourced exit width where there is one, and no other painted part is", () => {
   const exit = (id: string) => (bellsOf(partEntry(id)?.pieces() ?? [])[0] as Lathe).profile[0][0];
   assert.equal(partEntry("falcon-9-block-5-second-stage")?.record.painted?.ownNozzle, true);
   assert.ok(Math.abs(exit("falcon-9-block-5-second-stage") - 1.65) < 1e-9, "3.3 m across, from the Merlin article's infobox");
@@ -172,7 +172,7 @@ test("the painted Falcon 9 second stage is told to draw this package's own nozzl
   assert.ok(exit("falcon-9-v1.0-second-stage") < 1.65, "no sourced width for the v1.0's vacuum engine");
   assert.ok(exit("falcon-9-block-5-second-stage") < 1.85, "it fits within the stage");
   const owners = PART_ENTRIES.filter(({ record }) => record.painted?.ownNozzle).map(({ record }) => record.id);
-  assert.deepEqual(owners, ["falcon-9-block-5-second-stage"]);
+  assert.deepEqual(owners, ["falcon-9-v1.0-second-stage", "falcon-9-v1.1-second-stage", "falcon-9-ft-second-stage", "falcon-9-block-5-second-stage"]);
 });
 
 test("Falcon 9 has its 9 engines, and a v1.0's stand in a 3 by 3 grid", () => {
