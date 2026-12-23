@@ -62,6 +62,7 @@ test("each painted model is under 8 MB and to its sourced size", () => {
   const sized: Record<string, [number, number]> = {
     "starship-v3-booster.glb": [72.3, 9],
     "starship-v3-ship.glb": [52.1, 9],
+    "starship-v1-booster.glb": [71, 9],
     "starship-v1-flight1-booster.glb": [69, 9],
     "starship-v1-flight1-ship.glb": [50.3, 9],
     "starship-2019-ship.glb": [50, Number.NaN],

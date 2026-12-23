@@ -63,7 +63,7 @@ export const MODEL_CREDITS = {
     sourceUrl: "https://sketchfab.com/3d-models/spacex-starship-ship-24-booster-7-v4-97875d14b63e4b9ca9ed425ef4253306",
     licence: "CC BY 4.0",
     licenceUrl: LICENCE_URL,
-    changes: "Reduced from 870,993 triangles; logo, serial number and engine decals removed; rescaled to sourced sizes; separated into booster and ship; unseen payload bay interior removed; materials merged and renamed.",
+    changes: "Reduced from 870,993 triangles; logo, serial number and engine decals removed; rescaled to sourced sizes, with the added length in the ship's plain hull; the booster's chines shortened after photographs; separated into booster and ship; unseen payload bay interior removed; materials merged and renamed. Block 1's booster also has a vented hot-staging ring, made in this package's code, on top.",
   },
   "martiandays-2019": {
     title: "SpaceX Starship",

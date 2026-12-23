@@ -139,6 +139,8 @@ const STAGE = "stage" as const;
 const PAINTED: Readonly<Record<string, { file: string; credit: CreditId; ownNozzle?: true }>> = {
   "starship-v3-booster": { file: "starship-v3-booster.glb", credit: "clarence365-block3" },
   "starship-v3-ship": { file: "starship-v3-ship.glb", credit: "clarence365-block3" },
+  "starship-v1-booster": { file: "starship-v1-booster.glb", credit: "clarence365-s24b7" },
+  "starship-v1-ship": { file: "starship-v1-flight1-ship.glb", credit: "clarence365-s24b7" },
   "starship-v1-flight1-booster": { file: "starship-v1-flight1-booster.glb", credit: "clarence365-s24b7" },
   "starship-v1-flight1-ship": { file: "starship-v1-flight1-ship.glb", credit: "clarence365-s24b7" },
   "starship-2019-ship": { file: "starship-2019-ship.glb", credit: "martiandays-2019" },
@@ -156,7 +158,7 @@ const PAINTED: Readonly<Record<string, { file: string; credit: CreditId; ownNozz
 };
 
 const DRAWN_FROM: Readonly<Record<string, string>> = {
-  v1: "This package's code, sized from the block table; parts' proportions judged from photographs of Block 1 and from Clarence365's Ship 24 and Booster 7.",
+  v1: "This package's code for the two line looks, sized from the block table, proportions judged from photographs of Block 1. The painted look is Clarence365's Ship 24 and Booster 7, the first flight's, with the vented hot-staging ring of the later flights added in code from photographs of Booster 9 with Ship 25.",
   "v1-flight1": "This package's code for the two line looks, Clarence365's Ship 24 and Booster 7 for the painted look, both at the sourced sizes.",
   v2: "This package's code, sized from the block table; parts' proportions judged from photographs and the documented flap changes. No licensed model shows Block 2.",
   v3: "This package's code for the two line looks, proportions measured from Clarence365's Block 3 at the sourced sizes; Clarence365's model for the painted look.",
