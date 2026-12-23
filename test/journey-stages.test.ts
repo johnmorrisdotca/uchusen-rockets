@@ -68,8 +68,10 @@ test("a drawing keeps the scale of the whole rocket, and shows less after each b
   const everything = across(whole.svg({ look: "line", view: "side", engines: true, frame }));
   const kept = across(whole.svg({ look: "line", view: "side", only: ["service-module", "capsule"], frame }));
   const alone = across(whole.svg({ look: "line", view: "side", show: "capsule" }));
-  assert.ok(kept.size > 20 && [...kept].every((x) => everything.has(x)), "same scale as the whole rocket");
-  assert.ok([...alone].some((x) => !everything.has(x)), "alone, fitted to itself, it would not be");
+  // a line cut where another part hides it may end a tenth of a pixel away
+  const has = (x: string): boolean => [...everything].some((one) => Math.abs(Number(one) - Number(x)) < 0.15);
+  assert.ok(kept.size > 20 && [...kept].every(has), "same scale as the whole rocket");
+  assert.ok([...alone].some((x) => !has(x)), "alone, fitted to itself, it would not be");
 });
 
 test("the remaining parts close up into one stack, centred in the frame, with the lower part's engines alight", () => {
