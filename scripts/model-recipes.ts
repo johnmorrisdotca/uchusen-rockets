@@ -2,6 +2,8 @@
 // package's convention: metres, Y up, base of the part on the axis at y = 0, the windward (tiled) side towards +Z. Scales come from the sourced sizes, never the other way round.
 
 import type { Material } from "@gltf-transform/core";
+import type { Piece as MadePiece } from "../src/model/pieces.ts";
+import { STARSHIP_DRAWS, ventedRing } from "../src/model/starship.ts";
 
 export interface RecipePart {
   id: string;
@@ -30,7 +32,8 @@ export interface ModelRecipe {
   materials: Record<string, string | null> | ((name: string, material: Material, node: string) => string | null);
   materialSpec: Record<string, MaterialSpecEntry>;
   textures?: Record<string, { from: string; maps: ("base" | "metalRough" | "normal" | "emissive")[]; size?: number; patches?: readonly Patch[] }>;
-  partAt: (y: number, nodeName: string) => RecipePart;
+  /** Null leaves the node out. */
+  partAt: (y: number, nodeName: string) => RecipePart | null;
   /** For one merged mesh: which part each of its connected pieces belongs to. */
   pieces?: (piece: Piece) => RecipePart;
   budgets: Record<string, Record<string, { ratio: number; error: number }>>;
@@ -40,8 +43,14 @@ export interface ModelRecipe {
   holdPicture?: boolean;
   /** For a model of many small meshes: the part by each primitive's own box, in the file's units. */
   wholeNodes?: (lo: number[], hi: number[]) => RecipePart;
-  /** One of our materials split into two by place: the triangle's middle and its facing, in the file's own units; returns the material it becomes. */
-  split?: (material: string, middle: number[], facing: number[]) => string;
+  /** One of our materials split into two by place: the triangle's middle and its facing, in the file's own units; returns the material it becomes, or null to leave it out. */
+  split?: (material: string, middle: number[], facing: number[], nodeName: string) => string | null;
+  /** More models whose pieces join the same parts. */
+  also?: readonly Pick<ModelRecipe, "file" | "materials" | "partAt" | "split">[];
+  /** Our materials that go out under the name of a skin the scene draws, by the name they have here. */
+  skins?: Record<string, string>;
+  /** Pieces this package makes in code that join a part, by the part's id. */
+  made?: Record<string, () => readonly MadePiece[]>;
   /** The file's own record, where this package words it otherwise. */
   extras?: Record<string, string>;
   /** Something no outside view reaches, by its box: left out. */
@@ -68,6 +77,17 @@ export function placer(axis: [number, number, number], height: number, radial: n
   };
 }
 
+/** Moves heights after `place`, straight between the [from, to] pairs, so length can go into plain hull and not into what stands on it. */
+export function bent(place: RecipePart["place"], heights: readonly (readonly [number, number])[]): RecipePart["place"] {
+  return (p, n) => {
+    place(p, n);
+    let i = 0;
+    while (i < heights.length - 2 && p[1] > heights[i + 1][0]) i++;
+    const [[a, x], [b, y]] = [heights[i], heights[i + 1]];
+    p[1] = x + ((p[1] - a) * (y - x)) / (b - a);
+  };
+}
+
 // Block 3: the file is 25.149 units from the lowest bell to the nose, its hull 1.83 units across with its axis at x 0.045, z 0.03. Parts are scaled apart to the sourced 72.3 m, 52.1 m and 9 m.
 const B3_AXIS_XZ = [0.045, 0.03] as const;
 const B3_INTERFACE = 14.54;
@@ -81,10 +101,17 @@ const S24_BOTTOM = -0.6;
 const S24_SHIP_BASE = 12.32;
 const S24_NOSE = 21.81;
 const S24_AXIS_XZ = [0.045, 0.03] as const;
+const S24_ACROSS = 9 / 1.83;
+const S24_BOOSTER = placer([S24_AXIS_XZ[0], S24_BOTTOM, S24_AXIS_XZ[1]], 69 / (S24_INTERFACE - S24_BOTTOM), S24_ACROSS, 90);
 const S24_PARTS = {
-  booster: { id: "booster", place: placer([S24_AXIS_XZ[0], S24_BOTTOM, S24_AXIS_XZ[1]], 69 / (S24_INTERFACE - S24_BOTTOM), 9 / 1.83, 90) },
-  ship: { id: "ship", place: placer([S24_AXIS_XZ[0], S24_SHIP_BASE, S24_AXIS_XZ[1]], 50.3 / (S24_NOSE - S24_SHIP_BASE), 9 / 1.83, 90) },
+  booster: { id: "booster", place: S24_BOOSTER },
+  // its chines reach 32.4 m; photographs of Boosters 7 and 13 show their tops about 26.5 m up
+  chines: { id: "booster", place: bent(S24_BOOSTER, [[0, 0], [4.4, 4.4], [32.45, 26.5], [69, 69]]) },
+  // the ship is drawn 3.6 m short of its sourced height for its width: that length goes into the plain hull between its flaps, not into the flaps and the nose
+  ship: { id: "ship", place: bent(placer([S24_AXIS_XZ[0], S24_SHIP_BASE, S24_AXIS_XZ[1]], S24_ACROSS, S24_ACROSS, 90), [[0, 0], [12.5, 12.5], [31, 31 + 50.3 - (S24_NOSE - S24_SHIP_BASE) * S24_ACROSS], [(S24_NOSE - S24_SHIP_BASE) * S24_ACROSS, 50.3]]) },
 };
+const S24_CHINES = new Set(["Object_157", "Object_158"]);
+const s24Booster = (y: number, node: string): RecipePart | null => (y >= S24_INTERFACE ? null : S24_CHINES.has(node) ? S24_PARTS.chines : S24_PARTS.booster);
 /** Sorts its many materials by what they are, since most are numbered. */
 function s24Material(name: string, material: Material): string | null {
   // a logo, a serial number, the decals on the engines; the payload bay's inside, which no outside view reaches
@@ -104,6 +131,8 @@ function s24Material(name: string, material: Material): string | null {
   if (metal > 0.2) return "bell";
   return "dark";
 }
+// steel with its ring welds and hexagonal tiles are drawn by the scene, so a model needs no pictures of them
+const STARSHIP_SKINS = { steel: "steel-seamed", tile: "tile-hex", "tile-plain": "tile-hex" };
 const STEEL: MaterialSpecEntry = { base: [0.56, 0.57, 0.58], metal: 0.96, rough: 1 };
 
 const PAINT: Record<string, MaterialSpecEntry> = {
@@ -186,10 +215,23 @@ export const MODEL_RECIPES: ModelRecipe[] = [
       steel: { from: "Material.002", maps: ["metalRough"], size: 512 },
       tile: { from: "Heatshield_Tiles", maps: ["base", "metalRough"], size: 512 },
     },
-    partAt: (y) => (y < S24_INTERFACE ? S24_PARTS.booster : S24_PARTS.ship),
+    partAt: (y, node) => s24Booster(y, node) ?? S24_PARTS.ship,
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.03, error: 0.03 }, bell: { ratio: 0.03, error: 0.02 }, "engine-pale": { ratio: 0.08, error: 0.02 }, dark: { ratio: 0.08, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
       ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.06, error: 0.01 }, dark: { ratio: 0.2, error: 0.02 }, "*": { ratio: 0.6, error: 0.02 } },
+    },
+  },
+  {
+    id: "starship-v1",
+    file: "starship-ship-24-booster-7-clarence365/spacex_starship_ship_24__booster_7_v4 (1).glb",
+    changes: "Booster 7 without its ship, with the vented hot-staging ring that later Block 1 boosters flew added in code, chines shortened after photographs, reduced, serial number and engine decals removed, rescaled to sourced sizes, materials merged",
+    materials: s24Material,
+    skins: STARSHIP_SKINS,
+    materialSpec: PAINT,
+    partAt: s24Booster,
+    made: { booster: () => ventedRing(STARSHIP_DRAWS.v1) },
+    budgets: {
+      booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.02, error: 0.04 }, bell: { ratio: 0.022, error: 0.03 }, "engine-pale": { ratio: 0.05, error: 0.03 }, dark: { ratio: 0.08, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
     },
   },
   {

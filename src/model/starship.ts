@@ -54,6 +54,9 @@ const BOOSTER_ENGINES: readonly EngineDraw[] = [
 
 const R = 4.5;
 
+/** The nose, as [metres under the tip, radius]: measured from Clarence365's Ship 24 and Block 3 models at their sourced sizes, which agree. */
+const NOSE: readonly (readonly [number, number])[] = [[13, 4.5], [12, 4.47], [11, 4.4], [10, 4.26], [9, 4.07], [8, 3.83], [7, 3.54], [6, 3.23], [5, 2.9], [4, 2.56], [3, 2.16], [2, 1.68], [1.5, 1.43], [1, 1.12], [0.5, 0.77], [0.2, 0.49], [0.05, 0.21]];
+
 const TILE_LONG = (noseStart: number, height: number): readonly (readonly [number, number])[] => [
   [0, 90],
   [noseStart - 1.5, 90],
@@ -75,8 +78,8 @@ export const STARSHIP_DRAWS: Readonly<Record<string, StarshipDraw>> = {
     boosterBay: 2.7,
     shielded: true,
     ring: ring(2),
-    fins: { ...FOUR_FINS, y: 64.8 },
-    chines: { az: [60, -60, 150, -150], from: 3, to: 17, out: 0.6 },
+    fins: { ...FOUR_FINS, y: 67.6 },
+    chines: { az: [60, -60, 150, -150], from: 4.4, to: 25.3, out: 0.6 },
     boosterEngines: BOOSTER_ENGINES,
     shipEngines: shipEngineRing(3, 2.95),
     noseStart: 35,
@@ -94,8 +97,8 @@ export const STARSHIP_DRAWS: Readonly<Record<string, StarshipDraw>> = {
     boosterBay: 2.7,
     shielded: true,
     ring: { height: 0, struts: 0, integrated: false },
-    fins: { ...FOUR_FINS, y: 64.6 },
-    chines: { az: [60, -60, 150, -150], from: 3, to: 17, out: 0.6 },
+    fins: { ...FOUR_FINS, y: 67.6 },
+    chines: { az: [60, -60, 150, -150], from: 4.4, to: 25.3, out: 0.6 },
     boosterEngines: BOOSTER_ENGINES,
     shipEngines: shipEngineRing(3, 2.95),
     noseStart: 35,
@@ -113,8 +116,8 @@ export const STARSHIP_DRAWS: Readonly<Record<string, StarshipDraw>> = {
     boosterBay: 2.7,
     shielded: true,
     ring: ring(2),
-    fins: { ...FOUR_FINS, y: 64.8 },
-    chines: { az: [60, -60, 150, -150], from: 3, to: 17, out: 0.6 },
+    fins: { ...FOUR_FINS, y: 67.6 },
+    chines: { az: [60, -60, 150, -150], from: 4.4, to: 25.3, out: 0.6 },
     boosterEngines: BOOSTER_ENGINES,
     shipEngines: shipEngineRing(3, 2.95),
     noseStart: 36.5,
@@ -394,16 +397,61 @@ const weldsEvery = (from: number, to: number, step: number): number[] => {
   return out;
 };
 
-/** The vented ring: struts between two rims, on top of the booster. */
+/**
+ * The vented ring that sat on Blocks 1 and 2 from flight 2: a steel band cut into six groups of seven windows, with ridged panels between the groups. Its counts and angles are measured from photographs of
+ * Booster 9 with Ship 25 and of the sixth flight's stack.
+ */
+export function ventedRing(d: StarshipDraw): Piece[] {
+  const { radius: r, boosterHeight: H, ring: g } = d;
+  const y0 = H - g.height;
+  const rim = 0.14;
+  const [low, high, middle] = [y0 + rim, H - rim, H - g.height / 2];
+  const band = (from: number, to: number, a0 = 0, a1 = 360, out = r): Lathe => ({ kind: "lathe", material: "steel", segs: 72, body: true, profile: [[out - 0.12, from], [out, from], [out, to], [out - 0.12, to]], ...(a1 - a0 < 360 ? { arc: () => [deg(a0), deg(a1)] as const } : {}) });
+  const post = (a: number, out: number, width: number, material: "steel" | "engine-metal" = "steel"): Plate => strut(material, pointOf(radial(deg(a)), out, low), pointOf(radial(deg(a)), out, high), width, 0.1);
+  const pieces: Piece[] = [
+    band(y0, low),
+    band(high, H),
+    { ...band(middle - 0.035, middle + 0.035), segs: 48 },
+    // what is seen through the windows
+    { kind: "lathe", material: "soot", segs: 40, profile: [[r - 0.5, y0], [r - 0.5, H]], body: true },
+    { kind: "lathe", material: "soot", segs: 40, only: "mesh", profile: [[r - 0.12, H - 0.02], [0, H - 0.02]] },
+  ];
+  // each group: two narrow bays at its ends, five wider ones between
+  const bays = [6.2, 7.7, 7.7, 7.7, 7.7, 7.7, 6.2];
+  const wide = bays.reduce((sum, bay) => sum + bay, 0);
+  let a = 6;
+  for (let group = 0; group < 6; group++) {
+    const from = a;
+    for (const bay of bays) {
+      if (a > from) pieces.push(post(a, r - 0.05, 0.12));
+      // the ring's own frames stand behind the middle of each window
+      pieces.push({ ...post(a + bay / 2, r - 0.3, 0.07, "engine-metal"), only: "mesh" });
+      a += bay;
+    }
+    // the outer corners are round
+    for (const [edge, side] of [[from, 1], [from + wide, -1]] as const)
+      for (const [y, up] of [[low, 1], [high, -1]] as const) {
+        const frame = radial(deg(edge), y, r - 0.01);
+        for (const [across, tall] of [[0.26, 0.09], [0.09, 0.26]] as const) pieces.push({ kind: "plate", material: "steel", frame: { ...frame, u: frame.w, w: frame.u }, outline: [[0, 0], [across * side, 0], [0, tall * up]], thickness: 0.08, plain: true, only: "mesh" });
+      }
+    const gap = group % 2 ? 12 : 108 - 2 * wide;
+    pieces.push(band(low, high, a, a + gap));
+    for (let ridge = 0; ridge < (gap > 8 ? 4 : 2); ridge++) pieces.push(post(a + (gap * (ridge + 0.5)) / (gap > 8 ? 4 : 2), r + 0.03, 0.12));
+    a += gap;
+  }
+  return pieces;
+}
+
+/** Block 3's ring: struts between two rims, on top of the booster. */
 function hotStage(d: StarshipDraw): Piece[] {
   const { radius: r, boosterHeight: H, ring: g } = d;
   const y0 = H - g.height;
   const pieces: Piece[] = [];
   // the forward dome, seen through the vents
-  const domeTop = y0 + g.height * (g.integrated ? 0.72 : 0.5);
+  const domeTop = y0 + g.height * 0.72;
   pieces.push({
     kind: "lathe",
-    material: g.integrated ? "steel" : "soot",
+    material: "steel",
     segs: 40,
     only: "mesh",
     profile: [
@@ -434,12 +482,10 @@ function hotStage(d: StarshipDraw): Piece[] {
   }
   pieces.push({ kind: "lathe", material: "soot", segs: 40, only: "drawing", body: true, profile: [[r - 0.15, y0], [r - 0.15, H - 0.4]] });
   pieces.push({ kind: "lines", weight: "feature", only: "drawing", paths: [zig] });
-  if (g.integrated) {
-    // the dark vent tongues under the ring
-    for (let i = 0; i < g.struts; i++) {
-      const a = deg((360 * i) / g.struts);
-      pieces.push({ kind: "plate", material: "soot", frame: radial(a), outline: [[r - 0.15, y0 - 1.6], [r + 0.06, y0 - 1.6], [r + 0.06, y0], [r - 0.15, y0]], thickness: 0.55, plain: true });
-    }
+  // the dark vent tongues under the ring
+  for (let i = 0; i < g.struts; i++) {
+    const a = deg((360 * i) / g.struts);
+    pieces.push({ kind: "plate", material: "soot", frame: radial(a), outline: [[r - 0.15, y0 - 1.6], [r + 0.06, y0 - 1.6], [r + 0.06, y0], [r - 0.15, y0]], thickness: 0.55, plain: true });
   }
   return pieces;
 }
@@ -502,7 +548,7 @@ export function boosterPieces(d: StarshipDraw): Piece[] {
   // the band of vents round the common dome
   pieces.push({ kind: "lathe", material: "engine-pale", segs: 64, only: "mesh", profile: [[r + 0.015, topOfHull * 0.62 - 0.12], [r + 0.015, topOfHull * 0.62 + 0.12]] });
   for (const az of d.fins.az) pieces.push(...gridFin(az, d.fins.y, r, d.fins.reach, d.fins.width, d.fins.thick, d.fins.octagon, { name: "grid-fins", about: "radial" }));
-  if (d.ring.height > 0) pieces.push(...hotStage(d));
+  if (d.ring.height > 0) pieces.push(...(d.ring.integrated ? hotStage(d) : ventedRing(d)));
   else pieces.push({ kind: "lathe", material: "soot", segs: 48, profile: [[r, topOfHull], [0, topOfHull]], only: "mesh" });
   return pieces;
 }
@@ -510,16 +556,7 @@ export function boosterPieces(d: StarshipDraw): Piece[] {
 /** The ship: its base on the axis at the bottom of its skirt. */
 export function shipPieces(d: StarshipDraw): Piece[] {
   const { radius: r, shipHeight: H, noseStart } = d;
-  const noseH = H - noseStart;
-  const nose: [number, number][] = [];
-  const steps = 16;
-  for (let i = 0; i <= steps; i++) {
-    // the points gather at the tip, which is round
-    const t = 1 - (1 - i / steps) ** 1.8;
-    nose.push([r * Math.sqrt(Math.max(0, 1 - t ** 2.15)), noseStart + noseH * t]);
-  }
-  const profile: [number, number][] = [[r, 0], ...nose];
-  profile[profile.length - 1] = [0.001, H];
+  const profile: [number, number][] = [[r, 0], ...NOSE.map(([down, out]): [number, number] => [(out * r) / 4.5, H - down]), [0.001, H]];
   const welds = weldsEvery(0, noseStart + 3, 1.83);
   const pieces: Piece[] = [...hullWithTiles(profile, d.tile, welds, 72)];
   // the bay under it

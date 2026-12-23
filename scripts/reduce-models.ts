@@ -17,6 +17,7 @@ import { dedup, prune, quantize } from "@gltf-transform/functions";
 import { MeshoptSimplifier } from "meshoptimizer";
 import { chromium } from "@playwright/test";
 import { MODEL_RECIPES, ROADSTER_RECIPES, type ModelRecipe, type Patch, type Piece, type RecipePart } from "./model-recipes.ts";
+import { meshOf } from "../src/model/pieces.ts";
 import { acquireBrowserLock } from "@johnmorrisdotca/kazoku-ui/testing";
 
 const sources: string = process.env.UCHUSEN_MODEL_SOURCES ?? "";
@@ -134,10 +135,10 @@ function connectedPieces(prim: Primitive, node: GNode): Piece[] {
 }
 
 /** Each triangle's material from `split`, given its middle and its facing in the file's own units. */
-function splitTriangles(prim: Primitive, node: GNode, material: string, split: NonNullable<ModelRecipe["split"]>): Map<string, number[]> {
+function splitTriangles(prim: Primitive, node: GNode, material: string, split: NonNullable<ModelRecipe["split"]>): Map<string | null, number[]> {
   const pos = prim.getAttribute("POSITION");
   const idx = prim.getIndices();
-  const out = new Map<string, number[]>();
+  const out = new Map<string | null, number[]>();
   if (!pos) return out;
   const m = node.getWorldMatrix();
   const el = [0, 0, 0];
@@ -152,7 +153,7 @@ function splitTriangles(prim: Primitive, node: GNode, material: string, split: N
     const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     const g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const len = Math.hypot(g[0], g[1], g[2]) || 1;
-    const name = split(material, [0, 1, 2].map((k) => (a[k] + b[k] + c[k]) / 3), [g[0] / len, g[1] / len, g[2] / len]);
+    const name = split(material, [0, 1, 2].map((k) => (a[k] + b[k] + c[k]) / 3), [g[0] / len, g[1] / len, g[2] / len], node.getName());
     if (!out.has(name)) out.set(name, []);
     (out.get(name) as number[]).push(t);
   }
@@ -221,6 +222,18 @@ function reduce(bucket: Bucket, ratio: number, error: number, lockBorder = false
   return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: out };
 }
 
+/** A reduced shape with a code-made one added whole. */
+function joined(shape: ReturnType<typeof reduce>, made: Bucket | undefined): ReturnType<typeof reduce> {
+  if (!made) return shape;
+  const base = shape.positions.length / 3;
+  return {
+    positions: new Float32Array([...shape.positions, ...made.positions]),
+    normals: new Float32Array([...shape.normals, ...made.normals]),
+    uvs: new Float32Array([...shape.uvs, ...new Array((made.positions.length / 3) * 2).fill(0)]),
+    indices: new Uint32Array([...shape.indices, ...made.indices.map((i) => i + base)]),
+  };
+}
+
 /** An image's bytes at `size` pixels in its longest side as a JPEG, through the Mac's own sips: this script runs by hand on a Mac. */
 function jpegOf(bytes: Uint8Array, size: number): Uint8Array {
   const scratch = mkdtempSync(join(tmpdir(), "uchusen-tex-"));
@@ -234,12 +247,13 @@ function jpegOf(bytes: Uint8Array, size: number): Uint8Array {
 async function runRecipe(recipe: ModelRecipe): Promise<void> {
   const doc = await io.read(join(sources, recipe.file));
   const extras = doc.getRoot().getAsset().extras as Record<string, string>;
-  const nodes: GNode[] = [];
-  const walk = (node: GNode) => {
-    nodes.push(node);
-    node.listChildren().forEach(walk);
+  type Source = NonNullable<ModelRecipe["also"]>[number];
+  const nodes: { node: GNode; source: Source }[] = [];
+  const walk = (node: GNode, source: Source) => {
+    nodes.push({ node, source });
+    for (const child of node.listChildren()) walk(child, source);
   };
-  for (const scene of doc.getRoot().listScenes()) scene.listChildren().forEach(walk);
+  for (const source of [recipe, ...(recipe.also ?? [])]) for (const scene of (source === recipe ? doc : await io.read(join(sources, source.file))).getRoot().listScenes()) for (const child of scene.listChildren()) walk(child, source);
 
   const parts = new Map<string, Map<string, Bucket>>();
   const putInto = (part: RecipePart, material: string): Bucket => {
@@ -250,13 +264,13 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
   };
   let inTris = 0;
   const dropped = new Map<string, number>();
-  for (const node of nodes) {
+  for (const { node, source } of nodes) {
     const m = node.getWorldMatrix();
     for (const prim of node.getMesh()?.listPrimitives() ?? []) {
       const from = prim.getMaterial()?.getName() ?? "";
       const tris = (prim.getIndices()?.getCount() ?? 0) / 3;
       inTris += tris;
-      const material = typeof recipe.materials === "function" ? recipe.materials(from, prim.getMaterial() as GMaterial, node.getName()) : recipe.materials[from];
+      const material = typeof source.materials === "function" ? source.materials(from, prim.getMaterial() as GMaterial, node.getName()) : source.materials[from];
       if (material === null || material === undefined) {
         if (material === undefined) throw new Error(`${recipe.id}: nobody decided about the material "${from}"`);
         dropped.set(from, (dropped.get(from) ?? 0) + tris);
@@ -278,12 +292,11 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
         }
         continue;
       }
-      let part: RecipePart = recipe.partAt(sum / pos.getCount(), node.getName());
-      if (recipe.split) {
+      let part = source.partAt(sum / pos.getCount(), node.getName());
+      if (!part) continue;
+      if (source.split) {
         // one source material shared by two of ours: each triangle goes where its place and its facing say
-        const groups = new Map<string, number[]>();
-        for (const [name, triangles] of splitTriangles(prim, node, material, recipe.split)) groups.set(name, triangles);
-        for (const [name, triangles] of groups) take(putInto(part, name), prim, node, part.place, Boolean(recipe.textures?.[name]), triangles);
+        for (const [name, triangles] of splitTriangles(prim, node, material, source.split)) if (name !== null) take(putInto(part, name), prim, node, part.place, Boolean(recipe.textures?.[name]), triangles);
         continue;
       }
       if (recipe.wholeNodes || recipe.hidden) {
@@ -319,9 +332,10 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
     const budget = recipe.budgets[partId] ?? {};
     const lo = [1e9, 1e9, 1e9];
     const hi = [-1e9, -1e9, -1e9];
-    for (const [name, bucket] of buckets) {
+    const made: ReadonlyMap<string, Bucket> = meshOf(recipe.made?.[partId]?.() ?? []).faces;
+    for (const name of new Set([...buckets.keys(), ...made.keys()])) {
       const { ratio, error } = budget[name] ?? budget["*"] ?? { ratio: 0.2, error: 0.02 };
-      const r = reduce(bucket, ratio, error, recipe.lockBorder, recipe.holdPicture);
+      const r = joined(reduce(buckets.get(name) ?? newBucket(), ratio, error, recipe.lockBorder, recipe.holdPicture), made.get(name));
       if (r.indices.length === 0) continue;
       outTris += r.indices.length / 3;
       for (let i = 0; i < r.positions.length; i += 3)
@@ -330,7 +344,7 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
           hi[c] = Math.max(hi[c], r.positions[i + c]);
         }
       const spec = recipe.materialSpec[name];
-      const material: GMaterial = out.createMaterial(name).setBaseColorFactor([...spec.base, 1]).setMetallicFactor(spec.metal).setRoughnessFactor(spec.rough);
+      const material: GMaterial = out.createMaterial(recipe.skins?.[name] ?? name).setBaseColorFactor([...spec.base, 1]).setMetallicFactor(spec.metal).setRoughnessFactor(spec.rough);
       material.setDoubleSided(true);
       const tex = recipe.textures?.[name];
       if (tex) {
