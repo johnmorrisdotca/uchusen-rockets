@@ -268,6 +268,12 @@ const MODEL_GLOW = 1.5;
 /** A drone is drawn this many times life size at most, and a ship's longest side over this many metres: a saucer about a fiftieth of the ship across (Miyamoto, 380 m, gets 7.6). */
 const DRONE_SCALE_MAX = 16;
 const DRONE_SHIP_RATIO = 50;
+/** A phone or a tablet wears the cheaper skin: its picture is small and a close hull fills all of it. */
+const lightSkin = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse), (max-width: 600px)").matches;
+/** The strength of each light on the day side. The Sun does most of the work, so a white hull has a lit side and a shaded one. */
+const DAY = { sun: 2.4, rim: 0.6, fill: 0.1, sky: 0.05, around: 0.75 };
+/** Where the showroom's Sun stands: high and well to one side, so a round hull shows its roundness. */
+const KEY_FROM = [5, 4.6, 2] as const;
 const NO_TURN = new Quaternion();
 const MODEL_PICTURES = ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "emissiveMap"] as const;
 
@@ -478,19 +484,19 @@ export class RocketViewer {
     });
     holder.appendChild(this.canvas);
 
-    this.environment = surroundings(this.renderer, new Vector3(3, 5, 4));
+    this.environment = surroundings(this.renderer, new Vector3(...KEY_FROM));
     this.scene.environment = this.environment;
-    this.scene.environmentIntensity = 0.95;
-    const key = new DirectionalLight("#fff6e6", 1.6);
-    key.position.set(3, 5, 4);
+    this.scene.environmentIntensity = DAY.around;
+    const key = new DirectionalLight("#fff6e6", DAY.sun);
+    key.position.set(...KEY_FROM);
     this.sun = key;
-    const rim = new DirectionalLight("#cfe2ff", 1.1);
+    const rim = new DirectionalLight("#cfe2ff", DAY.rim);
     rim.position.set(-4, 1, -5);
     this.rim = rim;
-    const low = new DirectionalLight("#ffffff", 0.35);
+    const low = new DirectionalLight("#ffffff", DAY.fill);
     low.position.set(1, -4, 2);
     this.fill = low;
-    const hemi = new HemisphereLight("#d7e6ff", "#22252b", 0.35);
+    const hemi = new HemisphereLight("#d7e6ff", "#22252b", DAY.sky);
     this.sky = hemi;
     this.plumes = new PlumeKit();
     this.scene.add(key, key.target, rim, low, hemi, this.plumes.light, this.root);
@@ -597,7 +603,7 @@ export class RocketViewer {
 
   /** The key light comes from the Sun when there is one, else from the showroom's upper front. */
   private keyDirection(): Vector3 {
-    return (this.showcaseLook ? new Vector3(...this.showcaseLook.sun) : this.sunFrom ?? new Vector3(3, 5, 4)).clone().normalize();
+    return (this.showcaseLook ? new Vector3(...this.showcaseLook.sun) : this.sunFrom ?? new Vector3(...KEY_FROM)).clone().normalize();
   }
 
   private aimKey(): void {
@@ -1115,7 +1121,7 @@ export class RocketViewer {
       this.noise = noiseTexture(Math.min(4, this.renderer.capabilities.getMaxAnisotropy()));
       this.textures.push(this.noise);
     }
-    dress(material, skin, this.noise);
+    dress(material, skin, this.noise, lightSkin());
   }
 
   /** Tells each point of a dressed shape where it stands on its part. A flap's own swing is left out, so its skin stays with it. */
@@ -1422,11 +1428,11 @@ export class RocketViewer {
       this.scene.environmentIntensity = 0.06;
       return;
     }
-    this.sun.intensity = night ? 0.16 : 1.6;
-    this.rim.intensity = night ? 0.04 : 1.1;
-    this.fill.intensity = night ? 0.03 : 0.35;
-    this.sky.intensity = night ? 0.07 : 0.35;
-    this.scene.environmentIntensity = night ? 0.22 : 0.95;
+    this.sun.intensity = night ? 0.16 : DAY.sun;
+    this.rim.intensity = night ? 0.04 : DAY.rim;
+    this.fill.intensity = night ? 0.03 : DAY.fill;
+    this.sky.intensity = night ? 0.07 : DAY.sky;
+    this.scene.environmentIntensity = night ? 0.22 : DAY.around;
   }
 
   /** How bright one glowing material is. Engine glow follows the engines. Lamps follow the Lights choice. */

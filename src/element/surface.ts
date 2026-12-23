@@ -33,11 +33,11 @@ export interface Skin {
   gloss?: number;
 }
 
-const STEEL: Skin = { wave: 0.009, waveSize: 6, fine: 0.0015, fineSize: 1.1, streak: 0.07, patch: 0.03, grain: 0.07 };
+const STEEL: Skin = { wave: 0.009, waveSize: 6, streak: 0.07, patch: 0.03, grain: 0.07 };
 /** A ring of Starship's hull is 1.83 m tall, one rolled sheet closed by one upright weld. */
 const SEAMED: Skin = { ...STEEL, ring: 1.83, weld: 0.03, pull: 0.035, ringTone: 0.07 };
 /** A little under 30 cm across the flats on the tank section (Ringwatchers, "Just Don't Melt: Flight 5's Upgraded Heat Shield"). */
-const HEX: Skin = { hex: 0.29, gap: 0.008, hexTone: 0.5, hexLean: 0.05, grain: 0.1, wave: 0.006, waveSize: 6, gloss: 0.7 };
+const HEX: Skin = { hex: 0.29, gap: 0.008, hexTone: 0.5, hexLean: 0.05, grain: 0.1, wave: 0.006, waveSize: 6, gloss: 0.95 };
 const PAINT: Skin = { wave: 0.004, waveSize: 4, streak: 0.05, patch: 0.035, grain: 0.12 };
 const FOIL: Skin = { wave: 0.1, waveSize: 1.6, fine: 0.16, fineSize: 0.5, patch: 0.06, grain: 0.1 };
 
@@ -51,7 +51,7 @@ export const SKINS: Readonly<Record<string, Skin>> = {
   "white-worn": { ...PAINT, streak: 0.22, patch: 0.12, soot: 0.22 },
   "white-sooted": { ...PAINT, streak: 0.3, patch: 0.14, soot: 0.8 },
   soot: { patch: 0.3, streak: 0.3, grain: 0.2 },
-  foam: { fine: 0.09, fineSize: 1.3, wave: 0.03, waveSize: 3, patch: 0.22, streak: 0.08 },
+  foam: { fine: 0.05, fineSize: 1.3, wave: 0.02, waveSize: 9, patch: 0.09, streak: 0.04 },
   foil: FOIL,
   "gold-foil": FOIL,
   kapton: FOIL,
@@ -224,10 +224,16 @@ const FRAGMENT_SKIN = /* glsl */ `
     waveScale.x = max(1.0, floor(wrap / skinWave.y + 0.5)) / wrap;
     fineScale.x = max(1.0, floor(wrap / skinWave.w + 0.5)) / wrap;
   }
+#ifdef SKIN_LIGHT
+  vec4 broad = textureLod(skinNoise, at * waveScale, log2(max(pixel * waveScale.y * 256.0, 1.0)));
+#else
   vec4 broad = textureGrad(skinNoise, at * waveScale, dx * waveScale, dy * waveScale);
+#endif
   // a rolled sheet waves round the hull far more than it does up it
   slope += (broad.rg - 0.5) * 2.0 * skinWave.x * vec2(1.0, mix(1.0, 0.3, metalnessFactor));
+#ifndef SKIN_LIGHT
   if (skinWave.z > 0.0) slope += (textureGrad(skinNoise, at * fineScale + 0.37, dx * fineScale, dy * fineScale).rg - 0.5) * 2.0 * skinWave.z;
+#endif
   tone *= 1.0 + (broad.b - 0.5) * 2.0 * skinWear.y - smoothstep(0.45, 0.95, broad.a) * skinWear.x;
   rough += (broad.b - 0.5) * skinWear.z;
 
@@ -243,10 +249,12 @@ const FRAGMENT_SKIN = /* glsl */ `
     slope.y += (bend * bend * bend * skinRing.z + (own - 0.5) * 0.02) * fade;
     float wide = max(skinRing.y, pixelUp);
     float line = (1.0 - smoothstep(0.5 * wide, 1.1 * wide, min(f, 1.0 - f) * skinRing.x)) * skinRing.y / wide;
+#ifndef SKIN_LIGHT
     // the ring's one upright weld
     float away = abs(at.x / R - (skinHash(vec2(k, 3.0)) * 2.0 - 1.0) * 3.0) * r;
     float wideAlong = max(skinRing.y * 0.7, max(abs(dx.x), abs(dy.x)));
     line = max(line, (1.0 - smoothstep(0.5 * wideAlong, 1.1 * wideAlong, away)) * skinRing.y * 0.7 / wideAlong);
+#endif
     tone *= 1.0 - 0.5 * line;
     rough += 0.2 * line;
   }
@@ -299,8 +307,8 @@ const FRAGMENT_SKIN = /* glsl */ `
 }
 `;
 
-/** Puts a skin on a material. All skins share one shader and differ only in their numbers. */
-export function dress(material: MeshStandardMaterial, skin: Skin, noise: DataTexture): void {
+/** Puts a skin on a material. All skins share one shader and differ only in their numbers. `light` is the cheaper one for a phone: one plain look at the noise, and none of the finest detail, which a small screen does not show. */
+export function dress(material: MeshStandardMaterial, skin: Skin, noise: DataTexture, light = false): void {
   const uniforms = {
     skinNoise: { value: noise },
     skinRing: { value: new Vector4(skin.ring ?? 0, skin.weld ?? 0.03, skin.pull ?? 0, skin.ringTone ?? 0) },
@@ -312,7 +320,7 @@ export function dress(material: MeshStandardMaterial, skin: Skin, noise: DataTex
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = place;\nvOut = objectNormal;");
-    shader.fragmentShader = FRAGMENT_HEAD + shader.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>${FRAGMENT_SKIN}`).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= skinHeat.y;\nreflectedLight.indirectSpecular *= skinHeat.y;");
+    shader.fragmentShader = (light ? "#define SKIN_LIGHT\n" : "") + FRAGMENT_HEAD + shader.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>${FRAGMENT_SKIN}`).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= skinHeat.y;\nreflectedLight.indirectSpecular *= skinHeat.y;");
   };
-  material.customProgramCacheKey = () => "skin";
+  material.customProgramCacheKey = () => (light ? "skin-light" : "skin");
 }
