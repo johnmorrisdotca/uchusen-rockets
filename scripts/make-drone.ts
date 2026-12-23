@@ -17,6 +17,7 @@ import { meshOf } from "../src/model/pieces.ts";
 import { apply, applyNormal, type V3 } from "./drone/math.ts";
 import { IMPORTS, SOURCE_FILES } from "./drone/recipe.ts";
 import { type Paint, readGlb, readStl, type Tri } from "./drone/sources.ts";
+import { packModel } from "./pack-models.ts";
 import { acquireBrowserLock } from "@johnmorrisdotca/kazoku-ui/testing";
 
 const sources = process.env.UCHUSEN_MODEL_SOURCES ?? "";
@@ -398,7 +399,7 @@ async function build(level: "near" | "far", whole: { tris: Tri[]; paints: Map<st
   };
   await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12, pattern: /^(POSITION|NORMAL|TEXCOORD_0)$/ }));
   const file = join(outDir, DRONE_FILES[level]);
-  writeFileSync(file, await io.writeBinary(doc));
+  writeFileSync(file, await packModel(await io.writeBinary(doc)));
   const box = hi.map((v, i) => Number((v - lo[i]).toFixed(3)));
   console.log(`${DRONE_FILES[level]}  ${(statSync(file).size / 1024).toFixed(0)} KB (picture ${pics.side} px)  ${out.length / 3} triangles  x y z ${box.join(" ")} m`);
   return { file, triangles: out.length / 3, bytes: statSync(file).size, box };

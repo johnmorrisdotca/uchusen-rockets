@@ -18,7 +18,7 @@ The package ships ready files under `@johnmorrisdotca/uchusen-rockets/assets/`. 
 | `parts/raptor-vacuum.glb` | A small part. |
 | `models/starship-v3-booster.glb` | A painted model, under CC BY 4.0. |
 
-Everything is in metres, Y up, the base of a part on its axis, the windward side towards +Z. Positions and normals are packed with `KHR_mesh_quantization`, which three.js and other viewers read with no decoder.
+Everything is in metres, Y up, the base of a part on its axis, the windward side towards +Z. Positions and normals are short numbers (`KHR_mesh_quantization`), which three.js and other viewers read with no decoder. The painted models in `models/` are also packed and need one: see below.
 
 ## Use one directly
 
@@ -34,6 +34,20 @@ import { assetPathOf } from "@johnmorrisdotca/uchusen-rockets";
 console.log(assetPathOf({ rocket: "falcon-9", variant: "block-5", show: "apart", look: "thick" }));
 console.log(assetPathOf({ rocket: "falcon-9", variant: "block-5", view: "side" }));
 ```
+
+## Load a painted model yourself
+
+The files in `models/` are packed with `EXT_meshopt_compression`, which makes them about half the size. The element unpacks them by itself. With your own `GLTFLoader`, give it the decoder that comes with three.js, or the file does not load:
+
+```ts no-run
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const { scene } = await loader.loadAsync("/static/uchusen-assets/models/starship-v3-ship.glb");
+```
+
+The decoder uses WebAssembly. A page with a content security policy has to allow it with `script-src 'wasm-unsafe-eval'`. For a program that cannot read packed files, write an unpacked copy with `npx @gltf-transform/cli copy starship-v3-ship.glb plain.glb`. All other `.glb` files here, and those `build` makes, are not packed.
 
 ## Make your own
 
