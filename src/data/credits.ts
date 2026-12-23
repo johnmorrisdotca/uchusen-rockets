@@ -81,7 +81,7 @@ export const MODEL_CREDITS = {
     sourceUrl: "https://sketchfab.com/3d-models/falcon-9-spacex-394f7cf52d124bbd9db69f24d1ff2f08",
     licence: "CC BY 4.0",
     licenceUrl: LICENCE_URL,
-    changes: "Reduced from 157,889 triangles; the wordmark, logos, flags and mission marks removed with the two textures that carried them; rescaled to sourced sizes; separated into first stage, second stage and fairing; materials merged and renamed.",
+    changes: "Reduced from 157,889 triangles; the wordmark, logos, flags and mission marks removed with the two textures that carried them; rescaled to sourced sizes; separated into first stage, second stage and fairing; its materials made into one new picture drawn by this package. Changed further by this package into the earlier Falcon 9s, Falcon Heavy and a landed first stage.",
   },
   "kubaha-dragon-2": {
     title: "SpaceX - Dragon 2",

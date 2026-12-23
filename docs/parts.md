@@ -53,13 +53,13 @@ buildPart("raptor-vacuum").record.kind; // "engine"
 | Block 1 as it first flew | This package's code | Clarence365's Ship 24 and Booster 7 |
 | Block 3 | This package's code, its proportions measured from Clarence365's model | Clarence365's Block 3 |
 | 2019 design | This package's code, its proportions measured from MartianDays' model | MartianDays' model |
-| Falcon 9 v1.0, v1.1 and Full Thrust | This package's code | This package's code. No model shows them |
+| Falcon 9 v1.0, v1.1 and Full Thrust | This package's code | Stanley Creative's Block 5, changed to each version by this package: white interstages and legs, small grid fins or none, v1.0's engines three by three |
 | Falcon 9 Block 5 | This package's code, its proportions taken from Stanley Creative's model | Stanley Creative's model. Its second stage has no nozzle, so this package's own shows with it, 3.3 m across at the exit (Wikipedia's Merlin infobox), when the stage is apart or alone and not when it is nested in the first stage |
 | Dragon 2 | This package's code, its proportions taken from KUBAHA's model | KUBAHA's model |
-| Cargo Dragon 2 | This package's code, on Dragon 2's sourced sizes, with no windows | This package's code. No model shows it |
+| Cargo Dragon 2 | This package's code, on Dragon 2's sourced sizes, with no windows | KUBAHA's Dragon 2, changed to the cargo version by this package: windows and engine bays closed, two fins |
 | Inside Crew Dragon | This package's code, cut open; the inside judged from one published picture | This package's code |
 | Dragon 1 | This package's code, its proportions taken from ProgressTH's model | ProgressTH's model |
-| Falcon Heavy | This package's code, its proportions taken from Antonio_Adams's model | Antonio_Adams's low-poly model |
+| Falcon Heavy | This package's code, its proportions taken from Antonio_Adams's model | Stanley Creative's Falcon 9, changed to Falcon Heavy by this package: nose cones, struts, a white interstage |
 | Grasshopper | This package's code, its proportions taken from Echo_3's model | Echo_3's low-poly model |
 | Falcon 1 and 1e | This package's code, from SpaceX's user's guide; the stages' share of the whole judged from photographs | This package's code. No model shows them |
 | Saturn V, with the Apollo spacecraft | This package's code, from sourced sizes; the paint and the foot judged from photographs | This package's code. No model shows it, and no flag or lettering is drawn |
@@ -79,7 +79,7 @@ buildPart("raptor-vacuum").record.kind; // "engine"
 | New Glenn | This package's code, from sourced sizes; the fairing is what the whole leaves, and the legs, strakes and paint are judged from photographs | This package's code. No model is used, and no name or mark is drawn |
 | Electron | This package's code, from sourced sizes; the metre the sources leave over is drawn as an interstage | This package's code. No model is used, and no name or mark is drawn |
 | Soyuz-2 | This package's code, from sourced sizes; the waist, the boosters' lean, the fairing and the paint judged from photographs | This package's code. No model is used, and no name or mark is drawn |
-| Drone ships and landing zones | This package's code; hull, equipment and legs judged from photographs | This package's code. No name, mark or logo is drawn |
+| Drone ships and landing zones | This package's code; hull, equipment and legs judged from photographs | This package's code for the ship and the pad, with no name, mark or logo; Stanley Creative's Falcon 9 for the stage, its legs let down and soot painted on by this package |
 | Launch tower | This package's code; the height and lightning rod from the FAA, the rest judged from photographs | This package's code, with Block 3 painted by this package's code here to keep the scene light. No lettering or mark is drawn |
 | Apollo lunar module | This package's plain shapes, from sourced sizes, where its parts stand measured from NASA's model | NASA's model, its flag and name removed: 59,949 triangles and 972 KB in two files |
 | Apollo and Soyuz | This package's plain shapes, from sourced sizes, where their parts begin measured from NASA's model | NASA's model, flags and names painted out: 29,314 triangles and 497 KB in three files |
