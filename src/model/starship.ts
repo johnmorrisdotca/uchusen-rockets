@@ -352,7 +352,7 @@ export function flap(draw: FlapDraw, side: 1 | -1, name?: string): Plate {
   const az = deg(draw.az) * side;
   const frame = radial(az);
   // w must look windward, so the +w face takes the tiles
-  const windward: Frame = side > 0 ? frame : { ...frame, w: [-frame.w[0], -frame.w[1], -frame.w[2]] };
+  const windward: Frame = frame.w[2] > 0 ? frame : { ...frame, w: [-frame.w[0], -frame.w[1], -frame.w[2]] };
   // the seams across it
   const heights = draw.outline.map(([, y]) => y);
   const reach = draw.outline.map(([r]) => r);
