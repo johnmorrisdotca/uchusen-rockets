@@ -69,6 +69,20 @@ for (const partner of partnersOf("space-shuttle").slice(0, 2)) console.log(partn
 
 The element's `flags` attribute shows the rocket's flag in the corner of the picture, beside the drawing and never on it. The flags come from `@johnmorrisdotca/hata`, an optional peer: install it, and the element loads it with a dynamic import the first time a flag is needed. Without it the element draws as before, with no flag and no error. `setFlagLoader` hands over a module of your own, such as one that imports only the flags your page shows.
 
+## Find models by kind
+
+Use the demo's ship picker or `findRockets` to search for a kind such as “crew capsule” or “space telescope”. Tag names and search words are available in English, Japanese and French.
+
+```ts
+import { findRockets, findRocketVariants, rocketFacets } from "@johnmorrisdotca/uchusen-rockets";
+
+console.log(findRockets("space telescope").map((rocket) => rocket.id));
+console.log(findRocketVariants("recovery ships").map(({ variant }) => variant.name));
+console.log(rocketFacets("", { tag: "space-telescope" }).tags["space-telescope"]);
+```
+
+Groups, variants and parts have `tags` that include their broader kinds. A space telescope also has the spacecraft tag. A group combines the tags from all its variants. To search individual variants, use `findRocketVariants`. To search parts, use `findParts`.
+
 ## Statuses
 
 A variant's `status` is `flown`, `announced`, `artist-model`, `test-vehicle` or `support`. A rocket labelled as a real version uses only parts true for it. Anything that mixes parts is a custom build and says so.

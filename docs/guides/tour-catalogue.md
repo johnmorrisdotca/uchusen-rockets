@@ -1,0 +1,135 @@
+---
+title: The rockets, variants and parts
+section: explanation
+order: 20
+description: Which rockets and ships there are, variants with their sources, building from parts and what each entry point holds.
+---
+
+[日本語](ja/tour-catalogue.md)
+
+## The rockets
+
+Starship; Falcon 9 in v1.0 (with a fairing, or with Dragon 1 as it flew), v1.1, Full Thrust and Block 5, with a fairing or with Dragon 2; Falcon Heavy; Dragon 1, Dragon 2 and Cargo Dragon 2, and Crew Dragon cut open to see inside; Grasshopper, the test vehicle; and Falcon 1, with the Falcon 1e that was announced and never flew. From other makers, to compare at one scale, each drawn by this package's code from its published sizes: Saturn V; the Space Shuttle, stacked with its tank and boosters, each part alone too, and Discovery, a real scan; the Space Launch System, Block 1 with Orion; New Glenn 7×2; Electron; Vulcan Centaur in its first form, the VC2S; Ariane 5 as the ECA and the ES; Ariane 6 as the 62 and the 64; Atlas V 401; Delta IV Heavy; H3 as the 22S and the 24L; Long March 5; Mercury-Redstone, carrying the Mercury capsule; the N1; the Titan II GLV, with the Gemini spacecraft; and Soyuz-2. And where a booster lands: drone ships and landing zones. The Starbase integration tower too, with its mount and arms, a Block 3 stacked on it, or catching its booster. And Starbase, as a scene from the map: `launch-site`, `build-site` and `city`. The Apollo lunar module, painted by NASA's model. Apollo docked to Soyuz, painted by NASA's model, stood on end. The Gemini spacecraft, painted by NASA's model. The Mercury spacecraft, as Friendship 7, painted by NASA's model. Jupiter-C, painted by NASA's model, as its four stages. The International Space Station, painted by NASA's model, of the station as it was when that was made, as its modules, truss segments, arrays, radiators and visiting craft, each a part in a slot. Tiangong 天宮, China's station, drawn from published dimensions and painted by w29572227's model: Tianhe with its docking node, Wentian and Mengtian, their solar wings, and Shenzhou and Tianzhou in visiting slots. And the Hubble Space Telescope, painted by Cybertron B-127's model, as its aft shroud, equipment section, forward shell, light shield, aperture door, arrays and antennas. And the Roadster that Falcon Heavy's test flight carried, with Starman at the wheel, as a craft of its own and in the payload slot of Falcon Heavy's `test-flight`; and two models of its second generation, which has not flown, to compare. Voyager, one model for both spacecraft, and Juno, each painted by NASA's model. New Horizons, painted by NASA's model. <!-- more rockets -->
+
+```html
+<uchusen-rocket rocket="falcon-9" variant="block-5" show="apart" look="painted"></uchusen-rocket>
+<uchusen-rocket rocket="falcon-9" variant="block-5-dragon-2"></uchusen-rocket>
+<uchusen-rocket rocket="falcon-heavy" look="thick" view="below"></uchusen-rocket>
+<uchusen-rocket rocket="dragon" variant="dragon-1" show="capsule"></uchusen-rocket>
+<uchusen-rocket rocket="grasshopper" look="painted"></uchusen-rocket>
+```
+
+The SPX fleet ships are original designs.
+
+ISV Hanabusa, SPX-013, is the fleet's wheel ship: a 589 m keel and a 22 m bow shield, 611 m overall, two rotating propellant booms and three glazed rings of 48, 62 and 76 m radius that step up from the bow (garden, research and living, at 3.43 rpm: 0.63, 0.82 and 1.00 g), with a closed industrial wheel of 112 m radius set apart. Its drive is nineteen magnetic-nozzle thrusters and no bell. It is three variants (the rings stepping up from the bow, the other order, and a flat section view of the living ring) and joins the picker under SPX. The bible is `docs/fleet/ship-01.md`.
+
+[Open the Hanabusa showcase](https://johnmorrisdotca.github.io/uchusen-rockets/showcase.html) for a low view of the ship under thrust in deep space. Add `showcase` to the element for this ship's default variant. It starts in Painted with the camera held at the showcase angle. `showcase-paused` freezes the exhaust at its current frame. A reader who prefers reduced motion sees the same composition as a still.
+
+```html
+<uchusen-rocket rocket="fleet-ship-01" showcase></uchusen-rocket>
+```
+
+<!-- kyotori-class -->
+One of them is a class of four, the Kyotori class: ISV 鏡鳥 Kyotori, SPX-045, with ships A, B, C and D (names to be chosen). They share one design and differ like this:
+
+| | Ship A | Ship B | Ship C | Ship D |
+|---|---|---|---|---|
+| Role | survey and mapping | laboratory | astronomy | crew and medical |
+| Hull | the long hull with the payload bay and the glass lift | the short hull with the crew space | the long hull with the payload bay and the glass lift | the short hull with the crew space |
+| Its own compartments | two sensor booms with radar, lidar and camera heads | sample labs, a clean room and a cold store | a second telescope on its own mast | extra quarters and a sick bay |
+| Instruments | radar, lidar, cameras and star trackers on 34 m booms | two laboratory modules and a refrigerated sample store | a seven-segment mirror with a sun shield | a medical pod with a treatment bay and isolation room |
+| Crew | the standard crew | the standard crew and a laboratory staff | the standard crew and an observing staff | the standard crew and about a hundred more |
+| Shared | drive of twelve coil rings, tank bouquet, latch frames, bows and docking arms | same | same | same |
+| Name | to be chosen (A) | to be chosen (B) | to be chosen (C) | to be chosen (D) |
+<!-- kyotori-class -->
+
+One of them is a class of two, the Romurusu class: ISV Miyamoto, SPX-452, and its sister ISV Ariake, SPX-186. They share one hull and differ like this:
+
+| | ISV Miyamoto, SPX-452 | ISV Ariake, SPX-186 |
+|---|---|---|
+| Role | flagship and command | survey and command |
+| Accent | orange | dawn-gold band and pinstripes |
+| Signature | a long gold solar array along the starboard side, 10 bays over 120 m of her 380 m | near-black hexagonal panelling on the engine end |
+| Nose | more rounded, clad in solar cells | standard |
+| Side box modules | the staggered pair (starboard aft, port fore) | all four (port and starboard, fore and aft): double the capacity |
+| Default pod | relay (the relief pod on request) | survey |
+| Refits | none extra | an extra sensor mast, a second solarium |
+| Interior theme | its own: blue and white | warm wood and dawn-gold |
+| Shared | hull, drive with shadow-shield collar, decks, length 380 m | same |
+| Hangar bodies | two Starship bodies side by side in each box, on cradles | the same, in all four boxes |
+| Service | a collar L for a Starship and a collar M for a Dragon, on the ventral side | the service ship: an open berth for a full stack, drawn in two placements, and a methane and oxygen depot |
+
+## Find models by kind
+
+`findRockets`, `findRocketVariants`, `findParts` and the demo's ship picker search for a kind such as “crew capsules” or “recovery ships”, in English, Japanese or French. [The guide](variants-and-sources.md#find-models-by-kind) has the calls.
+
+## Variants, with their sources
+
+Sizes changed over time, so each variant lists its own, as data with types. A variant goes in only if a source documents it. A size no source gives is blank, never estimated. Where sources disagree, the data keeps the one chosen and says what else was said.
+
+```ts
+import { SOURCES, variantOf } from "@johnmorrisdotca/uchusen-rockets";
+
+const v3 = variantOf("starship", "v3")!;
+v3.facts.height.value; // 124.4
+v3.facts.parts.booster.value; // 72.3
+SOURCES[v3.facts.parts.booster.source!].publisher; // the name of whoever published that figure
+v3.facts.parts.booster.others!.some((other) => other.value === 81); // true
+```
+
+| Variant | Whole | Super Heavy | Ship | First flew |
+| --- | --- | --- | --- | --- |
+| `v1-flight1` Block 1 as it first flew: Ship 24, Booster 7, no ring | 121 m as stated; its parts add to 119.3 m, and it is drawn to them | 69 m | 50.3 m | 2023-04-20, Starship's first flight |
+| `v1` Block 1 with the vented ring | 121.3 m | 71 m | 50.3 m | 2023-11-18, the first with the ring |
+| `v2` Block 2 | 123.1 m | 71 m | 52.1 m | 2025-01-16 |
+| `v3` Block 3 | 124.4 m | 72.3 m | 52.1 m | 2026-05-22 |
+| `v4` Block 4, **announced, not built** | 142 m, an estimate | 81 m, announced | 61 m, announced | Not flown |
+| `2019` 2019 design (an artist's model, ship only) | 50 m | | 50 m | Never flew |
+
+All are 9 m across, except the 2019 design, for which no source read here gives one. [docs/variants.md](../../docs/variants.md) has the sources and what they disagree on.
+
+## Build a rocket from parts
+
+Every part from every source has the same record: its real size, its origin and the joints it mates at. Ask whether it fits, with no three.js at all. A mix that fits is built, and is labelled as what it is, never as a vehicle that flew.
+
+```ts
+import { check } from "@johnmorrisdotca/uchusen-rockets";
+
+check({ rocket: "starship", variant: "v3" }).label; // "Block 3 (V3)"
+
+const mix = check({ rocket: "starship", variant: "v3", parts: { ship: "starship-v2-ship" } });
+mix.ok; // true
+mix.custom; // true
+
+const wrong = check({ rocket: "starship", variant: "v3", parts: { booster: "starship-v3-ship" } });
+wrong.ok; // false
+wrong.issues[0].message; // "Ship, Block 3 (V3) is a ship; this slot takes a booster."
+```
+
+```ts
+import { build } from "@johnmorrisdotca/uchusen-rockets/build";
+
+const rocket = build({ rocket: "starship", variant: "v3" });
+rocket.report.credits[0].creator; // "Clarence365"
+rocket.glb().bytes.length > 1000; // true
+rocket.svg({ look: "thick", view: "below", show: "booster" }).startsWith("<svg"); // true
+```
+
+[docs/parts.md](../../docs/parts.md) has every part and which source each comes from.
+
+## What is in it
+
+| Entry | What | Needs |
+| --- | --- | --- |
+| `@johnmorrisdotca/uchusen-rockets` | The rockets and variants (`ROCKETS`, `variantOf`, `SOURCES`, `MAKERS`), the parts (`PART_ENTRIES`), the fit check (`check`), the builder's rows (`builderState`), flights (`flightOf`, `FLIGHTS`) and which engines burn (`pickBells`), the camera rule, the looks, the credits (`MODEL_CREDITS`), and `embedCode` | Nothing |
+| `.../build` | `build(description)`, `buildPart(id)`, `lineupSvg`: one mesh and one drawing, in Node or a browser | Nothing |
+| `.../element` | `<uchusen-rocket>`, `<uchusen-lineup>` and `<uchusen-flight>`: load `three` only when a 3D view is wanted, and a painted model only when the painted look is | `three` for 3D |
+| `.../react` | A thin `<UchusenRocket>` wrapper | `react` |
+| `.../assets/*` | Ready files: `starship-v3.glb`, `starship-v3.svg`, `starship-v3-booster.thick.svg`, `parts/raptor-vacuum.glb`, `models/starship-v3-ship.glb` | Nothing |
+| `.../journey` | Journey mode, including destinations, launch windows and trip models. See the [Journey guide](journey.md). | Nothing |
+| `.../physics` | Flight physics: orbits from a position and a speed (`elementsOf`, `stateOf`), gravity from the bodies of a scene (`gravityAt`), a craft moved forward in time (`propagate`, `path`), the rocket equation (`deltaV`, `burnSeconds`, `massFlow`), burns flown or all at once (`flyBurn`, `flyPlan`, `impulse`) transfers (`biElliptic`, `planeChange`, `nodes`, `crossings`), attitude with thrusters and the autopilot's modes (`stepCraft`, `fireFor`, `killRotation`, `holdDirection`), and the air of the Earth, Mars and Venus with drag (`atmosphereAt`, `standardAtmosphere`, `dragAcceleration`). Ported in part from Orbiter (MIT), measured against JPL Horizons | Nothing |
+| `.../launches` | The launch log: 7,425 orbital launch attempts since 1957 (`launches`, `launchByTag`, `findLaunches`, `countLaunches`, `launchTotals`), each linked to this package's rocket where it is one (`LAUNCH_VEHICLE_LINKS`), in one data file of about 1.1 MB that only this entry loads. Credit GCAT, as [NOTICE.md](../../NOTICE.md) says | Nothing |
+| `.../sites` | 55 spaceports and launch sites (`sites`, `siteById`, `findSites`), plus 70 agency centres and tracking stations (`centres`, `centreById`). Both lists have English and Japanese names, coordinates and sources. Credit GCAT where its part is shown, as [NOTICE.md](../../NOTICE.md) says | Nothing |
+| `.../launches/source` | `LAUNCH_LOG_SOURCE`, the launch log credit and source metadata | Nothing |
+| `.../sites/source` | `SITES_SOURCE`, the launch-site credit and source metadata | Nothing |
+| `.../sheets` | Printable sheets for children, as SVG strings in millimetres: a rocket to colour, a rocket to cut out and stand up, and a to-scale line-up beside a person and a building, on A4, US Letter, A3 or Tabloid, in English, Japanese and French (`kidsSvg`, `kidsRoom`, `kidsFacts`). See the [printable sheets guide](printable-sheets.md) | Nothing |

@@ -3,6 +3,8 @@ import { DRAGON_VARIANTS } from "../data/dragon.ts";
 import { FALCON_9_VARIANTS, FALCON_HEAVY_VARIANTS } from "../data/falcon.ts";
 import { STARSHIP_VARIANTS } from "../data/starship.ts";
 import type { Figure, Variant } from "../data/types.ts";
+import { partTags } from "../data/modelTags.ts";
+import type { RocketTagId } from "../data/tags.ts";
 import type { CreditId } from "../data/credits.ts";
 import type { PartKind, PartRecord } from "../parts.ts";
 import type { Piece } from "./pieces.ts";
@@ -348,8 +350,11 @@ entries.push(...Object.keys(CONCEPT_FACES).flatMap((id) => [...conceptHull(id), 
  * console.log(PART_ENTRIES.length, PART_ENTRIES[0]?.record.name);
  * ```
  */
-export const PART_ENTRIES: readonly PartEntry[] = entries;
-const byId = new Map(entries.map((entry) => [entry.record.id, entry]));
+export const PART_ENTRIES: readonly (PartEntry & { record: PartRecord & { readonly tags: readonly RocketTagId[] } })[] = entries.map((entry) => ({
+  ...entry,
+  record: { ...entry.record, tags: partTags(entry.record) },
+}));
+const byId = new Map(PART_ENTRIES.map((entry) => [entry.record.id, entry]));
 /**
  * Finds a part by its id.
  *
@@ -362,4 +367,4 @@ const byId = new Map(entries.map((entry) => [entry.record.id, entry]));
  * console.log(partEntry("raptor-vacuum")?.record.height, partEntry("nonsense"));
  * ```
  */
-export const partEntry = (id: string): PartEntry | undefined => byId.get(id);
+export const partEntry = (id: string): (typeof PART_ENTRIES)[number] | undefined => byId.get(id);

@@ -23,7 +23,7 @@ test("the guides table and the development commands are listed once", () => {
   const guides = readme.split("## Guides")[1]?.split("## ")[0] ?? "";
   const links = [...guides.matchAll(/\(docs\/guides\/[^)]+\)/g)].map((match) => match[0]);
   assert.equal(new Set(links).size, links.length);
-  const development = readme.split("## Development")[1]?.split("## ")[0] ?? "";
+  const development = readFileSync("docs/guides/reference.md", "utf8").split("## Development")[1]?.split("## ")[0] ?? "";
   const commands = [...development.matchAll(/^pnpm [\w:-]+/gm)].map((match) => match[0]);
   assert.equal(new Set(commands).size, commands.length);
 });

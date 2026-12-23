@@ -63,8 +63,10 @@ import { ATC_SLOT_NAMES, ATC_VARIANTS } from "./data/atc.ts";
 import { ARIAKE_VARIANTS, SHIP_03_INSET_ROCKET, SHIP_03_SLOT_NAMES, SHIP_03_VARIANTS } from "./data/ship-03.ts";
 import { MADE_BY, type MakerId } from "./data/makers.ts";
 import { countryOf, type CountryCode } from "./data/countries.ts";
+import { variantTags } from "./data/modelTags.ts";
 import type { Figure, Variant } from "./data/types.ts";
 import type { SourceId } from "./data/sources.ts";
+import { expandTags, type RocketTagId } from "./data/tags.ts";
 
 /**
  * Whether a rocket is `built` (it has a shape) or `planned` (it has facts and no shape yet).
@@ -94,7 +96,9 @@ export interface RocketEntry {
   id: string;
   name: string;
   status: RocketStatus;
-  variants: readonly Variant[];
+  variants: readonly TaggedVariant[];
+  /** Kinds shown by at least one variant in this family, including parent tags. */
+  readonly tags: readonly RocketTagId[];
   defaultVariant: string;
   /** Which group the demo lists it under. */
   maker: MakerId;
@@ -102,6 +106,21 @@ export interface RocketEntry {
   madeBy: Figure<string>;
   /** Its country as an ISO 3166-1 alpha-2 code, as its source says, or a blank: none for a craft of several countries or an international body, or a ship of the SPX fleet. */
   country: Figure<CountryCode>;
+}
+
+/**
+ * A catalogue variant with the kinds it shows, including parent tags.
+ *
+ * @example
+ * ```ts
+ * import { variantOf, type TaggedVariant } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * const dragon: TaggedVariant | undefined = variantOf("dragon", "dragon-2");
+ * console.log(dragon?.tags);
+ * ```
+ */
+export interface TaggedVariant extends Variant {
+  readonly tags: readonly RocketTagId[];
 }
 
 /**
@@ -119,6 +138,7 @@ export interface PlannedRocket {
   id: string;
   name: string;
   status: "planned";
+  readonly tags: readonly RocketTagId[];
   height: Figure;
   diameter: Figure;
   firstFlight: Figure<string>;
@@ -140,12 +160,13 @@ export function fliesInSpace(id: string): boolean {
   return IN_SPACE.has(id) || id in FLEET_KIT_ROCKETS || id.startsWith("fleet-");
 }
 
-/** Gives each variant its `view.tiltMax`: 90 degrees for a craft in space and the fleet, 45 for the rest. And each rocket its country. */
-function withTilt(rockets: Record<string, Omit<RocketEntry, "country">>): Record<string, RocketEntry> {
+/** Adds each model's tags, country and viewing range to its catalogue entry. */
+function catalogueEntries(rockets: Record<string, Omit<RocketEntry, "country" | "tags" | "variants"> & { variants: readonly Variant[] }>): Record<string, RocketEntry> {
   return Object.fromEntries(
     Object.entries(rockets).map(([id, rocket]) => {
       const tiltMax = fliesInSpace(id) ? 90 : 45;
-      return [id, { ...rocket, country: countryOf(id), variants: rocket.variants.map((variant) => ({ ...variant, view: { tiltMax } })) }];
+      const variants = rocket.variants.map((variant) => ({ ...variant, view: { tiltMax }, tags: variantTags(id, variant) }));
+      return [id, { ...rocket, country: countryOf(id), variants, tags: expandTags(variants.flatMap((variant) => variant.tags)) }];
     }),
   );
 }
@@ -160,7 +181,7 @@ function withTilt(rockets: Record<string, Omit<RocketEntry, "country">>): Record
  * console.log(Object.keys(ROCKETS).slice(0, 6));
  * ```
  */
-export const ROCKETS: Readonly<Record<string, RocketEntry>> = withTilt({
+export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   starship: { id: "starship", name: "Starship", status: "built", ...MADE_BY["starship"], variants: STARSHIP_VARIANTS, defaultVariant: "v3" },
   "falcon-9": { id: "falcon-9", name: "Falcon 9", status: "built", ...MADE_BY["falcon-9"], variants: FALCON_9_VARIANTS, defaultVariant: "block-5" },
   "falcon-heavy": { id: "falcon-heavy", name: "Falcon Heavy", status: "built", ...MADE_BY["falcon-heavy"], variants: FALCON_HEAVY_VARIANTS, defaultVariant: "falcon-heavy" },
@@ -261,7 +282,7 @@ export const PLANNED_ROCKETS: readonly PlannedRocket[] = PLANNED.map((rocket) =>
  * console.log(v3?.facts.height.value, variantOf("starship", "v99"));
  * ```
  */
-export function variantOf(rocket: string, id?: string | null): Variant | undefined {
+export function variantOf(rocket: string, id?: string | null): TaggedVariant | undefined {
   const entry = Object.hasOwn(ROCKETS, rocket) ? ROCKETS[rocket] : undefined;
   return entry?.variants.find((variant) => variant.id === (id ?? entry.defaultVariant));
 }
