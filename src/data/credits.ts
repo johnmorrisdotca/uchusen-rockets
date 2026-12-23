@@ -81,7 +81,7 @@ export const MODEL_CREDITS = {
     sourceUrl: "https://sketchfab.com/3d-models/falcon-9-spacex-394f7cf52d124bbd9db69f24d1ff2f08",
     licence: "CC BY 4.0",
     licenceUrl: LICENCE_URL,
-    changes: "Reduced from 157,889 triangles; the wordmark, logos, flags and mission marks removed with the two textures that carried them; rescaled to sourced sizes; separated into first stage, second stage and fairing; materials merged and renamed.",
+    changes: "Reduced from 157,889 triangles; the wordmark, logos, flags and mission marks removed with the two textures that carried them; rescaled to sourced sizes; separated into first stage, second stage and fairing; its materials made into one new picture drawn by this package. Changed further by this package into the earlier Falcon 9s, Falcon Heavy and a landed first stage.",
   },
   "kubaha-dragon-2": {
     title: "SpaceX - Dragon 2",
@@ -90,7 +90,7 @@ export const MODEL_CREDITS = {
     sourceUrl: "https://sketchfab.com/3d-models/spacex-dragon-2-1b125e30a2cb442288580290536fbe5d",
     licence: "CC BY 4.0",
     licenceUrl: LICENCE_URL,
-    changes: "Reduced from 42,974 triangles; rescaled to sourced sizes; separated into capsule and trunk; materials merged and renamed.",
+    changes: "Reduced from 42,974 triangles; rescaled to sourced sizes; separated into capsule and trunk; its materials made into one new picture drawn by this package. Changed further by this package into the cargo version.",
   },
   "progressth-dragon-1": {
     title: "SpaceX Cargo Dragon",
@@ -100,15 +100,6 @@ export const MODEL_CREDITS = {
     licence: "CC BY 4.0",
     licenceUrl: LICENCE_URL,
     changes: "Merged from 414 meshes; the logo decal and the hidden pressure vessel removed; rescaled to sourced sizes; stood upright; separated into capsule and trunk; materials merged and renamed.",
-  },
-  "antonio-falcon-heavy": {
-    title: "SpaceX Falcon Heavy(Low Poly)",
-    creator: "Antonio_Adams",
-    creatorUrl: "https://sketchfab.com/AAdams3112",
-    sourceUrl: "https://sketchfab.com/3d-models/spacex-falcon-heavylow-poly-0dc068a462e34258b3872085a7f592c8",
-    licence: "CC BY 4.0",
-    licenceUrl: LICENCE_URL,
-    changes: "The wordmark and logos painted out of its colour, roughness and normal maps, which were also resized; rescaled to sourced sizes; separated into its centre core and two side boosters by its own connected pieces.",
   },
   "echo3-grasshopper": {
     title: "SpaceX Grasshopper",

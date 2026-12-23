@@ -59,7 +59,7 @@ test("Starman sits in the car: inside its length and width, his helmet above its
 test("Falcon Heavy's test flight carries the first car and Starman in its fairing, and only they fly on in space", () => {
   const report = check({ rocket: "falcon-heavy", variant: "test-flight" });
   assert.ok(report.ok && !report.custom);
-  assert.deepEqual(report.credits.map((credit) => credit.id).sort(), ["antonio-falcon-heavy", "the86guy-roadster"]);
+  assert.deepEqual(report.credits.map((credit) => credit.id).sort(), ["stanley-falcon-9", "the86guy-roadster"]);
   const car = report.parts.find(({ slot }) => slot === "car")?.part;
   assert.equal(car?.painted?.file, "roadster-first-generation-car.glb");
   assert.ok((car?.strapOn?.y ?? 0) > 56.9 && (car?.strapOn?.y ?? 0) < 70 - 4);
@@ -87,7 +87,7 @@ test("any of the three cars can ride in Falcon Heavy's payload slot; the two tha
     }
   }
   const credits = check({ rocket: "falcon-heavy", variant: "test-flight-second-generation-2" }).credits.map((credit) => credit.id).sort();
-  assert.deepEqual(credits, ["antonio-falcon-heavy", "gmmichaelonearth-roadster", "minchou19-wheels"]);
+  assert.deepEqual(credits, ["gmmichaelonearth-roadster", "minchou19-wheels", "stanley-falcon-9"]);
   // a flight that did not happen has no timeline to play
   for (const id of ["test-flight-second-generation", "test-flight-second-generation-2"]) assert.equal(flightOf("falcon-heavy", id), null, id);
 });
