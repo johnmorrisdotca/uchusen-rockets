@@ -1,6 +1,6 @@
 // The paints and the shapes that several rockets share, and what each detailed model file is.
 import type { Paint, Part } from "./kit.ts";
-import { near, polar, shade } from "./kit.ts";
+import { chance, near, polar, shade } from "./kit.ts";
 
 export const WHITE = "#d3d3ce";
 export const CREAM = "#c8c4b6";
@@ -59,4 +59,30 @@ export function fairing(part: Part, o: { r: number; joint?: number; height: numb
   const vents = o.vents ?? 0;
   for (let i = 0; i < vents; i++) part.boxes("soot", o.r, o.straight * 0.12, [((i + 0.5) * 360) / vents], 0.16, 0.16, 0.035, "#303133");
   well(part, foot[0][0], 0, 0.5);
+}
+
+/** Soft patches of light and dark over a hull, for foam and bare metal: `amount` either side of 1, patches `wide` degrees by `tall` metres. */
+export function mottle(seed: number, amount: number, wide = 15, tall = 2): (az: number, y: number) => number {
+  const count = Math.round(360 / wide);
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  return (az, y) => {
+    const [u, v] = [(((az % 360) + 360) % 360) / wide, y / tall];
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const [s, t] = [ease(u - i), ease(v - j)];
+    const at = (a: number, b: number) => chance((i + a) % count, j + b, seed);
+    const mix = (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t;
+    return 1 + (mix - 0.5) * 2 * amount;
+  };
+}
+
+/** A patch of paint laid on a hull, `wide` metres round it. */
+export function patch(part: Part, r: number, y0: number, y1: number, az: number, wide: number, colour: string): void {
+  const half = ((wide / 2 / r) * 180) / Math.PI;
+  part.turn("white", { profile: [[r + 0.012, y0], [r + 0.012, y1]], arc: [az - half, az + half], segs: 2, colour });
+}
+
+/** An open frame between two rings: `bays` crossed pairs of rods. */
+export function lattice(part: Part, r0: number, y0: number, r1: number, y1: number, bays: number, rod: number, colour: string, start = 0): void {
+  const step = 360 / bays;
+  for (let i = 0; i < bays; i++) for (const way of [0.5, -0.5]) part.pipe("white", [polar(r0, y0, start + i * step), polar(r1, y1, start + (i + way) * step)], rod, colour, 6);
 }

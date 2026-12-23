@@ -79,8 +79,10 @@ function tower(): Piece[] {
   ];
 }
 
-const FROM = "This package's code, from the sourced sizes; the upper stage's and the abort tower's lengths are what the whole leaves, judged from photographs. No licensed model is used, and no name, flag or mark is drawn.";
+const FROM = "This package's code, from the sourced sizes; the upper stage's and the abort tower's lengths are what the whole leaves, judged from photographs, as are the paint and the small parts of the painted look's own model. No licensed model is used, and no name, flag or mark is drawn.";
 const NONE = blank("No source read here gives it.");
+
+const painted = (part: string) => ({ file: `sls-${part}.glb`, credit: null });
 
 export const SLS_BUILDS: readonly StackBuild[] = [
   {
@@ -88,13 +90,13 @@ export const SLS_BUILDS: readonly StackBuild[] = [
     variant: "block-1",
     drawnFrom: FROM,
     parts: [
-      { slot: "first-stage", kind: "first-stage", name: "Core stage, Space Launch System", height: CORE, diameter: CORE_R * 2, top: [CORE, CORE_R * 2], pieces: core },
-      { slot: "srb-left", kind: "solid-booster", name: "Five-segment booster, left", height: SRB, diameter: SRB_R * 2, place: { x: -SRB_X, z: 0 }, sourcedDiameter: SLS_SRB_DIAMETER, pieces: booster },
-      { slot: "srb-right", kind: "solid-booster", name: "Five-segment booster, right", height: SRB, diameter: SRB_R * 2, place: { x: SRB_X, z: 0 }, sourcedDiameter: SLS_SRB_DIAMETER, pieces: booster },
-      { slot: "upper-stage", kind: "second-stage", name: "Upper stage and its adapters, Space Launch System", height: UPPER, diameter: CORE_R * 2, bottom: [0, CORE_R * 2], top: [UPPER, ORION_R * 2], sourcedDiameter: NONE, pieces: upperStage },
-      { slot: "service-module", kind: "service-module", name: "Orion's service module", height: SERVICE, diameter: ORION_R * 2, bottom: [0, ORION_R * 2], top: [SERVICE, ORION_R * 2], sourcedDiameter: ORION_DIAMETER, pieces: service },
-      { slot: "capsule", kind: "capsule", name: "Orion's crew module", height: CREW, diameter: ORION_R * 2, bottom: [0, ORION_R * 2], top: [CREW, 1.1], sourcedDiameter: ORION_DIAMETER, pieces: crew },
-      { slot: "escape-tower", kind: "tower", name: "Orion's abort tower and its cover", height: COVER + TOWER, diameter: ORION_R * 2.04, bottom: [COVER, 1.1], sourcedDiameter: NONE, pieces: tower },
+      { slot: "first-stage", kind: "first-stage", name: "Core stage, Space Launch System", height: CORE, diameter: CORE_R * 2, top: [CORE, CORE_R * 2], painted: painted("first-stage"), pieces: core },
+      { slot: "srb-left", kind: "solid-booster", name: "Five-segment booster, left", height: SRB, diameter: SRB_R * 2, place: { x: -SRB_X, z: 0 }, sourcedDiameter: SLS_SRB_DIAMETER, painted: painted("srb"), pieces: booster },
+      { slot: "srb-right", kind: "solid-booster", name: "Five-segment booster, right", height: SRB, diameter: SRB_R * 2, place: { x: SRB_X, z: 0 }, sourcedDiameter: SLS_SRB_DIAMETER, painted: painted("srb"), pieces: booster },
+      { slot: "upper-stage", kind: "second-stage", name: "Upper stage and its adapters, Space Launch System", height: UPPER, diameter: CORE_R * 2, bottom: [0, CORE_R * 2], top: [UPPER, ORION_R * 2], sourcedDiameter: NONE, painted: painted("upper-stage"), pieces: upperStage },
+      { slot: "service-module", kind: "service-module", name: "Orion's service module", height: SERVICE, diameter: ORION_R * 2, bottom: [0, ORION_R * 2], top: [SERVICE, ORION_R * 2], sourcedDiameter: ORION_DIAMETER, painted: painted("service-module"), pieces: service },
+      { slot: "capsule", kind: "capsule", name: "Orion's crew module", height: CREW, diameter: ORION_R * 2, bottom: [0, ORION_R * 2], top: [CREW, 1.1], sourcedDiameter: ORION_DIAMETER, painted: painted("capsule"), pieces: crew },
+      { slot: "escape-tower", kind: "tower", name: "Orion's abort tower and its cover", height: COVER + TOWER, diameter: ORION_R * 2.04, bottom: [COVER, 1.1], sourcedDiameter: NONE, painted: painted("escape-tower"), pieces: tower },
     ],
   },
 ];
