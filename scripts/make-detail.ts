@@ -1,0 +1,25 @@
+// Makes the detailed models that this package draws itself, for the painted look, into models/. Run by hand, never by the build; the results are committed.
+//
+//   node scripts/make-detail.ts [the start of a file's name]
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import process from "node:process";
+import { Part } from "./detail/kit.ts";
+import type { Detail } from "./detail/paint.ts";
+import { SATURN } from "./detail/saturn.ts";
+
+const DETAILS: readonly Detail[] = [...SATURN];
+const only = process.argv[2] ?? "";
+let [triangles, bytes] = [0, 0];
+for (const detail of DETAILS) {
+  if (!detail.file.startsWith(only)) continue;
+  const part = new Part();
+  detail.make(part);
+  const glb = await part.glb(detail.title, detail.changes);
+  writeFileSync(join("models", `${detail.file}.glb`), glb);
+  triangles += part.triangles;
+  bytes += glb.byteLength;
+  const { from, to, reach } = part.size;
+  console.log(`${detail.file.padEnd(40)} ${String(part.triangles).padStart(7)} triangles ${String(Math.round(glb.byteLength / 1024)).padStart(5)} KB   ${from.toFixed(2)} to ${to.toFixed(2)} m, reaches ${reach.toFixed(2)} m`);
+}
+console.log(`${triangles} triangles, ${Math.round(bytes / 1024)} KB`);

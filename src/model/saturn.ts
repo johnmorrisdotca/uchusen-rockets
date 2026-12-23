@@ -28,7 +28,8 @@ const J2_LONG = 11.1 * FT;
 
 function firstStage(): Piece[] {
   const foot = 5;
-  const outer = R1 * 0.63;
+  // the four stand clear of the one in the middle
+  const outer = 4.62;
   const out: Piece[] = [
     tube("white", R1, foot, H1, { rings: [foot + 0.02, 18.5, 24, H1 - 3.4], welds: [11, 32] }),
     floor(R1, foot),
@@ -42,7 +43,7 @@ function firstStage(): Piece[] {
     const at: [number, number] = [outer * Math.sin(deg(az)), outer * Math.cos(deg(az))];
     out.push(...merlin(at, 0, F1_EXIT, F1_LONG));
     // the fairing over each outer engine, and its fin
-    out.push(pod("white", [at[0] * 0.92, at[1] * 0.92], F1_EXIT * 1.08, foot * 0.72, F1_EXIT * 0.3, foot + 4, { outline: true }));
+    out.push(pod("white", at, F1_EXIT * 1.2, foot * 0.72, F1_EXIT * 0.3, foot + 4, { outline: true }));
   }
   out.push(...fins("white", R1, [45, 135, 225, 315], [[0, foot - 1], [4.2, foot - 2.6], [4.2, foot - 1.2], [0, foot + 5]], 0.3));
   return out;
@@ -116,19 +117,21 @@ function escapeTower(): Piece[] {
   return out;
 }
 
+const painted = (part: string) => ({ file: `saturn-v-${part}.glb`, credit: null });
+
 export const SATURN_V_BUILDS: readonly StackBuild[] = [
   {
     rocket: "saturn-v",
     variant: "saturn-v",
-    drawnFrom: "This package's code, its lengths and widths from the sources; the paint and the foot judged from photographs. No licensed model shows it, and no flag or lettering is drawn.",
+    drawnFrom: "This package's code, its lengths and widths from the sources; the paint, the foot and the small parts of the painted look's own model judged from photographs. No licensed model shows it, and no flag or lettering is drawn.",
     parts: [
-      { slot: "first-stage", kind: "first-stage", name: "S-IC, first stage, Saturn V", height: H1, diameter: R1 * 2, top: [H1, R1 * 2], sourcedDiameter: { value: 10.06, source: "wikipedia-saturn-v" }, pieces: firstStage },
-      { slot: "second-stage", kind: "second-stage", name: "S-II, second stage, Saturn V", height: H2, diameter: R1 * 2, bottom: [0, R1 * 2], top: [H2, R1 * 2], sourcedDiameter: { value: 10.06, source: "wikipedia-saturn-v" }, pieces: secondStage },
-      { slot: "third-stage", kind: "third-stage", name: "S-IVB, third stage, Saturn V", height: H3, diameter: R3 * 2, bottom: [0, R1 * 2], top: [H3, R3 * 2], sourcedDiameter: { value: 6.6, source: "wikipedia-saturn-v", note: "21 feet 8 inches. It flares to the second stage's width at its foot." }, pieces: thirdStage },
-      { slot: "adapter", kind: "adapter", name: "Instrument unit and spacecraft adapter, Saturn V", height: HA, diameter: R3 * 2, bottom: [0, R3 * 2], top: [HA, RC * 2], sourcedDiameter: { value: 6.6, source: "wikipedia-saturn-v" }, pieces: adapter },
-      { slot: "service-module", kind: "service-module", name: "Apollo service module", height: NEST + HS, diameter: RC * 2, bottom: [NEST, RC * 2], top: [NEST + HS, RC * 2], sourcedDiameter: { value: 3.91, source: "wikipedia-apollo-csm", note: "12 feet 10 inches." }, pieces: serviceModule },
-      { slot: "capsule", kind: "capsule", name: "Apollo command module", height: HC, diameter: RC * 2, bottom: [0, RC * 2], top: [HC, 0.5], sourcedDiameter: { value: 3.91, source: "wikipedia-apollo-csm", note: "12 feet 10 inches." }, pieces: capsule },
-      { slot: "escape-tower", kind: "tower", name: "Launch escape tower and its cover", height: COVER + TOWER, diameter: (RC + 0.03) * 2, bottom: [COVER, 0.5], sourcedDiameter: blank("No source read here gives it."), pieces: escapeTower },
+      { slot: "first-stage", kind: "first-stage", name: "S-IC, first stage, Saturn V", height: H1, diameter: R1 * 2, top: [H1, R1 * 2], sourcedDiameter: { value: 10.06, source: "wikipedia-saturn-v" }, painted: painted("first-stage"), pieces: firstStage },
+      { slot: "second-stage", kind: "second-stage", name: "S-II, second stage, Saturn V", height: H2, diameter: R1 * 2, bottom: [0, R1 * 2], top: [H2, R1 * 2], sourcedDiameter: { value: 10.06, source: "wikipedia-saturn-v" }, painted: painted("second-stage"), pieces: secondStage },
+      { slot: "third-stage", kind: "third-stage", name: "S-IVB, third stage, Saturn V", height: H3, diameter: R3 * 2, bottom: [0, R1 * 2], top: [H3, R3 * 2], sourcedDiameter: { value: 6.6, source: "wikipedia-saturn-v", note: "21 feet 8 inches. It flares to the second stage's width at its foot." }, painted: painted("third-stage"), pieces: thirdStage },
+      { slot: "adapter", kind: "adapter", name: "Instrument unit and spacecraft adapter, Saturn V", height: HA, diameter: R3 * 2, bottom: [0, R3 * 2], top: [HA, RC * 2], sourcedDiameter: { value: 6.6, source: "wikipedia-saturn-v" }, painted: painted("adapter"), pieces: adapter },
+      { slot: "service-module", kind: "service-module", name: "Apollo service module", height: NEST + HS, diameter: RC * 2, bottom: [NEST, RC * 2], top: [NEST + HS, RC * 2], sourcedDiameter: { value: 3.91, source: "wikipedia-apollo-csm", note: "12 feet 10 inches." }, painted: painted("service-module"), pieces: serviceModule },
+      { slot: "capsule", kind: "capsule", name: "Apollo command module", height: HC, diameter: RC * 2, bottom: [0, RC * 2], top: [HC, 0.5], sourcedDiameter: { value: 3.91, source: "wikipedia-apollo-csm", note: "12 feet 10 inches." }, painted: painted("capsule"), pieces: capsule },
+      { slot: "escape-tower", kind: "tower", name: "Launch escape tower and its cover", height: COVER + TOWER, diameter: (RC + 0.03) * 2, bottom: [COVER, 0.5], sourcedDiameter: blank("No source read here gives it."), painted: painted("escape-tower"), pieces: escapeTower },
     ],
   },
 ];

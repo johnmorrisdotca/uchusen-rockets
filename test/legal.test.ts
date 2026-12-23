@@ -41,6 +41,8 @@ test("no material is named for a product or a mark", () => {
 /** NASA's models that had no mark to remove: looked at, from every side. The station's parts, `iss-*.glb`, are one of them. */
 const NO_MARKS_FOUND = new Set(["mercury-capsule.glb", "space-shuttle-stack-external-tank.glb", "space-shuttle-stack-srb.glb"]);
 const OUR_MATERIALS = new Set([...Object.keys(MATERIALS), "atlas", "painted"]);
+/** The models this package draws itself, by scripts/make-detail.ts: each is as tall as its part. */
+const OWN_HEIGHTS = new Map(PART_ENTRIES.flatMap(({ record }) => (record.painted && !record.painted.credit ? [[record.painted.file, record.height] as const] : [])));
 const modelFiles = readdirSync("models").filter((name) => name.endsWith(".glb"));
 
 test("a painted model carries no logo: only our materials, only the images chosen, and its credit", () => {
@@ -52,7 +54,8 @@ test("a painted model carries no logo: only our materials, only the images chose
     assert.ok((json.images?.length ?? 0) <= 4, `${name}: ${json.images?.length} images`);
     // the materials that carried a mark are gone by name too
     assert.ok(!/logo|serial|wordmark/i.test(JSON.stringify(json.materials)), name);
-    assert.match(json.asset.extras.license, /CC-BY-4\.0|CC0-1\.0|^Public domain, NASA /, name);
+    if (OWN_HEIGHTS.has(name)) assert.deepEqual([json.asset.extras.author, json.asset.extras.license, json.images], ["uchusen-rockets", "MIT", undefined], name);
+    else assert.match(json.asset.extras.license, /CC-BY-4\.0|CC0-1\.0|^Public domain, NASA /, name);
     assert.ok(json.asset.extras.author && json.asset.extras.source && json.asset.extras.title, name);
     assert.ok(json.asset.extras.changes, `${name} says what was changed`);
   }
@@ -177,6 +180,11 @@ test("each painted model is under 8 MB and to its sourced size", () => {
       hi = Math.max(hi, accessor.max[1] / unit);
     }
     const height = (hi - lo) * scale;
+    const own = OWN_HEIGHTS.get(name);
+    if (own) {
+      assert.ok(lift + lo * scale > -0.1 && Math.abs(lift + hi * scale - own) / own < 0.012, `${name}: from ${lift + lo * scale} to ${lift + hi * scale} against ${own}`);
+      continue;
+    }
     const want = sized[name];
     assert.ok(want, `${name} has no sourced size in this test`);
     assert.ok(Math.abs(height - want[0]) / want[0] < 0.012, `${name}: ${height} against ${want[0]}, lift ${lift}`);
@@ -192,6 +200,14 @@ test("NASA's models rest on the owner's decision, which says so, with no suggest
   for (const name of modelFiles) {
     const extras = (JSON.parse(glbJson(new Uint8Array(readFileSync(join("models", name))))) as { asset: { extras: Record<string, string> } }).asset.extras;
     if (extras.author === "NASA") assert.ok(/painted out|removed|no mark/i.test(extras.changes) || NO_MARKS_FOUND.has(name) || name.startsWith("iss-"), `${name} says what became of its marks`);
+  }
+});
+
+test("each model this package draws itself is there, and the notice names its rocket's files as MIT", () => {
+  const notice = readFileSync("NOTICE.md", "utf8");
+  for (const name of OWN_HEIGHTS.keys()) {
+    assert.ok(modelFiles.includes(name), name);
+    assert.ok([...notice.matchAll(/`([a-z0-9-]+-)\*\.glb`/g)].some(([, start]) => name.startsWith(start)), name);
   }
 });
 
