@@ -14,8 +14,9 @@ import { NEW_GLENN } from "./detail/newglenn.ts";
 import { SATURN } from "./detail/saturn.ts";
 import { SLS } from "./detail/sls.ts";
 import { SOYUZ } from "./detail/soyuz.ts";
+import { ATLAS, VULCAN } from "./detail/ula.ts";
 
-const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3];
+const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3, ...ATLAS, ...VULCAN];
 const only = process.argv[2] ?? "";
 let [triangles, bytes] = [0, 0];
 for (const detail of DETAILS) {
