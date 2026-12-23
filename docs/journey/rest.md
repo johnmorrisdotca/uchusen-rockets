@@ -1,6 +1,6 @@
 # The rest of a trip (MODULES-400)
 
-The owner, 2026-11-04: cover what a real trip needs beyond the basics. This is the list, written before any of it is built. Each row after the first table is one later slice, in the order a person would miss it, and each one ships on its own.
+The 2026-11-04 plan covers what a real trip needs beyond the basics. Each row after the first table is one later slice, in the order a person would miss it, and each one ships on its own.
 
 The reference pictures stay outside the repository. They set the mood. Nothing in them is copied.
 

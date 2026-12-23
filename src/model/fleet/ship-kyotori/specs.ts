@@ -50,7 +50,7 @@ export function specification(): { name: string; value: string; note?: string }[
   ];
 }
 
-/** The four ships of the class, by their placeholder letters (the owner picks the names later). */
+/** Placeholder letters for the four ships of the class until they have names. */
 export type Letter = "A" | "B" | "C" | "D";
 export const LETTERS: readonly Letter[] = ["A", "B", "C", "D"];
 
