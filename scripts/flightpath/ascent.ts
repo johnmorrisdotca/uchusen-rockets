@@ -128,7 +128,7 @@ export function missesOf(readings: readonly Reading[], states: readonly State[],
     const [ha, hb] = [hereAt(a), hereAt(b)];
     const here = { airspeed: ha.airspeed + s * (hb.airspeed - ha.airspeed), height: ha.height + s * (hb.height - ha.height) };
     if (kmh !== null) out.push(((here.airspeed * 3.6 - kmh) / loose.kmh) * share);
-    if (km !== null) out.push((((here.height - down) / 1000 - km) / loose.km) * share);
+    if (km !== null) out.push((((here.height - down) / 1000 - km) / Math.min(loose.km, 0.05 + 0.015 * km)) * share);
   }
   return out;
 }

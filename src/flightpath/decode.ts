@@ -53,14 +53,17 @@ function openTrack(packed: PackedTrack, near: number): Track {
   const rows: number[][] = [];
   const add = (row: number[]) => {
     const last = rows[rows.length - 1];
-    if (last && row[0]! <= last[0]!) return;
+    // the first point of a stretch is the last of the one before
+    if (last && row[0]! - last[0]! < 1e-3) return;
     if (last && last[7]! * row[7]! + last[8]! * row[8]! + last[9]! * row[9]! + last[10]! * row[10]! < 0) for (let i = 7; i < 11; i++) row[i] = -row[i]!;
     rows.push(row);
   };
   for (const leg of packed.legs) {
     if (!("from" in leg)) {
       const sum = leg.map(() => 0);
-      for (let i = 0; i < leg[0]!.length; i++) add(leg.map((column, k) => (sum[k]! += column[i]!) * STEPS[k]!));
+      const before = rows[rows.length - 1]?.[2] ?? near;
+      const turns = 360 * Math.round((before - leg[2]![0]! * STEPS[2]) / 360);
+      for (let i = 0; i < leg[0]!.length; i++) add(leg.map((column, k) => (sum[k]! += column[i]!) * STEPS[k]! + (k === 2 ? turns : 0)));
       continue;
     }
     const [t, x, y, z, u, v, w] = leg.from as readonly [number, number, number, number, number, number, number];
