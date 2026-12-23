@@ -206,7 +206,9 @@ export function sideBooster(height: number, r: number, side: 1 | -1): Piece[] {
 export function centreCore(height: number, r: number): Piece[] {
   const first = 47.7;
   // The legs were already a moving group. The grid fins turn the same way as Falcon 9's. The upper stage and the fairing stay on this one part.
-  const pieces = firstStage({ height: first, interstage: 6.5, radius: r, engines: "octaweb", legs: true, fins: true }, true);
+  const pieces = firstStage({ height: first, interstage: 6.5, radius: r, engines: "octaweb", legs: true, fins: true, top: "white" }, true);
+  // a thin black ring where the fins hinge, and white above it
+  pieces.push({ kind: "lathe", material: "black", segs: 48, body: true, profile: [[r + 0.01, first - 7.3], [r + 0.01, first - 6.5]], rings: [first - 6.5] });
   const secondTop = height - 13.1;
   pieces.push({ kind: "lathe", material: "white", segs: 40, body: true, outline: true, profile: [[r, first], [r, secondTop]], rings: [secondTop - 0.02] });
   const fair = fairing({ height: 13.1, radius: 2.6 }, r);

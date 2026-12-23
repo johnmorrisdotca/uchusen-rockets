@@ -158,9 +158,9 @@ const PAINTED: Readonly<Record<string, { file: string; credit: CreditId; ownNozz
   "dragon-dragon-2-trunk": { file: "dragon-dragon-2-trunk.glb", credit: "kubaha-dragon-2" },
   "dragon-dragon-1-capsule": { file: "dragon-dragon-1-capsule.glb", credit: "progressth-dragon-1" },
   "dragon-dragon-1-trunk": { file: "dragon-dragon-1-trunk.glb", credit: "progressth-dragon-1" },
-  "falcon-heavy-falcon-heavy-centre": { file: "falcon-heavy-falcon-heavy-centre.glb", credit: "antonio-falcon-heavy" },
-  "falcon-heavy-falcon-heavy-side-left": { file: "falcon-heavy-falcon-heavy-side-left.glb", credit: "antonio-falcon-heavy" },
-  "falcon-heavy-falcon-heavy-side-right": { file: "falcon-heavy-falcon-heavy-side-right.glb", credit: "antonio-falcon-heavy" },
+  "falcon-heavy-falcon-heavy-centre": { file: "falcon-heavy-falcon-heavy-centre.glb", credit: "stanley-falcon-9" },
+  "falcon-heavy-falcon-heavy-side-left": { file: "falcon-heavy-falcon-heavy-side.glb", credit: "stanley-falcon-9" },
+  "falcon-heavy-falcon-heavy-side-right": { file: "falcon-heavy-falcon-heavy-side.glb", credit: "stanley-falcon-9" },
   "grasshopper-grasshopper-vehicle": { file: "grasshopper-grasshopper-vehicle.glb", credit: "echo3-grasshopper" },
 };
 
@@ -250,7 +250,7 @@ for (const variant of DRAGON_VARIANTS) {
   );
 }
 
-const FH_FROM = "This package's code for the two line looks, proportions taken from Antonio_Adams's low-poly model at the sourced sizes; that model for the painted look. It shows the whole vehicle in one shell, so its centre core, upper stage and fairing stay one part.";
+const FH_FROM = "This package's code for the two line looks, proportions taken from Antonio_Adams's low-poly model at the sourced sizes. The painted look is Stanley Creative's Falcon 9, changed to Falcon Heavy as photographs show it: a white interstage over a thin black ring, nose cones and struts, which this package made. Its centre core, upper stage and fairing stay one part. It is shown new, before a flight.";
 const FH_SIDE_HEIGHT = 45.6;
 const FH_OFFSET = 4.25;
 const figure = (value: number, source: Figure["source"]): Figure => ({ value, source });

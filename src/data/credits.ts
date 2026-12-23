@@ -101,15 +101,6 @@ export const MODEL_CREDITS = {
     licenceUrl: LICENCE_URL,
     changes: "Merged from 414 meshes; the logo decal and the hidden pressure vessel removed; rescaled to sourced sizes; stood upright; separated into capsule and trunk; materials merged and renamed.",
   },
-  "antonio-falcon-heavy": {
-    title: "SpaceX Falcon Heavy(Low Poly)",
-    creator: "Antonio_Adams",
-    creatorUrl: "https://sketchfab.com/AAdams3112",
-    sourceUrl: "https://sketchfab.com/3d-models/spacex-falcon-heavylow-poly-0dc068a462e34258b3872085a7f592c8",
-    licence: "CC BY 4.0",
-    licenceUrl: LICENCE_URL,
-    changes: "The wordmark and logos painted out of its colour, roughness and normal maps, which were also resized; rescaled to sourced sizes; separated into its centre core and two side boosters by its own connected pieces.",
-  },
   "echo3-grasshopper": {
     title: "SpaceX Grasshopper",
     creator: "Echo_3",
