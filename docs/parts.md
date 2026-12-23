@@ -93,6 +93,7 @@ buildPart("raptor-vacuum").record.kind; // "engine"
 | Voyager | This package's plain shape, from the sourced antenna, bus, height and magnetometer boom | NASA's model, the record's marked face removed, scaled so the antenna is 3.7 m: 4,529 triangles and 74 KB |
 | Juno | This package's plain shape, from the sourced body, span and array width | NASA's model, scaled so the arrays span 20 m: 5,710 triangles and 97 KB |
 | James Webb Space Telescope | This package's plain shape, from the sourced sunshield and the 6.5 m mirror | NASA's model, scaled so the sunshield's long side is 21.197 m: 18,599 triangles and 281 KB |
+| Nancy Grace Roman Space Telescope | This package's plain shapes, measured from NASA's model at the sourced mirror | NASA's model, scaled so the primary mirror is 2.4 m: 30,613 triangles and 332 KB |
 | Parker Solar Probe | This package's plain shape, from the sourced height, body and heat shield | NASA's model, its pictures left out, scaled so the heat shield is 2.4 m, with the loose pieces under 7 cm left out: 3,366 triangles and 59 KB |
 | Cassini | This package's plain shape, from the sourced height and antenna | NASA's model, its pictures left out, scaled so the antenna is 4 m: 5,968 triangles and 99 KB |
 | Galileo | This package's plain shape, from the sourced height and magnetometer boom | NASA's model, scaled so its longest side is the 11 m boom: 4,857 triangles and 70 KB |
@@ -101,6 +102,7 @@ buildPart("raptor-vacuum").record.kind; // "engine"
 | Europa Clipper | This package's plain shape, from the sourced span and antenna | NASA VTAD's model, its pictures left out, scaled so the arrays span about 30 m: 14,942 triangles and 223 KB |
 | Viking Lander | This package's plain shape, from the sourced body, clearance, footpad triangle and height | NASA's model, scaled so the footpad triangle is 2.21 m: 13,999 triangles and 202 KB |
 | Starlink, F9-1 and F9-2 | This package's own plates, from the filing's bus and array sizes; the 0.1 m thickness judged from photographs | The same plates. No separate model file |
+| Starlink V3, wings open and folded | This package's own plates: the filing's wings, an estimated bus | William Jacobs's model (MIT), its wings built here: 4,362 triangles, about 200 KB a form |
 | LAGEOS-1 | This package's own sphere, 0.60 m across, from the International Laser Ranging Service. The drawing shows the sphere alone | The same sphere. No separate model file |
 | Explorer 1 | This package's own tube and cone, NASA's 203 cm by 15.9 cm; the cone's 0.3 m is judged from photographs. The whip antennas are not drawn: their length is not given | The same tube and cone. No separate model file |
 | Vanguard 1 | This package's own 6.44-inch sphere and six deployed antennas from NASA TN D-495 | The same sphere and antennas. No separate model file |
