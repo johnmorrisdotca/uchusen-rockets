@@ -65,6 +65,8 @@ function payload(): Piece[] {
   return out;
 }
 
+const painted = (part: string) => ({ file: `n1-${part}.glb`, credit: null });
+
 const stage = (slot: string, kind: "first-stage" | "second-stage" | "third-stage" | "fourth-stage" | "fifth-stage", name: string, height: number, r: number, next: number, key: keyof typeof N1_DIAMETERS, pieces: () => Piece[]) => ({
   slot,
   kind,
@@ -74,6 +76,7 @@ const stage = (slot: string, kind: "first-stage" | "second-stage" | "third-stage
   ...(kind === "first-stage" ? {} : { bottom: [0, r * 2] as [number, number] }),
   top: [height, next * 2] as [number, number],
   sourcedDiameter: N1_DIAMETERS[key],
+  painted: painted(slot),
   pieces,
 });
 
@@ -81,14 +84,14 @@ export const N1_BUILDS: readonly StackBuild[] = [
   {
     rocket: "n1",
     variant: "n1",
-    drawnFrom: "This package's code, from the sourced blocks' lengths and maximum widths and the sourced whole. The lower three blocks make one cone, as their sources say: each narrows evenly from its maximum width to the next block's, and Block V to the shroud's. An open truss joins Blocks A and B and Blocks B and V. The shroud is as wide as its page says, stands on Block V and covers Blocks G and D. The payload, its shroud and the escape tower are not given apart, so they are one part, an estimate, what the whole leaves above Block V. The truss heights, the shroud's cones and the tower are judged from photographs. Block A has thirty engines in two rings, twenty-four and six, as its page says; the engines' size and the paint are not sourced. No licensed model is used, and no name or mark is drawn.",
+    drawnFrom: "This package's code, from the sourced blocks' lengths and maximum widths and the sourced whole. The lower three blocks make one cone, as their sources say: each narrows evenly from its maximum width to the next block's, and Block V to the shroud's. An open truss joins Blocks A and B and Blocks B and V. The shroud is as wide as its page says, stands on Block V and covers Blocks G and D. The payload, its shroud and the escape tower are not given apart, so they are one part, an estimate, what the whole leaves above Block V. The truss heights, the shroud's cones and the tower are judged from photographs. Block A has thirty engines in two rings, twenty-four and six, as its page says; the engines' size is not sourced, and the paint and small parts of the painted look's own model are judged from photographs. No licensed model is used, and no name or mark is drawn.",
     parts: [
       stage("first-stage", "first-stage", "Block A, N1", A, RA, RB, "block-a", blockA),
       stage("second-stage", "second-stage", "Block B, N1", B, RB, RV, "block-b", blockB),
       stage("third-stage", "third-stage", "Block V, N1", V, RV, RG, "block-v", blockV),
       stage("fourth-stage", "fourth-stage", "Block G, N1", G, RG, RD, "block-g", blockG),
       stage("fifth-stage", "fifth-stage", "Block D, N1", D, RD, RD, "block-d", blockD),
-      { slot: "payload", kind: "payload", name: "Payload, shroud and escape tower, not given apart, N1", height: PAYLOAD, diameter: RS * 2, bottom: [NEST, RD * 2], sourcedDiameter: N1_PAYLOAD_DIAMETER, pieces: payload },
+      { slot: "payload", kind: "payload", name: "Payload, shroud and escape tower, not given apart, N1", height: PAYLOAD, diameter: RS * 2, bottom: [NEST, RD * 2], sourcedDiameter: N1_PAYLOAD_DIAMETER, painted: painted("payload"), pieces: payload },
     ],
   },
 ];
