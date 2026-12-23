@@ -59,6 +59,8 @@ const TRACKS: Record<FlightPathId, () => Promise<{ FLIGHT: PackedFlight }>> = {
 /**
  * Loads one flight's path, about 6 KB over the wire, and opens it. A day in orbit is worked out here from where it starts, which takes a few milliseconds.
  *
+ * @param id A flight in `FLIGHT_PATHS`.
+ * @returns The path, ready for `craftAt`.
  * @example
  * ```ts
  * import { craftAt, loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";

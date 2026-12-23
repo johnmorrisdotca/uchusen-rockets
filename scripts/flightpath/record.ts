@@ -4,8 +4,8 @@ import { addScaled, cross, dot, type Vec3 } from "../../src/physics/vector.ts";
 import { headingOf, type PackedLeg, rowOf, STEPS } from "../../src/flightpath/decode.ts";
 import { type Control, type Here, hereAt, unit } from "./sim.ts";
 
-/** Which way the heat shield faces: straight at a given direction as far as the nose lets it, or simply carried along with the nose. */
-export type Belly = ((here: Here) => Vec3) | "carried";
+/** Which way the heat shield faces: straight at a given direction as far as the nose lets it. */
+export type Belly = (here: Here) => Vec3;
 
 export interface FlownLeg {
   kind: "flown";
@@ -47,19 +47,16 @@ const square = (v: Vec3, to: Vec3): Vec3 => unit(addScaled(v, to, -dot(v, to)));
 
 export type Row = number[];
 
-/** Every state of a flown stretch as a row: time, place, rates and turn. `belly` is where the heat shield faced before, in east, up and south. */
-export function rowsOf(leg: FlownLeg, near: number, belly: Vec3 | undefined): { rows: Row[]; belly: Vec3 } {
-  let held = belly;
+/** Every state of a flown stretch as a row: time, place, rates and turn. */
+function rowsOf(leg: FlownLeg, near: number): Row[] {
   let last = near;
-  const rows = leg.states.map((state) => {
+  return leg.states.map((state) => {
     const here = hereAt(state);
     const nose = local(here, leg.control.nose(here));
-    held = square(leg.belly === "carried" ? held! : local(here, leg.belly(here)), nose);
-    const row = [...rowOf(state, last), ...turnOf(nose, held)];
+    const row = [...rowOf(state, last), ...turnOf(nose, square(local(here, leg.belly(here)), nose))];
     last = row[2]!;
     return row;
   });
-  return { rows, belly: held! };
 }
 
 const M_PER_DEGREE = 111_200;
@@ -149,16 +146,14 @@ export function packCoast(leg: CoastLeg, before: Row, after: Row | undefined): P
 }
 
 /** Packs a craft's whole path. */
-export function packLegs(legs: readonly AnyLeg[], near: number, belly: Vec3 | undefined): { legs: PackedLeg[]; belly: Vec3 | undefined; kept: number } {
-  let held = belly;
+export function packLegs(legs: readonly AnyLeg[], near: number): { legs: PackedLeg[]; kept: number } {
   let last = near;
   let kept = 0;
   const rows = legs.map((leg) => {
     if (leg.kind === "coast") return undefined;
-    const made = rowsOf(leg, last, held);
-    held = made.belly;
-    last = made.rows.at(-1)![2]!;
-    return made.rows;
+    const made = rowsOf(leg, last);
+    last = made.at(-1)![2]!;
+    return made;
   });
   const packed = legs.map((leg, i): PackedLeg => {
     if (leg.kind === "coast") return packCoast(leg, rows[i - 1]!.at(-1)!, rows[i + 1]?.[0]);
@@ -166,5 +161,5 @@ export function packLegs(legs: readonly AnyLeg[], near: number, belly: Vec3 | un
     kept += thinned.length;
     return packRows(thinned);
   });
-  return { legs: packed, belly: held, kept };
+  return { legs: packed, kept };
 }

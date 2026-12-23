@@ -118,6 +118,11 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
       const close = at(path, vehicle, end - 0.02);
       assert.ok(close.speed < (track.ending === "splashdown" ? 6 : 1), `${vehicle} comes down at ${close.speed} m/s`);
       assert.ok(noseUp(close.turn) > Math.cos(3 * RAD), `${vehicle} is ${Math.acos(noseUp(close.turn)) / RAD} degrees from upright`);
+      if (track.ending === "caught") {
+        // it hangs in the arms the way round it stood on the pad
+        const same = Math.abs(state.turn.reduce((sum, one, i) => sum + one * at(path, "stack", 0).turn[i]!, 0));
+        assert.ok((2 * Math.acos(Math.min(1, same))) / RAD < 2, `${vehicle} hangs ${(2 * Math.acos(Math.min(1, same))) / RAD} degrees off`);
+      }
       if (track.ending === "caught") assert.ok(close.base > (vehicle === "ship" ? 80 : 50) && close.base < (vehicle === "ship" ? 95 : 65), `${vehicle} is held at ${close.base} m`);
       else assert.ok(Math.abs(close.base) < 3, `${vehicle} comes down at ${close.base} m`);
     }

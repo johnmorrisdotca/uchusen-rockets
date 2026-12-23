@@ -57,9 +57,11 @@ const PAD_1 = { latitude: 25.9961, longitude: -97.1544, base: 21 };
 const PAD_2 = { latitude: 25.9971, longitude: -97.1581, base: 21 };
 /** The tracked points: 0.36 of the booster's length up and 0.48 of the ship's, near the middle of the mass when little propellant is left. */
 const V3: { booster: Craft; ship: Craft } = { booster: { length: 72.3, pivot: 26 }, ship: { length: 52.1, pivot: 25 } };
+const V1_V2: { booster: Craft; ship: Craft } = { booster: { length: 71, pivot: 25.6 }, ship: { length: 52.1, pivot: 25 } };
 /** The heights of the tracked points when the arms hold them: the engines' ends stand 58 m and 86.5 m up. */
 const CAUGHT = { booster: 84, ship: 111.5 };
 const V3_BOOSTER = { mass: 340e3, base: 63.6, flank: 650 };
+const V1_BOOSTER = { mass: 310e3, base: 63.6, flank: 640 };
 
 export const FLIGHTS: readonly FlightFacts[] = [
   {
@@ -127,5 +129,35 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["ship-caught", 81152, "s", "r", "https://en.wikipedia.org/wiki/Starship_flight_15", 81154],
     ],
     engines: { k: [[0, 33], [139, 5]], b: [[141, 5], [152, 6], [162, 13], [178, 13], [184, 5], [188, 0], [376, 13], [388, 3], [396, 0]], s: [[141, 6], [491.5, 0], [1570, 1], [1590, 0], [77757, 1], [77767, 0], [81134, 3], [81152, 0]] },
+  },
+  {
+    id: "starship-flight-11",
+    liftoffAt: "2025-10-13T23:23:45Z",
+    readings: "flight-11.json",
+    climb: { pad: PAD_1, ...V1_V2, liftoff: 2, cutoff: 159, staging: 161, shipCutoff: 542.5, orbit: { apogee: 192, perigee: -1, inclination: 26.5, within: 3 } },
+    back: { back: { start: 171, most: 210, end: 220 }, landing: { start: 380, few: 390, end: 408, left: 15, burn: [40, 34, 12, 10, 10, 10] }, goal: { height: V1_V2.booster.pivot }, ...V1_BOOSTER, ending: "splashdown" },
+    descent: {
+      pushes: [{ key: "relight", start: 2269, end: 2274, change: 15, spread: 8 }], after: { push: "relight", apogee: 192, perigee: 50, within: 3 },
+      air: 2600, entry: 2863, landing: { burn: 3958, flip: 3960, end: 3985 }, goal: { latitude: -19, longitude: 107, height: V1_V2.ship.pivot, within: 10 }, ending: "splashdown",
+    },
+    events: [
+      ["liftoff", 2, "k", "p", mission(11)],
+      ["max-q", 62, "k", "p", mission(11)],
+      ["meco", 159, "k", "r", webcast(11), 157],
+      ["hot-staging", 161, "k", "c", later(2), 159],
+      ["boostback", 171, "b", "c", later(2), 169],
+      ["boostback-end", 220, "b", "c", later(2), 218],
+      ["booster-landing", 380, "b", "p", mission(11)],
+      ["booster-splashdown", 408, "b", "r", webcast(11), 396],
+      ["seco", 542.5, "s", "r", webcast(11), 538],
+      ["payload", 1108, "s", "p", mission(11)],
+      ["payload-end", 1533, "s", "p", mission(11)],
+      ["relight", 2269, "s", "p", mission(11)],
+      ["entry", 2863, "s", "p", mission(11)],
+      ["ship-burn", 3958, "s", "p", mission(11)],
+      ["flip", 3960, "s", "p", mission(11)],
+      ["splashdown", 3985, "s", "p", mission(11)],
+    ],
+    engines: { k: [[2, 33], [159, 3]], b: [[161, 3], [171, 13], [220, 0], [380, 13], [390, 3], [408, 0]], s: [[161, 6], [542.5, 0], [2269, 1], [2274, 0], [3958, 3], [3985, 0]] },
   },
 ];

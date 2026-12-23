@@ -5,6 +5,7 @@ import type { CraftState, FlightPath, Vehicle } from "./types.ts";
 /**
  * An empty state for `craftAt` to fill, one for each craft that is followed.
  *
+ * @returns A state at 0 seconds, waiting on the pad.
  * @example
  * ```ts
  * import { craftAt, emptyState, loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";
@@ -20,6 +21,11 @@ export const emptyState = (): CraftState => ({ t: 0, latitude: 0, longitude: 0, 
 /**
  * A craft's state at a time, in seconds after liftoff. Before the stack parts, the booster and the ship are where the stack has them. Before liftoff and after a path's end the craft stays where it is; after the end `phase` is `ended`, and the track's `ending` says whether there is still a craft to draw. Give it a state to fill and it makes no garbage.
  *
+ * @param path The flight, from `loadFlightPath`.
+ * @param vehicle The craft to follow.
+ * @param t Seconds after liftoff.
+ * @param out The state to fill; a new one if left out.
+ * @returns `out`, filled.
  * @example
  * ```ts
  * import { craftAt, loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";

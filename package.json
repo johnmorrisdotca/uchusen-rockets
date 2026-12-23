@@ -82,6 +82,11 @@
       "import": "./dist/physics/index.js",
       "default": "./dist/physics/index.js"
     },
+    "./flightpath": {
+      "types": "./dist/flightpath/index.d.ts",
+      "import": "./dist/flightpath/index.js",
+      "default": "./dist/flightpath/index.js"
+    },
     "./element": {
       "types": "./dist/element.d.ts",
       "import": "./dist/element.js",
