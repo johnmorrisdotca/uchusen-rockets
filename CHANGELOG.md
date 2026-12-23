@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-23
+
+- The controls of the rocket view, the flight bar and the build bar can no longer be selected as text by a drag or a long press. ロケットの表示、飛行バー、組み立てバーの操作部分の文字は、ドラッグや長押しで選択されなくなりました。
+- The demo now uses kazoku-ui 1.10.3 and wakusei-planets 1.5.1. In its view controls, pressing Left or Right, a turn speed, or Angle, Tilt, Roll or All now starts the turn. デモは kazoku-ui 1.10.3 と wakusei-planets 1.5.1 を使うようになりました。表示の操作で「左へ」「右へ」、回転の速さ、「角度」「傾き」「ロール」「すべて」を押すと、回転が始まります。
+
 ## [0.44.0] - 2026-12-23
 
 - Search models and parts by kind with tags in English, Japanese and French. 英語、日本語、フランス語のタグで、モデルや部品を種類ごとに探せます。
