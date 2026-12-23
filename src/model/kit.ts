@@ -17,7 +17,7 @@ export function nose(material: MaterialName, r: number, y0: number, y1: number, 
   const steps = 10;
   const profile: [number, number][] = [];
   for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
+    const t = Math.sin((i / steps) * (Math.PI / 2));
     profile.push([r * Math.sqrt(Math.max(0, 1 - t ** (2 * blunt))), y0 + (y1 - y0) * t]);
   }
   profile[steps] = [0.001, y1];
