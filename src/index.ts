@@ -16,6 +16,7 @@ export type { Partner, PartnerCode, PartnerGroup, PartnerWords } from "./data/pa
 export { FLIGHT_LOG, flightLogOf } from "./data/flight-log.ts";
 export type { LoggedFlight } from "./data/flight-log.ts";
 export { moved, movingGroupsOf } from "./model/moves.ts";
+export type { FlapAngle, RocketPose } from "./pose.ts";
 export { PROPELLANTS, propellantOf } from "./data/propellants.ts";
 export type { EnginePropellant, FlameKind } from "./data/propellants.ts";
 export { SOURCES } from "./data/sources.ts";
