@@ -134,10 +134,11 @@ export const FLIGHTS: readonly FlightFacts[] = [
     id: "starship-flight-11",
     liftoffAt: "2025-10-13T23:23:45Z",
     readings: "flight-11.json",
-    climb: { pad: PAD_1, ...V1_V2, liftoff: 2, cutoff: 159, staging: 161, shipCutoff: 542.5, orbit: { apogee: 192, perigee: -1, inclination: 26.5, within: 3 } },
+    climb: { pad: PAD_1, ...V1_V2, liftoff: 2, cutoff: 159, staging: 161, shipFew: 526, shipCutoff: 542.5, orbit: { apogee: 192, perigee: -1, inclination: 26.5, within: 3 } },
     back: { back: { start: 171, most: 210, end: 220 }, landing: { start: 380, few: 390, end: 408, left: 15, burn: [40, 34, 12, 10, 10, 10] }, goal: { height: V1_V2.booster.pivot }, ...V1_BOOSTER, ending: "splashdown" },
     descent: {
-      pushes: [{ key: "relight", start: 2269, end: 2274, change: 15, spread: 8 }], after: { push: "relight", apogee: 192, perigee: 50, within: 3 },
+      // the webcast's speed jumps by 18.6 m/s across it
+      pushes: [{ key: "relight", start: 2269, end: 2274, change: 18.6, spread: 0.5 }],
       air: 2600, entry: 2863, landing: { burn: 3958, flip: 3960, end: 3985 }, goal: { latitude: -19, longitude: 107, height: V1_V2.ship.pivot, within: 10 }, ending: "splashdown",
     },
     events: [
@@ -158,6 +159,6 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["flip", 3960, "s", "p", mission(11)],
       ["splashdown", 3985, "s", "p", mission(11)],
     ],
-    engines: { k: [[2, 33], [159, 3]], b: [[161, 3], [171, 13], [220, 0], [380, 13], [390, 3], [408, 0]], s: [[161, 6], [542.5, 0], [2269, 1], [2274, 0], [3958, 3], [3985, 0]] },
+    engines: { k: [[2, 33], [159, 3]], b: [[161, 3], [171, 13], [220, 0], [380, 13], [390, 3], [408, 0]], s: [[161, 6], [526, 3], [542.5, 0], [2269, 1], [2274, 0], [3958, 3], [3985, 0]] },
   },
 ];

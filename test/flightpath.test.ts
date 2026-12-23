@@ -3,14 +3,17 @@ import { strict as assert } from "node:assert";
 import { describe, test } from "vitest";
 import { metresToPlace, placeToMetres, RAD } from "../src/flightpath/earth.ts";
 import { craftAt, emptyState, FLIGHT_PATHS, type FlightPath, type FlightPathId, loadFlightPath, type Vehicle } from "../src/flightpath/index.ts";
+import { elementsOf } from "../src/physics/index.ts";
 import { missesOfPath, readingsOf } from "../scripts/flightpath/flight.ts";
 import { FLIGHTS } from "../scripts/flightpath/flights.ts";
 
 /** What each flight's sources say of its orbit and its ends, written out here again so that the facts file is not checked against itself. Heights are from the equator's radius. */
-const KNOWN: Partial<Record<FlightPathId, { orbit?: { low: number; high: number; from: number; to: number }; ship?: { latitude: number; longitude: number; within: number }; booster?: { latitude: number; longitude: number; within: number }; ends?: { booster?: number; ship?: number } }>> = {
-  "starship-flight-16": { orbit: { low: 264, high: 275, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, ends: { ship: 81_141 } },
+const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number; low: number; inclination: number; within: number }; orbit?: { low: number; high: number; from: number; to: number }; ship?: { latitude: number; longitude: number; within: number }; booster?: { latitude: number; longitude: number; within: number }; ends?: { booster?: number; ship?: number } }>> = {
+  "starship-flight-16": { cutoff: { at: 800, high: 278, low: -40, inclination: 30.5, within: 8 }, orbit: { low: 264, high: 275, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, ends: { ship: 81_141 } },
   // 272 by 261 km as tracked, and 278 by 276 as another source has it: the path lies between
-  "starship-flight-15": { orbit: { low: 264, high: 276, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.97, longitude: -97, within: 0.3 }, ends: { ship: 81_152 } },
+  "starship-flight-15": { cutoff: { at: 800, high: 275, low: -40, inclination: 30.5, within: 8 }, orbit: { low: 264, high: 276, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.97, longitude: -97, within: 0.3 }, ends: { ship: 81_152 } },
+  // the ship's place is the target area, the same as flight 10's
+  "starship-flight-11": { cutoff: { at: 800, high: 192, low: -1, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.9, within: 0.4 }, ends: { ship: 3985 } },
 };
 
 /** How far a path may lie from a reading of the webcast: km/h, and km above and below a height of 10 km. The readings themselves are whole kilometres above that, and hold still for some seconds now and then. */
@@ -143,6 +146,24 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
         assert.ok(climb < 0.5, `${vehicle} at ${t.toFixed(1)} rises at ${climb} m/s`);
       }
     }
+  });
+
+  test("coasts on the path its engines left it on", async () => {
+    const path = await loaded;
+    const cutoff = KNOWN[id]?.cutoff;
+    if (!cutoff) return;
+    const [a, b] = [at(path, "ship", cutoff.at), at(path, "ship", cutoff.at + 1)];
+    const still = (state: typeof a): [number, number, number] => {
+      const [x, y, z] = metres(state);
+      const turn = 7.292115e-5 * state.t;
+      return [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn), z];
+    };
+    const [p, q] = [still(a), still(b)];
+    const middle: [number, number, number] = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
+    const got = elementsOf(3.986004418e14, middle, [q[0] - p[0], q[1] - p[1], q[2] - p[2]]);
+    const [high, low] = [got.apoapsis / 1000 - 6378.137, got.periapsis / 1000 - 6378.137];
+    assert.ok(Math.abs(high - cutoff.high) < cutoff.within && Math.abs(low - cutoff.low) < cutoff.within, `${high} by ${low} km`);
+    assert.ok(Math.abs(got.i / RAD - cutoff.inclination) < 0.1, `${got.i / RAD} degrees`);
   });
 
   test("goes round as its orbit says", async () => {
