@@ -3,9 +3,9 @@ import { SOYUZ_BOOSTER_DIAMETER } from "../data/soyuz.ts";
 import { blank } from "../data/types.ts";
 import { deg } from "../framing.ts";
 import { merlin } from "./falcon.ts";
-import { fairingShell, floor, tube } from "./kit.ts";
-import type { Piece, Vec3 } from "./pieces.ts";
-import { radial, strut } from "./pieces.ts";
+import { brace, fairingShell, floor, tube } from "./kit.ts";
+import type { Piece } from "./pieces.ts";
+import { radial } from "./pieces.ts";
 import type { StackBuild } from "./stacks.ts";
 
 const WHOLE = 46.3;
@@ -20,6 +20,8 @@ const FAIRING = WHOLE - CORE - THIRD;
 const FAIRING_R = 1.65;
 const SPAN = 10.3 / 2;
 const CHAMBER = 0.34;
+/** How tall the open frame under the third stage is. */
+const OPEN = 1;
 
 /** Four chambers in a square, as one engine of this family has. */
 const chambers = (at: readonly [number, number], y: number, spread: number): Piece[] =>
@@ -29,16 +31,12 @@ function core(): Piece[] {
   const start = 1.3;
   const shoulder = BOOST + 0.9;
   return [
-    { kind: "lathe", material: "white", segs: 40, body: true, outline: true, profile: [[WAIST, start], [CORE_R * 0.86, shoulder * 0.55], [CORE_R, shoulder], [CORE_R, CORE - 3.6], [THIRD_R * 1.02, CORE - 2.4]], rings: [start + 0.02, shoulder, CORE - 3.6], welds: [11] },
+    { kind: "lathe", material: "white", segs: 40, body: true, outline: true, profile: [[WAIST, start], [CORE_R * 0.86, shoulder * 0.55], [CORE_R, shoulder], [THIRD_R, CORE - OPEN - 0.5], [THIRD_R, CORE - OPEN]], rings: [start + 0.02, shoulder, CORE - OPEN - 0.5], welds: [11] },
     floor(WAIST, start),
     ...chambers([0, 0], 0, 0.42),
     // the open frame between the core and the third stage
-    ...[45, 135, 225, 315].flatMap((az): Piece[] => {
-      const a = deg(az);
-      const at = (r: number, y: number): Vec3 => [r * Math.sin(a), y, r * Math.cos(a)];
-      return [strut("dark", at(THIRD_R * 0.96, CORE - 2.4), at(THIRD_R * 0.96, CORE), 0.12, 0.12)];
-    }),
-    { kind: "lathe", material: "dark", segs: 28, under: true, profile: [[0, CORE - 2.4], [THIRD_R, CORE - 2.4]] },
+    ...Array.from({ length: 12 }, (_, i) => i * 30).flatMap((az) => [15, -15].map((way) => brace("dark", [THIRD_R * 0.95, CORE - OPEN, az], [THIRD_R * 0.95, CORE, az + way], 0.08))),
+    { kind: "lathe", material: "dark", segs: 28, under: true, profile: [[0, CORE - OPEN], [THIRD_R, CORE - OPEN]] },
   ];
 }
 
@@ -66,7 +64,8 @@ function booster(az: number): Piece[] {
 
 const third = (): Piece[] => [tube("white", THIRD_R, 0, THIRD, { rings: [0.02, THIRD - 0.02], welds: [THIRD * 0.5] }), floor(THIRD_R, 0), ...merlin([0, 0], -0.0, 0.5, 1)];
 
-const FROM = "This package's code, from the sourced whole, core, boosters, third stage and width over the fins; the waist, the boosters' lean, the fairing's length and the paint are judged from photographs. No licensed model is used, and no name or mark is drawn.";
+const FROM = "This package's code, from the sourced whole, core, boosters, third stage and width over the fins; the waist, the boosters' lean, the open frame, the fairing's length, the paint and the small parts of the painted look's own model are judged from photographs. No licensed model is used, and no name or mark is drawn.";
+const painted = (part: string) => ({ file: `soyuz-${part}.glb`, credit: null });
 const STAND = WAIST + BOOST_R;
 const place = (az: number) => ({ x: STAND * Math.sin(deg(az)), z: STAND * Math.cos(deg(az)) });
 
@@ -76,10 +75,10 @@ export const SOYUZ_BUILDS: readonly StackBuild[] = [
     variant: "soyuz-2",
     drawnFrom: FROM,
     parts: [
-      { slot: "first-stage", kind: "first-stage", name: "Block A, the core, Soyuz-2", height: CORE, diameter: CORE_R * 2, top: [CORE, THIRD_R * 2], sourcedDiameter: { value: 2.95, source: "wikipedia-soyuz-2" }, pieces: core },
-      ...[45, 135, 225, 315].map((az, i) => ({ slot: `booster-${i + 1}`, kind: "liquid-booster" as const, name: `Booster ${i + 1}, Soyuz-2`, height: BOOST, diameter: BOOST_R * 2, place: place(az), sourcedDiameter: SOYUZ_BOOSTER_DIAMETER, pieces: () => booster(az) })),
-      { slot: "third-stage", kind: "third-stage", name: "Block I, third stage, Soyuz-2", height: THIRD, diameter: THIRD_R * 2, bottom: [0, THIRD_R * 2], top: [THIRD, THIRD_R * 2], sourcedDiameter: { value: 2.66, source: "wikipedia-soyuz-2" }, pieces: third },
-      { slot: "fairing", kind: "fairing", name: "Fairing, Soyuz-2", height: FAIRING, diameter: FAIRING_R * 2, bottom: [0, THIRD_R * 2], sourcedDiameter: blank("No source read here gives it."), pieces: () => fairingShell("white", FAIRING_R, FAIRING, FAIRING * 0.5, 1.35, THIRD_R) },
+      { slot: "first-stage", kind: "first-stage", name: "Block A, the core, Soyuz-2", height: CORE, diameter: CORE_R * 2, top: [CORE, THIRD_R * 2], sourcedDiameter: { value: 2.95, source: "wikipedia-soyuz-2" }, painted: painted("first-stage"), pieces: core },
+      ...[45, 135, 225, 315].map((az, i) => ({ slot: `booster-${i + 1}`, kind: "liquid-booster" as const, name: `Booster ${i + 1}, Soyuz-2`, height: BOOST, diameter: BOOST_R * 2, place: place(az), sourcedDiameter: SOYUZ_BOOSTER_DIAMETER, painted: painted(`booster-${i + 1}`), pieces: () => booster(az) })),
+      { slot: "third-stage", kind: "third-stage", name: "Block I, third stage, Soyuz-2", height: THIRD, diameter: THIRD_R * 2, bottom: [0, THIRD_R * 2], top: [THIRD, THIRD_R * 2], sourcedDiameter: { value: 2.66, source: "wikipedia-soyuz-2" }, painted: painted("third-stage"), pieces: third },
+      { slot: "fairing", kind: "fairing", name: "Fairing, Soyuz-2", height: FAIRING, diameter: FAIRING_R * 2, bottom: [0, THIRD_R * 2], sourcedDiameter: blank("No source read here gives it."), painted: painted("fairing"), pieces: () => fairingShell("white", FAIRING_R, FAIRING, FAIRING * 0.5, 1.35, THIRD_R) },
     ],
   },
 ];

@@ -8,8 +8,9 @@ import { Part } from "./detail/kit.ts";
 import type { Detail } from "./detail/paint.ts";
 import { SATURN } from "./detail/saturn.ts";
 import { SLS } from "./detail/sls.ts";
+import { SOYUZ } from "./detail/soyuz.ts";
 
-const DETAILS: readonly Detail[] = [...SATURN, ...SLS];
+const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ];
 const only = process.argv[2] ?? "";
 let [triangles, bytes] = [0, 0];
 for (const detail of DETAILS) {
