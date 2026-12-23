@@ -1,5 +1,4 @@
 // What is known of each flight, for the flight path scripts only. A time is seconds after liftoff. `r` was flown, `p` was published before the launch, `c` is worked out; the source says where from.
-import type { PackedFlight } from "../../src/flightpath/decode.ts";
 import type { ClimbFacts, Craft } from "./ascent.ts";
 import type { ReturnFacts } from "./booster.ts";
 import type { DescentFacts } from "./ship.ts";
@@ -52,7 +51,7 @@ export const NAMES: Record<string, string> = {
 const mission = (flight: number) => `https://content.spacex.com/api/spacex-website/missions/starship-flight-${flight}`;
 const webcast = (flight: number) => `https://github.com/egnaro9/flight-replay/blob/master/site/data/ss${flight}.json`;
 const later = (seconds: number) => `The planned time, moved ${seconds} s later with the end of the flight`;
-const FLIP = "Worked out from the planned landing burn and the end";
+const sooner = (seconds: number) => `The planned time, moved ${seconds} s earlier with the end of the flight`;
 
 const PAD_1 = { latitude: 25.9961, longitude: -97.1544, base: 21 };
 const PAD_2 = { latitude: 25.9971, longitude: -97.1581, base: 21 };
@@ -96,7 +95,37 @@ export const FLIGHTS: readonly FlightFacts[] = [
     ],
     engines: { k: [[0, 33], [138, 3]], b: [[140, 3], [145, 13], [178, 3], [188, 0], [376, 13], [386, 3], [392, 0]], s: [[140, 6], [487, 3], [488, 0], [1556, 1], [1576, 0], [77727, 1], [77737, 0], [81123, 3], [81141, 0]] },
   },
+  {
+    id: "starship-flight-15",
+    liftoffAt: "2026-11-13T22:47:36Z",
+    readings: "flight-15.json",
+    climb: { pad: PAD_2, ...V3, liftoff: 0, cutoff: 139, staging: 141, shipCutoff: 491.5, orbit: { apogee: 275, perigee: -40, inclination: 30.5, within: 8 } },
+    back: { back: { start: 146, most: 178, end: 188 }, landing: { start: 376, few: 388, end: 396 }, goal: { height: 60 }, ...V3_BOOSTER, ending: "lost" },
+    descent: {
+      pushes: [{ key: "raise", start: 1570, end: 1590, change: 90, spread: 3 }, { key: "lower", start: 77757, end: 77767, change: -57, spread: 4 }],
+      air: 79540, entry: 79844, landing: { burn: 81134, flip: 81136, end: 81152 }, goal: { ...PAD_2, height: CAUGHT.ship }, heights: [{ t: 79844, km: 100, within: 3 }], bank: Array(10).fill(45), ending: "caught",
+    },
+    events: [
+      ["liftoff", 0, "k", "r", "https://planet4589.org/space/gcat/tsv/launch/launch.tsv", 0],
+      ["max-q", 58, "k", "p", mission(15)],
+      ["meco", 139, "k", "r", webcast(15), 139],
+      ["hot-staging", 141, "k", "p", mission(15)],
+      ["boostback", 146, "b", "p", mission(15)],
+      ["boostback-end", 188, "b", "r", webcast(15), 182],
+      ["booster-landing", 376, "b", "r", webcast(15), 370],
+      ["booster-lost", 396, "b", "r", webcast(15)],
+      ["seco", 491.5, "s", "r", webcast(15), 489],
+      ["insertion", 1570, "s", "p", mission(15)],
+      ["insertion-end", 1590, "s", "p", mission(15)],
+      ["payload", 2101, "s", "p", mission(15)],
+      ["payload-end", 4660, "s", "p", mission(15)],
+      ["deorbit", 77757, "s", "p", mission(15)],
+      ["deorbit-end", 77767, "s", "p", mission(15)],
+      ["entry", 79844, "s", "c", sooner(2), 79846],
+      ["ship-burn", 81134, "s", "c", sooner(2), 81136],
+      ["flip", 81136, "s", "c", sooner(2), 81138],
+      ["ship-caught", 81152, "s", "r", "https://en.wikipedia.org/wiki/Starship_flight_15", 81154],
+    ],
+    engines: { k: [[0, 33], [139, 5]], b: [[141, 5], [152, 6], [162, 13], [178, 13], [184, 5], [188, 0], [376, 13], [388, 3], [396, 0]], s: [[141, 6], [491.5, 0], [1570, 1], [1590, 0], [77757, 1], [77767, 0], [81134, 3], [81152, 0]] },
+  },
 ];
-
-export { FLIP, PAD_1 };
-export type { PackedFlight };

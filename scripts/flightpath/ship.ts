@@ -60,7 +60,7 @@ export const descentKnobs = (facts: DescentFacts): Knob[] => {
             { key: `veer${at}`, start: from[`veer${at}`] ?? 0, spread: 20 },
             { key: `raise${at}`, start: from[`raise${at}`] ?? 0, spread: 5 },
           ]),
-          ...BURN.slice(1).map((at, i) => ({ key: `push${at}`, start: from[`push${at}`] ?? [18, 20, 17, 14, 12, 10][i]!, spread: 5 })),
+          ...BURN.slice(1).map((at, i) => ({ key: `push${at}`, start: from[`push${at}`] ?? [8, 14, 18, 18, 16, 12][i]!, spread: 5 })),
           ...BURN.slice(1, -1).flatMap((at) => [
             { key: `tipEast${at}`, start: from[`tipEast${at}`] ?? 0, spread: 0.1 },
             { key: `tipNorth${at}`, start: from[`tipNorth${at}`] ?? 0, spread: 0.1 },
@@ -92,7 +92,7 @@ export function descentControl(facts: DescentFacts, v: Values): Control {
   };
   return {
     nose: (here) => {
-      if (!land || here.t <= last) return falling(here);
+      if (!land || here.t <= last + 1e-6) return falling(here);
       if (here.t <= land.flip) return flat(here);
       const up = unit(add(here.up, add(scale(here.east, east(here.t)), scale(here.north, north(here.t)))));
       return between(flat(here), up, ease(here.t, land.flip, land.flip + Math.min(7, 0.45 * (land.end - land.flip))));
@@ -156,7 +156,6 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
   const loose = facts.loose ?? { kmh: 120, km: 0.6 };
   let held: Values = Object.fromEntries(knobs.map((knob) => [knob.key, knob.start]));
   const landing = (key: string) => key.startsWith("push") || key.startsWith("tip");
-  const goal = { latitude: facts.goal.latitude ?? 0, longitude: facts.goal.longitude ?? 0, height: facts.goal.height };
   const located = facts.goal.latitude !== undefined;
   const round = (name: string, pick: (key: string) => boolean, whole: boolean, tight: number, rounds: number) => {
     let parts = "";
@@ -170,14 +169,14 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
         const states = legs.flatMap((leg) => (leg.kind === "flown" ? leg.states : coastStates(leg)));
         const read = missesOf(facts.readings, states, loose, 0);
         const here = hereAt(state);
-        const { place, speed } = missBy(state, goal);
+        const { place, speed } = missBy(state, facts.goal);
         const end: number[] = [];
         if (whole && land) {
           end.push(place[2] / (2 * tight), speed[0] / tight, speed[1] / tight, speed[2] / tight);
           if (located) end.push(place[0] / (2 * tight), place[1] / (2 * tight));
         } else if (land) {
           end.push((here.height - facts.goal.height - 85 * (land.burn + 2 - land.flip) - 5 * (land.end - land.burn)* 6) / 60);
-          if (located) end.push(place[0] / 400, place[1] / 400);
+          if (located) end.push(place[0] / 100, place[1] / 100);
         } else if (located) end.push(place[0] / 1000 / (facts.goal.within ?? 20), place[1] / 1000 / (facts.goal.within ?? 20));
         const bend = [
           ...bends(DOWN, DOWN.map((s) => v[`attack${s}`]!), 250),
@@ -192,7 +191,7 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
           if (leg.kind === "flown" && leg.name !== "entry" && leg.name !== "fall" && leg.name !== "landing") continue;
           else if (leg.kind === "flown") for (let i = 0; i < leg.states.length; i += leg.name === "entry" ? 15 : 4) {
             const one = hereAt(leg.states[i]!);
-            climb.push(Math.max(0, dot(one.velocity, one.up) - (leg.name === "landing" ? -1 : leg.name === "fall" ? -40 : 30)) / 10);
+            climb.push(Math.max(0, dot(one.velocity, one.up) - (leg.name === "landing" ? -0.2 : leg.name === "fall" ? -40 : 30)) / (leg.name === "landing" ? 1 : 10));
           }
         const passed = (facts.heights ?? []).map((point) => {
           const near = states.reduce((best, one) => (Math.abs(one.t - point.t) < Math.abs(best.t - point.t) ? one : best));
@@ -209,10 +208,27 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
     held = { ...held, ...values };
     if (facts.log) console.log(parts);
   };
+  // a day in orbit makes the place it comes down very sensitive to the first burn, so that is looked for before the rest is let go
+  const first = facts.pushes[0];
+  if (first && located && facts.pushes.length > 1) {
+    const far = (change: number) => {
+      const { place } = missBy(flyDescent(facts, { ...held, [first.key]: change }, 4, undefined, facts.landing ? "flip" : undefined), facts.goal);
+      return Math.hypot(place[0], place[1]);
+    };
+    let best = first.change;
+    for (const step of [0.5, 0.1, 0.02]) {
+      const from = best;
+      const reach = step === 0.5 ? 4 * first.spread : 6 * step;
+      for (let change = from - reach; change <= from + reach; change += step) if (far(change) < far(best)) best = change;
+    }
+    held[first.key] = best;
+    if (facts.log) console.log(`${facts.log}: ${first.key} ${best.toFixed(2)} comes down ${(far(best) / 1000).toFixed(1)} km from the goal`);
+  }
   round("entry", (key) => !landing(key), false, 1, 40);
   if (facts.landing) {
     round("landing", landing, true, 1, 40);
     round("all", () => true, true, 1, 40);
+    round("all, closer", () => true, true, 0.25, 30);
     round("all, close", () => true, true, 0.05, 40);
   }
   return held;

@@ -1,0 +1,72 @@
+// Which flights have a path, and the loader that fetches one.
+import { openFlight, type PackedFlight } from "./decode.ts";
+import type { Ending, FlightPath } from "./types.ts";
+
+/**
+ * A flight that has a path: its id (the same as in `FLIGHTS` where that has it), the rocket and variant that flew it, and how its craft ended.
+ *
+ * @example
+ * ```ts
+ * import { FLIGHT_PATHS, type FlightPathEntry } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const caught = FLIGHT_PATHS.filter((one: FlightPathEntry) => one.ends.ship === "caught");
+ * console.log(caught.map((one) => one.name));
+ * ```
+ */
+export interface FlightPathEntry {
+  id: string;
+  name: string;
+  rocket: string;
+  variant: string;
+  ends: { booster?: Ending; ship?: Ending };
+}
+
+const STARSHIP = { rocket: "starship" } as const;
+
+/**
+ * Every flight with a path, newest first. Small: the paths themselves come with `loadFlightPath`.
+ *
+ * @example
+ * ```ts
+ * import { FLIGHT_PATHS } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * console.log(FLIGHT_PATHS.map((one) => `${one.name}: booster ${one.ends.booster}, ship ${one.ends.ship}`));
+ * ```
+ */
+export const FLIGHT_PATHS = [
+  { id: "starship-flight-16", name: "Starship flight 16", ...STARSHIP, variant: "v3", ends: { booster: "caught", ship: "caught" } },
+  { id: "starship-flight-15", name: "Starship flight 15", ...STARSHIP, variant: "v3", ends: { booster: "lost", ship: "caught" } },
+] as const satisfies readonly FlightPathEntry[];
+
+/**
+ * The id of a flight that has a path.
+ *
+ * @example
+ * ```ts
+ * import type { FlightPathId } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const id: FlightPathId = "starship-flight-16";
+ * console.log(id);
+ * ```
+ */
+export type FlightPathId = (typeof FLIGHT_PATHS)[number]["id"];
+
+const TRACKS: Record<FlightPathId, () => Promise<{ FLIGHT: PackedFlight }>> = {
+  "starship-flight-16": () => import("./tracks/starship-flight-16.ts"),
+  "starship-flight-15": () => import("./tracks/starship-flight-15.ts"),
+};
+
+/**
+ * Loads one flight's path, about 6 KB over the wire, and opens it. A day in orbit is worked out here from where it starts, which takes a few milliseconds.
+ *
+ * @example
+ * ```ts
+ * import { craftAt, loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const path = await loadFlightPath("starship-flight-16");
+ * console.log(craftAt(path, "ship", path.end).phase, path.tracks.ship?.ending);
+ * ```
+ */
+export async function loadFlightPath(id: FlightPathId): Promise<FlightPath> {
+  return openFlight((await TRACKS[id]()).FLIGHT);
+}

@@ -1,0 +1,205 @@
+// The flight paths: every sourced point is met, nothing jumps, nothing goes under the ground, and each ends as its flight did.
+import { strict as assert } from "node:assert";
+import { describe, test } from "vitest";
+import { metresToPlace, placeToMetres, RAD } from "../src/flightpath/earth.ts";
+import { craftAt, emptyState, FLIGHT_PATHS, type FlightPath, type FlightPathId, loadFlightPath, type Vehicle } from "../src/flightpath/index.ts";
+import { missesOfPath, readingsOf } from "../scripts/flightpath/flight.ts";
+import { FLIGHTS } from "../scripts/flightpath/flights.ts";
+
+/** What each flight's sources say of its orbit and its ends, written out here again so that the facts file is not checked against itself. Heights are from the equator's radius. */
+const KNOWN: Partial<Record<FlightPathId, { orbit?: { low: number; high: number; from: number; to: number }; ship?: { latitude: number; longitude: number; within: number }; booster?: { latitude: number; longitude: number; within: number }; ends?: { booster?: number; ship?: number } }>> = {
+  "starship-flight-16": { orbit: { low: 264, high: 275, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, ends: { ship: 81_141 } },
+  // 272 by 261 km as tracked, and 278 by 276 as another source has it: the path lies between
+  "starship-flight-15": { orbit: { low: 264, high: 276, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.97, longitude: -97, within: 0.3 }, ends: { ship: 81_152 } },
+};
+
+/** How far a path may lie from a reading of the webcast: km/h, and km above and below a height of 10 km. The readings themselves are whole kilometres above that, and hold still for some seconds now and then. */
+const LIMITS = { speed: 120, height: 1.3, low: 0.4 };
+
+const at = (path: FlightPath, vehicle: Vehicle, t: number) => craftAt(path, vehicle, t, emptyState());
+const metres = (state: { latitude: number; longitude: number; height: number }) => placeToMetres(state.latitude * RAD, state.longitude * RAD, state.height);
+const apart = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+const noseUp = ([x, , z]: readonly number[]) => 1 - 2 * (x! * x! + z! * z!);
+const spanOf = (path: FlightPath, vehicle: Vehicle): readonly [number, number] => {
+  const { t } = path.tracks[vehicle]!;
+  return [t[0]!, t[t.length - 1]!];
+};
+/** Close steps where there is air or an engine, and long ones round the Earth. */
+function* times(path: FlightPath, vehicle: Vehicle): Generator<readonly [number, number]> {
+  const [from, to] = spanOf(path, vehicle);
+  for (let t = from; t < to; ) {
+    const quiet = t > 700 && to - t > 2200 && !path.events.some((one) => Math.abs(one.t - t) < 60);
+    const step = Math.min(quiet ? 10 : 0.1, to - t);
+    yield [t, step];
+    t += step;
+  }
+}
+
+describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entry) => {
+  const facts = FLIGHTS.find((one) => one.id === id)!;
+  const loaded = loadFlightPath(id);
+
+  test("opens, and ends as the catalogue says", async () => {
+    const path = await loaded;
+    assert.equal(path.id, id);
+    assert.ok(!Number.isNaN(Date.parse(path.liftoff)));
+    for (const vehicle of ["booster", "ship"] as const) assert.equal(path.tracks[vehicle]?.ending, (entry.ends as Record<string, string | undefined>)[vehicle]);
+    const sorted = path.events.map((one) => one.t);
+    assert.deepEqual(sorted, sorted.toSorted((a, b) => a - b));
+    for (const event of path.events) {
+      assert.ok(event.source.length > 0 && event.name.length > 0);
+      if (path.tracks[event.vehicle]) assert.ok(event.t <= spanOf(path, event.vehicle)[1] + 1e-6, `${event.id} is after the end`);
+    }
+  });
+
+  test("meets every reading within what it states", async () => {
+    const path = await loaded;
+    const misses = missesOfPath(facts, readingsOf(facts), path);
+    if (!path.within) return assert.equal(misses.length, 0);
+    assert.ok(misses.length > 300, `${misses.length} readings`);
+    for (const miss of misses) {
+      assert.ok(Math.abs(miss.speed ?? 0) <= path.within.speed, `${miss.vehicle} at ${miss.t}: ${miss.speed} km/h`);
+      assert.ok(Math.abs(miss.height ?? 0) <= path.within.height, `${miss.vehicle} at ${miss.t}: ${miss.height} km`);
+    }
+    assert.ok(path.within.speed <= LIMITS.speed && path.within.height <= LIMITS.height, JSON.stringify(path.within));
+    for (const miss of misses) if (at(path, miss.vehicle, miss.t).height < 10_000) assert.ok(Math.abs(miss.height ?? 0) <= LIMITS.low, `${miss.vehicle} at ${miss.t}: ${miss.height} km near the ground`);
+  });
+
+  test("never jumps in place, speed or turn, and never goes under the ground", async () => {
+    const path = await loaded;
+    for (const vehicle of ["stack", "booster", "ship"] as const) {
+      if (!path.tracks[vehicle]) continue;
+      for (const [t, step] of times(path, vehicle)) {
+        const [a, b] = [at(path, vehicle, t), at(path, vehicle, t + step)];
+        const where = `${vehicle} at ${t.toFixed(1)}`;
+        const moved = apart(metres(a), metres(b));
+        const speed = (a.speed + b.speed) / 2;
+        const last = t + step >= spanOf(path, vehicle)[1];
+        if (!last) assert.ok(Math.abs(moved - speed * step) < 0.3 + 0.002 * speed * step, `${where} moved ${moved} m in ${step} s at ${speed} m/s`);
+        if (!last) assert.ok(Math.abs(b.speed - a.speed) < 90 * step + 0.3, `${where} went from ${a.speed} to ${b.speed} m/s`);
+        const same = Math.abs(a.turn.reduce((sum, one, i) => sum + one * b.turn[i]!, 0));
+        const turned = (2 * Math.acos(Math.min(1, same))) / RAD;
+        assert.ok(turned < 30 * Math.min(step, 5) + 0.3, `${where} turned ${turned} degrees in ${step} s`);
+        assert.ok(Math.abs(Math.hypot(...a.turn) - 1) < 1e-6, where);
+        assert.ok(a.base > (vehicle === "ship" && a.speed < 20 ? -12 : -1), `${where} stands at ${a.base} m`);
+        assert.ok(Math.abs(a.latitude) <= 90 && Math.abs(a.longitude) <= 180, where);
+      }
+    }
+  });
+
+  test("the crafts part from where the stack is", async () => {
+    const path = await loaded;
+    const [before, after] = [path.parted - 1e-4, path.parted];
+    for (const vehicle of ["booster", "ship"] as const) {
+      if (!path.tracks[vehicle]) continue;
+      const [a, b] = [at(path, vehicle, before), at(path, vehicle, after)];
+      assert.equal(a.phase, "joined");
+      assert.equal(b.phase, "flying");
+      assert.ok(apart(metres(a), metres(b)) < 3, `${vehicle} jumps ${apart(metres(a), metres(b))} m`);
+      assert.ok(Math.abs(a.turn.reduce((sum, one, i) => sum + one * b.turn[i]!, 0)) > 0.9998, `${vehicle} turns as it parts`);
+    }
+  });
+
+  test("ends as its flight did", async () => {
+    const path = await loaded;
+    const known = KNOWN[id];
+    for (const vehicle of ["booster", "ship"] as const) {
+      const track = path.tracks[vehicle];
+      if (!track) continue;
+      const end = spanOf(path, vehicle)[1];
+      if (known?.ends?.[vehicle]) assert.ok(Math.abs(end - known.ends[vehicle]) < 0.01, `${vehicle} ends at ${end}`);
+      const state = at(path, vehicle, end);
+      const goal = known?.[vehicle];
+      if (goal) assert.ok(Math.abs(state.latitude - goal.latitude) < goal.within && Math.abs(state.longitude - goal.longitude) < goal.within, `${vehicle} ends at ${state.latitude}, ${state.longitude}`);
+      const later = at(path, vehicle, end + 500);
+      assert.equal(later.phase, "ended");
+      assert.deepEqual([later.latitude, later.longitude, later.height, later.speed, later.engines, later.heading], [state.latitude, state.longitude, state.height, 0, 0, null]);
+      if (track.ending === "lost") continue;
+      const close = at(path, vehicle, end - 0.02);
+      assert.ok(close.speed < (track.ending === "splashdown" ? 6 : 1), `${vehicle} comes down at ${close.speed} m/s`);
+      assert.ok(noseUp(close.turn) > Math.cos(3 * RAD), `${vehicle} is ${Math.acos(noseUp(close.turn)) / RAD} degrees from upright`);
+      if (track.ending === "caught") assert.ok(close.base > (vehicle === "ship" ? 80 : 50) && close.base < (vehicle === "ship" ? 95 : 65), `${vehicle} is held at ${close.base} m`);
+      else assert.ok(Math.abs(close.base) < 3, `${vehicle} comes down at ${close.base} m`);
+    }
+  });
+
+  test("once it has stopped it stays stopped", async () => {
+    const path = await loaded;
+    for (const vehicle of ["booster", "ship"] as const) {
+      const track = path.tracks[vehicle];
+      if (!track) continue;
+      const end = spanOf(path, vehicle)[1];
+      let slowest = Number.POSITIVE_INFINITY;
+      for (let t = end - 40; t <= end; t += 0.1) {
+        const { speed, climb } = at(path, vehicle, t);
+        slowest = Math.min(slowest, speed);
+        // a slow last metre is a landing; picking up speed again, or rising, is not
+        assert.ok(slowest > 3 || speed < slowest + 1, `${vehicle} at ${t.toFixed(1)} went from ${slowest} to ${speed} m/s`);
+        assert.ok(climb < 0.5, `${vehicle} at ${t.toFixed(1)} rises at ${climb} m/s`);
+      }
+    }
+  });
+
+  test("goes round as its orbit says", async () => {
+    const path = await loaded;
+    const orbit = KNOWN[id]?.orbit;
+    if (!orbit) return;
+    const { t, latitude, longitude, height } = path.tracks.ship!;
+    const from = t.findIndex((one) => one >= orbit.from);
+    const to = t.findIndex((one) => one >= orbit.to);
+    const heights: number[] = [];
+    const crossings: number[] = [];
+    for (let i = from; i < to; i++) {
+      heights.push(Math.hypot(...placeToMetres(latitude[i]! * RAD, longitude[i]! * RAD, height[i]!)) / 1000 - 6378.137);
+      if (latitude[i]! < 0 && latitude[i + 1]! >= 0) crossings.push(t[i]! - (latitude[i]! * (t[i + 1]! - t[i]!)) / (latitude[i + 1]! - latitude[i]!));
+    }
+    const [low, high] = [Math.min(...heights), Math.max(...heights)];
+    assert.ok(Math.abs(low - orbit.low) < 8 && Math.abs(high - orbit.high) < 8, `${low} by ${high} km`);
+    const size = 6378.137e3 + ((orbit.low + orbit.high) / 2) * 1000;
+    const round = 2 * Math.PI * Math.sqrt(size ** 3 / 3.986004418e14);
+    const took = (crossings.at(-1)! - crossings[0]!) / (crossings.length - 1);
+    assert.ok(Math.abs(took - round) < 15, `${took} s round against ${round}`);
+    // over the ground it is the orbit's speed less the Earth's turning
+    const middle = at(path, "ship", (orbit.from + orbit.to) / 2);
+    assert.ok(middle.speed > 7200 && middle.speed < 7450, `${middle.speed} m/s`);
+  });
+});
+
+test("fills the state it is given and makes nothing new", async () => {
+  const path = await loadFlightPath("starship-flight-16");
+  const out = emptyState();
+  const { turn } = out;
+  for (let t = -5; t < path.end + 5; t += 997) {
+    assert.equal(craftAt(path, "ship", t, out), out);
+    assert.equal(out.turn, turn);
+    assert.equal(out.t, t);
+  }
+});
+
+test("stands on the pad before liftoff and comes in belly first", async () => {
+  const path = await loadFlightPath("starship-flight-16");
+  const pad = at(path, "stack", -10);
+  assert.equal(pad.phase, "waiting");
+  assert.equal(pad.speed, 0);
+  assert.ok(noseUp(pad.turn) > 0.9999);
+  assert.ok(Math.abs(pad.base - 21) < 0.1, `${pad.base} m`);
+  const ship = at(path, "ship", -10);
+  assert.ok(Math.abs(ship.base - 21 - 72.3) < 0.2, `the ship stands at ${ship.base} m`);
+  // the heat shield (+z) looks into the wind all through the entry
+  for (let t = 79_900; t < 81_110; t += 10) {
+    const { turn, heading, climb, speed } = at(path, "ship", t);
+    const [x, y, z, w] = turn;
+    const shield = [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)];
+    const flat = Math.sqrt(speed * speed - climb * climb);
+    const way = heading === null ? [0, climb, 0] : [Math.sin(heading * RAD) * flat, climb, -Math.cos(heading * RAD) * flat];
+    const into = shield.reduce((sum, one, i) => sum + one * way[i]!, 0) / speed;
+    assert.ok(into > 0.8, `at ${t} the shield looks ${Math.acos(into) / RAD} degrees off the wind`);
+  }
+});
+
+test("a place becomes metres and comes back", () => {
+  for (const [latitude, longitude, height] of [[25.9971, -97.1581, 47], [-33, 170, 275_000], [0, 0, 0], [89, 10, 1000]] as const) {
+    const [a, b, c] = metresToPlace(placeToMetres(latitude * RAD, longitude * RAD, height));
+    assert.ok(Math.abs(a / RAD - latitude) < 1e-9 && Math.abs(b / RAD - longitude) < 1e-9 && Math.abs(c - height) < 1e-3);
+  }
+});

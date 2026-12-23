@@ -1,6 +1,6 @@
 // Reads a craft's state off a loaded flight. Pure, and it makes nothing when it is given a state to fill.
 import { curvature, RAD } from "./earth.ts";
-import type { CraftState, FlightPath, Track, Vehicle } from "./types.ts";
+import type { CraftState, FlightPath, Vehicle } from "./types.ts";
 
 /**
  * An empty state for `craftAt` to fill, one for each craft that is followed.
@@ -102,6 +102,3 @@ export function craftAt(path: FlightPath, vehicle: Vehicle, t: number, out: Craf
   out.phase = t < track.t[0]! ? "waiting" : t > track.t[last]! || (vehicle === "stack" && t === track.t[last]!) ? "ended" : joined && vehicle !== "stack" ? "joined" : "flying";
   return out;
 }
-
-/** The track a craft is on, or undefined where nothing is known of it after the stack parts. */
-export const trackOf = (path: FlightPath, vehicle: Vehicle): Track | undefined => path.tracks[vehicle];
