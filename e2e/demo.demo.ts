@@ -747,8 +747,7 @@ test("each rocket's painted look fetches only its own models, and credits their 
     await expect(hero(page)).toHaveAttribute("data-painted", "model", { timeout: 90_000 });
     expect(models.length).toBe(count);
   }
-  await press(page, "rocket-falcon-9");
-  await press(page, "variant-v1.0");
+  await press(page, "rocket-falcon-1");
   await expect(credit).toContainText("own code");
   await expect(hero(page)).toHaveAttribute("data-painted", "code", { timeout: 60_000 });
   expect(problems).toEqual([]);
