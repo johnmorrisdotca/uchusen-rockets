@@ -65,6 +65,15 @@ export const MODEL_CREDITS = {
     licenceUrl: LICENCE_URL,
     changes: "Reduced from 870,993 triangles; logo, serial number and engine decals removed; rescaled to sourced sizes, with the added length in the ship's plain hull; the booster's chines shortened after photographs; separated into booster and ship; unseen payload bay interior removed; materials merged and renamed. Block 1's booster also has a vented hot-staging ring, made in this package's code, on top.",
   },
+  "mikenotbrick-tower": {
+    title: "Starship Launch Tower & Launch Pad with Functional Chopsticks (1:144 scale)",
+    creator: "MikeNotBrick",
+    creatorUrl: "https://www.thingiverse.com/mikenotbrick",
+    sourceUrl: "https://www.thingiverse.com/thing:5908857",
+    licence: "CC BY 4.0",
+    licenceUrl: LICENCE_URL,
+    changes: "Put together from its print files and scaled to the tower's sourced height; pins, sockets, wheels, spools and stands left out; the Ship's feeding arm made shorter; lightning rod and concrete added in this package's code; materials added; reduced.",
+  },
   "martiandays-2019": {
     title: "SpaceX Starship",
     creator: "MartianDays",

@@ -18,6 +18,7 @@ import { MeshoptSimplifier } from "meshoptimizer";
 import { chromium } from "@playwright/test";
 import { MODEL_RECIPES, ROADSTER_RECIPES, type ModelRecipe, type Patch, type Piece, type RecipePart } from "./model-recipes.ts";
 import { meshOf } from "../src/model/pieces.ts";
+import { readBinaryStl } from "./read-stl.ts";
 import { acquireBrowserLock } from "@johnmorrisdotca/kazoku-ui/testing";
 
 const sources: string = process.env.UCHUSEN_MODEL_SOURCES ?? "";
@@ -160,6 +161,35 @@ function splitTriangles(prim: Primitive, node: GNode, material: string, split: N
   return out;
 }
 
+/** Normals for loose triangles: each corner takes the mean of the faces that meet there within 40 degrees of its own, so tubes are round and boxes keep their edges. */
+function smoothNormals(positions: Float32Array): Float32Array {
+  const faces: number[][] = [];
+  const meeting = new Map<string, number[]>();
+  const keyOf = (i: number): string => `${Math.round(positions[i] * 100)},${Math.round(positions[i + 1] * 100)},${Math.round(positions[i + 2] * 100)}`;
+  for (let t = 0; t < positions.length; t += 9) {
+    const u = [0, 1, 2].map((k) => positions[t + 3 + k] - positions[t + k]);
+    const v = [0, 1, 2].map((k) => positions[t + 6 + k] - positions[t + k]);
+    faces.push([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
+    for (const c of [0, 3, 6]) {
+      const key = keyOf(t + c);
+      const list = meeting.get(key);
+      if (list) list.push(t / 9);
+      else meeting.set(key, [t / 9]);
+    }
+  }
+  const out = new Float32Array(positions.length);
+  for (let i = 0; i < positions.length; i += 3) {
+    const own = faces[Math.floor(i / 9)];
+    const length = Math.hypot(...own);
+    for (const other of meeting.get(keyOf(i)) ?? []) {
+      const f = faces[other];
+      if (f[0] * own[0] + f[1] * own[1] + f[2] * own[2] < 0.766 * Math.hypot(...f) * length) continue;
+      for (let k = 0; k < 3; k++) out[i + k] += f[k];
+    }
+  }
+  return out;
+}
+
 /** Joins vertices that are the same to within a millimetre, so a simplifier sees one surface. */
 function weld(bucket: Bucket): { positions: Float32Array<ArrayBuffer>; normals: Float32Array<ArrayBuffer>; uvs: Float32Array<ArrayBuffer>; indices: Uint32Array<ArrayBuffer> } {
   const seen = new Map<string, number>();
@@ -245,7 +275,7 @@ function jpegOf(bytes: Uint8Array, size: number): Uint8Array {
 }
 
 async function runRecipe(recipe: ModelRecipe): Promise<void> {
-  const doc = await io.read(join(sources, recipe.file));
+  const doc = recipe.file ? await io.read(join(sources, recipe.file)) : new Document();
   const extras = doc.getRoot().getAsset().extras as Record<string, string>;
   type Source = NonNullable<ModelRecipe["also"]>[number];
   const nodes: { node: GNode; source: Source }[] = [];
@@ -318,6 +348,35 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
       }
       take(putInto(part, material), prim, node, part.place, Boolean(recipe.textures?.[material]));
     }
+  }
+
+  for (const print of recipe.prints ?? []) {
+    const { positions } = readBinaryStl(new Uint8Array(readFileSync(join(sources, print.file))));
+    inTris += positions.length / 9;
+    const normals = smoothNormals(positions);
+    for (const placing of print.places)
+      for (let t = 0; t < positions.length; t += 9) {
+        const corners = [0, 3, 6].map((c) => [...positions.subarray(t + c, t + c + 3)]);
+        const material = print.material(corners);
+        if (material === null) continue;
+        const bucket = putInto(placing, material);
+        const base = bucket.positions.length / 3;
+        const origin = [0, 0, 0];
+        placing.place(origin, [0, 1, 0]);
+        for (const [c, corner] of corners.entries()) {
+          // a direction is turned as the difference of two points, since these places only turn, mirror and scale evenly
+          const n = [...normals.subarray(t + c * 3, t + c * 3 + 3)];
+          placing.place(corner, [0, 1, 0]);
+          placing.place(n, [0, 1, 0]);
+          const d = n.map((v, k) => v - origin[k]);
+          const len = Math.hypot(...d) || 1;
+          bucket.positions.push(...corner);
+          bucket.normals.push(d[0] / len, d[1] / len, d[2] / len);
+          bucket.uvs.push(0, 0);
+        }
+        if (placing.mirrored) bucket.indices.push(base, base + 2, base + 1);
+        else bucket.indices.push(base, base + 1, base + 2);
+      }
   }
 
   for (const [partId, buckets] of parts) {

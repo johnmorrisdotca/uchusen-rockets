@@ -4,6 +4,7 @@
 import type { Material } from "@gltf-transform/core";
 import type { Piece as MadePiece } from "../src/model/pieces.ts";
 import { payloadSlot, STARSHIP_DRAWS, ventedRing } from "../src/model/starship.ts";
+import { lightningRod, padGround, TOWER_X } from "../src/model/tower.ts";
 
 export interface RecipePart {
   id: string;
@@ -27,6 +28,7 @@ export interface MaterialSpecEntry {
 }
 export interface ModelRecipe {
   id: string;
+  /** Empty where every shape comes from print files. */
   file: string;
   changes: string;
   materials: Record<string, string | null> | ((name: string, material: Material, node: string) => string | null);
@@ -47,6 +49,8 @@ export interface ModelRecipe {
   split?: (material: string, middle: number[], facing: number[], nodeName: string) => string | null;
   /** More models whose pieces join the same parts. */
   also?: readonly Pick<ModelRecipe, "file" | "materials" | "partAt" | "split">[];
+  /** Print files that join the parts: each triangle's material from its corners in the file's millimetres (null: left out), and every place the print stands. */
+  prints?: readonly { file: string; material: (corners: number[][]) => string | null; places: readonly (RecipePart & { mirrored?: boolean })[] }[];
   /** Our materials that go out under the name of a skin the scene draws, by the name they have here. */
   skins?: Record<string, string>;
   /** Pieces this package makes in code that join a part, by the part's id. */
@@ -205,7 +209,100 @@ const PAINT: Record<string, MaterialSpecEntry> = {
   "fin-dark": { base: [0.03, 0.03, 0.03], metal: 0.3, rough: 0.5 },
 };
 
+// MikeNotBrick's printed tower, 1:144. Its base, seven main segments and top stand 1,021.9 mm tall, scaled to the sourced 146.3 m. A corner of the tower faces the pad, as in photographs: the print's (1, -1)
+// becomes +x, towards the vehicle, and its z becomes up. The carriage is printed on its side; its four-cornered grip on the side columns puts the tower's middle at z -72.
+const LT = 146.3 / 1021.9;
+const LT_FOLDER = "launch-tower-mikenotbrick/";
+const LT_GROUND = 13;
+const LT_BASE = 89.4;
+const LT_MAIN = 123.3;
+const towerPlace = (z0: number): RecipePart["place"] => (p) => {
+  const [x, y, z] = p;
+  p[0] = ((x - y) / Math.SQRT2) * LT;
+  p[1] = (z + z0) * LT;
+  p[2] = (-(x + y) / Math.SQRT2) * LT;
+};
+/** The pins and sockets the print goes together with, inside its columns. */
+const isPin = ([x, y]: number[]): boolean => Math.hypot(Math.abs(x) - 36, Math.abs(y) - 36) < 4.3;
+const isColumn = ([x, y]: number[]): boolean => Math.abs(Math.abs(x) - 36) + Math.abs(Math.abs(y) - 36) < 14;
+const middleOf = (corners: number[][]): number[] => [0, 1, 2].map((k) => (corners[0][k] + corners[1][k] + corners[2][k]) / 3);
+const lattice = (corners: number[][]): string | null => (corners.every(isPin) ? null : corners.every(isColumn) ? "hull-grey" : "fin");
+const mainSegments = Array.from({ length: 7 }, (_, i) => ({ id: "tower", place: towerPlace(LT_BASE + i * LT_MAIN) }));
+const topSegment = [{ id: "tower", place: towerPlace(LT_BASE + 7 * LT_MAIN) }];
+/** The arm that feeds the Ship: hinged beside a side column, and made a fifth shorter, so its plate meets the Ship where this package stands it. */
+const QD = { scale: 0.79 * LT, tip: [175, -122, 54], hinge: [1.1, 9.4], reach: [23.2, 100.2, 0] } as const;
+const feedArm: RecipePart["place"] = (p) => {
+  const turn = Math.atan2(QD.reach[2] - QD.hinge[1], QD.reach[0] - QD.hinge[0]) - Math.atan2(-QD.tip[1], QD.tip[0]);
+  const [along, across] = [p[0] * QD.scale, -p[1] * QD.scale];
+  p[1] = QD.reach[1] + (p[2] - QD.tip[2]) * QD.scale;
+  p[0] = QD.hinge[0] + along * Math.cos(turn) - across * Math.sin(turn);
+  p[2] = QD.hinge[1] + along * Math.sin(turn) + across * Math.cos(turn);
+};
+// the arms: their part's own height 0 stands 3.15 m under the rails' tops, and x is measured from the vehicle
+const LT_RAIL = 3.15 - 3 * LT;
+const carriage =
+  (up: number): RecipePart["place"] =>
+  (p) => {
+    const [x, y, z] = p;
+    p[0] = TOWER_X + (z + 72) * LT;
+    p[1] = LT_RAIL + (x + up - 139.8) * LT;
+    p[2] = y * LT;
+  };
+/** One arm, turned out about its own hinge pin by `open` degrees. */
+const chopstick =
+  (side: 1 | -1, open: number): RecipePart["place"] =>
+  (p) => {
+    const a = (open * Math.PI) / 180;
+    const along = (241.8 - p[1]) * LT;
+    const across = (p[0] + 34.7) * LT;
+    p[1] = LT_RAIL + p[2] * LT;
+    p[0] = TOWER_X + 86.5 * LT + along * Math.cos(a) - across * Math.sin(a);
+    p[2] = side * (4 * LT + along * Math.sin(a) + across * Math.cos(a));
+  };
+const LT_ARMS = [["arms-open", 14], ["arms-closed", 0]] as const;
+const PAD_LIFT = 0.5;
+const padPlace: RecipePart["place"] = (p) => {
+  const [x, y, z] = p;
+  p[0] = x * LT;
+  p[1] = PAD_LIFT + z * LT;
+  p[2] = -y * LT;
+};
+const PAD = [{ id: "mount", place: padPlace }];
+
 export const MODEL_RECIPES: ModelRecipe[] = [
+  {
+    id: "launch-tower",
+    file: "",
+    changes: "assembled from its print files and scaled to the sourced height; pins, sockets, wheels, spools, print stands and the print's own foot left out; the Ship's feeding arm made shorter; the lightning rod and the concrete under the mount added in code; reduced; materials added, since the files have none",
+    extras: {
+      title: "Starship Launch Tower & Launch Pad with Functional Chopsticks (1:144 scale)",
+      author: "MikeNotBrick (https://www.thingiverse.com/mikenotbrick)",
+      source: "https://www.thingiverse.com/thing:5908857",
+      license: "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    },
+    materials: {},
+    materialSpec: { ...PAINT, "hull-grey": { base: [0.3, 0.31, 0.32], metal: 0.5, rough: 0.55 }, "hull-grey-dark": { base: [0.09, 0.09, 0.1], metal: 0.5, rough: 0.6 }, concrete: { base: [0.26, 0.27, 0.25], metal: 0, rough: 0.9 } },
+    partAt: () => null,
+    prints: [
+      { file: `${LT_FOLDER}Launch tower/BaseBottom.stl`, material: (c) => (c.some(([x, y, z]) => Math.abs(x) > 51 || Math.abs(y) > 51 || z > 2.1) ? null : "hull-grey"), places: [{ id: "tower", place: towerPlace(LT_GROUND) }] },
+      { file: `${LT_FOLDER}Launch tower/BaseTop.stl`, material: (c) => (c.every(isPin) ? null : c.every(isColumn) ? "hull-grey" : "hull-grey-dark"), places: [{ id: "tower", place: towerPlace(LT_GROUND) }] },
+      { file: `${LT_FOLDER}Launch tower/MainSegmentBottom.stl`, material: lattice, places: mainSegments },
+      { file: `${LT_FOLDER}Launch tower/MainSegmentTop.stl`, material: lattice, places: mainSegments },
+      { file: `${LT_FOLDER}Launch tower/TopSegmentBottom.stl`, material: lattice, places: topSegment },
+      { file: `${LT_FOLDER}Launch tower/TopSegmentTop.stl`, material: lattice, places: topSegment },
+      { file: `${LT_FOLDER}QD Arm/QD Arm.stl`, material: () => "hull-grey-dark", places: [{ id: "tower", place: feedArm }] },
+      { file: `${LT_FOLDER}Chopsticks/CarriageBottom.stl`, material: () => "dark", places: LT_ARMS.map(([id]) => ({ id, place: carriage(0) })) },
+      { file: `${LT_FOLDER}Chopsticks/CarriageTop.stl`, material: () => "dark", places: LT_ARMS.map(([id]) => ({ id, place: carriage(150) })) },
+      { file: `${LT_FOLDER}Chopsticks/Chopstick.stl`, material: () => "dark", places: LT_ARMS.flatMap(([id, open]) => [{ id, place: chopstick(1, open), mirrored: true }, { id, place: chopstick(-1, open) }]) },
+      // the print's slab is its stand, and what stands over the legs is pins
+      { file: `${LT_FOLDER}Launch pad/LaunchPad_Base.stl`, material: (c) => (middleOf(c)[2] < 0.05 || middleOf(c)[2] > 92.9 ? null : "hull-grey-dark"), places: PAD },
+      { file: `${LT_FOLDER}Launch pad/LaunchPad_PlatformBottom.stl`, material: (c) => (middleOf(c)[2] < 128.9 ? "hull-grey-dark" : "hull-grey"), places: PAD },
+      { file: `${LT_FOLDER}Launch pad/LaunchPad_PlatformTop.stl`, material: () => "hull-grey", places: PAD },
+    ],
+    // the legs stand closer in than the plain look draws them, so the plate between them is smaller
+    made: { tower: () => [lightningRod()], mount: () => padGround(7) },
+    budgets: { tower: { "*": { ratio: 0.5, error: 0.02 } }, mount: { "*": { ratio: 0.4, error: 0.02 } }, "arms-open": { "*": { ratio: 0.5, error: 0.012 } }, "arms-closed": { "*": { ratio: 0.5, error: 0.012 } } },
+  },
   {
     id: "starship-v3",
     file: "starship-block-3-clarence365/spacex_starship_block_3.glb",
