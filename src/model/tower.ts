@@ -4,6 +4,7 @@ import { STARSHIP_DRAWS, boosterPieces, shipPieces } from "./starship.ts";
 import { blank } from "../data/types.ts";
 import { TOWER_HEIGHT } from "../data/tower.ts";
 import { deg } from "../framing.ts";
+import { moved } from "./kit.ts";
 import type { MaterialName } from "./materials.ts";
 import { type Lathe, type Piece, type Plate, strut, type Vec3 } from "./pieces.ts";
 import type { StackBuild, StackPart } from "./stacks.ts";
@@ -17,12 +18,21 @@ const ARM_REACH = 32;
 const ARM_FROM = TOWER_X + HALF + 1;
 const SHIP_ARM_Y = 100;
 const CATCH_Y = 125;
-const CATCH_BOOSTER_Y = 58;
+// its grid fins rest on the rails of the closed arms
+const CATCH_BOOSTER_Y = 63.15;
 const OPEN_Z = 13;
 const CLOSED_Z = 5;
 const R = 4.5;
 
 const beam = (material: MaterialName, a: Vec3, b: Vec3, width: number, depth = width): Plate => strut(material, a, b, width, depth, { plain: true });
+
+export const lightningRod = (): Lathe => ({ kind: "lathe", material: "engine-metal", segs: 8, profile: [[0.2, TOWER_HEIGHT], [0.06, TOWER_HEIGHT + ROD]] });
+
+/** The concrete, and the steel plate that takes the blast under the ring. */
+export const padGround = (plate = 11): Lathe[] => [
+  { kind: "lathe", material: "concrete", segs: 48, body: true, outline: true, profile: [[32, 0], [32, 0.5], [0.001, 0.5]] },
+  { kind: "lathe", material: "engine-metal", segs: 32, body: true, profile: [[plate, 2], [0.001, 2.6]] },
+];
 
 export function tower(): Piece[] {
   const out: Piece[] = [];
@@ -39,7 +49,7 @@ export function tower(): Piece[] {
     }
   }
   // the lightning rod, and the arm that fuels the Ship
-  out.push({ kind: "lathe", material: "engine-metal", segs: 8, profile: [[0.2, TOWER_HEIGHT], [0.06, TOWER_HEIGHT + ROD]] });
+  out.push(lightningRod());
   out.push(beam("dark", [HALF, SHIP_ARM_Y, HALF], [HALF + 15, SHIP_ARM_Y, 3], 1.1));
   out.push(beam("dark", [HALF, SHIP_ARM_Y, -HALF], [HALF + 15, SHIP_ARM_Y, 3], 0.8));
   return out;
@@ -47,14 +57,14 @@ export function tower(): Piece[] {
 
 export function mount(): Piece[] {
   const table = (r: number, r0: number, y: number): Lathe => ({ kind: "lathe", material: "fin", segs: 48, body: true, profile: [[r, y], [r0, y]] });
+  const [concrete, plate] = padGround();
   const out: Piece[] = [
-    { kind: "lathe", material: "concrete", segs: 48, body: true, outline: true, profile: [[32, 0], [32, 0.5], [0.001, 0.5]] },
+    concrete,
     { kind: "lathe", material: "fin", segs: 48, body: true, outline: true, profile: [[14, MOUNT_TOP - 3], [14, MOUNT_TOP]], rings: [MOUNT_TOP - 3] },
     { kind: "lathe", material: "fin", segs: 40, under: true, profile: [[6, MOUNT_TOP - 3], [14, MOUNT_TOP - 3]] },
     { kind: "lathe", material: "soot", segs: 32, only: "mesh", profile: [[6, MOUNT_TOP], [6, MOUNT_TOP - 3]] },
     table(14, 6, MOUNT_TOP),
-    // the steel plate that takes the blast, under the ring
-    { kind: "lathe", material: "engine-metal", segs: 32, body: true, profile: [[11, 2], [0.001, 2.6]] },
+    plate,
   ];
   for (let i = 0; i < 6; i++) {
     const a = deg(30 + i * 60);
@@ -79,16 +89,28 @@ function arms(z: number): Piece[] {
 }
 
 const NONE = blank("No source read here gives it.");
-const FROM = "This package's code. The tower's height and lightning rod are from the FAA's 2022 assessment, its nine sections from Wikipedia, its footprint from OpenStreetMap; its bracing, arms and mount are judged from photographs, which were looked at and not traced. No lettering or mark is drawn.";
+const FROM = "MikeNotBrick's printed tower for the painted look, put together from its print files at the sourced height; this package's code for the two line looks. The tower's height and lightning rod are from the FAA's 2022 assessment, its nine sections from Wikipedia, its footprint from OpenStreetMap; its bracing, arms and mount are judged from photographs, which were looked at and not traced. No lettering or mark is drawn.";
 const v3 = STARSHIP_DRAWS.v3;
 
+/** The rocket as it stands here: its tiles away from the tower, its steel side to the feeding arm, so its flaps and two of its fins are over the arms, as photographs show. */
+const facingAway = (pieces: readonly Piece[]): Piece[] => {
+  const quarter = ([x, y, z]: Vec3): Vec3 => [z, y, -x];
+  return moved(pieces, 0, 0, 90).map((piece) => {
+    const move = piece.move ? { move: { ...piece.move, pivot: quarter(piece.move.pivot), axis: quarter(piece.move.axis) } } : {};
+    if (piece.kind !== "lathe" || !piece.arc) return { ...piece, ...move };
+    const arc = piece.arc;
+    return { ...piece, ...move, arc: (y: number) => [arc(y)[0] + Math.PI / 2, arc(y)[1] + Math.PI / 2] as const };
+  });
+};
+const painted = (part: string): NonNullable<StackPart["painted"]> => ({ file: `launch-tower-${part}.glb`, credit: "mikenotbrick-tower" });
+
 const common = (armY: number, armZ: number): StackPart[] => [
-  { slot: "mount", kind: "mount", name: "Launch mount and pad", height: MOUNT_TOP, diameter: 64, place: { x: 0, z: 0 }, sourcedDiameter: NONE, pieces: mount },
-  { slot: "tower", kind: "tower", name: "Integration tower", height: TOWER_HEIGHT, diameter: HALF * 2, place: { x: TOWER_X, z: 0 }, sourcedDiameter: { value: 13, source: "openstreetmap", note: "The map's footprint of tower 1, 13 by 12 m." }, pieces: tower },
-  { slot: "arms", kind: "arms", name: armZ === CLOSED_Z ? "The arms, closed" : "The arms, open", height: 4, diameter: ARM_REACH, place: { x: 0, z: 0, y: armY }, sourcedDiameter: NONE, pieces: () => arms(armZ) },
+  { slot: "mount", kind: "mount", name: "Launch mount and pad", height: MOUNT_TOP, diameter: 64, place: { x: 0, z: 0 }, sourcedDiameter: NONE, painted: painted("mount"), reach: { min: [-32, 0, -32], max: [32, 23.71, 32] }, pieces: mount },
+  { slot: "tower", kind: "tower", name: "Integration tower", height: TOWER_HEIGHT, diameter: HALF * 2, place: { x: TOWER_X, z: 0 }, sourcedDiameter: { value: 13, source: "openstreetmap", note: "The map's footprint of tower 1, 13 by 12 m." }, painted: painted("tower"), reach: { min: [-8.88, 0, -8.89], max: [24.03, 149.35, 17.66] }, pieces: tower },
+  { slot: "arms", kind: "arms", name: armZ === CLOSED_Z ? "The arms, closed" : "The arms, open", height: 4, diameter: ARM_REACH, place: { x: 0, z: 0, y: armY }, sourcedDiameter: NONE, painted: painted(armZ === CLOSED_Z ? "arms-closed" : "arms-open"), reach: armZ === CLOSED_Z ? { min: [-31.33, -17.3, -9.67], max: [19, 7.62, 9.67] } : { min: [-31.33, -17.3, -16.8], max: [16.87, 7.62, 16.8] }, pieces: () => arms(armZ) },
 ];
-const booster = (y: number): StackPart => ({ slot: "booster", kind: "booster", name: "Super Heavy, Block 3 (V3)", height: v3.boosterHeight, diameter: v3.radius * 2, place: { x: 0, z: 0, y }, sourcedDiameter: { value: R * 2, source: "wikipedia-starship" }, pieces: () => boosterPieces(v3) });
-const ship = (y: number): StackPart => ({ slot: "ship", kind: "ship", name: "Ship, Block 3 (V3)", height: v3.shipHeight, diameter: v3.radius * 2, place: { x: 0, z: 0, y }, sourcedDiameter: { value: R * 2, source: "wikipedia-starship" }, pieces: () => shipPieces(v3) });
+const booster = (y: number): StackPart => ({ slot: "booster", kind: "booster", name: "Super Heavy, Block 3 (V3)", height: v3.boosterHeight, diameter: v3.radius * 2, place: { x: 0, z: 0, y }, sourcedDiameter: { value: R * 2, source: "wikipedia-starship" }, pieces: () => facingAway(boosterPieces(v3)) });
+const ship = (y: number): StackPart => ({ slot: "ship", kind: "ship", name: "Ship, Block 3 (V3)", height: v3.shipHeight, diameter: v3.radius * 2, place: { x: 0, z: 0, y }, sourcedDiameter: { value: R * 2, source: "wikipedia-starship" }, pieces: () => facingAway(shipPieces(v3)) });
 
 export const TOWER_BUILDS: readonly StackBuild[] = [
   { rocket: "launch-tower", variant: "tower", drawnFrom: FROM, parts: common(CATCH_Y, OPEN_Z) },

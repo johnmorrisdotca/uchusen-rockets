@@ -54,7 +54,7 @@ export const MODEL_CREDITS = {
     sourceUrl: "https://sketchfab.com/3d-models/spacex-starship-block-3-6f6c6f88a3eb4b4d822fdca66733fbb2",
     licence: "CC BY 4.0",
     licenceUrl: LICENCE_URL,
-    changes: "Reduced from 913,217 triangles; logos, wordmark and serial number removed; rescaled to sourced sizes; separated into booster and ship; unseen payload bay interior removed; materials merged and renamed.",
+    changes: "Reduced from 913,217 triangles; logos, wordmark and serial number removed; rescaled to sourced sizes; separated into booster and ship; unseen payload bay interior removed; materials merged and renamed. Block 2's ship is made from the Block 3 ship: docking cones, dark payload bay panels and lower nose band taken off, a payload slot added in this package's code, engines from Spacex Starship Ship 24 & Booster 7 V4 by the same creator. Block 4 is Block 3 lengthened in its plain hull to the announced heights, its three vacuum engines repeated to the announced six.",
   },
   "clarence365-s24b7": {
     title: "Spacex Starship Ship 24 & Booster 7 V4",
@@ -63,7 +63,16 @@ export const MODEL_CREDITS = {
     sourceUrl: "https://sketchfab.com/3d-models/spacex-starship-ship-24-booster-7-v4-97875d14b63e4b9ca9ed425ef4253306",
     licence: "CC BY 4.0",
     licenceUrl: LICENCE_URL,
-    changes: "Reduced from 870,993 triangles; logo, serial number and engine decals removed; rescaled to sourced sizes; separated into booster and ship; unseen payload bay interior removed; materials merged and renamed.",
+    changes: "Reduced from 870,993 triangles; logo, serial number and engine decals removed; rescaled to sourced sizes, with the added length in the ship's plain hull; the booster's chines shortened after photographs; separated into booster and ship; unseen payload bay interior removed; materials merged and renamed. Block 1's booster also has a vented hot-staging ring, made in this package's code, on top.",
+  },
+  "mikenotbrick-tower": {
+    title: "Starship Launch Tower & Launch Pad with Functional Chopsticks (1:144 scale)",
+    creator: "MikeNotBrick",
+    creatorUrl: "https://www.thingiverse.com/mikenotbrick",
+    sourceUrl: "https://www.thingiverse.com/thing:5908857",
+    licence: "CC BY 4.0",
+    licenceUrl: LICENCE_URL,
+    changes: "Put together from its print files and scaled to the tower's sourced height; pins, sockets, wheels, spools and stands left out; the Ship's feeding arm made shorter; lightning rod and concrete added in this package's code; materials added; reduced.",
   },
   "martiandays-2019": {
     title: "SpaceX Starship",

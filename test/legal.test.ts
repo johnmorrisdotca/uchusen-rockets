@@ -60,10 +60,18 @@ test("a painted model carries no logo: only our materials, only the images chose
 
 test("each painted model is under 8 MB and to its sourced size", () => {
   const sized: Record<string, [number, number]> = {
+    "starship-v2-ship.glb": [52.1, 9],
+    "starship-v4-booster.glb": [81, 9],
+    "starship-v4-ship.glb": [61, 9],
     "starship-v3-booster.glb": [72.3, 9],
     "starship-v3-ship.glb": [52.1, 9],
+    "starship-v1-booster.glb": [71, 9],
     "starship-v1-flight1-booster.glb": [69, 9],
     "starship-v1-flight1-ship.glb": [50.3, 9],
+    "launch-tower-arms-closed.glb": [24.91, 19.35],
+    "launch-tower-arms-open.glb": [24.91, 33.59],
+    "launch-tower-mount.glb": [23.71, 64],
+    "launch-tower-tower.glb": [149.35, 26.55],
     "starship-2019-ship.glb": [50, Number.NaN],
     "falcon-9-block-5-first-stage.glb": [47.7, 3.7],
     // from the engine's mount to the payload's: the nozzle under it is this package's own
@@ -250,7 +258,9 @@ test("nothing private, no other project's name, no word on who did the work", ()
 test("the code that draws has no mark in it, and takes nothing from a source it may not use", () => {
   const banned = /appleMark|"Logo"\s*:\s*"|thingiverse|Spiri0|Forest Katsch|Crew_Dragon/i;
   for (const file of [...walk("src"), ...walk("scripts").filter((name) => !name.endsWith("model-recipes.ts"))]) {
-    const text = readFileSync(file, "utf8");
+    let text = readFileSync(file, "utf8");
+    // the launch tower is CC BY and must link to its maker; every other address there stays banned
+    if (file === "src/data/credits.ts") for (const url of ["https://www.thingiverse.com/mikenotbrick", "https://www.thingiverse.com/thing:5908857"]) text = text.replaceAll(`"${url}"`, "");
     assert.ok(!banned.test(text), `${file}: ${banned.exec(text)?.[0]}`);
   }
 });

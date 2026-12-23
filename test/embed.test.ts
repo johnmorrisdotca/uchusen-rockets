@@ -72,9 +72,9 @@ test("a painted embed carries the credit of the parts that show, in every form",
 
 test("a line drawing and a variant painted by this package carry no CC BY credit", () => {
   assert.equal(paintedCredit({ rocket: "starship", variant: "v3", look: "line" }), "");
-  assert.equal(paintedCredit({ rocket: "starship", variant: "v2", look: "painted" }), "");
+  assert.equal(paintedCredit({ rocket: "saturn-v", look: "painted" }), "");
   assert.doesNotMatch(embedCode({ rocket: "starship", variant: "v3", look: "line" }, "svg"), /Clarence365/);
-  assert.doesNotMatch(embedCode({ rocket: "starship", variant: "v2", look: "painted" }, "element"), /creativecommons\.org/);
+  assert.doesNotMatch(embedCode({ rocket: "saturn-v", look: "painted" }, "element"), /creativecommons\.org/);
 });
 
 test("an attribute value that holds markup is escaped, and a bad rocket does not throw", () => {

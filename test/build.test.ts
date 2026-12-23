@@ -4,7 +4,8 @@ import { test } from "vitest";
 import { LOOK_NAMES, LOOKS, ROCKETS, VIEW_NAMES, showsOf, variantOf } from "../src/index.ts";
 import { build, buildPart, drawnPieces, lineupSvg } from "../src/build/index.ts";
 import { PART_ENTRIES, partEntry } from "../src/model/registry.ts";
-import type { Lathe, Piece } from "../src/model/pieces.ts";
+import { moved } from "../src/model/moves.ts";
+import { type Lathe, meshOf, type Piece, type Plate } from "../src/model/pieces.ts";
 import { STARSHIP_DRAWS } from "../src/model/starship.ts";
 import { readMetrics } from "./metrics.ts";
 
@@ -79,6 +80,27 @@ test("grid fins: four on Blocks 1 and 2, three on Block 3 at 90, 90 and 180 degr
   assert.equal(STARSHIP_DRAWS.v1.fins.az.length, 4);
   assert.equal(STARSHIP_DRAWS.v2.fins.az.length, 4);
   assert.deepEqual([...STARSHIP_DRAWS.v3.fins.az], [0, 90, -90]);
+});
+
+test("every flap wears its tiles on the windward side", () => {
+  const tiled = (pieces: readonly Piece[], id: string) => {
+    const flaps = pieces.filter((piece): piece is Plate => piece.kind === "plate" && piece.top === "tile-plain");
+    assert.ok(flaps.length > 0, id);
+    for (const one of flaps) {
+      assert.ok(one.frame.w[2] > 0.9, `${id}: the tiled face looks to ${one.frame.w}`);
+      const tiles = meshOf([{ ...one, move: undefined }]).faces.get("tile-plain");
+      assert.ok(tiles?.normals.every((n, i) => i % 3 !== 2 || n > 0.9), id);
+      // and a triangle's own winding agrees with its normal
+      const [a, b, c] = (tiles?.indices ?? []).slice(0, 3).map((i) => tiles?.positions.slice(i * 3, i * 3 + 3) ?? []);
+      assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0, `${id}: wound to the front`);
+    }
+    return flaps.length;
+  };
+  for (const id of Object.keys(STARSHIP_DRAWS)) assert.equal(tiled(partEntry(`starship-${id}-ship`)?.pieces() ?? [], id), 4, id);
+  for (const id of ["flap-aft", "flap-forward"]) tiled(partEntry(id)?.pieces() ?? [], id);
+  // opened by a flight, a flap folds to the steel side
+  const ship = partEntry("starship-v3-ship")?.pieces() ?? [];
+  for (const one of moved(ship, { "forward-flaps": 60, "aft-flaps": 60 })) if (one.kind === "plate" && one.top === "tile-plain") assert.ok(one.frame.u[2] < -0.8);
 });
 
 test("apart stands the parts clear of each other from the front, the side and the back; one part alone fills its own bounds", () => {

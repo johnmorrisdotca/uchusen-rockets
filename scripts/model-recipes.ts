@@ -2,6 +2,9 @@
 // package's convention: metres, Y up, base of the part on the axis at y = 0, the windward (tiled) side towards +Z. Scales come from the sourced sizes, never the other way round.
 
 import type { Material } from "@gltf-transform/core";
+import type { Piece as MadePiece } from "../src/model/pieces.ts";
+import { payloadSlot, STARSHIP_DRAWS, ventedRing } from "../src/model/starship.ts";
+import { lightningRod, padGround, TOWER_X } from "../src/model/tower.ts";
 
 export interface RecipePart {
   id: string;
@@ -25,12 +28,14 @@ export interface MaterialSpecEntry {
 }
 export interface ModelRecipe {
   id: string;
+  /** Empty where every shape comes from print files. */
   file: string;
   changes: string;
   materials: Record<string, string | null> | ((name: string, material: Material, node: string) => string | null);
   materialSpec: Record<string, MaterialSpecEntry>;
   textures?: Record<string, { from: string; maps: ("base" | "metalRough" | "normal" | "emissive")[]; size?: number; patches?: readonly Patch[] }>;
-  partAt: (y: number, nodeName: string) => RecipePart;
+  /** Null leaves the node out. */
+  partAt: (y: number, nodeName: string) => RecipePart | null;
   /** For one merged mesh: which part each of its connected pieces belongs to. */
   pieces?: (piece: Piece) => RecipePart;
   budgets: Record<string, Record<string, { ratio: number; error: number }>>;
@@ -40,8 +45,18 @@ export interface ModelRecipe {
   holdPicture?: boolean;
   /** For a model of many small meshes: the part by each primitive's own box, in the file's units. */
   wholeNodes?: (lo: number[], hi: number[]) => RecipePart;
-  /** One of our materials split into two by place: the triangle's middle and its facing, in the file's own units; returns the material it becomes. */
-  split?: (material: string, middle: number[], facing: number[]) => string;
+  /** One of our materials split into two by place: the triangle's middle and its facing, in the file's own units; returns the material it becomes, or null to leave it out. */
+  split?: (material: string, middle: number[], facing: number[], nodeName: string) => string | null;
+  /** More models whose pieces join the same parts. */
+  also?: readonly Pick<ModelRecipe, "file" | "materials" | "partAt" | "split">[];
+  /** Print files that join the parts: each triangle's material from its corners in the file's millimetres (null: left out), and every place the print stands. */
+  prints?: readonly { file: string; material: (corners: number[][]) => string | null; places: readonly (RecipePart & { mirrored?: boolean })[] }[];
+  /** Our materials that go out under the name of a skin the scene draws, by the name they have here. */
+  skins?: Record<string, string>;
+  /** Pieces this package makes in code that join a part, by the part's id. */
+  made?: Record<string, () => readonly MadePiece[]>;
+  /** Materials that stand this many metres out from the axis, so the skin under them, simplified apart from them, never shows through. */
+  proud?: Record<string, number>;
   /** The file's own record, where this package words it otherwise. */
   extras?: Record<string, string>;
   /** Something no outside view reaches, by its box: left out. */
@@ -68,6 +83,17 @@ export function placer(axis: [number, number, number], height: number, radial: n
   };
 }
 
+/** Moves heights after `place`, straight between the [from, to] pairs, so length can go into plain hull and not into what stands on it. */
+export function bent(place: RecipePart["place"], heights: readonly (readonly [number, number])[]): RecipePart["place"] {
+  return (p, n) => {
+    place(p, n);
+    let i = 0;
+    while (i < heights.length - 2 && p[1] > heights[i + 1][0]) i++;
+    const [[a, x], [b, y]] = [heights[i], heights[i + 1]];
+    p[1] = x + ((p[1] - a) * (y - x)) / (b - a);
+  };
+}
+
 // Block 3: the file is 25.149 units from the lowest bell to the nose, its hull 1.83 units across with its axis at x 0.045, z 0.03. Parts are scaled apart to the sourced 72.3 m, 52.1 m and 9 m.
 const B3_AXIS_XZ = [0.045, 0.03] as const;
 const B3_INTERFACE = 14.54;
@@ -81,10 +107,17 @@ const S24_BOTTOM = -0.6;
 const S24_SHIP_BASE = 12.32;
 const S24_NOSE = 21.81;
 const S24_AXIS_XZ = [0.045, 0.03] as const;
+const S24_ACROSS = 9 / 1.83;
+const S24_BOOSTER = placer([S24_AXIS_XZ[0], S24_BOTTOM, S24_AXIS_XZ[1]], 69 / (S24_INTERFACE - S24_BOTTOM), S24_ACROSS, 90);
 const S24_PARTS = {
-  booster: { id: "booster", place: placer([S24_AXIS_XZ[0], S24_BOTTOM, S24_AXIS_XZ[1]], 69 / (S24_INTERFACE - S24_BOTTOM), 9 / 1.83, 90) },
-  ship: { id: "ship", place: placer([S24_AXIS_XZ[0], S24_SHIP_BASE, S24_AXIS_XZ[1]], 50.3 / (S24_NOSE - S24_SHIP_BASE), 9 / 1.83, 90) },
+  booster: { id: "booster", place: S24_BOOSTER },
+  // its chines reach 32.4 m; photographs of Boosters 7 and 13 show their tops about 26.5 m up
+  chines: { id: "booster", place: bent(S24_BOOSTER, [[0, 0], [4.4, 4.4], [32.45, 26.5], [69, 69]]) },
+  // the ship is drawn 3.6 m short of its sourced height for its width: that length goes into the plain hull between its flaps, not into the flaps and the nose
+  ship: { id: "ship", place: bent(placer([S24_AXIS_XZ[0], S24_SHIP_BASE, S24_AXIS_XZ[1]], S24_ACROSS, S24_ACROSS, 90), [[0, 0], [12.5, 12.5], [31, 31 + 50.3 - (S24_NOSE - S24_SHIP_BASE) * S24_ACROSS], [(S24_NOSE - S24_SHIP_BASE) * S24_ACROSS, 50.3]]) },
 };
+const S24_CHINES = new Set(["Object_157", "Object_158"]);
+const s24Booster = (y: number, node: string): RecipePart | null => (y >= S24_INTERFACE ? null : S24_CHINES.has(node) ? S24_PARTS.chines : S24_PARTS.booster);
 /** Sorts its many materials by what they are, since most are numbered. */
 function s24Material(name: string, material: Material): string | null {
   // a logo, a serial number, the decals on the engines; the payload bay's inside, which no outside view reaches
@@ -104,7 +137,61 @@ function s24Material(name: string, material: Material): string | null {
   if (metal > 0.2) return "bell";
   return "dark";
 }
+// steel with its ring welds and hexagonal tiles are drawn by the scene, so a model needs no pictures of them
+const STARSHIP_SKINS = { steel: "steel-seamed", tile: "tile-hex", "tile-plain": "tile-hex" };
+const numbered = (node: string): number => Number(node.replace("Object_", ""));
+// Block 3's engines are nodes 37 to 96 of its ship, Ship 24's are 51 to 133
+const isB3Engine = (node: string): boolean => numbered(node) >= 37 && numbered(node) <= 96;
+const S24_ENGINES = { id: "ship", place: placer([S24_AXIS_XZ[0], S24_SHIP_BASE, S24_AXIS_XZ[1]], S24_ACROSS, S24_ACROSS, 90) };
+/** What only Block 3 wears, taken off a Block 2 ship: four docking cones, the dark squares beside its payload bay windows and the second dark band under its nose. Heights and radii in the file's units. */
+function block2Skin(material: string, [x, y, z]: number[]): string | null {
+  const out = Math.hypot(x - B3_AXIS_XZ[0], z - B3_AXIS_XZ[1]);
+  const across = Math.abs(z - B3_AXIS_XZ[1]);
+  const cone = x > 0.6 && across > 0.355 && across < 0.64 && (Math.abs(y - 21.38) < 0.2 || Math.abs(y - 15.25) < 0.11);
+  if (cone && (out > 0.9165 || material === "dark")) return null;
+  if (material === "dark" && x > 0.45 && across < 0.75 && y > 22.4 && y < 23) return null;
+  // its plain black faces are tiles too, but for the band
+  if (material === "soot") return y > 23.7 && y < 24.3 ? "steel" : "tile";
+  return material === "tile-plain" ? "tile" : material;
+}
 const STEEL: MaterialSpecEntry = { base: [0.56, 0.57, 0.58], metal: 0.96, rough: 1 };
+
+const B3_MATERIALS: Record<string, string | null> = {
+  Cryo_Section1: "steel",
+  Cryo_Section3: "steel",
+  "Material.003": "steel",
+  "Material.244": "steel",
+  "Material.464": "steel",
+  "Material.461": "steel",
+  "Material.008": "steel",
+  "Material.007": "steel",
+  "Material.033": "steel",
+  Heatshield_Tiles: "tile",
+  "Material.023": "tile-plain",
+  "Material.055": "soot",
+  Booster_Heatshield: "soot",
+  "Material.497": "soot",
+  "Material.053": "dark",
+  "Material.056": "dark",
+  "Material.206": "dark",
+  "Material.504": "dark",
+  "Material.204": "bell",
+  "Material.512": "engine-metal",
+  "Material.498": "engine-metal",
+  "Material.499": "engine-metal",
+  "Material.202": "engine-metal",
+  Material: "engine-metal",
+  "Material.506": "engine-pale",
+  "Material.005": "fin",
+  "Material.001": "fin-dark",
+  // the payload bay's inside: no outside view reaches it
+  "Material.463": null,
+  "Material.462": null,
+  // these carry a logo, a serial number or a wordmark
+  Logo: null,
+  Serial_Number: null,
+  "Material.511": null,
+};
 
 const PAINT: Record<string, MaterialSpecEntry> = {
   white: { base: [0.62, 0.62, 0.6], metal: 0, rough: 0.5 },
@@ -124,53 +211,112 @@ const PAINT: Record<string, MaterialSpecEntry> = {
   "fin-dark": { base: [0.03, 0.03, 0.03], metal: 0.3, rough: 0.5 },
 };
 
+// MikeNotBrick's printed tower, 1:144. Its base, seven main segments and top stand 1,021.9 mm tall, scaled to the sourced 146.3 m. A corner of the tower faces the pad, as in photographs: the print's (1, -1)
+// becomes +x, towards the vehicle, and its z becomes up. The carriage is printed on its side; its four-cornered grip on the side columns puts the tower's middle at z -72.
+const LT = 146.3 / 1021.9;
+const LT_FOLDER = "launch-tower-mikenotbrick/";
+const LT_GROUND = 13;
+const LT_BASE = 89.4;
+const LT_MAIN = 123.3;
+const towerPlace = (z0: number): RecipePart["place"] => (p) => {
+  const [x, y, z] = p;
+  p[0] = ((x - y) / Math.SQRT2) * LT;
+  p[1] = (z + z0) * LT;
+  p[2] = (-(x + y) / Math.SQRT2) * LT;
+};
+/** The pins and sockets the print goes together with, inside its columns. */
+const isPin = ([x, y]: number[]): boolean => Math.hypot(Math.abs(x) - 36, Math.abs(y) - 36) < 4.3;
+const isColumn = ([x, y]: number[]): boolean => Math.abs(Math.abs(x) - 36) + Math.abs(Math.abs(y) - 36) < 14;
+const middleOf = (corners: number[][]): number[] => [0, 1, 2].map((k) => (corners[0][k] + corners[1][k] + corners[2][k]) / 3);
+const lattice = (corners: number[][]): string | null => (corners.every(isPin) ? null : corners.every(isColumn) ? "hull-grey" : "fin");
+const mainSegments = Array.from({ length: 7 }, (_, i) => ({ id: "tower", place: towerPlace(LT_BASE + i * LT_MAIN) }));
+const topSegment = [{ id: "tower", place: towerPlace(LT_BASE + 7 * LT_MAIN) }];
+/** The arm that feeds the Ship: hinged beside a side column, and made a fifth shorter, so its plate meets the Ship where this package stands it. */
+const QD = { scale: 0.79 * LT, tip: [175, -122, 54], hinge: [1.1, 9.4], reach: [23.2, 100.2, 0] } as const;
+const feedArm: RecipePart["place"] = (p) => {
+  const turn = Math.atan2(QD.reach[2] - QD.hinge[1], QD.reach[0] - QD.hinge[0]) - Math.atan2(-QD.tip[1], QD.tip[0]);
+  const [along, across] = [p[0] * QD.scale, -p[1] * QD.scale];
+  p[1] = QD.reach[1] + (p[2] - QD.tip[2]) * QD.scale;
+  p[0] = QD.hinge[0] + along * Math.cos(turn) - across * Math.sin(turn);
+  p[2] = QD.hinge[1] + along * Math.sin(turn) + across * Math.cos(turn);
+};
+// the arms: their part's own height 0 stands 3.15 m under the rails' tops, and x is measured from the vehicle
+const LT_RAIL = 3.15 - 3 * LT;
+const carriage =
+  (up: number): RecipePart["place"] =>
+  (p) => {
+    const [x, y, z] = p;
+    p[0] = TOWER_X + (z + 72) * LT;
+    p[1] = LT_RAIL + (x + up - 139.8) * LT;
+    p[2] = y * LT;
+  };
+/** One arm, turned out about its own hinge pin by `open` degrees. */
+const chopstick =
+  (side: 1 | -1, open: number): RecipePart["place"] =>
+  (p) => {
+    const a = (open * Math.PI) / 180;
+    const along = (241.8 - p[1]) * LT;
+    const across = (p[0] + 34.7) * LT;
+    p[1] = LT_RAIL + p[2] * LT;
+    p[0] = TOWER_X + 86.5 * LT + along * Math.cos(a) - across * Math.sin(a);
+    p[2] = side * (4 * LT + along * Math.sin(a) + across * Math.cos(a));
+  };
+const LT_ARMS = [["arms-open", 14], ["arms-closed", 0]] as const;
+const PAD_LIFT = 0.5;
+const padPlace: RecipePart["place"] = (p) => {
+  const [x, y, z] = p;
+  p[0] = x * LT;
+  p[1] = PAD_LIFT + z * LT;
+  p[2] = -y * LT;
+};
+const PAD = [{ id: "mount", place: padPlace }];
+
 export const MODEL_RECIPES: ModelRecipe[] = [
+  {
+    id: "launch-tower",
+    file: "",
+    changes: "assembled from its print files and scaled to the sourced height; pins, sockets, wheels, spools, print stands and the print's own foot left out; the Ship's feeding arm made shorter; the lightning rod and the concrete under the mount added in code; reduced; materials added, since the files have none",
+    extras: {
+      title: "Starship Launch Tower & Launch Pad with Functional Chopsticks (1:144 scale)",
+      author: "MikeNotBrick (https://www.thingiverse.com/mikenotbrick)",
+      source: "https://www.thingiverse.com/thing:5908857",
+      license: "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    },
+    materials: {},
+    materialSpec: { ...PAINT, "hull-grey": { base: [0.3, 0.31, 0.32], metal: 0.5, rough: 0.55 }, "hull-grey-dark": { base: [0.09, 0.09, 0.1], metal: 0.5, rough: 0.6 }, concrete: { base: [0.26, 0.27, 0.25], metal: 0, rough: 0.9 } },
+    partAt: () => null,
+    prints: [
+      { file: `${LT_FOLDER}Launch tower/BaseBottom.stl`, material: (c) => (c.some(([x, y, z]) => Math.abs(x) > 51 || Math.abs(y) > 51 || z > 2.1) ? null : "hull-grey"), places: [{ id: "tower", place: towerPlace(LT_GROUND) }] },
+      { file: `${LT_FOLDER}Launch tower/BaseTop.stl`, material: (c) => (c.every(isPin) ? null : c.every(isColumn) ? "hull-grey" : "hull-grey-dark"), places: [{ id: "tower", place: towerPlace(LT_GROUND) }] },
+      { file: `${LT_FOLDER}Launch tower/MainSegmentBottom.stl`, material: lattice, places: mainSegments },
+      { file: `${LT_FOLDER}Launch tower/MainSegmentTop.stl`, material: lattice, places: mainSegments },
+      { file: `${LT_FOLDER}Launch tower/TopSegmentBottom.stl`, material: lattice, places: topSegment },
+      { file: `${LT_FOLDER}Launch tower/TopSegmentTop.stl`, material: lattice, places: topSegment },
+      { file: `${LT_FOLDER}QD Arm/QD Arm.stl`, material: () => "hull-grey-dark", places: [{ id: "tower", place: feedArm }] },
+      { file: `${LT_FOLDER}Chopsticks/CarriageBottom.stl`, material: () => "dark", places: LT_ARMS.map(([id]) => ({ id, place: carriage(0) })) },
+      { file: `${LT_FOLDER}Chopsticks/CarriageTop.stl`, material: () => "dark", places: LT_ARMS.map(([id]) => ({ id, place: carriage(150) })) },
+      { file: `${LT_FOLDER}Chopsticks/Chopstick.stl`, material: () => "dark", places: LT_ARMS.flatMap(([id, open]) => [{ id, place: chopstick(1, open), mirrored: true }, { id, place: chopstick(-1, open) }]) },
+      // the print's slab is its stand, and what stands over the legs is pins
+      { file: `${LT_FOLDER}Launch pad/LaunchPad_Base.stl`, material: (c) => (middleOf(c)[2] < 0.05 || middleOf(c)[2] > 92.9 ? null : "hull-grey-dark"), places: PAD },
+      { file: `${LT_FOLDER}Launch pad/LaunchPad_PlatformBottom.stl`, material: (c) => (middleOf(c)[2] < 128.9 ? "hull-grey-dark" : "hull-grey"), places: PAD },
+      { file: `${LT_FOLDER}Launch pad/LaunchPad_PlatformTop.stl`, material: () => "hull-grey", places: PAD },
+    ],
+    // the legs stand closer in than the plain look draws them, so the plate between them is smaller
+    made: { tower: () => [lightningRod()], mount: () => padGround(7) },
+    budgets: { tower: { "*": { ratio: 0.5, error: 0.02 } }, mount: { "*": { ratio: 0.4, error: 0.02 } }, "arms-open": { "*": { ratio: 0.5, error: 0.012 } }, "arms-closed": { "*": { ratio: 0.5, error: 0.012 } } },
+  },
   {
     id: "starship-v3",
     file: "starship-block-3-clarence365/spacex_starship_block_3.glb",
     changes: "reduced, logos and serial number removed, rescaled to sourced sizes, separated into booster and ship, unseen interior removed, materials merged",
-    materials: {
-      Cryo_Section1: "steel",
-      Cryo_Section3: "steel",
-      "Material.003": "steel",
-      "Material.244": "steel",
-      "Material.464": "steel",
-      "Material.461": "steel",
-      "Material.008": "steel",
-      "Material.007": "steel",
-      "Material.033": "steel",
-      Heatshield_Tiles: "tile",
-      "Material.023": "tile-plain",
-      "Material.055": "soot",
-      Booster_Heatshield: "soot",
-      "Material.497": "soot",
-      "Material.053": "dark",
-      "Material.056": "dark",
-      "Material.206": "dark",
-      "Material.504": "dark",
-      "Material.204": "bell",
-      "Material.512": "engine-metal",
-      "Material.498": "engine-metal",
-      "Material.499": "engine-metal",
-      "Material.202": "engine-metal",
-      Material: "engine-metal",
-      "Material.506": "engine-pale",
-      "Material.005": "fin",
-      "Material.001": "fin-dark",
-      // the payload bay's inside: no outside view reaches it
-      "Material.463": null,
-      "Material.462": null,
-      // these carry a logo, a serial number or a wordmark
-      Logo: null,
-      Serial_Number: null,
-      "Material.511": null,
-    },
+    materials: B3_MATERIALS,
     materialSpec: PAINT,
     textures: {
       steel: { from: "Cryo_Section1", maps: ["metalRough"], size: 512 },
       tile: { from: "Heatshield_Tiles", maps: ["base", "metalRough"], size: 512 },
     },
     partAt: (y) => (y < B3_INTERFACE ? B3_PARTS.booster : B3_PARTS.ship),
+    proud: { tile: 0.025, "tile-plain": 0.025 },
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.04, error: 0.03 }, bell: { ratio: 0.05, error: 0.02 }, dark: { ratio: 0.3, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
       ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.08, error: 0.01 }, "*": { ratio: 0.6, error: 0.02 } },
@@ -186,10 +332,64 @@ export const MODEL_RECIPES: ModelRecipe[] = [
       steel: { from: "Material.002", maps: ["metalRough"], size: 512 },
       tile: { from: "Heatshield_Tiles", maps: ["base", "metalRough"], size: 512 },
     },
-    partAt: (y) => (y < S24_INTERFACE ? S24_PARTS.booster : S24_PARTS.ship),
+    partAt: (y, node) => s24Booster(y, node) ?? S24_PARTS.ship,
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.03, error: 0.03 }, bell: { ratio: 0.03, error: 0.02 }, "engine-pale": { ratio: 0.08, error: 0.02 }, dark: { ratio: 0.08, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
       ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.06, error: 0.01 }, dark: { ratio: 0.2, error: 0.02 }, "*": { ratio: 0.6, error: 0.02 } },
+    },
+  },
+  {
+    id: "starship-v1",
+    file: "starship-ship-24-booster-7-clarence365/spacex_starship_ship_24__booster_7_v4 (1).glb",
+    changes: "Booster 7 without its ship, with the vented hot-staging ring that later Block 1 boosters flew added in code, chines shortened after photographs, reduced, serial number and engine decals removed, rescaled to sourced sizes, materials merged",
+    materials: s24Material,
+    skins: STARSHIP_SKINS,
+    materialSpec: PAINT,
+    partAt: s24Booster,
+    made: { booster: () => ventedRing(STARSHIP_DRAWS.v1) },
+    budgets: {
+      booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.02, error: 0.04 }, bell: { ratio: 0.022, error: 0.03 }, "engine-pale": { ratio: 0.05, error: 0.03 }, dark: { ratio: 0.08, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
+    },
+  },
+  {
+    id: "starship-v2",
+    file: "starship-block-3-clarence365/spacex_starship_block_3.glb",
+    extras: { engines: "Spacex Starship Ship 24 & Booster 7 V4 by clarence365 (CC-BY-4.0): https://sketchfab.com/3d-models/spacex-starship-ship-24-booster-7-v4-97875d14b63e4b9ca9ed425ef4253306" },
+    changes: "the Block 3 ship made into a Block 2 ship: docking cones, dark payload bay panels and lower nose band taken off, the payload slot added in code, its engines replaced by those of the same maker's Ship 24; reduced, logos and serial number removed, rescaled to sourced sizes, unseen interior removed, materials merged",
+    materials: (name) => B3_MATERIALS[name],
+    skins: STARSHIP_SKINS,
+    materialSpec: { ...PAINT, tile: PAINT["tile-plain"] },
+    partAt: (y, node) => (y < B3_INTERFACE || isB3Engine(node) ? null : B3_PARTS.ship),
+    split: block2Skin,
+    also: [
+      {
+        file: "starship-ship-24-booster-7-clarence365/spacex_starship_ship_24__booster_7_v4 (1).glb",
+        materials: s24Material,
+        partAt: (y, node) => (y >= S24_INTERFACE && numbered(node) >= 51 && numbered(node) <= 133 ? S24_ENGINES : null),
+      },
+    ],
+    // and steel over the windows into its payload bay
+    made: { ship: () => [...payloadSlot(STARSHIP_DRAWS.v2), { kind: "lathe", material: "steel", segs: 96, arc: () => [2.7, 3.58], profile: [[4.5, 38.9], [4.5, 39.6], [4.42, 41.1]] }] },
+    proud: { tile: 0.025 },
+    budgets: {
+      ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.05, error: 0.01 }, "engine-pale": { ratio: 0.05, error: 0.02 }, dark: { ratio: 0.2, error: 0.02 }, "*": { ratio: 0.6, error: 0.02 } },
+    },
+  },
+  {
+    id: "starship-v4",
+    file: "starship-block-3-clarence365/spacex_starship_block_3.glb",
+    changes: "Block 3 lengthened to Block 4's announced heights: all the added length is in plain hull between its fittings, and its three vacuum engines are repeated to the six announced; reduced, logos, wordmark and serial number removed, rescaled, separated into booster and ship, unseen interior removed, materials merged",
+    materials: b4Material,
+    skins: STARSHIP_SKINS,
+    materialSpec: { ...PAINT, tile: PAINT["tile-plain"] },
+    partAt: (y) => (y < B3_INTERFACE ? B4_PARTS.booster : B4_PARTS.ship),
+    // the ship's plain black faces are tiles, but for the band under its nose
+    split: (material, [, y]) => (material === "soot" && y > B3_INTERFACE && (y < 23.7 || y > 24.3) ? "tile" : material),
+    also: [{ file: "starship-block-3-clarence365/spacex_starship_block_3.glb", materials: b4Material, partAt: (_y, node) => (numbered(node) >= 47 && numbered(node) <= 78 ? B4_PARTS.moreVacuum : null) }],
+    proud: { tile: 0.025 },
+    budgets: {
+      booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.034, error: 0.03 }, bell: { ratio: 0.042, error: 0.02 }, dark: { ratio: 0.3, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
+      ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.7, error: 0.01 }, "engine-metal": { ratio: 0.04, error: 0.02 }, bell: { ratio: 0.06, error: 0.01 }, "*": { ratio: 0.6, error: 0.02 } },
     },
   },
   {
@@ -429,6 +629,16 @@ const B3_PARTS = {
   booster: { id: "booster", place: placer([B3_AXIS_XZ[0], B3_BOTTOM, B3_AXIS_XZ[1]], 72.3 / (B3_BOOSTER_TOP - B3_BOTTOM), B3_RADIAL_BOOSTER, 90) },
   ship: { id: "ship", place: placer([B3_AXIS_XZ[0], B3_INTERFACE, B3_AXIS_XZ[1]], 52.1 / (B3_NOSE - B3_INTERFACE), B3_RADIAL_SHIP, 90) },
 };
+// Block 4 is announced at 81 m and 61 m: Block 3 with the difference put into the hull where nothing stands on it
+const B4_PARTS = {
+  booster: { id: "booster", place: bent(B3_PARTS.booster.place, [[0, 0], [36.5, 36.5], [43.5, 47.85], [52.5, 56.85], [62.5, 71.2], [72.3, 81]]) },
+  ship: { id: "ship", place: bent(B3_PARTS.ship.place, [[0, 0], [14, 14], [20.5, 26.5], [25.6, 31.6], [29, 37.9], [52.1, 61]]) },
+  // the three vacuum engines again, a sixth of a turn on
+  moreVacuum: { id: "ship", place: placer([B3_AXIS_XZ[0], B3_INTERFACE, B3_AXIS_XZ[1]], 52.1 / (B3_NOSE - B3_INTERFACE), B3_RADIAL_SHIP, 150) },
+};
+function b4Material(name: string): string | null {
+  return B3_MATERIALS[name] === "tile-plain" ? "tile" : B3_MATERIALS[name];
+}
 
 // MartianDays' file is 5,317.9 units tall; sourced height 50 m. Nothing about its width is sourced, so it keeps the file's own proportion.
 const MD_SCALE = 50 / 5317.86;
