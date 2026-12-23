@@ -163,7 +163,7 @@ export const PART_RECIPES: readonly NasaRecipe[] = [
     title: "tianGong",
     source: "https://sketchfab.com/3d-models/tiangong-aca22b1dd6d242c1ae7b88de2f483b77",
     credit: { author: "w29572227 (https://sketchfab.com/w29572227)", license: CC_BY },
-    changes: "the flags and the agency's mark left out with the picture that carried them; reduced from 4,425,408 triangles; stood on end; each module and craft rescaled to its own sourced length and width; separated into Tianhe, its node, Wentian, Mengtian, the three pairs of solar wings (each blanket of cells drawn into a picture and set as one flat panel, the masts and hinges kept as simplified shapes), two Shenzhou and a Tianzhou; its materials made into one picture a part",
+    changes: "the flags and the agency's mark left out with the picture that carried them; reduced from 4,425,408 triangles; stood on end; each module and craft rescaled to its own sourced length and width; separated into Tianhe, its node, Wentian, Mengtian, the three pairs of solar wings (each blanket of cells drawn into a picture and set as one flat panel, the masts and hinges kept as simplified shapes, and one mast of this package's own drawn through each laboratory's end to join its two wings), two Shenzhou and a Tianzhou; its materials made into one picture a part; its bright blue solar cells made dark, and the frames of the big wings' fronts a dull red-brown, as photographs show them",
     parts: [TG_TIANHE, TG_HUB, TG_WENTIAN, TG_MENGTIAN, TG_TIANHE_WINGS, TG_WENTIAN_WINGS, TG_MENGTIAN_WINGS, TG_SHENZHOU_FORWARD, TG_SHENZHOU_NADIR, TG_TIANZHOU],
     partOf: tiangongPartOf,
     atlas: 512,
