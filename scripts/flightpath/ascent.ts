@@ -187,6 +187,12 @@ export function fitClimb(facts: ClimbFacts): Values {
           misses.push((got.apogee - facts.orbit.apogee) / (0.3 * w), (got.perigee - facts.orbit.perigee) / (0.6 * w), (got.inclination - facts.orbit.inclination) / (0.03 * slack));
         }
         mark("orbit");
+        if (!facts.shipReadings.length) {
+          // with nothing read off, it cuts off still climbing and at the height the webcasts of the others show
+          const here = hereAt(end.state);
+          misses.push((here.height / 1000 - 150) / 5, Math.min(0, dot(here.velocity, here.up) - 60) / 10);
+        }
+        mark("cutoff");
         return misses;
       },
       { log: facts.log && `${facts.log} ${withShip ? "all" : "stack"}, ${slack} times looser`, pull, rounds },

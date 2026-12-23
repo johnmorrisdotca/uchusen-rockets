@@ -26,7 +26,11 @@ export interface Readings {
   ship: readonly Reading[];
 }
 
-export const readingsOf = (facts: FlightFacts): Readings => (facts.readings ? (JSON.parse(readFileSync(new URL(`./readings/${facts.readings}`, import.meta.url), "utf8")) as Readings) : { booster: [], ship: [] });
+export function readingsOf(facts: FlightFacts): Readings {
+  const read: Readings = facts.readings ? JSON.parse(readFileSync(new URL(`./readings/${facts.readings}`, import.meta.url), "utf8")) : { booster: [], ship: [] };
+  const { points } = facts;
+  return points ? { booster: [...read.booster, ...points.booster].sort((a, b) => a[0] - b[0]), ship: [...read.ship, ...points.ship].sort((a, b) => a[0] - b[0]) } : read;
+}
 
 /** The heat shield faces the Earth as the nose comes down along the launch heading. */
 const downrange = (heading: number) => (here: Here): Vec3 => {
@@ -45,8 +49,7 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string): { packed
     shipReadings: read.ship.filter(([t]) => t > climb.staging + 1 && t <= (facts.shipReadingsTo ?? Number.POSITIVE_INFINITY)),
     ...(log ? { log: `${log} climb` } : {}),
   };
-  // every climb starts from the one that fits its readings best
-  const known = new URL("./fitted/starship-flight-16.json", import.meta.url);
+  const known = new URL(`./fitted/${facts.like}.json`, import.meta.url);
   fitted.climb ??= fitClimb({ ...climbFacts, ...(existsSync(known) ? { from: (JSON.parse(readFileSync(known, "utf8")) as Fitted).climb! } : {}) });
   const up = fitted.climb;
   const stack: State[] = [];
@@ -155,12 +158,12 @@ export function missesOfPath(facts: FlightFacts, read: Readings, path: FlightPat
   const pad = facts.climb.pad.base + facts.climb.booster.pivot;
   const compare = (vehicle: Vehicle, list: readonly Reading[]) => {
     for (const [t, kmh, km] of list) {
+      if (t > path.tracks[vehicle]!.t.at(-1)!) continue;
       const state = craftAt(path, vehicle, t);
-      if (state.phase === "ended") continue;
       out.push({ vehicle, t, ...(kmh === null ? {} : { speed: state.speed * 3.6 - kmh }), ...(km === null ? {} : { height: (state.height - (vehicle === "stack" ? pad : 0)) / 1000 - km }) });
     }
   };
-  compare("stack", read.booster.filter(([t]) => t < path.parted));
+  compare("stack", read.booster.filter(([t]) => t <= path.parted));
   if (path.tracks.booster) compare("booster", read.booster.filter(([t]) => t > path.parted + 1));
   if (path.tracks.ship) compare("ship", read.ship.filter(([t]) => t > path.parted + 1));
   return out;

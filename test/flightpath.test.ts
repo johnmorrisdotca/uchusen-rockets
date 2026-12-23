@@ -14,6 +14,8 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
   "starship-flight-15": { cutoff: { at: 800, high: 275, low: -40, inclination: 30.5, within: 8 }, orbit: { low: 264, high: 276, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.97, longitude: -97, within: 0.3 }, ends: { ship: 81_152 } },
   // the ship's place is the target area, the same as flight 10's
   "starship-flight-11": { cutoff: { at: 800, high: 192, low: -1, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.9, within: 0.4 }, ends: { ship: 3985 } },
+  // where the ship came down is only given as the Indian Ocean
+  "starship-flight-5": { cutoff: { at: 800, high: 212, low: -15, inclination: 26.2, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.9961, longitude: -97.1544, within: 0.001 }, ends: { booster: 416, ship: 3940 } },
 };
 
 /** How far a path may lie from a reading of the webcast: km/h, and km above and below a height of 10 km. The readings themselves are whole kilometres above that, and hold still for some seconds now and then. */
@@ -59,7 +61,7 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
     const path = await loaded;
     const misses = missesOfPath(facts, readingsOf(facts), path);
     if (!path.within) return assert.equal(misses.length, 0);
-    assert.ok(misses.length > 300, `${misses.length} readings`);
+    assert.ok(misses.length >= (facts.readings ? 300 : facts.points!.booster.length + facts.points!.ship.length), `${misses.length} readings`);
     for (const miss of misses) {
       assert.ok(Math.abs(miss.speed ?? 0) <= path.within.speed, `${miss.vehicle} at ${miss.t}: ${miss.speed} km/h`);
       assert.ok(Math.abs(miss.height ?? 0) <= path.within.height, `${miss.vehicle} at ${miss.t}: ${miss.height} km`);
