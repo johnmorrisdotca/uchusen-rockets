@@ -2,14 +2,14 @@
 
 ## [Unreleased]
 
-- Painted ships look closer to the real ones: steel with weld rings and real reflections, separate hexagonal heat tiles, textured paint, foam and foil, and one sun from the side. Small and touch screens get a lighter version. 塗装した船が、より実物に近く見えるようになりました。溶接の継ぎ目と映り込みのある鋼板、1枚ずつ分かれた六角形の耐熱タイル、質感のある塗装、断熱材、金色のフィルムを描き、光は横からの太陽ひとつにしました。小さい画面とタッチ画面では、軽い表示になります。
-- Starship Blocks 1, 2 and 4 have detailed painted models. Block 4 is still labelled as announced. Starship の Block 1、2、4 に、細かい塗装モデルを付けました。Block 4 は、これまでどおり「発表のみ」と表示します。
-- The launch tower is a detailed model with arms that stand open or closed. 発射塔が細かいモデルになり、アームは開いた形と閉じた形があります。
-- Falcon 9 v1.0, v1.1 and Full Thrust have painted models of their own, with white interstages. Falcon Heavy's three cores are as detailed as Falcon 9, and Cargo Dragon 2 has its own model with no windows and two fins. Falcon 9 の v1.0、v1.1、Full Thrust に、段間部が白い専用の塗装モデルを付けました。Falcon Heavy の3本の機体は Falcon 9 と同じ細かさになり、貨物型の Dragon 2 は、窓がなくフィンが2枚の専用モデルになりました。
-- Thirteen more rockets have detailed painted models: Saturn V, SLS, Soyuz-2, N1, New Glenn, Delta IV Heavy, Ariane 5, Ariane 6, H3, Atlas V, Vulcan, Electron and Long March 5. ほかの13のロケットにも、細かい塗装モデルを付けました：サターンV、SLS、ソユーズ2、N1、ニューグレン、デルタIVヘビー、アリアン5、アリアン6、H3、アトラスV、ヴァルカン、エレクトロン、長征5号。
-- Falcon 9 Block 5 and Dragon 2 show joints, bolts and shade, and draw faster than before. Landed stages stand on their legs with soot, and drone ships have a real deck. Falcon 9 Block 5 と Dragon 2 は、継ぎ目、ボルト、陰影が見えるようになり、前より速く描けます。着陸した第1段はすすの付いた姿で脚で立ち、ドローン船には実物に近い甲板が付きました。
-- Fixed: Starship's flap tiles were on the wrong side, its nose, fins and hot-staging ring had the wrong shape, and the booster hung at the wrong height on the tower. 修正：Starship のフラップの耐熱タイルが裏側に付いていた点、先端・フィン・ホットステージリングの形、発射塔でのブースターの高さを直しました。
-- Fixed: shapes in every look, after photographs: Ariane 5 and 6's boosters, Delta IV's and Long March 5's booster noses, N1's single cone, New Glenn's flared foot, Atlas V's two engine bells, and rounder nose tips. Tiangong's end wings are joined to the station, and its solar cells are dark. 修正：写真に合わせて、すべての表示で形を直しました。アリアン5と6のブースター、デルタIVと長征5号のブースターの先端、ひと続きの円すいになった N1、裾の広がったニューグレン、アトラスVの2つのノズル、丸みのある先端です。天宮は、端の太陽電池パドルが本体につながり、太陽電池は暗い色になりました。
+- Painted ships look closer to the real ones: steel with weld rings and real reflections, separate hexagonal heat tiles, textured paint, foam and foil, and one sun from the side. Small and touch screens get a lighter version. 塗装した機体が、より実物に近く見えるようになりました。輪のような溶接の継ぎ目と映り込みのある鋼板、1枚ずつ分かれた六角形の耐熱タイル、質感のある塗装、断熱材、金色のフィルムを描き、光は横から差す太陽ひとつにしました。小さい画面とタッチ画面では、軽い表示になります。
+- Starship Blocks 1, 2 and 4 have detailed painted models. Block 4 is still labelled as announced. Starship の Block 1、2、4 に、細部まで作った塗装モデルを用意しました。Block 4 は、これまでどおり「発表のみ」と表示します。
+- The launch tower is a detailed model with arms that stand open or closed. 発射塔は細部まで作ったモデルになり、アームは開いた状態と閉じた状態があります。
+- Falcon 9 v1.0, v1.1 and Full Thrust have painted models of their own, with white interstages. Falcon Heavy's three cores are as detailed as Falcon 9, and Cargo Dragon 2 has its own model with no windows and two fins. Falcon 9 の v1.0、v1.1、Full Thrust に、段間部が白い専用の塗装モデルを用意しました。Falcon Heavy の3本の第1段も Falcon 9 と同じくらい細かくなり、貨物型の Dragon 2 は、窓がなくフィンが2枚の専用モデルになりました。
+- Thirteen more rockets have detailed painted models: Saturn V, SLS, Soyuz-2, N1, New Glenn, Delta IV Heavy, Ariane 5, Ariane 6, H3, Atlas V, Vulcan, Electron and Long March 5. ほかの13種類のロケットにも、細部まで作った塗装モデルを用意しました：サターンV、SLS、ソユーズ2、N1、ニューグレン、デルタIVヘビー、アリアン5、アリアン6、H3、アトラスV、ヴァルカン、エレクトロン、長征5号。
+- Falcon 9 Block 5 and Dragon 2 show joints, bolts and shade, and draw faster than before. Landed stages stand on their legs with soot, and drone ships have a real deck. Falcon 9 Block 5 と Dragon 2 は、継ぎ目、ボルト、陰影が見えるようになり、前より速く描けます。着陸した第1段は、すすが付いた状態で着陸脚を使って立ち、ドローン船には実物に近い甲板が付きました。
+- Fixed: Starship's flap tiles were on the wrong side, its nose, fins and hot-staging ring had the wrong shape, and the booster hung at the wrong height on the tower. 修正：Starship のフラップの耐熱タイルが反対側の面に付いていたのを直しました。先端、フィン、ホットステージリングの形と、発射塔につり下がるブースターの高さも直しました。
+- Fixed: shapes in every look, after photographs: Ariane 5 and 6's boosters, Delta IV's and Long March 5's booster noses, N1's single cone, New Glenn's flared foot, Atlas V's two engine bells, and rounder nose tips. Tiangong's end wings are joined to the station, and its solar cells are dark. 修正：写真に合わせて、すべての見た目で形を直しました。アリアン5と6のブースター、デルタIVと長征5号のブースターの先端、N1（ひと続きの円すいに）、ニューグレン（裾が広がった下部に）、アトラスVの2つのエンジンノズルを直し、先端も丸くしました。天宮は、端の太陽電池翼が本体につながり、太陽電池は暗い色になりました。
 
 ## [0.44.1] - 2026-12-23
 

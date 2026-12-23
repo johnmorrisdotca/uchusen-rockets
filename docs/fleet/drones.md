@@ -30,8 +30,8 @@ The construction swarm (`src/element/swarm.ts`) draws this model, instanced: the
 
 | Level | File | Triangles | Size | Draws |
 |---|---|---|---|---|
-| Near | `models/fleet-drone-repair-near.glb` | 119,733 | 4.4 MB | 1 |
-| Far | `models/fleet-drone-repair-far.glb` | 2,224 | 124 KB | 1 |
+| Near | `models/fleet-drone-repair-near.glb` | 119,733 | 1.7 MB | 1 |
+| Far | `models/fleet-drone-repair-far.glb` | 2,224 | 85 KB | 1 |
 
 Each is one mesh with one material over three pictures (colour, metal and roughness, glow), so it is one draw. The near level is for a drone you are close to; the far level keeps the silhouette, the lens, the pods, the antennas, the arms and the NASA core, block, gripper, tool and legs at a coarse cut, with none of the fine detail. The exact numbers are in `docs/fleet/drone-numbers.json`, written by the script.
 

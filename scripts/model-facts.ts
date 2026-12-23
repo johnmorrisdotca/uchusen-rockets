@@ -1,8 +1,8 @@
 // Prints what a licensed model is made of, node by node: its material, vertex count and bounds in the file's own units. A tool for choosing how to reduce it: `node scripts/model-facts.ts <file.glb>`.
-import { NodeIO } from "@gltf-transform/core";
 import process from "node:process";
+import { modelIo } from "./pack-models.ts";
 
-const doc = await new NodeIO().read(process.argv[2]);
+const doc = await (await modelIo()).read(process.argv[2]);
 console.log(JSON.stringify(doc.getRoot().getAsset().extras));
 let tris = 0;
 const walk = (node: import("@gltf-transform/core").Node) => {

@@ -1,9 +1,9 @@
 // The three bay ships, from the same build the viewer plays, standing in the yard at true size.
 import { Group, Mesh, Vector3, type Object3D } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { build } from "../src/build/index.ts";
 import { buildOf, playFrame, type PlayStep } from "../src/buildPlay.ts";
 import { ROCKETS } from "../src/index.ts";
+import { loadModel } from "../src/element/modelFile.ts";
 import { SwarmRig, type SwarmPose } from "../src/element/swarm.ts";
 import type { PartMesh } from "../src/model/pieces.ts";
 import { berthRing, carries, grounded, swarmCount, swarmJobs } from "../src/swarm.ts";
@@ -81,7 +81,7 @@ export function mountBays(root: Object3D, addMesh: (mesh: PartMesh, parent: Grou
       slots,
       places,
       boxes,
-      swarm: new SwarmRig(group, (file) => new GLTFLoader().loadAsync(new URL(`assets/models/${file}`, document.baseURI).href).then((gltf) => gltf.scene), wake),
+      swarm: new SwarmRig(group, (file) => loadModel(new URL(`assets/models/${file}`, document.baseURI).href).then((gltf) => gltf.scene), wake),
       scale: Math.min(16, Math.max(1, longest / 50)),
       length: [Math.min(...ys), Math.max(...ys)],
       group,
