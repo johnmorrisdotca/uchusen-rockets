@@ -55,6 +55,8 @@ export interface ModelRecipe {
   skins?: Record<string, string>;
   /** Pieces this package makes in code that join a part, by the part's id. */
   made?: Record<string, () => readonly MadePiece[]>;
+  /** Materials that stand this many metres out from the axis, so the skin under them, simplified apart from them, never shows through. */
+  proud?: Record<string, number>;
   /** The file's own record, where this package words it otherwise. */
   extras?: Record<string, string>;
   /** Something no outside view reaches, by its box: left out. */
@@ -314,6 +316,7 @@ export const MODEL_RECIPES: ModelRecipe[] = [
       tile: { from: "Heatshield_Tiles", maps: ["base", "metalRough"], size: 512 },
     },
     partAt: (y) => (y < B3_INTERFACE ? B3_PARTS.booster : B3_PARTS.ship),
+    proud: { tile: 0.025, "tile-plain": 0.025 },
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.04, error: 0.03 }, bell: { ratio: 0.05, error: 0.02 }, dark: { ratio: 0.3, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
       ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.08, error: 0.01 }, "*": { ratio: 0.6, error: 0.02 } },
@@ -367,6 +370,7 @@ export const MODEL_RECIPES: ModelRecipe[] = [
     ],
     // and steel over the windows into its payload bay
     made: { ship: () => [...payloadSlot(STARSHIP_DRAWS.v2), { kind: "lathe", material: "steel", segs: 96, arc: () => [2.7, 3.58], profile: [[4.5, 38.9], [4.5, 39.6], [4.42, 41.1]] }] },
+    proud: { tile: 0.025 },
     budgets: {
       ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.05, error: 0.01 }, "engine-pale": { ratio: 0.05, error: 0.02 }, dark: { ratio: 0.2, error: 0.02 }, "*": { ratio: 0.6, error: 0.02 } },
     },
@@ -382,6 +386,7 @@ export const MODEL_RECIPES: ModelRecipe[] = [
     // the ship's plain black faces are tiles, but for the band under its nose
     split: (material, [, y]) => (material === "soot" && y > B3_INTERFACE && (y < 23.7 || y > 24.3) ? "tile" : material),
     also: [{ file: "starship-block-3-clarence365/spacex_starship_block_3.glb", materials: b4Material, partAt: (_y, node) => (numbered(node) >= 47 && numbered(node) <= 78 ? B4_PARTS.moreVacuum : null) }],
+    proud: { tile: 0.025 },
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.034, error: 0.03 }, bell: { ratio: 0.042, error: 0.02 }, dark: { ratio: 0.3, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
       ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.7, error: 0.01 }, "engine-metal": { ratio: 0.04, error: 0.02 }, bell: { ratio: 0.06, error: 0.01 }, "*": { ratio: 0.6, error: 0.02 } },

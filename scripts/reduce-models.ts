@@ -396,6 +396,12 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
       const { ratio, error } = budget[name] ?? budget["*"] ?? { ratio: 0.2, error: 0.02 };
       const r = joined(reduce(buckets.get(name) ?? newBucket(), ratio, error, recipe.lockBorder, recipe.holdPicture), made.get(name));
       if (r.indices.length === 0) continue;
+      const proud = recipe.proud?.[name] ?? 0;
+      for (let i = 0; proud && i < r.positions.length; i += 3) {
+        const out = 1 + proud / Math.max(1, Math.hypot(r.positions[i], r.positions[i + 2]));
+        r.positions[i] *= out;
+        r.positions[i + 2] *= out;
+      }
       outTris += r.indices.length / 3;
       for (let i = 0; i < r.positions.length; i += 3)
         for (let c = 0; c < 3; c++) {
