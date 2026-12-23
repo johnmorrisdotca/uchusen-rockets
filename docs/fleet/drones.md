@@ -43,7 +43,7 @@ The glow picture lights the motor rings, the ring light under the rim, the lens 
 
 ## NASA's models
 
-Free to use: the NASA-3D-Resources README says its assets "are free and without copyright" and points to NASA's usage guidelines (https://www.nasa.gov/nasa-brand-center/images-and-media); this package rests on its owner's decision of 2026-11-02 (see `NOTICE.md`). No NASA logo, insignia, flag or lettering is in any file; each was looked for and left out. Credits are in `MODEL_CREDITS` and `NOTICE.md`, and `check()` lists them for the drone.
+Free to use: the NASA-3D-Resources README says its assets "are free and without copyright" and points to NASA's usage guidelines (https://www.nasa.gov/nasa-brand-center/images-and-media); this package rests on a decision of 2026-11-02 (see `NOTICE.md`). No NASA logo, insignia, flag or lettering is in any file; each was looked for and left out. Credits are in `MODEL_CREDITS` and `NOTICE.md`, and `check()` lists them for the drone.
 
 | Model | Page | File used | Taken | Where it is on the drone |
 |---|---|---|---|---|

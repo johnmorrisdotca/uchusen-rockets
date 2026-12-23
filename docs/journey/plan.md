@@ -1,10 +1,10 @@
 # Journey mode: the plan (MODULES-394)
 
-The owner, 2026-11-04: "start journey mode now". Phase 1 is in the solar system only (Earth, the Moon, the planets). Interstellar trips (Proxima, the log-scale route, the 1.61 M g ship) are phase 2 and reuse the same arithmetic, which is written to be relativistic from the start.
+Journey mode starts with solar-system trips (Earth, the Moon and the planets), as planned on 2026-11-04. Interstellar trips (Proxima, the log-scale route, the 1.61 M g ship) are phase 2 and reuse the same arithmetic, which is written to be relativistic from the start.
 
 Parts: 395 distances and calculations panel, 396 countdown, preheat and ignition, 397 changeable views, 398 deceleration (flip and burn), 399 summary at arrival, 401 wakusei-planets bodies as stops.
 
-Reference pictures: the owner's twelve pictures for this ticket (kept outside the repository). They are read for style only: dark ground, pale blue lines, amber values, small-caps labels, a route bar with ACCELERATE and DECELERATE brackets, a segmented preheat bar, a ring dial for the ignition count. Nothing is copied.
+Twelve pictures kept outside the repository serve as style references for dark ground, pale blue lines, amber values, small-caps labels, a route bar with ACCELERATE and DECELERATE brackets, a segmented preheat bar, a ring dial for the ignition count. Nothing is copied.
 
 ## 1. The screens
 

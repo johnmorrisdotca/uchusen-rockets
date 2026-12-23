@@ -1,5 +1,5 @@
-// The names and registry numbers of the small craft, in one map. They come from the owner: until he gives them, each craft shows the plain placeholder and no number, and nothing else in the package spells a
-// craft's name. Pure: no three.js and no DOM.
+// The names and registry numbers of the small craft, in one map. Each craft shows a plain placeholder and omits the number until a name and number are set here.
+// Every display reads the name from this map. Pure: no three.js and no DOM.
 
 /** The six craft of the family, by the id the code uses. */
 export const ATC_IDS = ["crew-shuttle", "cargo-tug", "rescue-cutter", "survey-lander", "survey-drone", "eva-pod"] as const;

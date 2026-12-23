@@ -183,9 +183,9 @@ test("each painted model is under 8 MB and to its sourced size", () => {
   }
 });
 
-test("NASA's models rest on the owner's decision, which says so, with no suggestion of endorsement, and carry no mark", () => {
+test("NASA's models have a dated public-domain notice, carry no marks and imply no endorsement", () => {
   const notice = readFileSync("NOTICE.md", "utf8");
-  assert.match(notice, /owner's decision of 2026-11-02/);
+  assert.match(notice, /2026-11-02: [^\n]*135[^\n]*public domain/);
   assert.match(notice, /not affiliated with or endorsed by SpaceX, NASA/);
   assert.match(notice, /No NASA logo, insignia, flag or lettering/);
   for (const c of Object.values(MODEL_CREDITS) as readonly ModelCredit[]) if (c.creator === "NASA") assert.match(c.sourceUrl, /^https:\/\/(data\.nasa\.gov\/dataset|science\.nasa\.gov\/(3d-resources|resource))\//);
