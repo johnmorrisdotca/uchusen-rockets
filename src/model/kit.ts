@@ -24,6 +24,15 @@ export function nose(material: MaterialName, r: number, y0: number, y1: number, 
   return { kind: "lathe", material, segs: 40, body: true, outline: true, profile, ...extra };
 }
 
+/** A slanted nose on a strap-on booster: a cone whose inner side, the one `toward` the core, goes straight up, closed by a small round tip. */
+export function slantNose(material: MaterialName, r: number, y0: number, tip: number, y1: number, toward: readonly [number, number], extra: Extra = {}): Piece[] {
+  const across = Math.hypot(...toward);
+  const [x, z] = [(toward[0] / across) * (r - tip), (toward[1] / across) * (r - tip)];
+  const cone = y1 - tip;
+  const lean = [x / (cone - y0), z / (cone - y0)] as const;
+  return [taper(material, r, y0, tip, cone, { at: [-lean[0] * y0, -lean[1] * y0], lean, ...extra }), nose(material, tip, cone, y1, 1, { at: [x, z], ...extra })];
+}
+
 /** A flat dark floor closing a tube from below. */
 export const floor = (r: number, y: number, material: MaterialName = "soot"): Lathe => ({ kind: "lathe", material, segs: 32, under: true, profile: [[0, y], [r, y]] });
 

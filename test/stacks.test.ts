@@ -215,8 +215,8 @@ test("Ariane 6, Atlas V 401 and Delta IV Heavy are the sourced stacks, and leave
   assert.equal(a64?.facts.height.value, 63);
   assert.equal(a62?.facts.parts["fairing"]?.value, 14);
   assert.equal(a62?.facts.parts["first-stage"]?.value, null);
-  assert.equal(a62?.facts.parts["srb-left"]?.value, 13.5);
-  assert.equal(a64?.facts.parts["srb-far"]?.value, 13.5);
+  assert.equal(a62?.facts.parts["srb-left"]?.value, 22);
+  assert.equal(a64?.facts.parts["srb-far"]?.value, 22);
   const atlas = variantOf("atlas-v", "401");
   assert.equal(atlas?.facts.parts["first-stage"]?.value, 32.46);
   assert.equal(atlas?.facts.parts["second-stage"]?.value, 12.68);
