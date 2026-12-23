@@ -227,7 +227,7 @@ test("Ariane 6, Atlas V 401 and Delta IV Heavy are the sourced stacks, and leave
   assert.equal(heavy?.facts.parts["second-stage"]?.value, 13.7);
   assert.equal(heavy?.facts.parts["fairing"]?.value, null);
   assert.equal(bells("ariane-6-a62-first-stage"), 1);
-  assert.equal(bells("atlas-v-401-first-stage"), 1);
+  assert.equal(bells("atlas-v-401-first-stage"), 2, "one RD-180, which has two bells");
   assert.equal(bells("atlas-v-401-second-stage"), 1);
   assert.equal(bells("delta-iv-heavy-heavy-first-stage"), 1);
   assert.equal(bells("delta-iv-heavy-heavy-second-stage"), 1);
