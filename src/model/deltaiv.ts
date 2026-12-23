@@ -19,8 +19,8 @@ function core(engine: boolean): Piece[] {
     taper("white", R * 0.72, 1.4, R, 2.4),
     tube("white", R, 2.4, foot),
     floor(R * 0.72, 1.4),
-    engine ? tube("white", R, top, CORE, { rings: [CORE - 0.02] }) : nose("white", R, top, CORE, 0.95),
-    ...(engine ? merlin([0, 0], 0, 0.9, 2.6) : merlin([0, 0], 0, 0.9, 2.6).map((piece) => ({ ...piece, only: "mesh" as const }))),
+    engine ? tube("white", R, top, CORE, { rings: [CORE - 0.02] }) : nose("white", R, top, CORE, 0.76),
+    ...(engine ? merlin([0, 0], 0, 1.15, 2.6) : merlin([0, 0], 0, 1.15, 2.6).map((piece) => ({ ...piece, only: "mesh" as const }))),
   ];
 }
 
@@ -32,17 +32,19 @@ function second(): Piece[] {
   ];
 }
 
+const painted = (part: string) => ({ file: `delta-iv-heavy-${part}.glb`, credit: null });
+
 export const DELTA_IV_HEAVY_BUILDS: readonly StackBuild[] = [
   {
     rocket: "delta-iv-heavy",
     variant: "heavy",
     drawnFrom: "This package's code, from the sourced whole, three cores and second stage. The fairing is what the whole leaves. The side cores stand against the centre so the three span the sourced 15.3 m, and each ends in a nose cone inside the core's sourced length. The nose cones, where the orange tanks begin and end, and the engine sizes are judged from photographs. No licensed model is used, and no name or mark is drawn.",
     parts: [
-      { slot: "first-stage", kind: "first-stage", name: "Centre core, Delta IV Heavy", height: CORE, diameter: R * 2, top: [CORE, R * 2], pieces: () => core(true) },
-      { slot: "side-left", kind: "liquid-booster", name: "Side core, left, Delta IV Heavy", height: CORE, diameter: R * 2, place: { x: -R * 2, z: 0 }, pieces: () => core(false) },
-      { slot: "side-right", kind: "liquid-booster", name: "Side core, right, Delta IV Heavy", height: CORE, diameter: R * 2, place: { x: R * 2, z: 0 }, pieces: () => core(false) },
-      { slot: "second-stage", kind: "second-stage", name: "DCSS, Delta IV Heavy", height: SECOND, diameter: R * 2, bottom: [0, R * 2], top: [SECOND, R * 2], pieces: second },
-      { slot: "fairing", kind: "fairing", name: "Fairing, Delta IV Heavy", height: FAIRING, diameter: R * 2, bottom: [0, R * 2], pieces: () => fairingShell("white", R, FAIRING, FAIRING * 0.45, 1.3) },
+      { slot: "first-stage", kind: "first-stage", name: "Centre core, Delta IV Heavy", height: CORE, diameter: R * 2, top: [CORE, R * 2], painted: painted("first-stage"), pieces: () => core(true) },
+      { slot: "side-left", kind: "liquid-booster", name: "Side core, left, Delta IV Heavy", height: CORE, diameter: R * 2, place: { x: -R * 2, z: 0 }, painted: painted("side"), pieces: () => core(false) },
+      { slot: "side-right", kind: "liquid-booster", name: "Side core, right, Delta IV Heavy", height: CORE, diameter: R * 2, place: { x: R * 2, z: 0 }, painted: painted("side"), pieces: () => core(false) },
+      { slot: "second-stage", kind: "second-stage", name: "DCSS, Delta IV Heavy", height: SECOND, diameter: R * 2, bottom: [0, R * 2], top: [SECOND, R * 2], painted: painted("second-stage"), pieces: second },
+      { slot: "fairing", kind: "fairing", name: "Fairing, Delta IV Heavy", height: FAIRING, diameter: R * 2, bottom: [0, R * 2], painted: painted("fairing"), pieces: () => fairingShell("white", R, FAIRING, FAIRING * 0.5, 0.85) },
     ],
   },
 ];

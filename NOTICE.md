@@ -4,7 +4,7 @@ This package holds work under three licences, and NASA's models, which are publi
 
 **The code, the code-made meshes and the drawings are under the MIT licence** (see [LICENSE](LICENSE) and [LICENSES/MIT.txt](LICENSES/MIT.txt)), except the map data below. Each is made by this package's own code from plain geometry and sourced sizes.
 
-**The painted models that `scripts/make-detail.ts` makes are this package's own work and MIT too:** `saturn-v-*.glb`, `sls-*.glb`, `soyuz-*.glb`, `n1-*.glb`, `new-glenn-*.glb`. No model was used for them. Photographs were looked at for their paint and small parts, and none is shipped or traced.
+**The painted models that `scripts/make-detail.ts` makes are this package's own work and MIT too:** `saturn-v-*.glb`, `sls-*.glb`, `soyuz-*.glb`, `n1-*.glb`, `new-glenn-*.glb`, `delta-iv-heavy-*.glb`. No model was used for them. Photographs were looked at for their paint and small parts, and none is shipped or traced.
 
 **The other painted models in `models/` (shipped as `dist/assets/models/`) are not.** Each stays under the Creative Commons Attribution 4.0 licence of its author, except one under CC0 as its row says, and those of NASA, below (see [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) and https://creativecommons.org/licenses/by/4.0/). Using them means crediting them, as below. The credits are also data: `MODEL_CREDITS` and `creditLine`, and `check(description).credits` says which belong to a given rocket.
 
