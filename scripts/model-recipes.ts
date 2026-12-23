@@ -3,7 +3,7 @@
 
 import type { Material } from "@gltf-transform/core";
 import type { Piece as MadePiece } from "../src/model/pieces.ts";
-import { STARSHIP_DRAWS, ventedRing } from "../src/model/starship.ts";
+import { payloadSlot, STARSHIP_DRAWS, ventedRing } from "../src/model/starship.ts";
 
 export interface RecipePart {
   id: string;
@@ -133,7 +133,59 @@ function s24Material(name: string, material: Material): string | null {
 }
 // steel with its ring welds and hexagonal tiles are drawn by the scene, so a model needs no pictures of them
 const STARSHIP_SKINS = { steel: "steel-seamed", tile: "tile-hex", "tile-plain": "tile-hex" };
+const numbered = (node: string): number => Number(node.replace("Object_", ""));
+// Block 3's engines are nodes 37 to 96 of its ship, Ship 24's are 51 to 133
+const isB3Engine = (node: string): boolean => numbered(node) >= 37 && numbered(node) <= 96;
+const S24_ENGINES = { id: "ship", place: placer([S24_AXIS_XZ[0], S24_SHIP_BASE, S24_AXIS_XZ[1]], S24_ACROSS, S24_ACROSS, 90) };
+/** What only Block 3 wears, taken off a Block 2 ship: four docking cones, the dark squares beside its payload bay windows and the second dark band under its nose. Heights and radii in the file's units. */
+function block2Skin(material: string, [x, y, z]: number[]): string | null {
+  const out = Math.hypot(x - B3_AXIS_XZ[0], z - B3_AXIS_XZ[1]);
+  const across = Math.abs(z - B3_AXIS_XZ[1]);
+  const cone = x > 0.6 && across > 0.355 && across < 0.64 && (Math.abs(y - 21.38) < 0.2 || Math.abs(y - 15.25) < 0.11);
+  if (cone && (out > 0.9165 || material === "dark")) return null;
+  if (material === "dark" && x > 0.45 && across < 0.75 && y > 22.4 && y < 23) return null;
+  // its plain black faces are tiles too, but for the band
+  if (material === "soot") return y > 23.7 && y < 24.3 ? "steel" : "tile";
+  return material === "tile-plain" ? "tile" : material;
+}
 const STEEL: MaterialSpecEntry = { base: [0.56, 0.57, 0.58], metal: 0.96, rough: 1 };
+
+const B3_MATERIALS: Record<string, string | null> = {
+  Cryo_Section1: "steel",
+  Cryo_Section3: "steel",
+  "Material.003": "steel",
+  "Material.244": "steel",
+  "Material.464": "steel",
+  "Material.461": "steel",
+  "Material.008": "steel",
+  "Material.007": "steel",
+  "Material.033": "steel",
+  Heatshield_Tiles: "tile",
+  "Material.023": "tile-plain",
+  "Material.055": "soot",
+  Booster_Heatshield: "soot",
+  "Material.497": "soot",
+  "Material.053": "dark",
+  "Material.056": "dark",
+  "Material.206": "dark",
+  "Material.504": "dark",
+  "Material.204": "bell",
+  "Material.512": "engine-metal",
+  "Material.498": "engine-metal",
+  "Material.499": "engine-metal",
+  "Material.202": "engine-metal",
+  Material: "engine-metal",
+  "Material.506": "engine-pale",
+  "Material.005": "fin",
+  "Material.001": "fin-dark",
+  // the payload bay's inside: no outside view reaches it
+  "Material.463": null,
+  "Material.462": null,
+  // these carry a logo, a serial number or a wordmark
+  Logo: null,
+  Serial_Number: null,
+  "Material.511": null,
+};
 
 const PAINT: Record<string, MaterialSpecEntry> = {
   white: { base: [0.62, 0.62, 0.6], metal: 0, rough: 0.5 },
@@ -158,42 +210,7 @@ export const MODEL_RECIPES: ModelRecipe[] = [
     id: "starship-v3",
     file: "starship-block-3-clarence365/spacex_starship_block_3.glb",
     changes: "reduced, logos and serial number removed, rescaled to sourced sizes, separated into booster and ship, unseen interior removed, materials merged",
-    materials: {
-      Cryo_Section1: "steel",
-      Cryo_Section3: "steel",
-      "Material.003": "steel",
-      "Material.244": "steel",
-      "Material.464": "steel",
-      "Material.461": "steel",
-      "Material.008": "steel",
-      "Material.007": "steel",
-      "Material.033": "steel",
-      Heatshield_Tiles: "tile",
-      "Material.023": "tile-plain",
-      "Material.055": "soot",
-      Booster_Heatshield: "soot",
-      "Material.497": "soot",
-      "Material.053": "dark",
-      "Material.056": "dark",
-      "Material.206": "dark",
-      "Material.504": "dark",
-      "Material.204": "bell",
-      "Material.512": "engine-metal",
-      "Material.498": "engine-metal",
-      "Material.499": "engine-metal",
-      "Material.202": "engine-metal",
-      Material: "engine-metal",
-      "Material.506": "engine-pale",
-      "Material.005": "fin",
-      "Material.001": "fin-dark",
-      // the payload bay's inside: no outside view reaches it
-      "Material.463": null,
-      "Material.462": null,
-      // these carry a logo, a serial number or a wordmark
-      Logo: null,
-      Serial_Number: null,
-      "Material.511": null,
-    },
+    materials: B3_MATERIALS,
     materialSpec: PAINT,
     textures: {
       steel: { from: "Cryo_Section1", maps: ["metalRough"], size: 512 },
@@ -232,6 +249,43 @@ export const MODEL_RECIPES: ModelRecipe[] = [
     made: { booster: () => ventedRing(STARSHIP_DRAWS.v1) },
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.02, error: 0.04 }, bell: { ratio: 0.022, error: 0.03 }, "engine-pale": { ratio: 0.05, error: 0.03 }, dark: { ratio: 0.08, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
+    },
+  },
+  {
+    id: "starship-v2",
+    file: "starship-block-3-clarence365/spacex_starship_block_3.glb",
+    extras: { engines: "Spacex Starship Ship 24 & Booster 7 V4 by clarence365 (CC-BY-4.0): https://sketchfab.com/3d-models/spacex-starship-ship-24-booster-7-v4-97875d14b63e4b9ca9ed425ef4253306" },
+    changes: "the Block 3 ship made into a Block 2 ship: docking cones, dark payload bay panels and lower nose band taken off, the payload slot added in code, its engines replaced by those of the same maker's Ship 24; reduced, logos and serial number removed, rescaled to sourced sizes, unseen interior removed, materials merged",
+    materials: (name) => B3_MATERIALS[name],
+    skins: STARSHIP_SKINS,
+    materialSpec: { ...PAINT, tile: PAINT["tile-plain"] },
+    partAt: (y, node) => (y < B3_INTERFACE || isB3Engine(node) ? null : B3_PARTS.ship),
+    split: block2Skin,
+    also: [
+      {
+        file: "starship-ship-24-booster-7-clarence365/spacex_starship_ship_24__booster_7_v4 (1).glb",
+        materials: s24Material,
+        partAt: (y, node) => (y >= S24_INTERFACE && numbered(node) >= 51 && numbered(node) <= 133 ? S24_ENGINES : null),
+      },
+    ],
+    // and steel over the windows into its payload bay
+    made: { ship: () => [...payloadSlot(STARSHIP_DRAWS.v2), { kind: "lathe", material: "steel", segs: 96, arc: () => [2.7, 3.58], profile: [[4.5, 38.9], [4.5, 39.6], [4.42, 41.1]] }] },
+    budgets: {
+      ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.05, error: 0.01 }, "engine-pale": { ratio: 0.05, error: 0.02 }, dark: { ratio: 0.2, error: 0.02 }, "*": { ratio: 0.6, error: 0.02 } },
+    },
+  },
+  {
+    id: "starship-v4",
+    file: "starship-block-3-clarence365/spacex_starship_block_3.glb",
+    changes: "Block 3 lengthened to Block 4's announced heights: all the added length is in plain hull between its fittings, and its three vacuum engines are repeated to the six announced; reduced, logos, wordmark and serial number removed, rescaled, separated into booster and ship, unseen interior removed, materials merged",
+    materials: b4Material,
+    skins: STARSHIP_SKINS,
+    materialSpec: { ...PAINT, tile: PAINT["tile-plain"] },
+    partAt: (y) => (y < B3_INTERFACE ? B4_PARTS.booster : B4_PARTS.ship),
+    also: [{ file: "starship-block-3-clarence365/spacex_starship_block_3.glb", materials: b4Material, partAt: (_y, node) => (numbered(node) >= 47 && numbered(node) <= 78 ? B4_PARTS.moreVacuum : null) }],
+    budgets: {
+      booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.034, error: 0.03 }, bell: { ratio: 0.042, error: 0.02 }, dark: { ratio: 0.3, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
+      ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.7, error: 0.01 }, "engine-metal": { ratio: 0.04, error: 0.02 }, bell: { ratio: 0.06, error: 0.01 }, "*": { ratio: 0.6, error: 0.02 } },
     },
   },
   {
@@ -515,6 +569,16 @@ const B3_PARTS = {
   booster: { id: "booster", place: placer([B3_AXIS_XZ[0], B3_BOTTOM, B3_AXIS_XZ[1]], 72.3 / (B3_BOOSTER_TOP - B3_BOTTOM), B3_RADIAL_BOOSTER, 90) },
   ship: { id: "ship", place: placer([B3_AXIS_XZ[0], B3_INTERFACE, B3_AXIS_XZ[1]], 52.1 / (B3_NOSE - B3_INTERFACE), B3_RADIAL_SHIP, 90) },
 };
+// Block 4 is announced at 81 m and 61 m: Block 3 with the difference put into the hull where nothing stands on it
+const B4_PARTS = {
+  booster: { id: "booster", place: bent(B3_PARTS.booster.place, [[0, 0], [36.5, 36.5], [43.5, 47.85], [52.5, 56.85], [62.5, 71.2], [72.3, 81]]) },
+  ship: { id: "ship", place: bent(B3_PARTS.ship.place, [[0, 0], [14, 14], [20.5, 26.5], [25.6, 31.6], [29, 37.9], [52.1, 61]]) },
+  // the three vacuum engines again, a sixth of a turn on
+  moreVacuum: { id: "ship", place: placer([B3_AXIS_XZ[0], B3_INTERFACE, B3_AXIS_XZ[1]], 52.1 / (B3_NOSE - B3_INTERFACE), B3_RADIAL_SHIP, 150) },
+};
+function b4Material(name: string): string | null {
+  return B3_MATERIALS[name] === "tile-plain" ? "tile" : B3_MATERIALS[name];
+}
 
 // MartianDays' file is 5,317.9 units tall; sourced height 50 m. Nothing about its width is sourced, so it keeps the file's own proportion.
 const MD_SCALE = 50 / 5317.86;

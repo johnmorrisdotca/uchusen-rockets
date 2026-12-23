@@ -42,6 +42,8 @@ export interface StarshipDraw {
   aft: FlapDraw;
   /** Payload door on the leeward side, as [from, to] heights. */
   door: readonly [number, number] | null;
+  /** Or Block 2's narrow slot, which satellites leave through one at a time. */
+  slot?: readonly [number, number];
   /** Block 3's docking ports. */
   docking: boolean;
 }
@@ -84,8 +86,8 @@ export const STARSHIP_DRAWS: Readonly<Record<string, StarshipDraw>> = {
     shipEngines: shipEngineRing(3, 2.95),
     noseStart: 35,
     tile: TILE_LONG(35, 50.3),
-    forward: { az: 90, thickness: 0.32, outline: [[3.6, 38.6], [8.1, 38.6], [8.1, 41], [4.3, 47.6], [3, 47.6]] },
-    aft: { az: 90, thickness: 0.4, outline: [[4.3, 0.3], [8.3, 0.3], [8.3, 6.3], [4.9, 12.2], [4.3, 12.2]] },
+    forward: { az: 90, thickness: 0.32, outline: [[4.2, 37.8], [7.6, 37.8], [7.6, 41], [3.4, 44.8], [2.9, 44.8]] },
+    aft: { az: 90, thickness: 0.4, outline: [[4.3, 0.2], [8.8, 0.2], [8.8, 6.4], [4.9, 12], [4.3, 12]] },
     door: null,
     docking: false,
   },
@@ -103,8 +105,8 @@ export const STARSHIP_DRAWS: Readonly<Record<string, StarshipDraw>> = {
     shipEngines: shipEngineRing(3, 2.95),
     noseStart: 35,
     tile: TILE_LONG(35, 50.3),
-    forward: { az: 90, thickness: 0.32, outline: [[3.6, 38.6], [8.1, 38.6], [8.1, 41], [4.3, 47.6], [3, 47.6]] },
-    aft: { az: 90, thickness: 0.4, outline: [[4.3, 0.3], [8.3, 0.3], [8.3, 6.3], [4.9, 12.2], [4.3, 12.2]] },
+    forward: { az: 90, thickness: 0.32, outline: [[4.2, 37.8], [7.6, 37.8], [7.6, 41], [3.4, 44.8], [2.9, 44.8]] },
+    aft: { az: 90, thickness: 0.4, outline: [[4.3, 0.2], [8.8, 0.2], [8.8, 6.4], [4.9, 12], [4.3, 12]] },
     door: null,
     docking: false,
   },
@@ -122,9 +124,10 @@ export const STARSHIP_DRAWS: Readonly<Record<string, StarshipDraw>> = {
     shipEngines: shipEngineRing(3, 2.95),
     noseStart: 36.5,
     tile: TILE_LONG(36.5, 52.1),
-    forward: { az: 110, thickness: 0.24, outline: [[3.2, 41], [7.9, 41], [7.9, 43.4], [3.7, 49.2], [2.5, 49.2]] },
+    forward: { az: 110, thickness: 0.24, outline: [[3.1, 40.9], [7.9, 40.9], [7.9, 43.3], [3.5, 49], [2.1, 49]] },
     aft: { az: 90, thickness: 0.4, outline: [[4.3, 0.3], [8.1, 0.3], [8.1, 6.2], [5, 11.9], [4.3, 11.9]] },
-    door: [33, 41],
+    door: null,
+    slot: [36, 36.95],
     docking: false,
   },
   v3: v3Like(72.3, 52.1, 3),
@@ -147,7 +150,7 @@ export const STARSHIP_DRAWS: Readonly<Record<string, StarshipDraw>> = {
       [50, 92],
     ],
     // measured from MartianDays' model after scaling: flaps that run from the body, large aft fins
-    forward: { az: 90, thickness: 0.5, outline: [[3.1, 34.5], [9.1, 40], [9.1, 42], [1.5, 48.8]] },
+    forward: { az: 90, thickness: 0.5, outline: [[3.1, 34.5], [9.1, 40], [9.1, 42], [1.1, 48.8]] },
     aft: { az: 90, thickness: 0.6, outline: [[4.4, 13.5], [4.4, 0.15], [9.4, 0.15], [9.4, 3.2]] },
     door: null,
     docking: false,
@@ -177,7 +180,7 @@ function v3Like(boosterHeight: number, shipHeight: number, vacuum: number): Star
     shipEngines: shipEngineRing(vacuum, 3.1),
     noseStart: 36.5 + stretch,
     tile: TILE_LONG(36.5 + stretch, shipHeight),
-    forward: { az: 110, thickness: 0.24, outline: [[3.1, 40.9 + stretch], [7.9, 40.9 + stretch], [7.9, 43.3 + stretch], [3.5, 49 + stretch], [2.4, 49 + stretch]] },
+    forward: { az: 110, thickness: 0.24, outline: [[3.1, 40.9 + stretch], [7.9, 40.9 + stretch], [7.9, 43.3 + stretch], [3.5, 49 + stretch], [2.1, 49 + stretch]] },
     aft: { az: 90, thickness: 0.4, outline: [[4.3, 0.3], [8.1, 0.3], [8.1, 6.2], [5, 11.9], [4.3, 11.9]] },
     door: [33 + stretch, 41 + stretch],
     docking: true,
@@ -553,6 +556,24 @@ export function boosterPieces(d: StarshipDraw): Piece[] {
   return pieces;
 }
 
+/** The rounded outline of the slot satellites leave through, on the leeward side: its place and size read off a photograph of Ship 37. */
+export function payloadSlot(d: StarshipDraw): Piece[] {
+  if (!d.slot) return [];
+  const [low, high] = d.slot;
+  const half = (high - low) / 2;
+  const reach = d.radius * deg(48);
+  const outline: Vec3[] = [];
+  const at = (along: number, y: number): void => {
+    const a = Math.PI + along / d.radius;
+    outline.push([(d.radius + 0.01) * Math.sin(a), y, (d.radius + 0.01) * Math.cos(a)]);
+  };
+  for (const side of [1, -1]) {
+    for (let i = 0; i <= 12; i++) at(side * reach * (i / 6 - 1), side > 0 ? low : high);
+    for (let i = 1; i < 6; i++) at(side * (reach + half * Math.sin((Math.PI * i) / 6)), (low + high) / 2 - side * half * Math.cos((Math.PI * i) / 6));
+  }
+  return outline.map((point, i) => strut("dark", point, outline[(i + 1) % outline.length], 0.06, 0.03));
+}
+
 /** The ship: its base on the axis at the bottom of its skirt. */
 export function shipPieces(d: StarshipDraw): Piece[] {
   const { radius: r, shipHeight: H, noseStart } = d;
@@ -573,6 +594,7 @@ export function shipPieces(d: StarshipDraw): Piece[] {
   }
   // leeward raceways
   for (const az of [165, -165]) pieces.push(strut("engine-metal", pointOf(radial(deg(az)), r + 0.05, 8), pointOf(radial(deg(az)), r + 0.05, Math.max(noseStart - 4, 12)), 0.3, 0.14, { plain: false }));
+  pieces.push(...payloadSlot(d));
   if (d.door) {
     const az = (a: number): Vec3 => [(r + 0.02) * Math.sin(deg(a)), 0, (r + 0.02) * Math.cos(deg(a))];
     const at = (a: number, y: number): Vec3 => [az(a)[0], y, az(a)[2]];

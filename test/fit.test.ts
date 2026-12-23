@@ -57,7 +57,7 @@ test("every part has the one record: size, origin's joints and where its shape c
 });
 
 test("a rocket's credits come from the parts it uses", () => {
-  assert.deepEqual(check({ rocket: "starship", variant: "v2" }).credits, []);
+  assert.deepEqual(check({ rocket: "starship", variant: "v2" }).credits.map((credit) => credit.id).sort(), ["clarence365-block3", "clarence365-s24b7"]);
   const b3 = check({ rocket: "starship", variant: "v3" });
   assert.deepEqual(b3.credits.map((credit) => credit.id), ["clarence365-block3"]);
   assert.equal(b3.credits[0].usedFor.length, 2);

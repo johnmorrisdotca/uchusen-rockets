@@ -137,6 +137,8 @@ const STAGE = "stage" as const;
 
 /** Which licensed model paints which part. */
 const PAINTED: Readonly<Record<string, { file: string; credit: CreditId; ownNozzle?: true }>> = {
+  "starship-v2-booster": { file: "starship-v1-booster.glb", credit: "clarence365-s24b7" },
+  "starship-v2-ship": { file: "starship-v2-ship.glb", credit: "clarence365-block3" },
   "starship-v3-booster": { file: "starship-v3-booster.glb", credit: "clarence365-block3" },
   "starship-v3-ship": { file: "starship-v3-ship.glb", credit: "clarence365-block3" },
   "starship-v1-booster": { file: "starship-v1-booster.glb", credit: "clarence365-s24b7" },
@@ -160,7 +162,7 @@ const PAINTED: Readonly<Record<string, { file: string; credit: CreditId; ownNozz
 const DRAWN_FROM: Readonly<Record<string, string>> = {
   v1: "This package's code for the two line looks, sized from the block table, proportions judged from photographs of Block 1. The painted look is Clarence365's Ship 24 and Booster 7, the first flight's, with the vented hot-staging ring of the later flights added in code from photographs of Booster 9 with Ship 25.",
   "v1-flight1": "This package's code for the two line looks, Clarence365's Ship 24 and Booster 7 for the painted look, both at the sourced sizes.",
-  v2: "This package's code, sized from the block table; parts' proportions judged from photographs and the documented flap changes. No licensed model shows Block 2.",
+  v2: "This package's code for the two line looks, sized from the block table; parts' proportions judged from photographs and the documented flap changes. No licensed model that could be used shows Block 2, so the painted ship is rebuilt from Clarence365's Block 3 ship, which has the same length, flaps and raceways: what only Block 3 wears is taken off after photographs of Ship 37, a payload slot is added in code and the engines are those of Clarence365's Ship 24. Its booster is the one this package paints for Block 1.",
   v3: "This package's code for the two line looks, proportions measured from Clarence365's Block 3 at the sourced sizes; Clarence365's model for the painted look.",
   v4: "This package's code: Block 3's details on Block 4's sourced sizes. Thin evidence: no source shows its parts.",
   "2019": "This package's code for the two line looks, proportions measured from MartianDays' model; MartianDays' model for the painted look. An artist's model of a design.",
