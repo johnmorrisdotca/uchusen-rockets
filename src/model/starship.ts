@@ -571,7 +571,7 @@ export function payloadSlot(d: StarshipDraw): Piece[] {
     for (let i = 0; i <= 12; i++) at(side * reach * (i / 6 - 1), side > 0 ? low : high);
     for (let i = 1; i < 6; i++) at(side * (reach + half * Math.sin((Math.PI * i) / 6)), (low + high) / 2 - side * half * Math.cos((Math.PI * i) / 6));
   }
-  return outline.map((point, i) => strut("dark", point, outline[(i + 1) % outline.length], 0.06, 0.03));
+  return [{ kind: "lines", weight: "feature", paths: [[...outline, outline[0]]] }, ...outline.map((point, i) => strut("dark", point, outline[(i + 1) % outline.length], 0.06, 0.03, { only: "mesh" }))];
 }
 
 /** The ship: its base on the axis at the bottom of its skirt. */

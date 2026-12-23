@@ -61,6 +61,8 @@ test("a painted model carries no logo: only our materials, only the images chose
 test("each painted model is under 8 MB and to its sourced size", () => {
   const sized: Record<string, [number, number]> = {
     "starship-v2-ship.glb": [52.1, 9],
+    "starship-v4-booster.glb": [81, 9],
+    "starship-v4-ship.glb": [61, 9],
     "starship-v3-booster.glb": [72.3, 9],
     "starship-v3-ship.glb": [52.1, 9],
     "starship-v1-booster.glb": [71, 9],

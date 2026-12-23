@@ -54,7 +54,7 @@ export const MODEL_CREDITS = {
     sourceUrl: "https://sketchfab.com/3d-models/spacex-starship-block-3-6f6c6f88a3eb4b4d822fdca66733fbb2",
     licence: "CC BY 4.0",
     licenceUrl: LICENCE_URL,
-    changes: "Reduced from 913,217 triangles; logos, wordmark and serial number removed; rescaled to sourced sizes; separated into booster and ship; unseen payload bay interior removed; materials merged and renamed. Block 2's ship is made from the Block 3 ship: docking cones, dark payload bay panels and lower nose band taken off, a payload slot added in this package's code, engines from Spacex Starship Ship 24 & Booster 7 V4 by the same creator.",
+    changes: "Reduced from 913,217 triangles; logos, wordmark and serial number removed; rescaled to sourced sizes; separated into booster and ship; unseen payload bay interior removed; materials merged and renamed. Block 2's ship is made from the Block 3 ship: docking cones, dark payload bay panels and lower nose band taken off, a payload slot added in this package's code, engines from Spacex Starship Ship 24 & Booster 7 V4 by the same creator. Block 4 is Block 3 lengthened in its plain hull to the announced heights, its three vacuum engines repeated to the announced six.",
   },
   "clarence365-s24b7": {
     title: "Spacex Starship Ship 24 & Booster 7 V4",

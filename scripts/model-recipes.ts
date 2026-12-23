@@ -282,6 +282,8 @@ export const MODEL_RECIPES: ModelRecipe[] = [
     skins: STARSHIP_SKINS,
     materialSpec: { ...PAINT, tile: PAINT["tile-plain"] },
     partAt: (y) => (y < B3_INTERFACE ? B4_PARTS.booster : B4_PARTS.ship),
+    // the ship's plain black faces are tiles, but for the band under its nose
+    split: (material, [, y]) => (material === "soot" && y > B3_INTERFACE && (y < 23.7 || y > 24.3) ? "tile" : material),
     also: [{ file: "starship-block-3-clarence365/spacex_starship_block_3.glb", materials: b4Material, partAt: (_y, node) => (numbered(node) >= 47 && numbered(node) <= 78 ? B4_PARTS.moreVacuum : null) }],
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.034, error: 0.03 }, bell: { ratio: 0.042, error: 0.02 }, dark: { ratio: 0.3, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
