@@ -1121,6 +1121,7 @@ export class RocketViewer {
       this.noise = noiseTexture(Math.min(4, this.renderer.capabilities.getMaxAnisotropy()));
       this.textures.push(this.noise);
     }
+    if (skin.ring && name === "steel") material.color.set(MATERIALS["steel-seamed"].color);
     dress(material, skin, this.noise, lightSkin());
   }
 
@@ -1150,11 +1151,11 @@ export class RocketViewer {
         material.opacity = painted ? 0.5 : 1;
         material.alphaToCoverage = false;
       }
-      // the painted skin draws a steel hull's ring welds itself, so the drawing's own lines stand down there
+      // the painted skin draws a steel hull's ring welds itself, so the drawing's own lines stand down there. A flap that moves keeps the lines of its ribs
       const ringed = painted && part.faces.some(({ name, hasUv }) => skinOf(name, hasUv)?.ring);
       for (const lines of part.weld) {
         const material = lines.material as LineMaterial;
-        material.visible = !ringed;
+        material.visible = !ringed || lines.parent?.parent !== part.code;
         material.color.set(painted ? "#2b2e33" : spec.line);
         material.linewidth = spec.weldPx;
         material.opacity = spec.weldOpacity;

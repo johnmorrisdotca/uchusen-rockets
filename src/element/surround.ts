@@ -50,7 +50,7 @@ void main() {
     // bright pads and roads, and darker scrub, each running out from the rocket
     float round = turn * 6.0 / 3.14159265;
     float lie = mix(noise(vec2(mod(round, 12.0), 2.0)), noise(vec2(mod(round * 3.0, 36.0), 8.0)), 0.35);
-    colour *= 0.55 + 1.05 * smoothstep(0.2, 0.8, lie) + 0.7 * pow(toSun, 2.0);
+    colour *= 0.45 + 1.4 * smoothstep(0.25, 0.8, lie) + 0.7 * pow(toSun, 2.0);
     colour *= 0.92 + 0.16 * noise(vec2(turn * 9.0, up * 14.0));
     float sea = smoothstep(-0.075, -0.06, up) * smoothstep(0.25, 0.5, abs(turn + 0.6));
     colour = mix(colour, vec3(0.2, 0.31, 0.4), sea * 0.8);
