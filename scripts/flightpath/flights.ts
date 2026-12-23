@@ -1,0 +1,102 @@
+// What is known of each flight, for the flight path scripts only. A time is seconds after liftoff. `r` was flown, `p` was published before the launch, `c` is worked out; the source says where from.
+import type { PackedFlight } from "../../src/flightpath/decode.ts";
+import type { ClimbFacts, Craft } from "./ascent.ts";
+import type { ReturnFacts } from "./booster.ts";
+import type { DescentFacts } from "./ship.ts";
+
+type Letter = "r" | "p" | "c";
+export type EventFact = readonly [id: string, t: number, vehicle: "k" | "b" | "s", basis: Letter, source: string, planned?: number];
+type Steps = readonly (readonly [number, number])[];
+
+export interface FlightFacts {
+  id: string;
+  liftoffAt: string;
+  /** The webcast's readings, where there are any. */
+  readings?: string;
+  climb: Omit<ClimbFacts, "stack" | "shipReadings" | "from" | "log">;
+  /** The last reading of the ship that its climb is fitted to. */
+  shipReadingsTo?: number;
+  back?: Omit<ReturnFacts, "start" | "heading" | "elevation" | "readings" | "from" | "log"> & { ending: "caught" | "landed" | "splashdown" | "lost" };
+  descent?: Omit<DescentFacts, "start" | "readings" | "from" | "log"> & { ending: "caught" | "splashdown" | "lost" };
+  events: readonly EventFact[];
+  engines: { k: Steps; b?: Steps; s?: Steps };
+}
+
+export const NAMES: Record<string, string> = {
+  liftoff: "Liftoff",
+  "max-q": "Max q",
+  meco: "Most engines cut off",
+  "hot-staging": "Hot staging",
+  boostback: "Boostback burn",
+  "boostback-end": "Boostback ends",
+  "booster-landing": "Booster's landing burn",
+  "booster-caught": "Booster caught",
+  "booster-splashdown": "Booster splashdown",
+  "booster-lost": "Booster lost",
+  seco: "Ship's engines cut off",
+  insertion: "Orbit insertion burn",
+  "insertion-end": "Insertion burn ends",
+  payload: "Satellites deployed",
+  "payload-end": "Deployment ends",
+  relight: "Engine relight",
+  deorbit: "Deorbit burn",
+  "deorbit-end": "Deorbit burn ends",
+  entry: "Entry",
+  "ship-burn": "Ship's landing burn",
+  flip: "Landing flip",
+  splashdown: "Splashdown",
+  "ship-caught": "Ship caught",
+  "ship-lost": "Ship lost",
+};
+
+const mission = (flight: number) => `https://content.spacex.com/api/spacex-website/missions/starship-flight-${flight}`;
+const webcast = (flight: number) => `https://github.com/egnaro9/flight-replay/blob/master/site/data/ss${flight}.json`;
+const later = (seconds: number) => `The planned time, moved ${seconds} s later with the end of the flight`;
+const FLIP = "Worked out from the planned landing burn and the end";
+
+const PAD_1 = { latitude: 25.9961, longitude: -97.1544, base: 21 };
+const PAD_2 = { latitude: 25.9971, longitude: -97.1581, base: 21 };
+/** The tracked points: 0.36 of the booster's length up and 0.48 of the ship's, near the middle of the mass when little propellant is left. */
+const V3: { booster: Craft; ship: Craft } = { booster: { length: 72.3, pivot: 26 }, ship: { length: 52.1, pivot: 25 } };
+/** The heights of the tracked points when the arms hold them: the engines' ends stand 58 m and 86.5 m up. */
+const CAUGHT = { booster: 84, ship: 111.5 };
+const V3_BOOSTER = { mass: 340e3, base: 63.6, flank: 650 };
+
+export const FLIGHTS: readonly FlightFacts[] = [
+  {
+    id: "starship-flight-16",
+    liftoffAt: "2026-12-21T21:13:57Z",
+    readings: "flight-16.json",
+    climb: { pad: PAD_2, ...V3, liftoff: 0, cutoff: 138, staging: 140, shipCutoff: 488, orbit: { apogee: 278, perigee: -40, inclination: 30.5, within: 2 } },
+    back: { back: { start: 145, most: 178, end: 188 }, landing: { start: 376, few: 386, end: 392 }, goal: { ...PAD_2, height: CAUGHT.booster }, ...V3_BOOSTER, ending: "caught" },
+    descent: {
+      pushes: [{ key: "raise", start: 1556, end: 1576, change: 92, spread: 3 }, { key: "lower", start: 77727, end: 77737, change: -57, spread: 4 }],
+      air: 79500, entry: 79813, landing: { burn: 81123, flip: 81124, end: 81141 }, goal: { ...PAD_2, height: CAUGHT.ship }, heights: [{ t: 79813, km: 100, within: 3 }], bank: Array(10).fill(45), ending: "caught",
+    },
+    events: [
+      ["liftoff", 0, "k", "r", "https://planet4589.org/space/gcat/tsv/launch/launch.tsv", 0],
+      ["max-q", 58, "k", "p", mission(16)],
+      ["meco", 138, "k", "r", webcast(16), 138],
+      ["hot-staging", 140, "k", "p", mission(16)],
+      ["boostback", 145, "b", "r", webcast(16), 145],
+      ["boostback-end", 188, "b", "r", webcast(16), 182],
+      ["booster-landing", 376, "b", "r", webcast(16), 364],
+      ["booster-caught", 392, "b", "r", webcast(16), 389],
+      ["seco", 488, "s", "r", webcast(16), 488],
+      ["insertion", 1556, "s", "p", mission(16)],
+      ["insertion-end", 1576, "s", "p", mission(16)],
+      ["payload", 2087, "s", "p", mission(16)],
+      ["payload-end", 4510, "s", "p", mission(16)],
+      ["deorbit", 77727, "s", "p", mission(16)],
+      ["deorbit-end", 77737, "s", "p", mission(16)],
+      ["entry", 79813, "s", "c", later(12), 79801],
+      ["ship-burn", 81123, "s", "c", later(12), 81111],
+      ["flip", 81124, "s", "c", later(12), 81112],
+      ["ship-caught", 81141, "s", "r", "https://en.wikipedia.org/wiki/Starship_flight_16", 81129],
+    ],
+    engines: { k: [[0, 33], [138, 3]], b: [[140, 3], [145, 13], [178, 3], [188, 0], [376, 13], [386, 3], [392, 0]], s: [[140, 6], [487, 3], [488, 0], [1556, 1], [1576, 0], [77727, 1], [77737, 0], [81123, 3], [81141, 0]] },
+  },
+];
+
+export { FLIP, PAD_1 };
+export type { PackedFlight };

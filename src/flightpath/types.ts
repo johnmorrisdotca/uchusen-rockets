@@ -1,0 +1,161 @@
+// What a flight path is made of: the shapes the loader hands out and the reader fills in.
+
+/**
+ * What a figure rests on: `recorded` was read or reported as flown, `planned` comes from the times published before the launch, and `calculated` was worked out here between the two.
+ *
+ * @example
+ * ```ts
+ * import type { Basis } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const words: Record<Basis, string> = { recorded: "as flown", planned: "as planned", calculated: "worked out" };
+ * console.log(words.planned);
+ * ```
+ */
+export type Basis = "recorded" | "planned" | "calculated";
+
+/**
+ * What can be followed: the whole `stack` until it parts, and the `booster` and the `ship` from the pad to their own ends. On a Falcon 9 the booster is the first stage.
+ *
+ * @example
+ * ```ts
+ * import type { Vehicle } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const followed: Vehicle = "ship";
+ * console.log(followed);
+ * ```
+ */
+export type Vehicle = "stack" | "booster" | "ship";
+
+/**
+ * How a craft's path ended. A `lost` craft's path stops where and when it was lost, and is never carried on.
+ *
+ * @example
+ * ```ts
+ * import { FLIGHT_PATHS } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * console.log(FLIGHT_PATHS.filter((one) => one.ends.booster === "caught").map((one) => one.id));
+ * ```
+ */
+export type Ending = "caught" | "landed" | "splashdown" | "lost" | "parted";
+
+/**
+ * Something that happened: when, to which craft, and what the time rests on. `planned` is the time published before the launch, kept beside a flown one.
+ *
+ * @example
+ * ```ts
+ * import { loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const path = await loadFlightPath("starship-flight-16");
+ * for (const event of path.events) console.log(event.t, event.name, event.basis);
+ * ```
+ */
+export interface FlightEvent {
+  id: string;
+  name: string;
+  /** Seconds after liftoff. */
+  t: number;
+  vehicle: Vehicle;
+  basis: Basis;
+  planned?: number;
+  /** The page the time comes from, or how it was worked out. */
+  source: string;
+}
+
+/**
+ * A craft's path as columns, one row a point: degrees and metres, and how fast each changes in a second. Between two points the path is a cubic curve through both. `turn` holds four numbers a point.
+ *
+ * @example
+ * ```ts
+ * import { loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * // the ground track, for a line on a map
+ * const { latitude, longitude } = (await loadFlightPath("starship-flight-16")).tracks.ship!;
+ * console.log(Array.from(latitude, (one, i) => [one, longitude[i]]).length);
+ * ```
+ */
+export interface Track {
+  t: Float64Array;
+  latitude: Float64Array;
+  /** Never wrapped: it runs on past 180, so that a line drawn through it does not cross the map. */
+  longitude: Float64Array;
+  height: Float64Array;
+  latitudeRate: Float64Array;
+  longitudeRate: Float64Array;
+  climb: Float64Array;
+  turn: Float32Array;
+  /** The tracked point's distance above the engines' end, metres along the body. */
+  pivot: number;
+  /** Seconds from which the basis changes, and what it changes to. */
+  basis: readonly (readonly [from: number, basis: Basis])[];
+  /** Seconds from which the number of burning engines changes, and what it changes to. */
+  engines: readonly (readonly [from: number, burning: number])[];
+  ending: Ending;
+}
+
+/**
+ * One flight, ready to read with `craftAt`.
+ *
+ * @example
+ * ```ts
+ * import { type FlightPath, loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const path: FlightPath = await loadFlightPath("starship-flight-16");
+ * console.log(path.liftoff, path.end);
+ * ```
+ */
+export interface FlightPath {
+  id: string;
+  /** Liftoff, in UTC. */
+  liftoff: string;
+  /** Seconds after liftoff that the stack parts. */
+  parted: number;
+  /** Seconds after liftoff that the last craft's path ends. */
+  end: number;
+  /** Distance from the stack's tracked point to the ship's while they are joined, metres along the body. */
+  shipOnStack: number;
+  tracks: Readonly<Record<"stack", Track>> & Readonly<Partial<Record<Vehicle, Track>>>;
+  events: readonly FlightEvent[];
+  /** The furthest the path lies from any sourced speed (km/h) and height (km). */
+  within: { speed: number; height: number } | null;
+}
+
+/**
+ * Where a craft is and how it is turned at a moment. `craftAt` fills the same one again and again, so following a craft makes no garbage.
+ *
+ * @example
+ * ```ts
+ * import { type CraftState, craftAt, loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const path = await loadFlightPath("starship-flight-16");
+ * const ship: CraftState = craftAt(path, "ship", 80_900);
+ * console.log(ship.latitude, ship.longitude, ship.height, ship.speed);
+ * ```
+ */
+export interface CraftState {
+  /** Seconds after liftoff. */
+  t: number;
+  /** Degrees north, of the tracked point. */
+  latitude: number;
+  /** Degrees east, -180 to 180. */
+  longitude: number;
+  /** Of the tracked point, metres above the WGS 84 ellipsoid, which is taken as sea level. */
+  height: number;
+  /** Of the engines' end, metres. */
+  base: number;
+  /** Over the ground, climbing counted, metres a second: what a webcast shows. */
+  speed: number;
+  /** Upwards, metres a second. */
+  climb: number;
+  /** The way it moves over the ground, degrees from north by east. Null when it stands or moves straight up or down. */
+  heading: number | null;
+  /** The turn (x, y, z, w) that stands a model of this package (nose along +y, heat shield towards +z) in a scene with east along +x, up along +y and south along +z. */
+  turn: [x: number, y: number, z: number, w: number];
+  /** Engines burning. */
+  engines: number;
+  /** The last thing that happened to it. */
+  event: FlightEvent | null;
+  /** What its height and speed rest on. */
+  basis: Basis;
+  /** `waiting` on the pad, `joined` in the stack, `flying` on its own, or `ended`. */
+  phase: "waiting" | "joined" | "flying" | "ended";
+}

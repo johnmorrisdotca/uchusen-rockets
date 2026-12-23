@@ -14,7 +14,7 @@ export interface ReturnFacts {
   elevation: number;
   /** The boostback burn: most engines lit, most of them out again, and the last out. Left out when it makes none. */
   back?: { start: number; most: number; end: number };
-  /** The landing burn, and the end. */
+  /** The landing burn, when only the last engines are left, and the end. */
   landing: { start: number; few: number; end: number };
   /** Where it ends: degrees, and metres of the tracked point. Left out, only the height matters. */
   goal: { latitude?: number; longitude?: number; height: number; speed?: number };
@@ -33,6 +33,8 @@ export interface ReturnFacts {
 const TURN = [4, 8, 13, 24, 100];
 const FALL = [0, 0.35, 0.65, 0.85, 1];
 const BURN = [0, 0.12, 0.3, 0.5, 0.7, 0.85, 1];
+/** How far it may lean at each of the burn's inner points. */
+const UPRIGHT = [0.1, 0.08, 0.06, 0.035, 0.015];
 
 export const returnKnobs = (from: Values = {}, back = true): Knob[] => [
   ...(back
@@ -48,7 +50,7 @@ export const returnKnobs = (from: Values = {}, back = true): Knob[] => [
     { key: `east${at}`, start: from[`east${at}`] ?? 0, spread: 0.08 },
     { key: `north${at}`, start: from[`north${at}`] ?? 0, spread: 0.08 },
   ]),
-  ...BURN.slice(1).map((at, i) => ({ key: `burn${at}`, start: from[`burn${at}`] ?? [55, 45, 28, 14, 10, 10][i]!, spread: 9 })),
+  ...BURN.slice(1).map((at, i) => ({ key: `burn${at}`, start: from[`burn${at}`] ?? [34, 34, 31, 27, 21, 13][i]!, spread: 4 })),
   ...BURN.slice(1, -1).flatMap((at) => [
     { key: `leanEast${at}`, start: from[`leanEast${at}`] ?? 0, spread: 0.12 },
     { key: `leanNorth${at}`, start: from[`leanNorth${at}`] ?? 0, spread: 0.12 },
@@ -96,7 +98,7 @@ export function returnControl(facts: ReturnFacts, v: Values): Control {
 export function flyReturn(facts: ReturnFacts, v: Values, longest: number, seen?: (state: State) => void, stop = facts.landing.end): { state: State; control: Control } {
   const control = returnControl(facts, v);
   let state = facts.start;
-  for (const until of [facts.back?.end, facts.landing.start, facts.landing.end]) if (until !== undefined && until > state.t && until <= stop) state = fly(state, until, until === facts.landing.end ? Math.min(longest, 0.5) : longest, control, seen);
+  for (const until of [facts.back?.end, facts.landing.start, facts.landing.end]) if (until !== undefined && until > state.t && until <= stop) state = fly(state, until, until === facts.landing.start ? longest : Math.min(longest, 0.5), control, seen);
   return { state, control };
 }
 
@@ -129,16 +131,20 @@ export function fitReturn(facts: ReturnFacts): Values {
         const { place, speed } = missBy(state, goal);
         const end = whole ? [place[2] / (2 * tight), speed[0] / tight, speed[1] / tight, (speed[2] + (at.speed ?? 0)) / tight] : [];
         if (at.latitude !== undefined) end.push(...(whole ? [place[0] / (2 * tight), place[1] / (2 * tight)] : [(place[0] + speed[0] * 6) / 200, (place[1] + speed[1] * 6) / 200]));
+        if (!whole) end.push((place[2] + speed[2] * 0.4 * (facts.landing.end - facts.landing.start)) / 100);
         const push = BURN.slice(1).map((s) => v[`burn${s}`]!);
-        const few = whole ? push.map((one) => Math.min(0, one - 6) / 0.5) : [];
-        const smooth = whole ? bends(BURN, [push[0]!, ...push], 120) : [];
-        const upright = whole ? BURN.slice(1, -1).flatMap((s) => [v[`leanEast${s}`]! / 0.07, v[`leanNorth${s}`]! / 0.07]) : [];
+        const least = whole ? push.map((one) => Math.min(0, one - 6) / 0.5) : [];
+        const smooth = whole ? [...bends(BURN, [push[0]!, ...push], 80), ...push.slice(1).map((one, i) => Math.max(0, one - push[i]!) / 1.5)] : [];
+        const upright = whole ? BURN.slice(1, -1).flatMap((s, i) => [v[`leanEast${s}`]! / UPRIGHT[i]!, v[`leanNorth${s}`]! / UPRIGHT[i]!]) : [];
         const down = whole ? states.filter((one) => one.t > facts.landing.start).map((one) => Math.max(0, dot(hereAt(one).velocity, hereAt(one).up) + Math.min(1.5, (facts.landing.end - one.t) * 0.5)) / 0.5) : [];
+        const few = facts.landing.few;
+        const near = whole ? hereAt(states.reduce((best, one) => (Math.abs(one.t - few) < Math.abs(best.t - few) ? one : best))) : undefined;
+        const left = near ? [(near.airspeed - 7 * (facts.landing.end - few)) / 6] : [];
         const steer = FALL.slice(1).flatMap((s) => [v[`east${s}`]! / 0.15, v[`north${s}`]! / 0.15]);
-        parts = Object.entries({ read, end, smooth, few, upright, steer, down })
+        parts = Object.entries({ read, end, smooth, least, left, upright, steer, down })
           .map(([key, list]) => `${key} ${list.reduce((sum, one) => sum + one * one, 0).toFixed(2)}`)
           .join(", ");
-        return [...read, ...end, ...smooth, ...few, ...upright, ...steer, ...down];
+        return [...read, ...end, ...smooth, ...least, ...left, ...upright, ...steer, ...down];
       },
       { log: facts.log && `${facts.log} ${name}`, pull, rounds: 60 },
     );

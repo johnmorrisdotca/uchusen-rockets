@@ -1,0 +1,107 @@
+// Reads a craft's state off a loaded flight. Pure, and it makes nothing when it is given a state to fill.
+import { curvature, RAD } from "./earth.ts";
+import type { CraftState, FlightPath, Track, Vehicle } from "./types.ts";
+
+/**
+ * An empty state for `craftAt` to fill, one for each craft that is followed.
+ *
+ * @example
+ * ```ts
+ * import { craftAt, emptyState, loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const path = await loadFlightPath("starship-flight-16");
+ * const booster = emptyState();
+ * for (let t = 0; t < 400; t++) craftAt(path, "booster", t, booster);
+ * console.log(booster.phase);
+ * ```
+ */
+export const emptyState = (): CraftState => ({ t: 0, latitude: 0, longitude: 0, height: 0, base: 0, speed: 0, climb: 0, heading: null, turn: [0, 0, 0, 1], engines: 0, event: null, basis: "calculated", phase: "waiting" });
+
+/**
+ * A craft's state at a time, in seconds after liftoff. Before the stack parts, the booster and the ship are where the stack has them. Before liftoff and after a path's end the craft stays where it is; after the end `phase` is `ended`, and the track's `ending` says whether there is still a craft to draw. Give it a state to fill and it makes no garbage.
+ *
+ * @example
+ * ```ts
+ * import { craftAt, loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const path = await loadFlightPath("starship-flight-16");
+ * const { height, speed, engines, basis } = craftAt(path, "stack", 100);
+ * console.log(Math.round(height / 1000), Math.round(speed * 3.6), engines, basis);
+ * ```
+ */
+export function craftAt(path: FlightPath, vehicle: Vehicle, t: number, out: CraftState = emptyState()): CraftState {
+  const joined = t < path.parted || !path.tracks[vehicle];
+  const track = joined ? path.tracks.stack : path.tracks[vehicle]!;
+  const last = track.t.length - 1;
+  const at = Math.min(Math.max(t, track.t[0]!), track.t[last]!);
+  let low = 0;
+  let high = last;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (track.t[middle]! <= at) low = middle;
+    else high = middle;
+  }
+  const h = track.t[high]! - track.t[low]!;
+  const s = (at - track.t[low]!) / h;
+  // the cubic through both points with their rates, and its own rate
+  const [a, b, c] = [s * s * (3 - 2 * s), h * s * (1 - s) * (1 - s), h * s * s * (s - 1)];
+  const [da, db, dc] = [(6 * s * (1 - s)) / h, (1 - s) * (1 - 3 * s), s * (3 * s - 2)];
+  const { latitude, longitude, height, latitudeRate, longitudeRate, climb, turn } = track;
+  const north = latitude[high]! - latitude[low]!;
+  const east = longitude[high]! - longitude[low]!;
+  const up = height[high]! - height[low]!;
+  out.latitude = latitude[low]! + a * north + b * latitudeRate[low]! + c * latitudeRate[high]!;
+  out.longitude = longitude[low]! + a * east + b * longitudeRate[low]! + c * longitudeRate[high]!;
+  out.height = height[low]! + a * up + b * climb[low]! + c * climb[high]!;
+  const still = at !== t;
+  const northRate = still ? 0 : da * north + db * latitudeRate[low]! + dc * latitudeRate[high]!;
+  const eastRate = still ? 0 : da * east + db * longitudeRate[low]! + dc * longitudeRate[high]!;
+  out.climb = still ? 0 : da * up + db * climb[low]! + dc * climb[high]!;
+
+  const [i, j] = [4 * low, 4 * high];
+  const x = turn[i]! + s * (turn[j]! - turn[i]!);
+  const y = turn[i + 1]! + s * (turn[j + 1]! - turn[i + 1]!);
+  const z = turn[i + 2]! + s * (turn[j + 2]! - turn[i + 2]!);
+  const w = turn[i + 3]! + s * (turn[j + 3]! - turn[i + 3]!);
+  const size = Math.sqrt(x * x + y * y + z * z + w * w);
+  out.turn[0] = x / size;
+  out.turn[1] = y / size;
+  out.turn[2] = z / size;
+  out.turn[3] = w / size;
+  const noseUp = 1 - (2 * (x * x + z * z)) / (size * size);
+
+  const [meridian, prime] = curvature(out.latitude * RAD);
+  const metresNorth = (meridian + out.height) * RAD;
+  const metresEast = (prime + out.height) * Math.cos(out.latitude * RAD) * RAD;
+  const [vn, ve] = [northRate * metresNorth, eastRate * metresEast];
+  const flat = Math.sqrt(vn * vn + ve * ve);
+  out.speed = Math.sqrt(flat * flat + out.climb * out.climb);
+  out.heading = flat < 0.5 ? null : (Math.atan2(ve, vn) / RAD + 360) % 360;
+
+  let pivot = track.pivot;
+  if (joined && vehicle === "ship") {
+    out.latitude += (path.shipOnStack * -2 * (y * z + w * x)) / (size * size) / metresNorth;
+    out.longitude += (path.shipOnStack * 2 * (x * y - w * z)) / (size * size) / metresEast;
+    out.height += path.shipOnStack * noseUp;
+    pivot = path.tracks.ship?.pivot ?? pivot;
+  }
+  out.longitude -= 360 * Math.round(out.longitude / 360);
+  out.base = out.height - pivot * noseUp;
+
+  out.t = t;
+  const own = joined && vehicle === "ship" ? undefined : track;
+  out.engines = 0;
+  if (own && at === t) for (let k = 0; k < own.engines.length && own.engines[k]![0] <= t; k++) out.engines = own.engines[k]![1];
+  out.basis = "calculated";
+  for (let k = 0; k < track.basis.length && track.basis[k]![0] <= at; k++) out.basis = track.basis[k]![1];
+  out.event = null;
+  for (let k = 0; k < path.events.length && path.events[k]!.t <= t; k++) {
+    const event = path.events[k]!;
+    if (event.vehicle === vehicle || (event.vehicle === "stack" && event.t <= path.parted)) out.event = event;
+  }
+  out.phase = t < track.t[0]! ? "waiting" : t > track.t[last]! || (vehicle === "stack" && t === track.t[last]!) ? "ended" : joined && vehicle !== "stack" ? "joined" : "flying";
+  return out;
+}
+
+/** The track a craft is on, or undefined where nothing is known of it after the stack parts. */
+export const trackOf = (path: FlightPath, vehicle: Vehicle): Track | undefined => path.tracks[vehicle];

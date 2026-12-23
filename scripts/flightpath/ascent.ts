@@ -70,7 +70,7 @@ export function flyStack(facts: ClimbFacts, values: Values, longest: number, see
   };
   const start = standing(facts.pad.latitude, facts.pad.longitude, facts.pad.base + facts.booster.pivot, liftoff);
   seen?.(start);
-  const state = fly(start, facts.staging, longest, control, seen);
+  const state = fly(fly(start, cutoff - 2, longest, control, seen), facts.staging, 0.25, control, seen);
   return { state, control, leanEnd: lean(facts.staging - liftoff + 2) };
 }
 
@@ -106,7 +106,7 @@ export function flyShip(facts: ClimbFacts, values: Values, start: State, stackLe
     thrust: (t) => (values.shipPush! * throttle(part(t)) * ease(t, staging - 1, staging + values.shipLight!) * (1 - ease(t, shipCutoff - 1.5, shipCutoff + 0.5))) / (1 - (t - staging) / values.shipBurn!),
     body: () => ({ axial: 4e-5, side: 1e-4, flat: 0 }),
   };
-  return { state: fly(start, shipCutoff + 1, longest, control, seen), control };
+  return { state: fly(fly(start, shipCutoff - 2, longest, control, seen), shipCutoff + 1, 0.25, control, seen), control };
 }
 
 /** The lowest and highest points of the path a state is on, kilometres above the equator's radius, its inclination in degrees and the time round in seconds: read off the path itself for one turn, so the flattening is in it. */
