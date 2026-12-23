@@ -39,17 +39,20 @@ const SEAMED: Skin = { ...STEEL, ring: 1.83, weld: 0.03, pull: 0.035, ringTone: 
 /** A little under 30 cm across the flats on the tank section (Ringwatchers, "Just Don't Melt: Flight 5's Upgraded Heat Shield"). */
 const HEX: Skin = { hex: 0.29, gap: 0.008, hexTone: 0.5, hexLean: 0.05, grain: 0.1, wave: 0.006, waveSize: 6, gloss: 0.95 };
 const PAINT: Skin = { wave: 0.004, waveSize: 4, streak: 0.05, patch: 0.035, grain: 0.12 };
-const FOIL: Skin = { wave: 0.1, waveSize: 1.6, fine: 0.16, fineSize: 0.5, patch: 0.06, grain: 0.1 };
+const FOIL: Skin = { wave: 0.45, waveSize: 1.7, fine: 0.5, fineSize: 0.6, patch: 0.06, grain: 0.1 };
 
 /** The skin each material name wears. A name that is not here stays plain. */
 export const SKINS: Readonly<Record<string, Skin>> = {
   steel: STEEL,
   "steel-seamed": SEAMED,
-  "steel-heat": { ...SEAMED, heat: 1 },
+  "steel-heat": { ...SEAMED, heat: 0.6 },
   "tile-hex": HEX,
+  // the fleet's plain and moulded tiles are matt, so they stand out from the dark plates beside them
+  tile: { gloss: 0.4 },
+  "tile-plain": { gloss: 0.4 },
   white: PAINT,
-  "white-worn": { ...PAINT, streak: 0.22, patch: 0.12, soot: 0.22 },
-  "white-sooted": { ...PAINT, streak: 0.3, patch: 0.14, soot: 0.8 },
+  "white-worn": { ...PAINT, streak: 0.05, patch: 0.06, soot: 0.2 },
+  "white-sooted": { ...PAINT, streak: 0.05, patch: 0.06, soot: 0.72 },
   soot: { patch: 0.3, streak: 0.3, grain: 0.2 },
   foam: { fine: 0.05, fineSize: 1.3, wave: 0.02, waveSize: 9, patch: 0.09, streak: 0.04 },
   foil: FOIL,
@@ -290,13 +293,20 @@ const FRAGMENT_SKIN = /* glsl */ `
   }
 
   if (skinWear.w > 0.0) {
-    float sooty = clamp(skinWear.w * (0.35 + 0.9 * broad.a + 0.5 * (broad.b - 0.5)), 0.0, 0.94);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.015, 0.014), sooty);
+    // long runs down the hull over an even grey
+    vec2 runScale = waveScale * vec2(2.0, 0.22);
+#ifdef SKIN_LIGHT
+    float run = textureLod(skinNoise, at * runScale, log2(max(pixel * runScale.x * 256.0, 1.0))).a;
+#else
+    float run = textureGrad(skinNoise, at * runScale, dx * runScale, dy * runScale).a;
+#endif
+    float sooty = clamp(skinWear.w * (0.78 + 0.5 * (run - 0.5) + 0.45 * (broad.b - 0.5)), 0.0, 0.92);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.041, 0.037), sooty);
     rough += 0.25 * sooty;
   }
   if (skinHeat.x > 0.0) {
-    float t = clamp(broad.b * 0.7 + broad.a * 0.5 - 0.1, 0.0, 1.0);
-    vec3 tint = t < 0.5 ? mix(vec3(1.0, 0.93, 0.8), vec3(0.86, 0.66, 0.42), t * 2.0) : mix(vec3(0.86, 0.66, 0.42), vec3(0.42, 0.46, 0.66), t * 2.0 - 1.0);
+    float t = smoothstep(0.1, 0.95, broad.b);
+    vec3 tint = t < 0.5 ? mix(vec3(1.0, 0.96, 0.88), vec3(0.93, 0.8, 0.62), t * 2.0) : mix(vec3(0.93, 0.8, 0.62), vec3(0.62, 0.64, 0.78), t * 2.0 - 1.0);
     diffuseColor.rgb *= mix(vec3(1.0), tint, skinHeat.x);
   }
   diffuseColor.rgb *= max(tone, 0.0);
