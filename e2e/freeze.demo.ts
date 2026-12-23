@@ -842,6 +842,7 @@ test.describe("with the engines lit", () => {
     await page.goto(URL);
     await pause(page);
     await reach3d(page);
+    const unlit = await levelUsage(page);
     await press(page, "engines-on");
     // each rocket is read once it has been drawn: its plumes are counted when it is built, and its buffers are made by its first frame, which a slow runner draws well after (9 buffers just after the plumes, 191 a frame later)
     const round = async () => {
@@ -853,7 +854,7 @@ test.describe("with the engines lit", () => {
       await expect.poll(() => canvasData(page, "plumes")).toBe("33");
     };
     await round();
-    // A slow runner reads the body (58 buffers) before the flames are on the card, and the next round after they are (203). The baseline is the first reading a further round does not raise.
+    // A slow runner reads the body (58 buffers) before the flames are on the card, and the next round after they are (203). The baseline is the first reading that holds more than the unlit body and that a further round does not raise.
     await expect.poll(() => canvasData(page, "plumes")).toBe("33");
     let first = await levelUsage(page);
     for (let warm = 0; warm < 3; warm++) {
@@ -861,7 +862,7 @@ test.describe("with the engines lit", () => {
       const now = await levelUsage(page);
       const grew = now.buffers > first.buffers || now.arrays > first.arrays;
       first = now;
-      if (!grew) break;
+      if (!grew && now.buffers > unlit.buffers) break;
     }
     expect(await canvasData(page, "plumes")).toBe("33");
     for (let i = 0; i < 4; i++) await round();

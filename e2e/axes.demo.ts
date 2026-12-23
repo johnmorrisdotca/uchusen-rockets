@@ -6,12 +6,13 @@ test("the view bar offers roll and the drawing turns with it", async ({ page }) 
   await page.goto("/uchusen-rockets/");
   await foldPicker(page);
   const bar = page.getByTestId("view-bar");
-  await bar.evaluate((node) => (node as HTMLElement & { pause(): void }).pause());
   await expect(bar.locator("[data-b='axis-roll']")).toBeVisible();
   await expect(bar.locator("[data-b='axis-tilt']")).toBeVisible();
   await expect(bar.locator("[data-b='axis-all']")).toBeVisible();
   await bar.locator("[data-b='axis-roll']").click();
   await expect(bar.locator("[data-b='axis-roll']")).toHaveAttribute("aria-pressed", "true");
+  // the press starts the turn; hold it, so the slider's roll stays
+  await bar.evaluate((node) => (node as HTMLElement & { pause(): void }).pause());
   await bar.locator("#yaw").evaluate((node) => {
     const input = node as HTMLInputElement;
     input.value = "40";

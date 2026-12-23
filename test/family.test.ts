@@ -31,7 +31,8 @@ test("it lists every package of the family, in order, each with its Japanese nam
   for (const group of template.FAMILY_GROUPS) assert.deepEqual(group.members, [...group.members].sort());
   for (const one of template.FAMILY) {
     const slug = one.name.toLowerCase().replaceAll(" ", "-");
-    assert.ok(one.id === slug || one.id.startsWith(`${slug}-`), one.id);
+    // Microma JP keeps the repository name it was made under
+    assert.ok(one.id === slug || one.id.startsWith(`${slug}-`) || one.id === "michroma-jp", one.id);
     assert.match(one.kana, /\S/, one.id);
     assert.match(template.FAMILY_PITCH[one.id] ?? "", /^(?:Japanese |[^A-Z.]).*[^.]$/, one.id);
   }
