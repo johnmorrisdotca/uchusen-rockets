@@ -2,8 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "vitest";
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { modelIo } from "../scripts/pack-models.ts";
 import { build } from "../src/build/index.ts";
 import { ROCKETS } from "../src/rockets.ts";
 import { fitBox } from "../src/fitBox.ts";
@@ -43,7 +42,7 @@ test("only a part that names a fit width is framed narrower, and the height is n
 
 // A painted model can stand taller or reach deeper than the plain line shape the fit is taken from. Walks every rocket and variant, not a list kept by hand: a craft added later that has a model past its frame fails here.
 test("the default frame holds every painted model whole, for every variant, in every view", async () => {
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const io = await modelIo();
   const cache = new Map<string, Float32Array>();
   // a model's vertices in the part's own coordinates, as the viewer places the file: the scene graph's own transforms applied
   const verticesOf = async (file: string): Promise<Float32Array> => {

@@ -12,6 +12,7 @@ import type { V3 } from "./drone/math.ts";
 import { readGlb, type Tri } from "./drone/sources.ts";
 import { band, barrels, bolts, door, flown, hoop, PAINTS, together, WHITE } from "./falcon/coats.ts";
 import { apart, type HullPainter, hullNoise, hullU, hullV, lay, type Layout, type Paint, paintPictures, patchAt } from "./falcon/picture.ts";
+import { packModel } from "./pack-models.ts";
 import { bar, type Chunk, fromTris, lathe, packed, painted, reduced, reducedFlat, Shade, turned } from "./falcon/shape.ts";
 
 const sources = process.env.UCHUSEN_MODEL_SOURCES ?? "";
@@ -259,7 +260,7 @@ async function write(model: Model): Promise<void> {
   doc.getRoot().getAsset().generator = "uchusen-rockets";
   await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ quantizePosition: 16, quantizeNormal: 8, quantizeTexcoord: 14, pattern: /^(POSITION|NORMAL|TEXCOORD_0)$/ }));
   const file = join(outDir, model.file);
-  writeFileSync(file, await io.writeBinary(doc));
+  writeFileSync(file, await packModel(await io.writeBinary(doc)));
   console.log(`${model.file}  ${(statSync(file).size / 1024).toFixed(0)} KB  ${indices.length / 3} triangles  ${count} corners  pictures ${(pictures.colour.length / 1024).toFixed(0)} + ${(pictures.surface.length / 1024).toFixed(0)} KB ${layout.width}x${layout.height}  y ${y0.toFixed(2)} to ${y1.toFixed(2)}`);
 }
 

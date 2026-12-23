@@ -2,11 +2,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "vitest";
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { modelIo } from "../scripts/pack-models.ts";
 import { loosePiecesOf, SPECK_FLOOR, trimSpecks } from "../scripts/trim-specks.ts";
 
-const read = (file: string) => new NodeIO().registerExtensions(ALL_EXTENSIONS).readBinary(new Uint8Array(readFileSync(`models/${file}`)));
+const read = async (file: string) => (await modelIo()).readBinary(new Uint8Array(readFileSync(`models/${file}`)));
 const metresPerUnit = (doc: Awaited<ReturnType<typeof read>>) => {
   const m = doc.getRoot().listNodes().find((node) => node.getMesh())?.getWorldMatrix() as number[];
   return Math.hypot(m[0], m[1], m[2]);
