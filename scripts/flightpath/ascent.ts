@@ -1,0 +1,184 @@
+// The climb: the stack from the pad to staging, and the ship on from there to its engines' cutoff, fitted to the readings, the event times and the orbit reached. For the flight path scripts only.
+import { elementsOf } from "../../src/physics/elements.ts";
+import type { State } from "../../src/physics/propagate.ts";
+import { addScaled, dot, type Vec3 } from "../../src/physics/vector.ts";
+import { EARTH, EQUATOR_M, metresToPlace, RAD } from "../../src/flightpath/earth.ts";
+import { type Control, fly, hereAt, pointing, standing, turning } from "./sim.ts";
+import { bends, curve, ease, type Knob, solve, type Values } from "./solve.ts";
+
+export type Reading = readonly [t: number, kmh: number | null, km: number | null];
+
+export interface Craft {
+  /** The tracked point above the engine end, metres. */
+  pivot: number;
+  length: number;
+}
+
+export interface ClimbFacts {
+  pad: { latitude: number; longitude: number; base: number };
+  booster: Craft;
+  ship: Craft;
+  liftoff: number;
+  /** Most of the booster's engines stop. */
+  cutoff: number;
+  staging: number;
+  /** The ship's engines stop. */
+  shipCutoff: number;
+  /** The orbit the ship is on at cutoff, kilometres above the equator's radius, and degrees. `within` is how closely it is known. */
+  orbit?: { apogee: number; perigee: number; inclination: number; within: number };
+  stack: readonly Reading[];
+  shipReadings: readonly Reading[];
+  /** How far a reading may be off, for the weights: km/h and km. */
+  loose?: { kmh: number; km: number };
+  /** Starts for the knobs, from a flight already fitted. */
+  from?: Values;
+  /** 1 keeps the knobs near their starts; small lets them go. */
+  pull?: number;
+  log?: string;
+}
+
+export interface Flown {
+  states: State[];
+  control: Control;
+}
+
+const STACK_AT = [6, 14, 25, 38, 55, 75, 100, 122, 145];
+const LEAN = [0, 10, 22, 29, 34, 41, 50, 55, 59];
+const PUSH_AT = [0, 10, 20, 32, 45, 60, 80, 110, 140];
+
+export const stackKnobs = (from: Values = {}): Knob[] => [
+  { key: "push", start: from.push ?? 14, spread: 1.5 },
+  { key: "burn", start: from.burn ?? 205, spread: 20 },
+  ...PUSH_AT.slice(1).map((at) => ({ key: `throttle${at}`, start: from[`throttle${at}`] ?? 1, spread: 0.08 })),
+  ...STACK_AT.slice(1).map((at, i) => ({ key: `lean${at}`, start: from[`lean${at}`] ?? LEAN[i + 1]!, spread: 6 })),
+  { key: "heading", start: from.heading ?? 98, spread: 8 },
+];
+
+export const stackHeading = (values: Values) => values.heading! * RAD;
+
+/** The stack from the pad to staging. */
+export function flyStack(facts: ClimbFacts, values: Values, longest: number, seen?: (state: State) => void): { state: State; control: Control; leanEnd: number } {
+  const lean = curve(STACK_AT, [0, ...STACK_AT.slice(1).map((at) => values[`lean${at}`]!)]);
+  const throttle = curve(PUSH_AT, [1, ...PUSH_AT.slice(1).map((at) => values[`throttle${at}`]!)]);
+  const { liftoff, cutoff } = facts;
+  const heading = stackHeading(values);
+  const left = (t: number) => 1 - Math.min(t - liftoff, cutoff - liftoff) / values.burn!;
+  const control: Control = {
+    nose: (here) => pointing(here, heading, (90 - lean(here.t - liftoff + 2)) * RAD),
+    thrust: (t) => (values.push! * throttle(t - liftoff) * (1 - 0.91 * ease(t, cutoff - 1.5, cutoff + 1))) / left(t),
+    body: ({ t }) => ({ axial: 1.22e-5 / left(t), side: 3e-5 / left(t), flat: 0 }),
+  };
+  const start = standing(facts.pad.latitude, facts.pad.longitude, facts.pad.base + facts.booster.pivot, liftoff);
+  seen?.(start);
+  const state = fly(start, facts.staging, longest, control, seen);
+  return { state, control, leanEnd: lean(facts.staging - liftoff + 2) };
+}
+
+const SHIP_AT = [0, 0.1, 0.22, 0.36, 0.5, 0.64, 0.78, 0.9, 1];
+const SHIP_PUSH_AT = [0, 0.15, 0.3, 0.45, 0.6, 0.72, 0.82, 0.9, 0.96, 1];
+export const shipKnobs = (from: Values = {}): Knob[] => [
+  { key: "shipPush", start: from.shipPush ?? 9, spread: 1.5 },
+  { key: "shipLight", start: from.shipLight ?? 8, spread: 3 },
+  { key: "shipBurn", start: from.shipBurn ?? 480, spread: 40 },
+  ...SHIP_PUSH_AT.slice(1).map((at) => ({ key: `shipThrottle${at}`, start: from[`shipThrottle${at}`] ?? 1, spread: 0.08 })),
+  ...SHIP_AT.slice(1).map((at, i) => ({ key: `raise${at}`, start: from[`raise${at}`] ?? [30, 26, 20, 16, 12, 8, 4, 0][i]!, spread: 8 })),
+  { key: "yaw", start: from.yaw ?? 1, spread: 3 },
+  { key: "yawEnd", start: from.yawEnd ?? 5, spread: 6 },
+];
+
+/** Where the ship's own tracked point is when the stack's is at `state`. */
+export function shipOnStack(facts: Pick<ClimbFacts, "booster" | "ship">, state: State, nose: Vec3): State {
+  return { ...state, position: addScaled(state.position, nose, facts.booster.length - facts.booster.pivot + facts.ship.pivot) };
+}
+
+export function flyShip(facts: ClimbFacts, values: Values, start: State, stackLean: number, longest: number, seen?: (state: State) => void): { state: State; control: Control } {
+  const { staging, shipCutoff } = facts;
+  const span = shipCutoff - staging;
+  const raise = curve(SHIP_AT, [90 - stackLean, ...SHIP_AT.slice(1).map((at) => values[`raise${at}`]!)]);
+  const throttle = curve(SHIP_PUSH_AT, [1, ...SHIP_PUSH_AT.slice(1).map((at) => values[`shipThrottle${at}`]!)]);
+  const heading = stackHeading(values);
+  const part = (t: number) => (t - staging) / span;
+  const control: Control = {
+    nose: (here) => {
+      const s = part(here.t);
+      return pointing(here, heading + (values.yaw! * ease(s, 0, 0.3) + (values.yawEnd! - values.yaw!) * ease(s, 0.1, 1)) * RAD, raise(s) * RAD);
+    },
+    thrust: (t) => (values.shipPush! * throttle(part(t)) * ease(t, staging - 1, staging + values.shipLight!) * (1 - ease(t, shipCutoff - 1.5, shipCutoff + 0.5))) / (1 - (t - staging) / values.shipBurn!),
+    body: () => ({ axial: 4e-5, side: 1e-4, flat: 0 }),
+  };
+  return { state: fly(start, shipCutoff + 1, longest, control, seen), control };
+}
+
+/** The lowest and highest points of the path a state is on, kilometres above the equator's radius, its inclination in degrees and the time round in seconds: read off the path itself for one turn, so the flattening is in it. */
+export function orbitOf(state: State): { apogee: number; perigee: number; inclination: number } {
+  const e = elementsOf(EARTH[0]!.gm, state.position, state.velocity);
+  return { apogee: (e.apoapsis - EQUATOR_M) / 1000, perigee: (e.periapsis - EQUATOR_M) / 1000, inclination: e.i / RAD };
+}
+
+export function missesOf(readings: readonly Reading[], states: readonly State[], loose: { kmh: number; km: number }, down: number): number[] {
+  const out: number[] = [];
+  let i = 0;
+  const share = 1 / Math.sqrt(Math.max(1, readings.length / 60));
+  for (const [t, kmh, km] of readings) {
+    while (i < states.length - 1 && states[i + 1]!.t < t) i++;
+    const a = states[i]!;
+    const b = states[i + 1];
+    if (!b || t < a.t) continue;
+    const s = (t - a.t) / (b.t - a.t);
+    const [ha, hb] = [hereAt(a), hereAt(b)];
+    const here = { airspeed: ha.airspeed + s * (hb.airspeed - ha.airspeed), height: ha.height + s * (hb.height - ha.height) };
+    if (kmh !== null) out.push(((here.airspeed * 3.6 - kmh) / loose.kmh) * share);
+    if (km !== null) out.push((((here.height - down) / 1000 - km) / loose.km) * share);
+  }
+  return out;
+}
+
+/** Fits the climb. */
+export function fitClimb(facts: ClimbFacts): Values {
+  const loose = facts.loose ?? { kmh: 40, km: 0.4 };
+  const knobs = [...stackKnobs(facts.from), ...shipKnobs(facts.from)];
+  const down = facts.pad.base + facts.booster.pivot;
+  let parts = "";
+  const { values } = solve(
+    knobs,
+    (v) => {
+      const marks: [string, number][] = [];
+      const states: State[] = [];
+      const { state, control, leanEnd } = flyStack(facts, v, 1, (one) => states.push(one));
+      const misses = missesOf(facts.stack, states, loose, down);
+      marks.push(["stack", misses.length]);
+      for (const one of states)
+        if (one.t % 5 === 0) {
+          const here = hereAt(one);
+          misses.push(here.q > 3000 ? (Math.sqrt(Math.max(0, 1 - dot(here.along, control.nose(here)) ** 2)) * here.q) / 40e3 / (7 * RAD) : 0);
+        }
+      marks.push(["attack", misses.length]);
+      const from = shipOnStack(facts, state, control.nose(hereAt(state)));
+      const ship: State[] = [from];
+      const end = flyShip(facts, v, from, leanEnd, 2, (one) => ship.push(one));
+      const last = Math.max(0, ...facts.shipReadings.map((one) => one[0]));
+      if (last > end.state.t) fly(end.state, last + 2, 5, { ...end.control, thrust: () => 0 }, (one) => ship.push(one));
+      misses.push(...missesOf(facts.shipReadings, ship, loose, 0));
+      marks.push(["ship", misses.length]);
+      misses.push(...bends(STACK_AT, [0, ...STACK_AT.slice(1).map((at) => v[`lean${at}`]!)], 1.5), ...bends(PUSH_AT, [1, ...PUSH_AT.slice(1).map((at) => v[`throttle${at}`]!)], 0.05));
+      misses.push(...bends(SHIP_AT, [90 - leanEnd, ...SHIP_AT.slice(1).map((at) => v[`raise${at}`]!)], 200), ...bends(SHIP_PUSH_AT, [1, ...SHIP_PUSH_AT.slice(1).map((at) => v[`shipThrottle${at}`]!)], 5));
+      marks.push(["bends", misses.length]);
+      if (facts.orbit) {
+        const got = orbitOf(end.state);
+        const w = facts.orbit.within;
+        misses.push((got.apogee - facts.orbit.apogee) / (0.3 * w), (got.perigee - facts.orbit.perigee) / (0.6 * w), (got.inclination - facts.orbit.inclination) / 0.03);
+      }
+      marks.push(["orbit", misses.length]);
+      parts = marks.map(([name, end], i) => `${name} ${misses.slice(marks[i - 1]?.[1] ?? 0, end).reduce((sum, one) => sum + one * one, 0).toFixed(1)}`).join(", ");
+      return misses;
+    },
+    { log: facts.log, pull: facts.pull ?? 0.3, rounds: 30 },
+  );
+  if (facts.log) console.log(parts);
+  return values;
+}
+
+export const placeOf = (state: State) => {
+  const [latitude, longitude, height] = metresToPlace(turning(state.position, state.t));
+  return { latitude: latitude / RAD, longitude: longitude / RAD, height };
+};

@@ -155,6 +155,13 @@ Parts of the flight physics (`src/physics/`, the `physics` entry) are ported to 
 
 The answers the flight physics is measured against in `test/data/orbit-horizons.json` are from NASA/JPL Solar System Dynamics: JPL Horizons (https://ssd.jpl.nasa.gov/api/horizons.api) and the Astrodynamic Parameters page (https://ssd.jpl.nasa.gov/astro_par.html), read 2026-11-11 by `scripts/fetch-orbit-reference.ts`, one request at a time under the SSD API's fair-use policy. JPL says the data on its site "are considered public domain" (https://ssd.jpl.nasa.gov/faq.html). Credit: NASA/JPL Solar System Dynamics. They are test data, not in the published package.
 
+## Flight paths (MIT)
+
+The flight paths in `src/flightpath/tracks` are worked out by the scripts in `scripts/flightpath`, which are not in the published package. Two MIT projects helped, and no model, map or picture of either is used:
+
+- [Starship-Simulator](https://github.com/wjacobs20301/Starship-Simulator) (commit 10bff7d), Copyright (c) 2026 William Jacobs: the order of the phases of the booster's return and the ship's entry, and the way both are steered. The licence is in [LICENSES/Starship-Simulator-MIT.txt](LICENSES/Starship-Simulator-MIT.txt).
+- [flight-replay](https://github.com/egnaro9/flight-replay), Copyright (c) 2026 Erik Hill: the speeds and heights read off SpaceX's webcasts, in `scripts/flightpath/readings`, which the paths are fitted to. The licence is in [LICENSES/flight-replay-MIT.txt](LICENSES/flight-replay-MIT.txt).
+
 ## Facts
 
 Sizes are plain facts, each with its source in `src/data/sources.ts` and on the demo page. A figure is blank where no source gives one. Where sources disagree, the data keeps the one chosen and names the others.
