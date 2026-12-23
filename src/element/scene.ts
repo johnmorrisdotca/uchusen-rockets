@@ -9,6 +9,7 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  type DataTexture,
   DirectionalLight,
   EdgesGeometry,
   DoubleSide,
@@ -17,7 +18,6 @@ import {
   HemisphereLight,
   LineSegments,
   LineBasicMaterial,
-  LinearMipmapLinearFilter,
   MathUtils,
   Matrix4,
   type Material,
@@ -30,9 +30,8 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PCFSoftShadowMap,
-  PMREMGenerator,
+  Quaternion,
   Raycaster,
-  RepeatWrapping,
   Scene,
   ShaderMaterial,
   SphereGeometry,
@@ -58,8 +57,10 @@ import { type Angle, directionOf, easedDistance, easeInOut, FOV_DEG, frameFor, P
 import { fitBox } from "../fitBox.ts";
 import { LOOKS, type LookName } from "../looks.ts";
 import { pixelRatioFor } from "../pixels.ts";
+import { dress, noiseTexture, placeSkin, skinOf } from "./surface.ts";
+import { surroundings } from "./surround.ts";
 import { MATERIALS, type MaterialName, type MaterialSpec } from "../model/materials.ts";
-import { paintGlow, paintSky, paintSteel, paintTiles } from "./paint.ts";
+import { paintGlow } from "./paint.ts";
 import { skyGroupOf, skyQuery, type SkyShown } from "./solarGroups.ts";
 import { assemblyOf, inspectAlong, playFrame } from "../buildPlay.ts";
 import { clearArc, fitoutOf, growPart, spinUp } from "./buildArc.ts";
@@ -267,6 +268,7 @@ const MODEL_GLOW = 1.5;
 /** A drone is drawn this many times life size at most, and a ship's longest side over this many metres: a saucer about a fiftieth of the ship across (Miyamoto, 380 m, gets 7.6). */
 const DRONE_SCALE_MAX = 16;
 const DRONE_SHIP_RATIO = 50;
+const NO_TURN = new Quaternion();
 const MODEL_PICTURES = ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "emissiveMap"] as const;
 
 export class RocketViewer {
@@ -352,8 +354,8 @@ export class RocketViewer {
   private poolTexture: CanvasTexture | null = null;
   private outlineMaterial: ShaderMaterial;
   private textures: Texture[] = [];
-  private steelMap: CanvasTexture | null = null;
-  private tileMap: CanvasTexture | null = null;
+  /** The one picture of noise every skin reads. */
+  private noise: DataTexture | null = null;
   private glow: Mesh | null = null;
   private controls: OrbitControls;
   private clock = new Timer();
@@ -476,17 +478,7 @@ export class RocketViewer {
     });
     holder.appendChild(this.canvas);
 
-    const pmrem = new PMREMGenerator(this.renderer);
-    const skyTexture = new CanvasTexture(paintSky());
-    skyTexture.colorSpace = SRGBColorSpace;
-    const skyScene = new Scene();
-    const sky = new Mesh(new SphereGeometry(50, 48, 24), new MeshBasicMaterial({ map: skyTexture, side: BackSide }));
-    skyScene.add(sky);
-    this.environment = pmrem.fromScene(skyScene, 0.012).texture;
-    pmrem.dispose();
-    sky.geometry.dispose();
-    (sky.material as MeshBasicMaterial).dispose();
-    skyTexture.dispose();
+    this.environment = surroundings(this.renderer, new Vector3(3, 5, 4));
     this.scene.environment = this.environment;
     this.scene.environmentIntensity = 0.95;
     const key = new DirectionalLight("#fff6e6", 1.6);
@@ -853,6 +845,7 @@ export class RocketViewer {
         const group = new Group();
         group.name = node.name;
         group.position.copy(node.position);
+        group.userData.pivot = true;
         code.add(group);
         this.takeMeshes(node, group, view);
         const axisVector = new Vector3(axis[0], axis[1], axis[2]).normalize();
@@ -1089,19 +1082,7 @@ export class RocketViewer {
     }
     const spec: MaterialSpec = name in MATERIALS ? MATERIALS[name as MaterialName] : MATERIALS.steel;
     const made = new MeshStandardMaterial({ color: spec.color, metalness: spec.metal, roughness: spec.rough, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    if (name === "steel" && hasUv) {
-      this.steelMap ??= this.repeating(paintSteel(8, 8), 2, 100 / (8 * 1.83));
-      made.map = this.steelMap;
-      made.color.set("#dfe2e6");
-      made.roughness = 0.33;
-    }
-    if (name === "tile" && hasUv) {
-      // the mosaic repeats every 28 flats, round the hull and up it
-      this.tileMap ??= this.repeating(paintTiles(28), 2, 100 / 14.14);
-      made.map = this.tileMap;
-      made.color.set("#ffffff");
-    }
-    this.dullTile(made, name);
+    this.wearSkin(made, name, hasUv);
     if (spec.opacity !== undefined) {
       made.transparent = true;
       made.opacity = spec.opacity;
@@ -1126,23 +1107,23 @@ export class RocketViewer {
     return made;
   }
 
-  /** Black tiles are matt: without this a bright sky washes them grey. */
-  private dullTile(material: MeshStandardMaterial, name: string): void {
-    if (name !== "tile" && name !== "tile-plain") return;
-    material.envMap = this.environment;
-    material.envMapIntensity = 0.28;
-    material.roughness = Math.max(material.roughness, 0.72);
+  /** Dresses a material in the skin of its name: ring welds, tiles, waves in the sheet, soot. */
+  private wearSkin(material: MeshStandardMaterial, name: string, hasUv: boolean): void {
+    const skin = skinOf(name, hasUv);
+    if (!skin) return;
+    if (!this.noise) {
+      this.noise = noiseTexture(Math.min(4, this.renderer.capabilities.getMaxAnisotropy()));
+      this.textures.push(this.noise);
+    }
+    dress(material, skin, this.noise);
   }
 
-  private repeating(picture: HTMLCanvasElement, u: number, v: number): CanvasTexture {
-    const texture = new CanvasTexture(picture);
-    texture.colorSpace = SRGBColorSpace;
-    texture.wrapS = texture.wrapT = RepeatWrapping;
-    texture.repeat.set(u, v);
-    texture.minFilter = LinearMipmapLinearFilter;
-    texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    this.textures.push(texture);
-    return texture;
+  /** Tells each point of a dressed shape where it stands on its part. A flap's own swing is left out, so its skin stays with it. */
+  private placeFace(mesh: Mesh, holder: Object3D): void {
+    const toPart = new Matrix4();
+    const step = new Matrix4();
+    for (let node: Object3D | null = mesh; node && node !== holder; node = node.parent) toPart.premultiply(step.compose(node.position, node.userData.pivot ? NO_TURN : node.quaternion, node.scale));
+    placeSkin(mesh, toPart);
   }
 
   /** One of the three looks. The camera does not move. */
@@ -1153,6 +1134,7 @@ export class RocketViewer {
     (this.outlineMaterial.uniforms.color.value as Color).set(spec.line);
     this.outlineMaterial.uniforms.width.value = spec.outlinePx * this.renderer.getPixelRatio();
     for (const part of this.parts) {
+      if (painted) for (const { mesh, name, hasUv } of part.faces) if (skinOf(name, hasUv)) this.placeFace(mesh, part.holder);
       for (const { mesh, name, hasUv } of part.faces) mesh.material = painted ? this.paintedMaterial(name, hasUv) : this.lineMaterial(name, look, hasUv);
       for (const outline of part.outlines) outline.visible = !painted;
       for (const lines of part.feature) {
@@ -1813,9 +1795,20 @@ export class RocketViewer {
         gltf.scene.traverse((node) => {
           if (!(node instanceof Mesh)) return;
           const material = node.material as MeshStandardMaterial;
-          if (material.name === "steel") material.roughness = 0.46;
-          this.dullTile(material, material.name);
-          if (material.name === "tile") material.color.setScalar(0.42);
+          const hasUv = Boolean(node.geometry.getAttribute("uv"));
+          // a Starship model's plain black faces are its tiled flaps and nose
+          if (material.name === "tile-plain" && part.modelFile?.startsWith("starship-")) material.name = "tile-hex";
+          const spec = material.name in MATERIALS ? MATERIALS[material.name as MaterialName] : null;
+          // the skin draws the rings and the tiles, so the model's own small pictures of them are let go
+          const skin = skinOf(material.name, hasUv);
+          if ((skin?.hex || skin?.ring) && spec) {
+            for (const slot of MODEL_PICTURES) material[slot]?.dispose();
+            material.map = material.roughnessMap = material.metalnessMap = null;
+            material.color.set(spec.color);
+            material.roughness = spec.rough;
+            material.metalness = spec.metal;
+          }
+          this.wearSkin(material, material.name, hasUv);
           // a model with a glow picture (the repair drone's lights) lights up with the engines, like this package's own lamps
           if (material.emissiveMap) {
             material.emissiveIntensity = this.glowOn ? MODEL_GLOW : 0;
@@ -1824,6 +1817,9 @@ export class RocketViewer {
           }
         });
         part.holder.add(gltf.scene);
+        gltf.scene.traverse((node) => {
+          if (node instanceof Mesh && skinOf((node.material as Material).name, Boolean(node.geometry.getAttribute("uv")))) this.placeFace(node, part.holder);
+        });
         part.modelState = "ready";
         // The model is fully there before the canvas fades in, so the fade shows the painted rocket and not a brighter stand-in that then dips.
         this.useModel(part, this.look === "painted");
