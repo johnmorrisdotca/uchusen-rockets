@@ -4,7 +4,7 @@ import type { State } from "../../src/physics/propagate.ts";
 import { add, dot, scale, type Vec3 } from "../../src/physics/vector.ts";
 import { coast } from "../../src/flightpath/coast.ts";
 import { EQUATOR_M, RAD, SPIN } from "../../src/flightpath/earth.ts";
-import { missesOf, type Reading } from "./ascent.ts";
+import { missesOf, orbitOf, type Reading } from "./ascent.ts";
 import { missBy } from "./booster.ts";
 import { bellyFirst, between, type Control, fly, hereAt, pointing, unit } from "./sim.ts";
 import { bends, curve, ease, type Knob, lines, solve, type Values } from "./solve.ts";
@@ -26,9 +26,14 @@ export interface DescentFacts {
   air: number;
   entry: number;
   landing?: { flip: number; burn: number; end: number };
+  /** Which way the nose points when it flips, radians from north by east: the heat shield faces that way once it stands. Left out, it falls as it came. */
+  facing?: number;
   /** Ends here instead: lost on the way down. */
   lost?: number;
+  /** `within` is how closely the place is known, kilometres: left out, the ship comes down exactly there. */
   goal: { latitude?: number; longitude?: number; height: number; within?: number };
+  /** The path round the Earth after a burn, where it is known: kilometres above the equator's radius. */
+  after?: { push: string; apogee: number; perigee: number; within: number };
   readings: readonly Reading[];
   loose?: { kmh: number; km: number };
   from?: Values;
@@ -83,12 +88,14 @@ export function descentControl(facts: DescentFacts, v: Values): Control {
   const tip = (key: string) => (land ? curve(burnAt, [0, ...BURN.slice(1, -1).map((s) => v[`${key}${s}`]!), 0]) : () => 0);
   const [east, north] = [tip("tipEast"), tip("tipNorth")];
   const lyingAt = [last, ...LYING.map((s) => last + s * FLAT)];
-  const veer = curve(lyingAt, [0, ...LYING.map((s) => v[`veer${s}`] ?? 0)]);
+  const veer = curve(lyingAt, [0, ...LYING.map((s) => (s === 1 && facts.facing !== undefined ? 0 : (v[`veer${s}`] ?? 0)))]);
   const raised = curve(lyingAt, [0, ...LYING.map((s) => v[`raise${s}`] ?? 0)]);
   const flat = (here: Parameters<Control["nose"]>[0]): Vec3 => {
     if (lying?.key !== v) throw new Error("the ship has not come to its fall yet");
     const s = ease(here.t, last, last + 0.3 * FLAT);
-    return pointing(here, lying.heading + veer(here.t) * RAD, lying.elevation * (1 - s) + raised(here.t) * RAD);
+    const round = facts.facing === undefined ? 0 : facts.facing - lying.heading;
+    const turned = (round - 2 * Math.PI * Math.round(round / (2 * Math.PI))) * ease(here.t, last + 0.15 * FLAT, last + 0.95 * FLAT);
+    return pointing(here, lying.heading + turned + veer(here.t) * RAD, lying.elevation * (1 - s) + raised(here.t) * RAD);
   };
   return {
     nose: (here) => {
@@ -173,10 +180,12 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
         const end: number[] = [];
         if (whole && land) {
           end.push(place[2] / (2 * tight), speed[0] / tight, speed[1] / tight, speed[2] / tight);
-          if (located) end.push(place[0] / (2 * tight), place[1] / (2 * tight));
+          const loosely = facts.goal.within ? facts.goal.within * 1000 : 2 * tight;
+          if (located) end.push(place[0] / loosely, place[1] / loosely);
         } else if (land) {
           end.push((here.height - facts.goal.height - 85 * (land.burn + 2 - land.flip) - 5 * (land.end - land.burn)* 6) / 60);
-          if (located) end.push(place[0] / 100, place[1] / 100);
+          const loosely = facts.goal.within ? facts.goal.within * 1000 : 100;
+          if (located) end.push(place[0] / loosely, place[1] / loosely);
         } else if (located) end.push(place[0] / 1000 / (facts.goal.within ?? 20), place[1] / 1000 / (facts.goal.within ?? 20));
         const bend = [
           ...bends(DOWN, DOWN.map((s) => v[`attack${s}`]!), 250),
@@ -198,6 +207,12 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
           return (hereAt(near).height / 1000 - point.km) / point.within;
         });
         const more = extra?.(legs) ?? [];
+        const { after } = facts;
+        const burnt = after && legs.find((leg) => leg.kind === "flown" && leg.name === after.push);
+        if (after && burnt?.kind === "flown") {
+          const got = orbitOf(burnt.states.at(-1)!);
+          more.push((got.apogee - after.apogee) / after.within, (got.perigee - after.perigee) / after.within);
+        }
         parts = Object.entries({ read, end, bend, upright, least, climb, passed, more })
           .map(([key, list]) => `${key} ${list.reduce((sum, one) => sum + one * one, 0).toFixed(2)}`)
           .join(", ");
@@ -210,7 +225,7 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
   };
   // a day in orbit makes the place it comes down very sensitive to the first burn, so that is looked for before the rest is let go
   const first = facts.pushes[0];
-  if (first && located && facts.pushes.length > 1) {
+  if (first && located && !facts.after && facts.pushes.length > 1) {
     const far = (change: number) => {
       const { place } = missBy(flyDescent(facts, { ...held, [first.key]: change }, 4, undefined, facts.landing ? "flip" : undefined), facts.goal);
       return Math.hypot(place[0], place[1]);

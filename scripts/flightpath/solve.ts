@@ -18,7 +18,7 @@ export function solve(knobs: readonly Knob[], misses: (values: Values) => number
   const toValues = (x: readonly number[]): Values => Object.fromEntries(knobs.map((knob, i) => [knob.key, knob.start + x[i]! * knob.spread]));
   const all = (x: readonly number[]) => {
     const r = misses(toValues(x));
-    knobs.forEach((knob, i) => r.push(knob.free ? 0 : x[i]! * pull));
+    for (const [i, knob] of knobs.entries()) r.push(knob.free ? 0 : x[i]! * pull);
     return r.map((one) => (Number.isFinite(one) ? one : 1e6));
   };
   const costOf = (r: readonly number[]) => r.reduce((sum, one) => sum + one * one, 0);

@@ -1,19 +1,19 @@
 // Works out one flight: fits what has not been fitted yet, flies it, and packs it. For the flight path scripts only.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { PackedFlight, PackedTrack } from "../../src/flightpath/decode.ts";
 import { openFlight } from "../../src/flightpath/decode.ts";
 import { RAD } from "../../src/flightpath/earth.ts";
 import { craftAt } from "../../src/flightpath/state.ts";
 import type { FlightPath, Vehicle } from "../../src/flightpath/types.ts";
 import type { State } from "../../src/physics/propagate.ts";
-import { addScaled, cross, scale, type Vec3 } from "../../src/physics/vector.ts";
+import { addScaled, cross, dot, scale, type Vec3 } from "../../src/physics/vector.ts";
 import { type ClimbFacts, fitClimb, flyShip, flyStack, type Reading, shipOnStack, stackHeading } from "./ascent.ts";
 import { fitReturn, flyReturn, type ReturnFacts } from "./booster.ts";
 import { type FlightFacts, NAMES } from "./flights.ts";
-import { type AnyLeg, type Belly, packLegs } from "./record.ts";
+import { type AnyLeg, packLegs } from "./record.ts";
 import { type DescentFacts, fitDescent, flyDescent, type Leg } from "./ship.ts";
-import { type Here, hereAt } from "./sim.ts";
-import type { Values } from "./solve.ts";
+import { type Control, type Here, hereAt } from "./sim.ts";
+import { ease, type Values } from "./solve.ts";
 
 export interface Fitted {
   climb?: Values;
@@ -45,35 +45,35 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string): { packed
     shipReadings: read.ship.filter(([t]) => t > climb.staging + 1 && t <= (facts.shipReadingsTo ?? Number.POSITIVE_INFINITY)),
     ...(log ? { log: `${log} climb` } : {}),
   };
-  const up = (fitted.climb ??= fitClimb(climbFacts));
+  // every climb starts from the one that fits its readings best
+  const known = new URL("./fitted/starship-flight-16.json", import.meta.url);
+  fitted.climb ??= fitClimb({ ...climbFacts, ...(existsSync(known) ? { from: (JSON.parse(readFileSync(known, "utf8")) as Fitted).climb! } : {}) });
+  const up = fitted.climb;
   const stack: State[] = [];
   const { state: parting, control, leanEnd } = flyStack(climbFacts, up, 1, (one) => stack.push(one));
   const heading = stackHeading(up);
   const kept: Record<string, number> = {};
 
-  const pack = (name: string, legs: AnyLeg[], near: number, belly: Vec3 | undefined) => {
-    const made = packLegs(legs, near, belly);
-    kept[name] = made.kept;
-    return made;
-  };
-  const steadied: Belly = (here) => {
-    const h = here;
-    const right = addScaled(scale(h.east, Math.cos(heading)), h.north, -Math.sin(heading));
-    return cross(control.nose(h), right);
-  };
-  const stackLegs = pack("stack", [{ kind: "flown", states: stack, control, belly: steadied }], climb.pad.longitude, undefined);
   const near = climb.pad.longitude;
+  const pack = (name: string, legs: AnyLeg[]) => {
+    const made = packLegs(legs, near);
+    kept[name] = made.kept;
+    return made.legs;
+  };
+  /** The heat shield turns with the nose in the upright plane of a heading, and faces that way when the craft stands. */
+  const steadied = (nose: Control["nose"], along: number) => (here: Here): Vec3 => cross(nose(here), addScaled(scale(here.east, Math.cos(along)), here.north, -Math.sin(along)));
   const tracks: { stack: PackedTrack; booster?: PackedTrack; ship?: PackedTrack } = {
-    stack: { pivot: climb.booster.pivot, ending: "parted", basis: basisOf(facts, read, "k"), engines: facts.engines.k, legs: stackLegs.legs },
+    stack: { pivot: climb.booster.pivot, ending: "parted", basis: basisOf(facts, read, "k"), engines: facts.engines.k, legs: pack("stack", [{ kind: "flown", states: stack, control, belly: steadied(control.nose, heading) }]) },
   };
 
   if (facts.back) {
     const { ending, ...rest } = facts.back;
     const back: ReturnFacts = { ...rest, start: parting, heading, elevation: (90 - leanEnd) * RAD, readings: read.booster.filter(([t]) => t > climb.staging + 1 && t <= rest.landing.end), ...(log ? { log: `${log} booster` } : {}) };
-    const v = (fitted.back ??= fitReturn(back));
+    fitted.back ??= fitReturn(back);
+    const v = fitted.back;
     const states: State[] = [parting];
     const flown = flyReturn(back, v, 1, (one) => states.push(one));
-    tracks.booster = { pivot: climb.booster.pivot, ending, basis: basisOf(facts, read, "b"), engines: facts.engines.b ?? [], legs: pack("booster", [{ kind: "flown", states, control: flown.control, belly: "carried" }], near, stackLegs.belly).legs };
+    tracks.booster = { pivot: climb.booster.pivot, ending, basis: basisOf(facts, read, "b"), engines: facts.engines.b ?? [], legs: pack("booster", [{ kind: "flown", states, control: flown.control, belly: steadied(flown.control.nose, heading) }]) };
   }
 
   const start = shipOnStack(climb, parting, control.nose(hereAt(parting)));
@@ -82,12 +82,27 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string): { packed
   const legs: AnyLeg[] = [{ kind: "flown", states: rising, control: ship.control, belly: downrange(heading) }];
   if (facts.descent) {
     const { ending, ...rest } = facts.descent;
-    const down: DescentFacts = { ...rest, start: ship.state, readings: read.ship.filter(([t]) => t > climb.shipCutoff + 2), ...(log ? { log: `${log} ship` } : {}) };
-    const v = (fitted.descent ??= fitDescent(down));
+    const down: DescentFacts = { ...rest, ...(ending === "caught" ? { facing: heading } : {}), start: ship.state, readings: read.ship.filter(([t]) => t > climb.shipCutoff + 2), ...(log ? { log: `${log} ship` } : {}) };
+    fitted.descent ??= fitDescent(down);
+    const v = fitted.descent;
     const flown: Leg[] = [];
     flyDescent(down, v, 2, flown);
-    for (const leg of flown) legs.push(leg.kind === "coast" ? leg : { kind: "flown", states: leg.states, control: leg.control, belly: leg.name === "landing" ? "carried" : leg.name === "entry" || leg.name === "fall" ? toAir : toEarth });
-    tracks.ship = { pivot: climb.ship.pivot, ending, basis: basisOf(facts, read, "s"), engines: facts.engines.s ?? [], legs: pack("ship", legs, near, undefined).legs };
+    for (const leg of flown) {
+      if (leg.kind === "coast") {
+        legs.push(leg);
+        continue;
+      }
+      const { states, control } = leg;
+      const first = hereAt(states[0]!);
+      const nose = control.nose(first);
+      const stood = steadied(control.nose, Math.atan2(dot(nose, first.east), dot(nose, first.north)));
+      const flipped = (here: Here): Vec3 => {
+        const s = ease(here.t, first.t, first.t + 5);
+        return addScaled(scale(toAir(here), 1 - s), stood(here), s);
+      };
+      legs.push({ kind: "flown", states, control, belly: leg.name === "landing" ? flipped : leg.name === "entry" || leg.name === "fall" ? toAir : toEarth });
+    }
+    tracks.ship = { pivot: climb.ship.pivot, ending, basis: basisOf(facts, read, "s"), engines: facts.engines.s ?? [], legs: pack("ship", legs) };
   }
 
   const sources = [...new Set(facts.events.map((one) => one[4]))];
@@ -97,7 +112,7 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string): { packed
     shipOnStack: climb.booster.length - climb.booster.pivot + climb.ship.pivot,
     within: null,
     sources,
-    events: [...facts.events].sort((a, b) => a[1] - b[1]).map(([id, t, vehicle, basis, source, planned]) => [id, NAMES[id]!, t, vehicle, basis, sources.indexOf(source), ...(planned === undefined ? [] : [planned])] as PackedFlight["events"][number]),
+    events: [...facts.events].sort((a, b) => a[1] - b[1]).map(([id, t, vehicle, basis, source, planned]): PackedFlight["events"][number] => (planned === undefined ? [id, NAMES[id]!, t, vehicle, basis, sources.indexOf(source)] : [id, NAMES[id]!, t, vehicle, basis, sources.indexOf(source), planned])),
     tracks,
   };
   const found = missesOfPath(facts, read, openFlight(packed));

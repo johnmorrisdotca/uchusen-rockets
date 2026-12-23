@@ -42,6 +42,7 @@ export interface Flown {
   control: Control;
 }
 
+/** Seconds after liftoff the controls have a point at, for a climb of 140 s to staging: a longer one is stretched. */
 const STACK_AT = [6, 14, 25, 38, 55, 75, 100, 122, 145];
 const LEAN = [0, 10, 22, 29, 34, 41, 50, 55, 59];
 const PUSH_AT = [0, 10, 20, 32, 45, 60, 80, 110, 140];
@@ -58,8 +59,9 @@ export const stackHeading = (values: Values) => values.heading! * RAD;
 
 /** The stack from the pad to staging. */
 export function flyStack(facts: ClimbFacts, values: Values, longest: number, seen?: (state: State) => void): { state: State; control: Control; leanEnd: number } {
-  const lean = curve(STACK_AT, [0, ...STACK_AT.slice(1).map((at) => values[`lean${at}`]!)]);
-  const throttle = curve(PUSH_AT, [1, ...PUSH_AT.slice(1).map((at) => values[`throttle${at}`]!)]);
+  const stretch = (facts.staging - facts.liftoff) / 140;
+  const lean = curve(STACK_AT.map((at) => at * stretch), [0, ...STACK_AT.slice(1).map((at) => values[`lean${at}`]!)]);
+  const throttle = curve(PUSH_AT.map((at) => at * stretch), [1, ...PUSH_AT.slice(1).map((at) => values[`throttle${at}`]!)]);
   const { liftoff, cutoff } = facts;
   const heading = stackHeading(values);
   const left = (t: number) => 1 - Math.min(t - liftoff, cutoff - liftoff) / values.burn!;

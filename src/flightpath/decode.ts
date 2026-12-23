@@ -63,7 +63,10 @@ function openTrack(packed: PackedTrack, near: number): Track {
       const sum = leg.map(() => 0);
       const before = rows[rows.length - 1]?.[2] ?? near;
       const turns = 360 * Math.round((before - leg[2]![0]! * STEPS[2]) / 360);
-      for (let i = 0; i < leg[0]!.length; i++) add(leg.map((column, k) => (sum[k]! += column[i]!) * STEPS[k]! + (k === 2 ? turns : 0)));
+      for (let i = 0; i < leg[0]!.length; i++) {
+        for (const [k, column] of leg.entries()) sum[k] = sum[k]! + column[i]!;
+        add(sum.map((one, k) => one * STEPS[k]! + (k === 2 ? turns : 0)));
+      }
       continue;
     }
     const [t, x, y, z, u, v, w] = leg.from as readonly [number, number, number, number, number, number, number];

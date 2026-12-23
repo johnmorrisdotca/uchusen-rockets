@@ -15,7 +15,7 @@ export interface ReturnFacts {
   /** The boostback burn: most engines lit, most of them out again, and the last out. Left out when it makes none. */
   back?: { start: number; most: number; end: number };
   /** The landing burn, when only the last engines are left, and the end. */
-  landing: { start: number; few: number; end: number };
+  landing: { start: number; few: number; end: number; /** Speed when only the last are left, m/s, where the readings say it is not the usual. */ left?: number; /** Starts for the burn's push, m/s^2. */ burn?: readonly number[] };
   /** Where it ends: degrees, and metres of the tracked point. Left out, only the height matters. */
   goal: { latitude?: number; longitude?: number; height: number; speed?: number };
   readings: readonly Reading[];
@@ -36,7 +36,7 @@ const BURN = [0, 0.12, 0.3, 0.5, 0.7, 0.85, 1];
 /** How far it may lean at each of the burn's inner points. */
 const UPRIGHT = [0.1, 0.08, 0.06, 0.035, 0.015];
 
-export const returnKnobs = (from: Values = {}, back = true): Knob[] => [
+export const returnKnobs = (from: Values = {}, back = true, burn: readonly number[] = [34, 34, 31, 27, 21, 13]): Knob[] => [
   ...(back
     ? [
         ...TURN.map((at, i) => ({ key: `turn${at}`, start: from[`turn${at}`] ?? [90, 165, 184, 184, 184][i]!, spread: [8, 6, 5, 5, 5][i]! })),
@@ -50,7 +50,7 @@ export const returnKnobs = (from: Values = {}, back = true): Knob[] => [
     { key: `east${at}`, start: from[`east${at}`] ?? 0, spread: 0.08 },
     { key: `north${at}`, start: from[`north${at}`] ?? 0, spread: 0.08 },
   ]),
-  ...BURN.slice(1).map((at, i) => ({ key: `burn${at}`, start: from[`burn${at}`] ?? [34, 34, 31, 27, 21, 13][i]!, spread: 4 })),
+  ...BURN.slice(1).map((at, i) => ({ key: `burn${at}`, start: from[`burn${at}`] ?? burn[i]!, spread: 4 })),
   ...BURN.slice(1, -1).flatMap((at) => [
     { key: `leanEast${at}`, start: from[`leanEast${at}`] ?? 0, spread: 0.12 },
     { key: `leanNorth${at}`, start: from[`leanNorth${at}`] ?? 0, spread: 0.12 },
@@ -118,7 +118,7 @@ export function missBy(state: State, goal: { latitude?: number; longitude?: numb
 export function fitReturn(facts: ReturnFacts): Values {
   const loose = facts.loose ?? { kmh: 40, km: 0.4 };
   const at = facts.goal;
-  const knobs = returnKnobs(facts.from, facts.back !== undefined);
+  const knobs = returnKnobs(facts.from, facts.back !== undefined, facts.landing.burn);
   let held: Values = Object.fromEntries(knobs.map((knob) => [knob.key, knob.start]));
   const landing = (key: string) => key.startsWith("burn") || key.startsWith("lean");
   const round = (name: string, pick: (key: string) => boolean, tight: number, whole: boolean, pull: number) => {
@@ -141,7 +141,7 @@ export function fitReturn(facts: ReturnFacts): Values {
         const down = whole ? states.filter((one) => one.t > facts.landing.start).map((one) => Math.max(0, dot(hereAt(one).velocity, hereAt(one).up) + Math.min(1.5, (facts.landing.end - one.t) * 0.5)) / 0.5) : [];
         const few = facts.landing.few;
         const near = whole ? hereAt(states.reduce((best, one) => (Math.abs(one.t - few) < Math.abs(best.t - few) ? one : best))) : undefined;
-        const left = near ? [(near.airspeed - 7 * (facts.landing.end - few)) / 6] : [];
+        const left = near ? [(near.airspeed - (facts.landing.left ?? 7 * (facts.landing.end - few))) / 6] : [];
         const turns = facts.back ? [facts.elevation / RAD, ...TURN.map((s) => v[`turn${s}`]!)] : [];
         const swing = turns.slice(1).map((one, i) => Math.max(0, (one - turns[i]!) / (TURN[i]! - (i ? TURN[i - 1]! : 1)) - 19) / 0.5);
         const steer = FALL.slice(1).flatMap((s) => [v[`east${s}`]! / 0.15, v[`north${s}`]! / 0.15]);
