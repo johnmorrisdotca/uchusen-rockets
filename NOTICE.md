@@ -4,7 +4,7 @@ This package holds work under three licences, and NASA's models, which are publi
 
 **The code, the code-made meshes and the drawings are under the MIT licence** (see [LICENSE](LICENSE) and [LICENSES/MIT.txt](LICENSES/MIT.txt)), except the map data below. Each is made by this package's own code from plain geometry and sourced sizes.
 
-**The painted models in `models/` (shipped as `dist/assets/models/`) are not.** Each stays under the Creative Commons Attribution 4.0 licence of its author, except one under CC0 as its row says, and those of NASA, below (see [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) and https://creativecommons.org/licenses/by/4.0/). Using them means crediting them, as below. The credits are also data: `MODEL_CREDITS` and `creditLine`, and `check(description).credits` says which belong to a given rocket.
+**The painted models in `models/` (shipped as `dist/assets/models/`) are not.** Each stays under the Creative Commons Attribution 4.0 licence of its author, except one under CC0 as its row says, those of Starlink V3, under MIT, and those of NASA, below (see [LICENSES/CC-BY-4.0.txt](LICENSES/CC-BY-4.0.txt) and https://creativecommons.org/licenses/by/4.0/). Using them means crediting them, as below. The credits are also data: `MODEL_CREDITS` and `creditLine`, and `check(description).credits` says which belong to a given rocket.
 
 **The map data is under the Open Database License, not MIT.** The coordinates, outlines and map heights of Starbase, in `src/data/starbase.ts` and `src/model/starbase.ts`, and the tower's 13 m footprint, in `src/data/tower.ts` and `src/model/tower.ts`, and those figures wherever they are built into `dist/`, are © OpenStreetMap contributors, https://www.openstreetmap.org/copyright, under ODbL 1.0 (see [LICENSES/ODbL-1.0.txt](LICENSES/ODbL-1.0.txt)). Each such figure names this source in the data (`SOURCES.openstreetmap`). The plain shapes standing on those places, and the rest of the package, stay MIT.
 
@@ -91,7 +91,36 @@ On 2026-11-12 Voyager and Juno were taken from the copies on https://github.com/
 | `crawler-craft.glb` | Crawler | https://science.nasa.gov/3d-resources/crawler/ | Reduced from 279,800 triangles to 39,520; rescaled so the length is the fact sheet's 131 feet and set so the tracks sit on the ground. Looked at from three sides of the source: the file has no pictures and no lettering. The blue is the windows. It carried no mark to remove. 564 KB. Read 2026-11-19. |
 | `agena-craft.glb` | Agena Target Vehicle | https://science.nasa.gov/3d-resources/agena-target-vehicle/ | The flag painted out of its picture; reduced from 31,290 triangles to 17,999; rescaled so the length is the sourced 9.75 m and the round body is the sourced 1.5 m, and stood on the engine. Looked at from three sides of the source and of the result: no lettering. The flag is gone. 271 KB. Read 2026-11-19. |
 | `freedom-7-capsule.glb` | Freedom 7 | https://science.nasa.gov/3d-resources/redstone-3-freedom-7/ | Reduced from 163,880 triangles to 23,687; rescaled so the length is the early-years table's 2.9 m and the width is its 1.9 m, and stood on the heat shield. Looked at from NASA's picture and from the result: the file has no pictures and no lettering. It carried no mark to remove. NASA's copy leaves its materials all one grey, and that grey is kept. 67 KB. Read 2026-11-19. |
+| `roman-craft.glb` | Nancy Grace Roman Space Telescope 3D Model (A) | https://science.nasa.gov/3d-resources/nancy-grace-roman-space-telescope-a/ | Read from https://github.com/nasa/NASA-3D-Resources at commit 11ebb4ee043715aefbba6aeec8a61746fad67fa7. Reduced from 301,586 triangles to 30,613; rescaled so the primary mirror is the sourced 2.4 m; stood on its bus; the cells drawn over the solar array's plate left out and the plate given a near-black blue; its other plain colours kept. The file has no pictures, and it was looked at from seven sides: no lettering. It carried no mark to remove. 332 KB. Read 2026-12-24. |
 <!-- more NASA models -->
+
+## Starlink V3's model (MIT)
+
+`starlink-v3-craft.glb` and `starlink-v3-stowed-craft.glb` are made from "Starlink V3 (starlink_v3.glb, from Starship-Simulator)" by William Jacobs, https://github.com/wjacobs20301/Starship-Simulator/blob/10bff7dccde445422650967d142f5a93706a6ce5/public/models/starlink_v3.glb, and stay under the MIT licence below. Its one solar panel and one yoke are built into two wings of ten panels, open or folded, by `scripts/starlink-wings.ts`; its normal and roughness pictures are left out and its other pictures shrunk and made into one. It carried no logo or lettering. No other model of that repository is used. SpaceX has published no drawing of V3: the model's bus size is an estimate.
+
+```text
+MIT License
+
+Copyright (c) 2026 William Jacobs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Lettering faces (SIL Open Font License 1.1)
 

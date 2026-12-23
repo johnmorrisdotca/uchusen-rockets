@@ -17,7 +17,7 @@ export interface ModelCredit {
   creator: string;
   creatorUrl: string;
   sourceUrl: string;
-  licence: "CC BY 4.0" | "CC0 1.0" | "Public domain (NASA)";
+  licence: "CC BY 4.0" | "CC0 1.0" | "Public domain (NASA)" | "MIT";
   licenceUrl: string;
   /** What this package changed. */
   changes: string;
@@ -198,6 +198,7 @@ export const MODEL_CREDITS = {
   "nasa-voyager": nasa("Voyager Probe (A)", "https://science.nasa.gov/3d-resources/voyager-probe-a/", "The record's marked face removed; reduced from 29,911 triangles; rescaled so the high-gain antenna is the sourced 3.7 m; plain colours kept."),
   "nasa-juno": nasa("Juno (B)", "https://science.nasa.gov/3d-resources/juno-b/", "Reduced from 29,856 triangles; rescaled so the arrays' tip-to-tip is the sourced 20 m; plain colours kept. It carried no mark to remove."),
   "nasa-jwst": nasa("James Webb Space Telescope (B)", "https://science.nasa.gov/3d-resources/james-webb-space-telescope-b/", "Reduced from 99,239 triangles; rescaled so the sunshield's long side is the sourced 21.197 m; plain colours kept. It carried no mark to remove."),
+  "nasa-roman": nasa("Nancy Grace Roman Space Telescope 3D Model (A)", "https://science.nasa.gov/3d-resources/nancy-grace-roman-space-telescope-a/", "Reduced from 301,586 triangles; rescaled so the primary mirror is the sourced 2.4 m; stood on its bus; the cells drawn over the solar array's plate left out and the plate given a near-black blue; its other plain colours kept. It carried no mark to remove."),
   "nasa-parker": nasa("Parker Solar Probe", "https://science.nasa.gov/3d-resources/parker-solar-probe/", "Its pictures left out and plain colours kept; reduced from 39,257 triangles; rescaled so the heat shield is the sourced 2.4 m. It carried no mark to remove."),
   "nasa-cassini": nasa("Cassini-Huygens (A)", "https://science.nasa.gov/3d-resources/cassini/", "Its pictures left out and plain colours kept; reduced from 25,736 triangles; rescaled so the high-gain antenna is the sourced 4 m. It carried no mark to remove."),
   "nasa-galileo": nasa("Galileo", "https://science.nasa.gov/3d-resources/galileo/", "Reduced from 13,414 triangles; rescaled so its longest side is the sourced 11 m magnetometer boom; plain colours kept. It carried no mark to remove."),
@@ -209,6 +210,15 @@ export const MODEL_CREDITS = {
   "nasa-crawler": nasa("Crawler", "https://science.nasa.gov/3d-resources/crawler/", "Reduced from 279,800 triangles; rescaled so the length is the fact sheet's 131 feet and set so the tracks sit on the ground. Looked at from three sides of the source: the file has no pictures and no lettering. The blue is the windows. It carried no mark to remove."),
   "nasa-agena": nasa("Agena Target Vehicle", "https://science.nasa.gov/3d-resources/agena-target-vehicle/", "The flag painted out of its picture; reduced from 31,290 triangles; rescaled so the length is the sourced 9.75 m and the round body is the sourced 1.5 m, and stood on the engine. Looked at from three sides of the source and of the result: no lettering. The flag is gone."),
   "nasa-freedom-7": nasa("Freedom 7", "https://science.nasa.gov/3d-resources/redstone-3-freedom-7/", "Reduced from 163,880 triangles; rescaled so the length is the early-years table's 2.9 m and the width is its 1.9 m, and stood on the heat shield. Looked at from NASA's picture and from the result: the file has no pictures and no lettering. It carried no mark to remove. NASA's copy leaves its materials all one grey, and that grey is kept."),
+  "wjacobs-starlink-v3": {
+    title: "Starlink V3 (starlink_v3.glb, from Starship-Simulator)",
+    creator: "William Jacobs",
+    creatorUrl: "https://github.com/wjacobs20301",
+    sourceUrl: "https://github.com/wjacobs20301/Starship-Simulator/blob/10bff7dccde445422650967d142f5a93706a6ce5/public/models/starlink_v3.glb",
+    licence: "MIT",
+    licenceUrl: "https://github.com/wjacobs20301/Starship-Simulator/blob/10bff7dccde445422650967d142f5a93706a6ce5/LICENSE",
+    changes: "Its one solar panel and one yoke built into two wings of ten panels, open or folded on the bus's back; its normal and roughness pictures left out; its pictures shrunk and made into one. It carried no logo or lettering to remove.",
+  },
   // new rows go here
 } as const satisfies Record<string, ModelCredit>;
 

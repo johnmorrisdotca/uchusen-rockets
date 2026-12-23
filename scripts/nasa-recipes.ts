@@ -1,6 +1,7 @@
 // What is taken from each of NASA's models, and how: where each part begins, how its triangles reach this package's convention, which marks are painted out and which materials are left out. Scales come from the sourced sizes.
 // Every mark was found by looking: at the file's pictures, then at the result from every side. These models are NASA's; no logo, insignia, flag or lettering is shipped.
 import { placer } from "./model-recipes.ts";
+import { starlinkPlaces } from "./starlink-wings.ts";
 import { SPECK_FLOOR } from "./trim-specks.ts";
 
 /** [x, y, width, height] as fractions of a picture, from its top left. */
@@ -52,6 +53,8 @@ export interface NasaRecipe {
   /** Whose the model is when it is not NASA's: the author and the licence line written into each part's file. */
   credit?: { author: string; license: string };
   parts: readonly NasaPart[];
+  /** Every place a node stands, when a file holds one of what the craft has many of: each a change to a point and its normal in the file's space, after which the part's own `place` runs. */
+  places?: (node: string) => readonly ((point: number[], normal: number[]) => void)[];
   /** A file used more than once, each copy moved by this much in the first file's space. */
   copies?: readonly { file: string; at: readonly [number, number, number] }[];
   /** A binary STL, turned in the file's own space before it is scaled: degrees about X, then Y, then Z, then this shift. */
@@ -283,6 +286,45 @@ const JUNO: NasaPart = { id: "craft", triangles: 6_000, error: 0.4, place: place
 // James Webb (B). The sunshield runs 20.996 of the file's units on its long side: scaled to the sourced 21.197 m. No picture.
 const JWST_SCALE = 21.197 / 20.996;
 const JWST: NasaPart = { id: "craft", triangles: 5_000, error: 0.12, place: placer([0, -3.161, 0], JWST_SCALE, JWST_SCALE, 0) };
+
+// Roman (A). The primary mirror is 72.8 of the file's units across: scaled to the sourced 2.4 m. The file lies on its side, the aperture at -x and the solar array sun shield on +y: stood on the bus with the
+// array towards -Z. The thousands of cells drawn flat on the array's own plate, at its very height, are left out, and the plate shows.
+const ROMAN_SCALE = 2.4 / 72.8;
+const ROMAN_AFT = 166.5;
+const ROMAN: NasaPart = {
+  id: "craft",
+  triangles: 20_000,
+  error: 0.06,
+  place: (p, n) => {
+    [p[0], p[1], p[2]] = [p[2] * ROMAN_SCALE, (ROMAN_AFT - p[0]) * ROMAN_SCALE, -p[1] * ROMAN_SCALE];
+    [n[0], n[1], n[2]] = [n[2], -n[0], -n[1]];
+  },
+};
+
+// Starlink V3, from the MIT model named in NOTICE.md: the bus, one panel and one yoke, its two wings built by `starlink-wings.ts`. Its metres are kept; it is stood on the thruster's end of the bus, its back towards +Z.
+const STARLINK_V3: NasaPart = {
+  id: "craft",
+  triangles: 8_000,
+  error: 0.02,
+  place: (p, n) => {
+    [p[0], p[1], p[2]] = [p[2], p[0] + 3.815, p[1]];
+    [n[0], n[1], n[2]] = [n[2], n[0], n[1]];
+  },
+};
+const starlinkV3 = (id: string, folded: boolean): NasaRecipe => ({
+  id,
+  files: ["starlink/starlink_v3.glb"],
+  title: "Starlink V3 (starlink_v3.glb, from Starship-Simulator)",
+  source: "https://github.com/wjacobs20301/Starship-Simulator/blob/10bff7dccde445422650967d142f5a93706a6ce5/public/models/starlink_v3.glb",
+  changes: `its one panel and one yoke built into two wings of ten panels, ${folded ? "folded on the bus's back" : "open"}, by this package's own code; its normal and roughness pictures left out; its pictures shrunk and made into one. It carried no logo or lettering to remove.`,
+  credit: { author: "William Jacobs", license: "MIT, Copyright (c) 2026 William Jacobs" },
+  parts: [STARLINK_V3],
+  places: (node) => starlinkPlaces(node, folded),
+  partOf: () => STARLINK_V3,
+  looseWeld: true,
+  atlas: 1024,
+  pictureScale: { SL_Hull: 0.25, SL_PhasedArray: 0.25, SL_Radiator: 0.25, SL_PanelBack: 0.25, SL_SolarCells: 0.5 },
+});
 
 // Parker. The heat shield spans 5.748 of the file's units: scaled to the sourced 2.4 m. Its pictures are replaced with plain colours.
 const PARKER_SCALE = 2.4 / 5.748;
@@ -547,6 +589,23 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     atlas: 128,
     quality: 0.62,
   },
+  {
+    id: "roman",
+    files: [`${FOLDER}/roman-a.glb`],
+    title: "Nancy Grace Roman Space Telescope 3D Model (A)",
+    source: "https://science.nasa.gov/3d-resources/nancy-grace-roman-space-telescope-a/",
+    changes: "reduced from 301,586 triangles; rescaled so the primary mirror is the sourced 2.4 m; stood on its bus; the cells drawn over the solar array's plate left out and the plate given their near-black blue; its other plain colours kept. The file has no pictures and no lettering: it carried no mark to remove.",
+    parts: [ROMAN],
+    partOf: (_centre, material) => (/^Afta-solar\d+$/.test(material) ? null : ROMAN),
+    colours: { "Afta-solartop-base": [0.008, 0.011, 0.045] },
+    trimBelow: SPECK_FLOOR,
+    looseWeld: true,
+    freeBorders: true,
+    atlas: 128,
+    quality: 0.62,
+  },
+  starlinkV3("starlink-v3", false),
+  starlinkV3("starlink-v3-stowed", true),
   {
     id: "parker-solar-probe",
     files: [`${FOLDER}/parker.glb`],

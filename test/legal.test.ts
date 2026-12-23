@@ -52,7 +52,7 @@ test("a painted model carries no logo: only our materials, only the images chose
     assert.ok((json.images?.length ?? 0) <= 4, `${name}: ${json.images?.length} images`);
     // the materials that carried a mark are gone by name too
     assert.ok(!/logo|serial|wordmark/i.test(JSON.stringify(json.materials)), name);
-    assert.match(json.asset.extras.license, /CC-BY-4\.0|CC0-1\.0|^Public domain, NASA /, name);
+    assert.match(json.asset.extras.license, /CC-BY-4\.0|CC0-1\.0|^MIT, Copyright|^Public domain, NASA /, name);
     assert.ok(json.asset.extras.author && json.asset.extras.source && json.asset.extras.title, name);
     assert.ok(json.asset.extras.changes, `${name} says what was changed`);
   }
@@ -158,6 +158,9 @@ test("each painted model is under 8 MB and to its sourced size", () => {
     "crawler-craft.glb": [7.73, 39.93],
     "agena-craft.glb": [9.75, 1.5],
     "freedom-7-capsule.glb": [2.9, 1.9],
+    "roman-craft.glb": [11.35, 6.82],
+    "starlink-v3-craft.glb": [7.36, 46.15],
+    "starlink-v3-stowed-craft.glb": [7.36, 4.16],
   };
   for (const name of modelFiles) {
     assert.ok(statSync(join("models", name)).size < 8 * 1024 * 1024, name);

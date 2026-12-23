@@ -14,7 +14,7 @@ import { dedup, prune, quantize } from "@gltf-transform/functions";
 import { chromium } from "@playwright/test";
 // @ts-expect-error the decoder has no types of its own
 import draco3d from "draco3dgltf";
-import { MeshoptSimplifier } from "meshoptimizer";
+import { MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
 import { NASA_RECIPES, type NasaPart, type NasaRecipe, type PieceBox, type Rect } from "./nasa-recipes.ts";
 import { PART_RECIPES } from "./part-recipes.ts";
 import { piecesOf } from "./pieces.ts";
@@ -31,8 +31,9 @@ const only = new Set((process.argv[2] ?? "").split(",").filter(Boolean));
 const onlyParts = new Set((process.argv[3] ?? "").split(",").filter(Boolean));
 const wanted = (part: { id: string }) => onlyParts.size === 0 || onlyParts.has(part.id);
 const outDir = join(process.cwd(), "models");
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "draco3d.decoder": await (draco3d as { createDecoderModule(): Promise<unknown> }).createDecoderModule() });
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "draco3d.decoder": await (draco3d as { createDecoderModule(): Promise<unknown> }).createDecoderModule(), "meshopt.decoder": MeshoptDecoder });
 await MeshoptSimplifier.ready;
+await MeshoptDecoder.ready;
 
 /** A triangle, as three corners: positions, normals and picture coordinates. */
 interface Triangles {
@@ -373,6 +374,7 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
             continue;
           }
           const moved = recipe.copies?.filter((copy) => copy.file === file).map((copy) => copy.at) ?? [];
+          const places = recipe.places?.(node.getName()) ?? [null];
           for (const at of moved.length ? moved : [[0, 0, 0]]) {
           if (part.sheets) {
             if (!held.has(part.id)) held.set(part.id, { name: [], positions: [], normals: [], uvs: [] });
@@ -389,9 +391,11 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
           const buckets = parts.get(part.id) as Map<string, Triangles>;
           if (!buckets.has(name)) buckets.set(name, { positions: [], normals: [], uvs: [] });
           const bucket = buckets.get(name) as Triangles;
+          for (const place of places)
           for (let k = 0; k < 3; k++) {
             const a = [p[k][0] + at[0], p[k][1] + at[1], p[k][2] + at[2]];
             const b = [...n[k]];
+            place?.(a, b);
             part.place(a, b);
             const l = Math.hypot(b[0], b[1], b[2]) || 1;
             bucket.positions.push(a[0], a[1], a[2]);

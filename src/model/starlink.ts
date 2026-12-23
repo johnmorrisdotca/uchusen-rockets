@@ -1,6 +1,6 @@
-// Starlink as this package's own plates. The bus and the arrays are the filing's sizes. The plate is thin because the filing gives no thickness, and that thinness is judged from photographs. The craft type has no pose, and no source gives a stowed size, so only the deployed form is drawn. No name or mark is drawn.
+// Starlink as this package's own plates; V3, further down, also has a painted model. For F9-1 and F9-2 the bus and the arrays are the filing's sizes. The plate is thin because the filing gives no thickness, and that thinness is judged from photographs. The craft type has no pose, and no source gives a stowed size, so only the deployed form is drawn. No name or mark is drawn.
 import type { MaterialName } from "./materials.ts";
-import type { Piece, Plate } from "./pieces.ts";
+import { type Piece, type Plate, strut } from "./pieces.ts";
 import type { StackBuild } from "./stacks.ts";
 
 /** Metres. A drawing choice, not a figure: the filing gives no thickness. */
@@ -28,7 +28,57 @@ const craft = (busLength: number, busWidth: number, arrayLength: number, arrayWi
   };
 };
 
+/** V3's figures as drawn, metres: the bus estimated, the wings filed, the yoke and the panel count the model's. */
+const V3_BUS = { length: 7, width: 3.5, thick: 0.3, foot: 0.315 };
+const V3_WING = { wide: 6.36, panel: 2.02, panels: 10, yoke: 1.1 };
+
+const slab = (material: MaterialName, x: number, width: number, y: number, height: number, z: number, thickness: number): Plate => ({
+  kind: "plate",
+  material,
+  plain: false,
+  frame: { o: [x, y, z], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] },
+  outline: [[0, 0], [width, 0], [width, height], [0, height]],
+  thickness,
+});
+
+/** Starlink V3: the bus, and each wing open along its side, or folded as a stack on its back. */
+const v3 = (folded: boolean): (() => Piece[]) => () => {
+  const half = V3_BUS.width / 2;
+  const foot = V3_BUS.foot + (V3_BUS.length - V3_WING.wide) / 2;
+  const middle = V3_BUS.foot + V3_BUS.length / 2;
+  const pieces: Piece[] = [slab("white", -half, V3_BUS.width, V3_BUS.foot, V3_BUS.length, 0, V3_BUS.thick)];
+  // the thruster at its foot
+  pieces.push(slab("dark", -0.18, 0.36, 0, V3_BUS.foot, 0, 0.2));
+  if (folded) {
+    for (const [i, z] of [0.345, 0.635].entries()) pieces.push(slab(i === 0 ? "dark" : "blanket", -V3_WING.panel / 2, V3_WING.panel, foot, V3_WING.wide, z, V3_WING.panels * 0.027));
+    return pieces;
+  }
+  for (const side of [-1, 1]) {
+    const root = half + V3_WING.yoke;
+    for (const y of [middle - 2.6, middle + 2.6]) pieces.push(strut("steel", [side * half, middle, 0], [side * root, y, 0], 0.08, 0.05));
+    for (let i = 0; i < V3_WING.panels; i++) {
+      const near = root + V3_WING.panel * i;
+      pieces.push(slab("solar", side > 0 ? near : -near - V3_WING.panel, V3_WING.panel, foot, V3_WING.wide, 0, 0.025));
+    }
+  }
+  return pieces;
+};
+
+const V3_DRAWN = "William Jacobs's model for the painted look, its two wings built by this package's code from its one panel and yoke. This package's own plates for the line looks. The bus is an estimate, since SpaceX has published no drawing; the wings are the sizes in the operator's filing of 4 October 2022. No name or mark is drawn.";
+
 export const STARLINK_BUILDS: readonly StackBuild[] = [
+  {
+    rocket: "starlink",
+    variant: "v3",
+    drawnFrom: V3_DRAWN,
+    parts: [{ slot: "craft", kind: "spacecraft", name: "Starlink V3", height: 7.35, diameter: 3.5 + 2 * (1.1 + 20.2), painted: { file: "starlink-v3-craft.glb", credit: "wjacobs-starlink-v3" }, pieces: v3(false) }],
+  },
+  {
+    rocket: "starlink",
+    variant: "v3-stowed",
+    drawnFrom: V3_DRAWN,
+    parts: [{ slot: "craft", kind: "spacecraft", name: "Starlink V3, wings folded", height: 7.35, diameter: 4.16, painted: { file: "starlink-v3-stowed-craft.glb", credit: "wjacobs-starlink-v3" }, pieces: v3(true) }],
+  },
   {
     rocket: "starlink",
     variant: "f9-2",

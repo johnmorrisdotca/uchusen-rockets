@@ -76,6 +76,7 @@ export const ROCKET_COUNTRIES: Readonly<Record<string, Figure<CountryCode>>> = {
   crawler: us("nasa-the-crawlers", "NASA's crawler-transporters, at Kennedy Space Center, of the United States."),
   agena: us("nasa-early-years", "NASA's Agena target vehicle for Gemini, of the United States."),
   "freedom-7": us("nasa-early-years", "NASA's Freedom 7, the first crewed Mercury, of the United States."),
+  roman: us("nasa-roman-launch", "NASA's telescope, of the United States, with contributions from other space agencies."),
   starlink: us("spacex-gen2-dimensions", "The sizes are from a filing with the United States' Federal Communications Commission by the operator, a company of the United States."),
   lageos: us("nasa-lageos", "NASA's mission page for LAGEOS, a United States mission."),
   "vanguard-1": us("wikipedia-vanguard-1", "The article names the United States Naval Research Laboratory, of the United States Navy."),

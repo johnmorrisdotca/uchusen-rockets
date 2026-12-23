@@ -20,7 +20,7 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   lander: ["lunar-module", "viking-lander"],
   probe: ["voyager", "juno", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper"],
   satellite: ["starlink", "lageos", "explorer-1", "vanguard-1", "sputnik-1"],
-  "space-telescope": ["hubble", "jwst"],
+  "space-telescope": ["hubble", "jwst", "roman"],
   "space-station": ["iss", "tiangong", "skylab", "mir", "tiangong-1"],
   "ground-equipment": ["crawler", "landing-zone", "starbase"],
   "launch-tower": ["launch-tower"],

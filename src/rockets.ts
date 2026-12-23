@@ -32,6 +32,7 @@ import { ISS_VARIANTS } from "./data/iss.ts";
 import { VOYAGER_VARIANTS } from "./data/voyager.ts";
 import { JUNO_VARIANTS } from "./data/juno.ts";
 import { JWST_VARIANTS } from "./data/jwst.ts";
+import { ROMAN_VARIANTS } from "./data/roman.ts";
 import { PARKER_VARIANTS } from "./data/parker.ts";
 import { NEW_HORIZONS_VARIANTS } from "./data/new-horizons.ts";
 import { CASSINI_VARIANTS } from "./data/cassini.ts";
@@ -148,7 +149,7 @@ export interface PlannedRocket {
 }
 
 /** Craft that fly in space: seen from any side, from straight above or below. Everything else stands on the ground or the sea, and keeps the ground in view. */
-const IN_SPACE = new Set(["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "explorer-1", "vanguard-1", "skylab", "mir", "sputnik-1", "tiangong-1", "agena", "freedom-7"]);
+const IN_SPACE = new Set(["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "roman", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "explorer-1", "vanguard-1", "skylab", "mir", "sputnik-1", "tiangong-1", "agena", "freedom-7"]);
 
 /**
  * Whether a craft flies in space: the same ones that may be seen from straight above or below, including the fleet. A rocket or a place on the ground does not. On the compare page one of these stands on a marked plinth, so it is not read as a rocket on a pad.
@@ -216,6 +217,7 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   voyager: { id: "voyager", name: "Voyager", status: "built", ...MADE_BY["voyager"], variants: VOYAGER_VARIANTS, defaultVariant: "voyager" },
   juno: { id: "juno", name: "Juno", status: "built", ...MADE_BY["juno"], variants: JUNO_VARIANTS, defaultVariant: "juno" },
   jwst: { id: "jwst", name: "James Webb Space Telescope", status: "built", ...MADE_BY["jwst"], variants: JWST_VARIANTS, defaultVariant: "jwst" },
+  roman: { id: "roman", name: "Nancy Grace Roman Space Telescope", status: "built", ...MADE_BY["roman"], variants: ROMAN_VARIANTS, defaultVariant: "roman" },
   "parker-solar-probe": { id: "parker-solar-probe", name: "Parker Solar Probe", status: "built", ...MADE_BY["parker-solar-probe"], variants: PARKER_VARIANTS, defaultVariant: "parker-solar-probe" },
   cassini: { id: "cassini", name: "Cassini", status: "built", ...MADE_BY["cassini"], variants: CASSINI_VARIANTS, defaultVariant: "cassini" },
   galileo: { id: "galileo", name: "Galileo", status: "built", ...MADE_BY["galileo"], variants: GALILEO_VARIANTS, defaultVariant: "galileo" },

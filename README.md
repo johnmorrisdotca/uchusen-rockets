@@ -193,6 +193,10 @@ The other painted models are public domain or CC0: Discovery is a scan by the [S
 
 ほかの塗装モデルはパブリックドメインか CC0 です。Discovery は [Smithsonian Institution, National Air and Space Museum](https://3d.si.edu/) のスキャンで、残りは [NASA](https://science.nasa.gov/3d-resources/) と NASA VTAD のものです。出典と変更点は[その一覧表](docs/guides/ja/tour-flight-and-models.md#パブリックドメインの塗装モデル)にあります。
 
+Starlink V3's painted model is by [William Jacobs](https://github.com/wjacobs20301), under the [MIT licence](NOTICE.md#starlink-v3s-model-mit), with its wings built by this package.
+
+Starlink V3 の塗装モデルは [William Jacobs](https://github.com/wjacobs20301) の作品で、[MIT ライセンス](NOTICE.md#starlink-v3s-model-mit)です。翼はこのパッケージが組み立てています。
+
 Every model in the table above is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NASA is named as the source of its models, as its guidelines ask, with no suggestion that it endorses this package, and no NASA logo, insignia, flag or lettering is shipped: [NOTICE.md](NOTICE.md) says what that rests on. Starship Blocks 1, 2 and 4 and the older Falcon 9s are painted by this package's own code: no model is stretched to stand in for another version.
 
 上の表のモデルは、すべて [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) です。NASA のモデルは、そのガイドラインの求めに従って出典を NASA と示しています。NASA がこのパッケージを推奨しているという意味ではなく、NASA のロゴ、記章、旗、文字は含めていません。その根拠は [NOTICE.md](NOTICE.md) にあります。Starship の Block 1、2、4 と古い Falcon 9 は、このパッケージのコードで塗っています。ある版のモデルを伸ばして別の版の代わりにすることはありません。
