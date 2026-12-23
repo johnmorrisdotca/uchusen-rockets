@@ -60,21 +60,39 @@ test("a painted model carries no logo: only our materials, only the images chose
 
 test("each painted model is under 8 MB and to its sourced size", () => {
   const sized: Record<string, [number, number]> = {
+    "starship-v2-ship.glb": [52.1, 9],
+    "starship-v4-booster.glb": [81, 9],
+    "starship-v4-ship.glb": [61, 9],
     "starship-v3-booster.glb": [72.3, 9],
     "starship-v3-ship.glb": [52.1, 9],
+    "starship-v1-booster.glb": [71, 9],
     "starship-v1-flight1-booster.glb": [69, 9],
     "starship-v1-flight1-ship.glb": [50.3, 9],
+    "launch-tower-arms-closed.glb": [24.91, 19.35],
+    "launch-tower-arms-open.glb": [24.91, 33.59],
+    "launch-tower-mount.glb": [23.71, 64],
+    "launch-tower-tower.glb": [149.35, 26.55],
     "starship-2019-ship.glb": [50, Number.NaN],
     "falcon-9-block-5-first-stage.glb": [47.7, 3.7],
-    "falcon-9-block-5-second-stage.glb": [10.85, 3.7],
+    // from the engine's mount to the payload's: the nozzle under it is this package's own
+    "falcon-9-block-5-second-stage.glb": [10.8, 3.7],
     "falcon-9-block-5-fairing.glb": [13.1, 5.2],
+    // 47.7 m of stage, held two metres up by its legs
+    "falcon-9-block-5-landed.glb": [49.7, Number.NaN],
+    "falcon-9-ft-first-stage.glb": [47.7, 3.7],
+    "falcon-9-v1.1-first-stage.glb": [46, 3.7],
+    "falcon-9-v1.1-second-stage.glb": [11.1, 3.7],
+    "falcon-9-v1.0-first-stage.glb": [44.5, 3.7],
+    "falcon-9-v1.0-second-stage.glb": [5.8, 3.7],
+    "falcon-9-v1.0-fairing.glb": [6.4, 5.2],
     "dragon-dragon-2-trunk.glb": [3.94, 3.7],
     "dragon-dragon-2-capsule.glb": [4.5, 4],
+    "dragon-cargo-dragon-2-trunk.glb": [3.94, 3.7],
+    "dragon-cargo-dragon-2-capsule.glb": [4.5, 4],
     "dragon-dragon-1-trunk.glb": [2.3, 3.7],
     "dragon-dragon-1-capsule.glb": [3.8, 3.7],
     "falcon-heavy-falcon-heavy-centre.glb": [70, 3.7],
-    "falcon-heavy-falcon-heavy-side-left.glb": [45.57, 3.7],
-    "falcon-heavy-falcon-heavy-side-right.glb": [45.57, 3.7],
+    "falcon-heavy-falcon-heavy-side.glb": [45.57, 3.7],
     "grasshopper-grasshopper-vehicle.glb": [32, Number.NaN],
     "space-shuttle-discovery-orbiter.glb": [37.24, 23.79],
     "lunar-module-descent.glb": [3.96, 9.4],
@@ -240,7 +258,9 @@ test("nothing private, no other project's name, no word on who did the work", ()
 test("the code that draws has no mark in it, and takes nothing from a source it may not use", () => {
   const banned = /appleMark|"Logo"\s*:\s*"|thingiverse|Spiri0|Forest Katsch|Crew_Dragon/i;
   for (const file of [...walk("src"), ...walk("scripts").filter((name) => !name.endsWith("model-recipes.ts"))]) {
-    const text = readFileSync(file, "utf8");
+    let text = readFileSync(file, "utf8");
+    // the launch tower is CC BY and must link to its maker; every other address there stays banned
+    if (file === "src/data/credits.ts") for (const url of ["https://www.thingiverse.com/mikenotbrick", "https://www.thingiverse.com/thing:5908857"]) text = text.replaceAll(`"${url}"`, "");
     assert.ok(!banned.test(text), `${file}: ${banned.exec(text)?.[0]}`);
   }
 });

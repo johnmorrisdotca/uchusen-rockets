@@ -28,11 +28,12 @@ test("Falcon 1e says it was announced and never flew", () => {
   assert.equal(check({ rocket: "falcon-1", variant: "falcon-1e" }).size?.height, 27.4);
 });
 
-test("Cargo Dragon 2 is Dragon 2's sizes with no windows, painted by this package's own code", () => {
+test("Cargo Dragon 2 is Dragon 2's sizes with no windows, painted by a model of its own that says what was changed", () => {
   const glass = (id: string) => (partEntry(id)?.pieces() ?? []).filter((piece) => piece.kind === "plate" && piece.material === "glass").length;
   assert.equal(glass("dragon-dragon-2-capsule"), 4);
   assert.equal(glass("dragon-cargo-dragon-2-capsule"), 0);
-  assert.equal(partEntry("dragon-cargo-dragon-2-capsule")?.record.painted, null);
+  assert.deepEqual(partEntry("dragon-cargo-dragon-2-capsule")?.record.painted, { file: "dragon-cargo-dragon-2-capsule.glb", credit: "kubaha-dragon-2" });
+  assert.match(partEntry("dragon-cargo-dragon-2-capsule")?.record.drawnFrom ?? "", /changed to the cargo version/);
   assert.equal(variantOf("dragon", "cargo-dragon-2")?.firstFlight.value, "2020-12-06");
   assert.ok(Math.abs((check({ rocket: "dragon", variant: "cargo-dragon-2" }).size?.height ?? 0) - 8.1) < 0.01);
 });

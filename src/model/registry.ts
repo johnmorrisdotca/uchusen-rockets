@@ -137,30 +137,47 @@ const STAGE = "stage" as const;
 
 /** Which licensed model paints which part. */
 const PAINTED: Readonly<Record<string, { file: string; credit: CreditId; ownNozzle?: true }>> = {
+  "starship-v2-booster": { file: "starship-v1-booster.glb", credit: "clarence365-s24b7" },
+  "starship-v2-ship": { file: "starship-v2-ship.glb", credit: "clarence365-block3" },
   "starship-v3-booster": { file: "starship-v3-booster.glb", credit: "clarence365-block3" },
   "starship-v3-ship": { file: "starship-v3-ship.glb", credit: "clarence365-block3" },
+  "starship-v4-booster": { file: "starship-v4-booster.glb", credit: "clarence365-block3" },
+  "starship-v4-ship": { file: "starship-v4-ship.glb", credit: "clarence365-block3" },
+  "starship-v1-booster": { file: "starship-v1-booster.glb", credit: "clarence365-s24b7" },
+  "starship-v1-ship": { file: "starship-v1-flight1-ship.glb", credit: "clarence365-s24b7" },
   "starship-v1-flight1-booster": { file: "starship-v1-flight1-booster.glb", credit: "clarence365-s24b7" },
   "starship-v1-flight1-ship": { file: "starship-v1-flight1-ship.glb", credit: "clarence365-s24b7" },
   "starship-2019-ship": { file: "starship-2019-ship.glb", credit: "martiandays-2019" },
+  "falcon-9-v1.0-first-stage": { file: "falcon-9-v1.0-first-stage.glb", credit: "stanley-falcon-9" },
+  "falcon-9-v1.0-second-stage": { file: "falcon-9-v1.0-second-stage.glb", credit: "stanley-falcon-9", ownNozzle: true },
+  "falcon-9-v1.0-fairing": { file: "falcon-9-v1.0-fairing.glb", credit: "stanley-falcon-9" },
+  "falcon-9-v1.1-first-stage": { file: "falcon-9-v1.1-first-stage.glb", credit: "stanley-falcon-9" },
+  "falcon-9-v1.1-second-stage": { file: "falcon-9-v1.1-second-stage.glb", credit: "stanley-falcon-9", ownNozzle: true },
+  "falcon-9-v1.1-fairing": { file: "falcon-9-block-5-fairing.glb", credit: "stanley-falcon-9" },
+  "falcon-9-ft-first-stage": { file: "falcon-9-ft-first-stage.glb", credit: "stanley-falcon-9" },
+  "falcon-9-ft-second-stage": { file: "falcon-9-block-5-second-stage.glb", credit: "stanley-falcon-9", ownNozzle: true },
+  "falcon-9-ft-fairing": { file: "falcon-9-block-5-fairing.glb", credit: "stanley-falcon-9" },
   "falcon-9-block-5-first-stage": { file: "falcon-9-block-5-first-stage.glb", credit: "stanley-falcon-9" },
   "falcon-9-block-5-second-stage": { file: "falcon-9-block-5-second-stage.glb", credit: "stanley-falcon-9", ownNozzle: true },
   "falcon-9-block-5-fairing": { file: "falcon-9-block-5-fairing.glb", credit: "stanley-falcon-9" },
   "dragon-dragon-2-capsule": { file: "dragon-dragon-2-capsule.glb", credit: "kubaha-dragon-2" },
   "dragon-dragon-2-trunk": { file: "dragon-dragon-2-trunk.glb", credit: "kubaha-dragon-2" },
+  "dragon-cargo-dragon-2-capsule": { file: "dragon-cargo-dragon-2-capsule.glb", credit: "kubaha-dragon-2" },
+  "dragon-cargo-dragon-2-trunk": { file: "dragon-cargo-dragon-2-trunk.glb", credit: "kubaha-dragon-2" },
   "dragon-dragon-1-capsule": { file: "dragon-dragon-1-capsule.glb", credit: "progressth-dragon-1" },
   "dragon-dragon-1-trunk": { file: "dragon-dragon-1-trunk.glb", credit: "progressth-dragon-1" },
-  "falcon-heavy-falcon-heavy-centre": { file: "falcon-heavy-falcon-heavy-centre.glb", credit: "antonio-falcon-heavy" },
-  "falcon-heavy-falcon-heavy-side-left": { file: "falcon-heavy-falcon-heavy-side-left.glb", credit: "antonio-falcon-heavy" },
-  "falcon-heavy-falcon-heavy-side-right": { file: "falcon-heavy-falcon-heavy-side-right.glb", credit: "antonio-falcon-heavy" },
+  "falcon-heavy-falcon-heavy-centre": { file: "falcon-heavy-falcon-heavy-centre.glb", credit: "stanley-falcon-9" },
+  "falcon-heavy-falcon-heavy-side-left": { file: "falcon-heavy-falcon-heavy-side.glb", credit: "stanley-falcon-9" },
+  "falcon-heavy-falcon-heavy-side-right": { file: "falcon-heavy-falcon-heavy-side.glb", credit: "stanley-falcon-9" },
   "grasshopper-grasshopper-vehicle": { file: "grasshopper-grasshopper-vehicle.glb", credit: "echo3-grasshopper" },
 };
 
 const DRAWN_FROM: Readonly<Record<string, string>> = {
-  v1: "This package's code, sized from the block table; parts' proportions judged from photographs of Block 1 and from Clarence365's Ship 24 and Booster 7.",
+  v1: "This package's code for the two line looks, sized from the block table, proportions judged from photographs of Block 1. The painted look is Clarence365's Ship 24 and Booster 7, the first flight's, with the vented hot-staging ring of the later flights added in code from photographs of Booster 9 with Ship 25.",
   "v1-flight1": "This package's code for the two line looks, Clarence365's Ship 24 and Booster 7 for the painted look, both at the sourced sizes.",
-  v2: "This package's code, sized from the block table; parts' proportions judged from photographs and the documented flap changes. No licensed model shows Block 2.",
+  v2: "This package's code for the two line looks, sized from the block table; parts' proportions judged from photographs and the documented flap changes. No licensed model that could be used shows Block 2, so the painted ship is rebuilt from Clarence365's Block 3 ship, which has the same length, flaps and raceways: what only Block 3 wears is taken off after photographs of Ship 37, a payload slot is added in code and the engines are those of Clarence365's Ship 24. Its booster is the one this package paints for Block 1.",
   v3: "This package's code for the two line looks, proportions measured from Clarence365's Block 3 at the sourced sizes; Clarence365's model for the painted look.",
-  v4: "This package's code: Block 3's details on Block 4's sourced sizes. Thin evidence: no source shows its parts.",
+  v4: "This package's code for the two line looks, Clarence365's Block 3 for the painted look, lengthened in its plain hull to Block 4's announced sizes, with the six announced vacuum engines. Thin evidence: no source shows its parts.",
   "2019": "This package's code for the two line looks, proportions measured from MartianDays' model; MartianDays' model for the painted look. An artist's model of a design.",
 };
 
@@ -207,13 +224,17 @@ const facts = (variants: readonly Variant[], id: string, slot: string): { height
   return { height: height?.brief ? { ...blankFigure, note: `${height.value} m, ${height.brief}.` } : (height ?? blankFigure), diameter: variant?.facts.diameter ?? blankFigure };
 };
 
-const FROM_CODE = "This package's code, sized from sourced totals; parts' proportions judged from photographs. No licensed model shows this version.";
+const FROM_EARLY: Readonly<Record<string, string>> = {
+  "v1.0": "This package's code for the two line looks, sized from sourced totals; parts' proportions judged from photographs. The painted look is made by this package round the engines and raceways of Stanley Creative's Falcon 9, changed to this version: nine engines three by three, a white interstage, no legs or fins. The photographs read here do not show the plate its engines come through.",
+  "v1.1": "This package's code for the two line looks, sized from sourced totals; parts' proportions judged from photographs. The painted look is Stanley Creative's Falcon 9, changed to this version: white interstage and legs, no grid fins. The first v1.1 flew without legs, and the last ones carried small grid fins.",
+  ft: "This package's code for the two line looks, sized from sourced totals; parts' proportions judged from photographs. The painted look is Stanley Creative's Falcon 9, changed to this version: white interstage and legs, and the small aluminium grid fins, which this package made.",
+};
 const FROM_F9 = "This package's code for the two line looks, proportions taken from Stanley Creative's Falcon 9 at the sourced sizes; Stanley Creative's model for the painted look. It shows Block 5: black interstage and legs, grid fins.";
 
 for (const id of Object.keys(FALCON_DRAWS)) {
   const d = FALCON_DRAWS[id];
   const painted = (slot: string) => PAINTED[`falcon-9-${id}-${slot}`] ?? null;
-  const drawnFrom = id === "block-5" ? FROM_F9 : FROM_CODE;
+  const drawnFrom = FROM_EARLY[id] ?? FROM_F9;
   entries.push(
     { record: { id: `falcon-9-${id}-first-stage`, kind: "first-stage", name: `First stage, Falcon 9 ${id}`, rocket: "falcon-9", trueTo: id === "block-5" ? [id, "block-5-dragon-2"] : id === "v1.0" ? [id, "v1.0-dragon"] : [id], height: d.first.height, diameter: 3.7, sourced: facts(FALCON_9_VARIANTS, id, "first-stage"), joints: { top: { kind: "stage", y: d.first.height, diameter: 3.7 } }, painted: painted("first-stage"), drawnFrom }, pieces: () => falconFirstStage(id) },
     { record: { id: `falcon-9-${id}-second-stage`, kind: "second-stage", name: `Second stage, Falcon 9 ${id}`, rocket: "falcon-9", trueTo: id === "block-5" ? [id, "block-5-dragon-2"] : id === "v1.0" ? [id, "v1.0-dragon"] : [id], height: d.second.height, diameter: 3.7, sourced: facts(FALCON_9_VARIANTS, id, "second-stage"), joints: { bottom: { kind: "stage", y: d.second.joint, diameter: 3.7 }, top: { kind: "stage", y: d.second.height, diameter: 3.7 } }, painted: painted("second-stage"), drawnFrom }, pieces: () => falconSecondStage(id) },
@@ -224,7 +245,7 @@ for (const id of Object.keys(FALCON_DRAWS)) {
 const DRAGON_FROM: Readonly<Record<string, string>> = {
   "dragon-1": "This package's code for the two line looks, proportions taken from ProgressTH's model; ProgressTH's model for the painted look. It shows the original Dragon 1, with solar wings, not Cargo Dragon 2.",
   "dragon-2": "This package's code for the two line looks, proportions taken from KUBAHA's model; KUBAHA's model for the painted look. It shows Crew Dragon, with windows.",
-  "cargo-dragon-2": "This package's code in every look, on Dragon 2's sourced sizes, with no windows as its article says. No licensed model shows it.",
+  "cargo-dragon-2": "This package's code for the two line looks, on Dragon 2's sourced sizes, with no windows as its article says. The painted look is KUBAHA's Crew Dragon, changed to the cargo version as photographs show it: windows and engine bays closed, two fins instead of four.",
 };
 for (const variant of DRAGON_VARIANTS) {
   const d = DRAGON_DRAWS[variant.id];
@@ -237,7 +258,7 @@ for (const variant of DRAGON_VARIANTS) {
   );
 }
 
-const FH_FROM = "This package's code for the two line looks, proportions taken from Antonio_Adams's low-poly model at the sourced sizes; that model for the painted look. It shows the whole vehicle in one shell, so its centre core, upper stage and fairing stay one part.";
+const FH_FROM = "This package's code for the two line looks, proportions taken from Antonio_Adams's low-poly model at the sourced sizes. The painted look is Stanley Creative's Falcon 9, changed to Falcon Heavy as photographs show it: a white interstage over a thin black ring, nose cones and struts, which this package made. Its centre core, upper stage and fairing stay one part. It is shown new, before a flight.";
 const FH_SIDE_HEIGHT = 45.6;
 const FH_OFFSET = 4.25;
 const figure = (value: number, source: Figure["source"]): Figure => ({ value, source });
