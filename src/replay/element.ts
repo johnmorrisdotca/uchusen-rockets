@@ -3,14 +3,14 @@ import { glProbe } from "../element/probe.ts";
 import { FLIGHT_PATHS, type FlightPathId, loadFlightPath } from "../flightpath/catalogue.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
-import { barAt, barOf, type Bar, endOf, hurryAt, Pace, step, type Timeline, timelineOf, timeOnBar } from "./clock.ts";
+import { barAt, barOf, type Bar, endOf, hurryAt, Pace, step, type Timeline, timelineOf, timeOnBar, watched } from "./clock.ts";
 import type { CameraName, Reader } from "./cameras.ts";
 import type { FlatMap } from "./flat.ts";
 import { readingAt } from "./read.ts";
 import { CSS } from "./styles.ts";
 import type { Rocket } from "./vehicles.ts";
 import type { ReplayView } from "./view.ts";
-import { basisText, engineText, eventName, hurryText, type Language, lengthText, lostText, readTime, say, speedText, timeText } from "./words.ts";
+import { basisText, engineText, eventName, hurryText, type Language, lengthText, readTime, say, speedText, timeText } from "./words.ts";
 
 const CAMERA_NAMES: readonly CameraName[] = ["chase", "ground", "tower", "board", "map"];
 
@@ -317,7 +317,7 @@ export class UchusenReplay extends Base {
     nodes.time.textContent = say(language, "time");
     for (const key of ["height", "speed", "away", "engines"] as const) nodes.numbers[key][0].textContent = say(language, key);
     nodes.range.setAttribute("aria-label", say(language, "bar"));
-    nodes.marks.ship.lastElementChild!.textContent = say(language, "ship");
+    nodes.marks.ship.lastElementChild!.textContent = say(language, (FLIGHT_PATHS.find((one) => one.id === this.flight)!.ends.stack ? "stack" : "ship"));
     nodes.marks.booster.lastElementChild!.textContent = say(language, this.flight.startsWith("falcon") ? "stage" : "booster");
   }
 
@@ -330,12 +330,13 @@ export class UchusenReplay extends Base {
       const { loadRocket } = await import("./vehicles.ts");
       const [path, rocket] = await Promise.all([loadFlightPath(entry.id), loadRocket(entry.rocket, entry.variant)]);
       if (turn !== this.turn) return;
-      this.path = path;
+      this.path = watched(path);
       this.rocket = rocket;
       this.nodes.said.textContent = "";
       this.t = readTime(this.getAttribute("at")) ?? this.t;
       this.lay();
-      if (this.view) this.view.show(path, rocket);
+      this.name();
+      if (this.view) this.view.show(this.path, rocket);
       else void this.open();
       this.redraw();
       this.wake();
@@ -510,7 +511,7 @@ export class UchusenReplay extends Base {
     set(nodes.kind, name);
     set(nodes.why, why);
     if (nodes.swatch.className !== `swatch ${read.basis}`) nodes.swatch.className = `swatch ${read.basis}`;
-    const lost = read.lost ? lostText(follow, "lost", language) : null;
+    const lost = read.lost ? say(language, read.of !== follow ? "lostStack" : follow === "ship" ? "lostShip" : "lostBooster") : null;
     set(nodes.said, lost ?? (rate / this.speed > 1.5 && this.hurry ? hurryText(rate / this.speed, language) : this.flat ? say(language, "flat") : ""));
     const x = barAt(this.scale!, this.t);
     nodes.done.style.width = `${x * 100}%`;

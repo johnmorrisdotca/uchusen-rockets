@@ -44,8 +44,8 @@ function speak(): void {
   }
   bar.lang = language;
   const one = entry();
-  const crafts = (["booster", "ship"] as const).filter((craft) => one.ends[craft]);
-  const name = (craft: "booster" | "ship"): string => (craft === "booster" && one.rocket !== "starship" ? "stage" : craft);
+  const crafts = (["stack", "booster", "ship"] as const).filter((craft) => one.ends[craft]);
+  const name = (craft: "stack" | "booster" | "ship"): string => (craft === "booster" && one.rocket !== "starship" ? "stage" : craft);
   choices.follow.options = crafts.map((craft) => ({ value: craft, ...both(`rpCraft_${name(craft)}`) })).reverse();
   choices.follow.hidden = crafts.length < 2;
   choices.follow.value = replay.follow;
@@ -54,7 +54,7 @@ function speak(): void {
   choices.camera.value = replay.camera;
   const day = replay.liftoff ? new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(new Date(replay.liftoff)) : "";
   about.textContent = [day, ...crafts.map((craft) => word(language, `rpTold_${name(craft)}_${one.ends[craft]}`)), one.rocket === "starship" ? "" : word(language, "rpStand")].filter(Boolean).map((one) => one.replace(/[.。]$/, "") + (language === "ja" ? "。" : ".")).join(language === "ja" ? "" : " ");
-  find("landing").textContent = word(language, one.ends[replay.follow] === "lost" ? "rpLast" : "rpLanding");
+  find("landing").textContent = word(language, (one.ends[replay.follow] ?? one.ends.stack) === "lost" ? "rpLast" : "rpLanding");
   fly();
   list();
 }
@@ -70,7 +70,7 @@ function fly(): void {
       button.dataset.flight = one.id;
       const [number, end] = [document.createElement("b"), document.createElement("small")];
       number.textContent = one.rocket === "starship" ? one.id.split("-").pop()! : word(language, `rpFlight_${one.rocket}`);
-      end.textContent = word(language, `rpEnd_${(one.ends as { ship?: string }).ship ?? one.ends.booster}`);
+      end.textContent = word(language, `rpEnd_${one.ends.ship ?? one.ends.booster ?? one.ends.stack}`);
       if (one.rocket !== "starship") button.classList.add("wide");
       button.append(number, " ", end);
       button.addEventListener("click", () => pick(one.id));

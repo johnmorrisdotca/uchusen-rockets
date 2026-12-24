@@ -31,6 +31,15 @@ export interface Timeline {
 /** How long a coast of so many seconds is watched for. */
 export const coastWatch = (seconds: number): number => 8 + 3 * Math.log(Math.max(1, seconds / 60));
 
+/** Later than any flight ends. */
+const NEVER = 1e9;
+
+/** A flight as the view needs it: where the stages never parted they stay joined to the end. */
+export const watched = (path: FlightPath): FlightPath => (path.tracks.booster || path.tracks.ship ? path : { ...path, parted: NEVER });
+
+/** The track of a craft: its own, or the stack's where the stages never parted. Undefined for a craft that is not followed. */
+export const trackOf = (path: FlightPath, craft: Vehicle): Track | undefined => path.tracks[craft] ?? (path.tracks.booster || path.tracks.ship ? undefined : path.tracks.stack);
+
 /** When a craft's own path ends: with the stack's while it has none of its own. */
 export const endOf = (path: FlightPath, follow: Vehicle): number => {
   const track = path.tracks[follow] ?? path.tracks.stack;

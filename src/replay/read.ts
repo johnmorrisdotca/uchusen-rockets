@@ -1,6 +1,7 @@
 // The numbers of a moment, as the read-out shows them. Pure.
 import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { Basis, CraftState, FlightPath, Vehicle } from "../flightpath/types.ts";
+import { trackOf } from "./clock.ts";
 import { frameAt, into } from "./place.ts";
 
 export interface Reading {
@@ -25,7 +26,7 @@ const EARTH_ROUND = 12_742_000;
 /** What the read-out shows at `t`. `state` is the followed craft's state at that time. */
 export function readingAt(path: FlightPath, follow: Extract<Vehicle, "ship" | "booster">, t: number, state: CraftState = craftAt(path, follow, t, emptyState())): Reading {
   const { stack } = path.tracks;
-  const own = path.tracks[follow];
+  const own = trackOf(path, follow);
   const joined = t < path.parted;
   const lowest = joined ? craftAt(path, "stack", t, emptyState()) : state;
   // one zero for every craft, so that a booster in the arms reads 37 m and a ship beside it 65 m. What comes down at sea is counted from the sea, once the stack has parted
@@ -35,7 +36,7 @@ export function readingAt(path: FlightPath, follow: Extract<Vehicle, "ship" | "b
   return {
     height: lowest.base - (home ? craftAt(path, "stack", 0, emptyState()).base : 0),
     // a lost craft did not stop there: its last speed stays
-    speed: (lost ? craftAt(path, follow, own!.t.at(-1)!, emptyState()) : state).speed,
+    speed: (lost ? craftAt(path, follow, own!.t.at(-1)! - 0.01, emptyState()) : state).speed,
     away: EARTH_ROUND * Math.asin(Math.min(1, Math.hypot(x, y, z) / EARTH_ROUND)),
     engines: lowest.engines,
     of: joined ? "booster" : follow,

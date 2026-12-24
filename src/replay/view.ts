@@ -8,7 +8,7 @@ import type { Vec3 } from "../physics/vector.ts";
 import { pixelRatioFor } from "../pixels.ts";
 import { darkness, EARTH_KM, hazeBetween, throughAir } from "./air.ts";
 import { between, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, sideAt, type Sides, sidesOf, type Spot, spotsOf, type Subject, tremble } from "./cameras.ts";
-import { endOf, type Timeline } from "./clock.ts";
+import { endOf, type Timeline, trackOf } from "./clock.ts";
 import { drawn, drop, type Mover, moves, painted, turnParts, Wardrobe } from "./craft.ts";
 import { Cloud, EntryGlow, Plume, Wisps } from "./effects.ts";
 import { FROM_TOWER_1, padMap, siteOf, wrapGround } from "./ground.ts";
@@ -580,7 +580,7 @@ export class ReplayView {
     for (const craft of ["booster", "ship"] as const) {
       const part = this.parts[craft]!;
       const state = states[craft];
-      const track = path.tracks[craft];
+      const track = trackOf(path, craft);
       if (craft === "ship" && !track) {
         this.fly(path, here, t, states.booster, part, seconds);
         continue;
@@ -593,7 +593,7 @@ export class ReplayView {
       if (track?.ending === "lost" && since >= 0 && since < FADE) {
         const { uGone, uLeft } = this.wardrobe.loss;
         const middle = new Vector3(...at).applyMatrix4(this.camera.matrixWorldInverse);
-        uGone.value.set(middle.x, middle.y, middle.z, part.draw.height * 1.2);
+        uGone.value.set(middle.x, middle.y, middle.z, track === path.tracks.stack ? 200 : part.draw.height * 1.2);
         uLeft.value = 1 - since / FADE;
       }
       part.group.visible = away < 40_000 && !over && (joined || Boolean(track));
@@ -705,7 +705,7 @@ export class ReplayView {
     const eye = this.camera.position;
     for (const craft of ["booster", "ship"] as const) {
       const state = states[craft];
-      if (!this.parts[craft] || (this.path && !this.path.tracks[craft] && state.phase === "ended")) continue;
+      if (!this.parts[craft] || (this.path && !trackOf(this.path, craft) && state.phase === "ended")) continue;
       at.set(...into(here, frameAt(state.latitude, state.longitude, state.height).at));
       const away = at.distanceTo(eye);
       // hidden by the Earth
@@ -717,7 +717,7 @@ export class ReplayView {
       if (at.z > 1 && away < this.camera.far) continue;
       const ahead = new Vector3(...into(here, frameAt(state.latitude, state.longitude, state.height).at)).sub(eye).dot(this.camera.getWorldDirection(new Vector3()));
       if (ahead <= 0 || Math.abs(at.x) > 1 || Math.abs(at.y) > 1) continue;
-      this.marks.push({ craft, x: at.x / 2 + 0.5, y: 0.5 - at.y / 2, tall: (this.parts[craft]!.draw.height / away / (2 * half)) * height, lost: this.path?.tracks[craft]?.ending === "lost" && state.phase === "ended" });
+      this.marks.push({ craft, x: at.x / 2 + 0.5, y: 0.5 - at.y / 2, tall: (this.parts[craft]!.draw.height / away / (2 * half)) * height, lost: Boolean(this.path) && trackOf(this.path!, craft)?.ending === "lost" && state.phase === "ended" });
     }
   }
 

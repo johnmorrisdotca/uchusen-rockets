@@ -242,7 +242,24 @@ export function onBoard({ state, length, middle }: Subject, from: Vec3, to: Vec3
   return { eye, look: add(add(look, across, yaw * size), out, tilt * size), up: out, fov: Math.min(100, 74 / reader.zoom) };
 }
 
-/** The whole Earth with the track round it. While the clock runs through a coast the camera stands still among the stars and the craft goes round; otherwise it stays over the craft. */
+/** How far a craft's path reaches from the pad, metres over the ground, and the direction of its middle from the Earth's. */
+function reachOf(path: FlightPath, follow: Vehicle): { far: number; middle: Vec3 } {
+  const { stack } = path.tracks;
+  const { latitude, longitude } = path.tracks[follow] ?? stack;
+  const pad = unit(frameAt(stack.latitude[0]!, stack.longitude[0]!, 0).at);
+  let [least, last] = [1, pad];
+  for (let i = 0; i < latitude.length; i++) {
+    const at = unit(frameAt(latitude[i]!, longitude[i]!, 0).at);
+    const near = at[0] * pad[0] + at[1] * pad[1] + at[2] * pad[2];
+    if (near < least) [least, last] = [near, at];
+  }
+  return { far: Math.acos(Math.max(-1, least)) * EARTH_R, middle: unit(add(pad, last)) };
+}
+
+/** A path that reaches less far than this is seen from close by, not on the whole Earth. */
+const SHORT = 2_000_000;
+
+/** The Earth with the track over it, and only the part under the path where that is short. While the clock runs through a coast the camera stands still among the stars and the craft goes round; otherwise it stays over the craft. */
 export function map(path: FlightPath, follow: Vehicle, line: Timeline, here: Frame, t: number, reader: Reader, aspect: number): Shot {
   const liftoff = Date.parse(path.liftoff);
   const state = emptyState();
@@ -254,6 +271,16 @@ export function map(path: FlightPath, follow: Vehicle, line: Timeline, here: Fra
     const spin = sunAt(liftoff + at * 1000).turn - turn;
     return [Math.cos(spin) * p[0] - Math.sin(spin) * p[1], Math.sin(spin) * p[0] + Math.cos(spin) * p[1], p[2]];
   };
+  const { far, middle } = reachOf(path, follow);
+  if (far < SHORT) {
+    const ground = frameAt(Math.asin(middle[2]) / RAD, Math.atan2(middle[1], middle[0]) / RAD, 0);
+    const high = Math.min(far * 0.3, 60_000);
+    // from the south and leaning north, so that the way up can be seen as well as the way along
+    const [turned, down] = [(180 + reader.yaw) * RAD, Math.max(12, Math.min(89, 52 + reader.tilt)) * RAD];
+    const away = Math.max(900_000, far * 2.9) / reader.zoom / Math.min(1, aspect);
+    const eye = [Math.sin(turned) * Math.cos(down) * away, Math.sin(down) * away, -Math.cos(turned) * Math.cos(down) * away] as Vec3;
+    return { eye: into(here, outOf(ground, eye)), look: into(here, outOf(ground, [0, high, 0])), up: turnInto(here, ground.up), fov: FOV };
+  }
   const one = line.stretches.find((stretch) => stretch.coast && t > stretch.from && t < stretch.to);
   let over: Vec3;
   if (one) {

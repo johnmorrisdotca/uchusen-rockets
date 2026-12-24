@@ -1,5 +1,5 @@
 // What the flight view says, in English and Japanese: the names of the events, what the numbers rest on, and the read-outs. Pure.
-import type { Basis, Ending, FlightEvent } from "../flightpath/types.ts";
+import type { Basis, FlightEvent } from "../flightpath/types.ts";
 
 export type Language = "en" | "ja";
 
@@ -21,8 +21,10 @@ export const WORDS = {
     ship: "Ship",
     booster: "Booster",
     stage: "First stage",
+    stack: "Rocket",
     lostShip: "The ship was lost here.",
     lostBooster: "The booster was lost here.",
+    lostStack: "The rocket was lost here.",
     loading: "Loading the flight",
     failed: "The flight could not be loaded.",
     flat: "This browser cannot draw in 3D. The path is shown on a flat map.",
@@ -44,8 +46,10 @@ export const WORDS = {
     ship: "宇宙船",
     booster: "ブースター",
     stage: "第1段",
+    stack: "ロケット",
     lostShip: "ここで宇宙船が失われました。",
     lostBooster: "ここでブースターが失われました。",
+    lostStack: "ここでロケットが失われました。",
     loading: "飛行のデータを読みこんでいます",
     failed: "この飛行を読みこめませんでした。",
     flat: "このブラウザーでは3Dを表示できないため、平らな地図で道すじを示します。",
@@ -70,6 +74,11 @@ const EVENTS_JA: Readonly<Record<string, string>> = {
   splashdown: "着水",
   "engines-fail": "エンジンが止まりはじめる",
   "signal-lost": "通信がとだえる",
+  "ship-lost": "宇宙船を失う",
+  "steering-lost": "向きを変えられなくなる",
+  "not-parted": "切りはなしができない",
+  terminated: "飛行を止める装置が作動",
+  "stack-lost": "ロケットを失う",
   cutoff: "第1段のエンジンを停止",
   separation: "第1段と第2段を切りはなす",
   "entry-burn": "大気圏に入る前の噴射",
@@ -120,9 +129,6 @@ export const engineText = (burning: number, all: number, language: Language): st
 export const hurryText = (times: number, language: Language): string => say(language, "hurry").replace("{n}", count(times < 10 ? Math.round(times) : Number(times.toPrecision(2)), language));
 
 export const basisText = (basis: Basis, language: Language): readonly [name: string, why: string] => [say(language, basis), say(language, `${basis}Why`)];
-
-/** The plain sentence for a craft that was lost, or null. */
-export const lostText = (craft: "ship" | "booster", ending: Ending | undefined, language: Language): string | null => (ending === "lost" ? say(language, craft === "ship" ? "lostShip" : "lostBooster") : null);
 
 /** A time as an attribute has it: `390`, `T+390` or `T-5`. Null when it is not one. */
 export function readTime(text: string | null): number | null {

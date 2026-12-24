@@ -1,10 +1,11 @@
 // The craft of a flight as three.js models: this package's own shapes at once, and the painted model in their place when it has come. Both keep the groups a flight can turn (flaps, grid fins, legs), so a painted model that has them moves as the drawn one does.
-import { BufferGeometry, Color, type DataTexture, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Vector3, Vector4 } from "three";
+import { BufferGeometry, Color, type DataTexture, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, type Object3D, SkinnedMesh, Vector3, Vector4 } from "three";
 import { loadModel } from "../element/modelFile.ts";
 import { dress, noiseTexture, placeSkin, skinOf } from "../element/surface.ts";
 import { MATERIALS, type MaterialName } from "../model/materials.ts";
 import { meshOf, type PartMesh, type Piece } from "../model/pieces.ts";
-import type { FlapAngle, RocketPose } from "../pose.ts";
+import { turnOf } from "../model/moves.ts";
+import { anglesOf, type RocketPose } from "../pose.ts";
 import { RAD } from "./place.ts";
 
 const PICTURES = ["map", "roughnessMap", "metalnessMap"] as const;
@@ -77,33 +78,34 @@ export class Wardrobe {
   }
 }
 
-/** A group a flight can turn: its name (`aft-flaps`, `legs`) and the axis it turns about. */
+type Vec3 = [number, number, number];
+
+/** A group a flight can turn, as the model has it: its id (`aft-flaps~1`), the axis it turns about and, for a fin that also folds, the shaft it steers round. `rest` is the angle it is drawn at. A leg's strut reaches for a point on the leg. */
 export interface Mover {
+  id: string;
   name: string;
-  /** Which side of the craft it is on: 1 to the right of the windward side, -1 to the left. */
-  side: 1 | -1;
   node: Object3D;
   axis: Vector3;
+  range?: readonly [number, number];
+  shaft?: Vec3;
+  rest: number;
+  strut?: { node: Object3D; tip: Vector3 };
 }
 
-/** Degrees a folded fin lies from where it stands out, and a leg swings from the hull to the ground. */
-const FIN_FOLDED = 85;
-const LEG_DOWN = 106;
+const UP = new Vector3(0, 1, 0);
 
-/** Turns a craft's moving parts to a pose. The one place that knows how a pose is told to a model. */
+/** Turns a craft's moving parts to a pose. */
 export function turnParts(movers: readonly Mover[], pose: RocketPose): void {
-  const flap = (angle: FlapAngle | undefined, side: 1 | -1): number => (angle === undefined ? 0 : typeof angle === "number" ? angle : angle[side === 1 ? 0 : 1]);
-  let fin = 0;
+  const angles = anglesOf(pose, "", movers);
   for (const mover of movers) {
-    let angle = 0;
-    if (mover.name === "forward-flaps") angle = flap(pose.flaps?.fore, mover.side);
-    else if (mover.name === "aft-flaps") angle = flap(pose.flaps?.aft, mover.side);
-    else if (mover.name === "legs") angle = LEG_DOWN * (pose.legs ?? 0);
-    else if (mover.name === "grid-fins") {
-      const turn = typeof pose.fins === "number" ? pose.fins : (pose.fins?.[fin++ % 4] ?? 0);
-      angle = pose.finsOut === undefined ? turn : (1 - pose.finsOut) * FIN_FOLDED;
-    }
-    mover.node.quaternion.setFromAxisAngle(mover.axis, angle * RAD);
+    const { node, axis, shaft, rest, strut } = mover;
+    const { angle = rest, round = 0 } = turnOf(mover, angles);
+    node.quaternion.setFromAxisAngle(axis, (angle - rest) * RAD);
+    if (shaft && round) node.rotateOnAxis(new Vector3(...shaft), round * RAD);
+    if (!strut) continue;
+    const way = strut.tip.clone().sub(node.position).applyQuaternion(node.quaternion).add(node.position).sub(strut.node.position);
+    strut.node.scale.y = way.length();
+    strut.node.quaternion.setFromUnitVectors(UP, way.normalize());
   }
 }
 
@@ -130,7 +132,9 @@ function place(group: Object3D): void {
   group.traverse((node) => {
     if (!(node instanceof Mesh) || !skinOf((node.material as MeshStandardMaterial).name, Boolean(node.geometry.getAttribute("uv")))) return;
     toPart.identity();
-    for (let at: Object3D | null = node; at && at !== group; at = at.parent) toPart.premultiply(step.compose(at.position, at.quaternion, at.scale));
+    // a shape that follows its hinges stands where the first of them does, which stays still
+    if (node instanceof SkinnedMesh) toPart.copy(node.skeleton.boneInverses[0]!);
+    for (let at: Object3D | null = node instanceof SkinnedMesh ? node.skeleton.bones[0]! : node; at && at !== group; at = at.parent) toPart.premultiply(step.compose(at.position, at.quaternion, at.scale));
     placeSkin(node, toPart);
   });
 }
@@ -145,7 +149,7 @@ export function drawn(pieces: readonly Piece[], wardrobe: Wardrobe, tiled = fals
     node.position.set(...move.pivot);
     meshes(move.mesh, node, wardrobe, tiled);
     group.add(node);
-    return { name: move.name, side: move.pivot[0] < 0 ? -1 : 1, node, axis: new Vector3(...move.axis).normalize() };
+    return { id: move.id, name: move.name, node, axis: new Vector3(...move.axis).normalize(), range: move.range, shaft: move.shaft && [...move.shaft], rest: 0 };
   });
   place(group);
   return { group, movers };
@@ -155,10 +159,12 @@ export function drawn(pieces: readonly Piece[], wardrobe: Wardrobe, tiled = fals
 export async function painted(url: string, wardrobe: Wardrobe, tiled = false): Promise<Model> {
   const { scene } = await loadModel(url);
   const movers: Mover[] = [];
+  const struts: Object3D[] = [];
   const old = new Set<MeshStandardMaterial>();
   scene.traverse((node) => {
-    const { group, axis } = node.userData as { group?: string; axis?: [number, number, number] };
-    if (group && axis) movers.push({ name: group, side: node.position.x < 0 ? -1 : 1, node, axis: new Vector3(...axis).normalize() });
+    const { id, group, axis, range, shaft, rest = 0, strut } = node.userData as { id?: string; group?: string; axis?: Vec3; range?: [number, number]; shaft?: Vec3; rest?: number; strut?: string };
+    if (strut) struts.push(node);
+    if (id && group && axis) movers.push({ id, name: group, node, axis: new Vector3(...axis).normalize(), range, shaft, rest });
     if (!(node instanceof Mesh)) return;
     const material = node.material as MeshStandardMaterial;
     // a Starship model's plain black faces are its tiled flaps and nose
@@ -171,6 +177,10 @@ export async function painted(url: string, wardrobe: Wardrobe, tiled = false): P
     old.add(material);
     node.material = wardrobe.get(name, hasUv, tiled);
   });
+  for (const node of struts) {
+    const mover = movers.find((one) => one.id === node.userData.strut);
+    if (mover) mover.strut = { node, tip: new Vector3(...(node.userData.tip as Vec3)) };
+  }
   for (const one of old) {
     for (const slot of PICTURES) one[slot]?.dispose();
     one.dispose();
@@ -190,6 +200,7 @@ export function drop(group: Object3D, wardrobe: Wardrobe): void {
   group.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     node.geometry.dispose();
+    if (node instanceof SkinnedMesh) node.skeleton.dispose();
     const material = node.material as MeshStandardMaterial;
     if (wardrobe.owns(material)) return;
     for (const slot of PICTURES) material[slot]?.dispose();

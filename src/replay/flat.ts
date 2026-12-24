@@ -2,13 +2,12 @@
 import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
 import type { CameraName } from "./cameras.ts";
+import { trackOf } from "./clock.ts";
 import { WORLD } from "./world.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
 const CRAFTS = ["booster", "ship"] as const;
 type Craft = (typeof CRAFTS)[number];
-/** Degrees of longitude either side of the map's edge that count as crossing it. */
-const EDGE = 180;
 
 const svg = (tag: string, className: string, into: Element): SVGElement => {
   const node = document.createElementNS(SVG, tag);
@@ -19,16 +18,35 @@ const svg = (tag: string, className: string, into: Element): SVGElement => {
 
 const wrapped = (longitude: number): number => longitude - 360 * Math.round(longitude / 360);
 
-/** A line through places given as latitude and longitude, broken where it crosses the edge of the map. */
+/** A line through places given as latitude and longitude. Where it crosses the edge of the map it stops there and goes on from the other side. */
 export function lineOf(latitude: ArrayLike<number>, longitude: ArrayLike<number>, count = latitude.length): string {
   let out = "";
-  let last = Number.NaN;
+  const point = (tag: string, x: number, y: number) => {
+    out += `${tag}${x.toFixed(3)} ${(-y).toFixed(3)}`;
+  };
   for (let i = 0; i < count; i++) {
-    const x = wrapped(longitude[i]!);
-    out += `${Math.abs(x - last) < EDGE ? "L" : "M"}${x.toFixed(3)} ${(-latitude[i]!).toFixed(3)}`;
-    last = x;
+    const [x, y] = [wrapped(longitude[i]!), latitude[i]!];
+    const before = i ? wrapped(longitude[i - 1]!) : x;
+    if (i && Math.abs(x - before) > 180) {
+      const side = before > 0 ? 180 : -180;
+      const share = (side - before) / (x + 2 * side - before);
+      const middle = latitude[i - 1]! + share * (y - latitude[i - 1]!);
+      point("L", side, middle);
+      point("M", -side, middle);
+    }
+    point(i ? "L" : "M", x, y);
   }
   return out;
+}
+
+/** The way a craft went over the ground from the pad on: the stack's, and then its own. */
+export function groundTrack(path: FlightPath, craft: Craft): { t: number[]; latitude: number[]; longitude: number[] } | null {
+  const own = trackOf(path, craft);
+  if (!own) return null;
+  const { stack } = path.tracks;
+  const joined = own === stack ? stack.t.length : stack.t.findIndex((t) => t >= own.t[0]!);
+  const both = (of: "t" | "latitude" | "longitude") => [...stack[of].slice(0, joined < 0 ? stack.t.length : joined), ...(own === stack ? [] : own[of])];
+  return { t: both("t"), latitude: both("latitude"), longitude: both("longitude") };
 }
 
 /** The part of the map that shows a craft's whole path: x, y, width and height in degrees, y down. A path once round the Earth gets the whole map. */
@@ -49,6 +67,7 @@ export class FlatMap {
   marks: { craft: Craft; x: number; y: number; tall: number; lost: boolean }[] = [];
   private path: FlightPath | null = null;
   private lines: Record<Craft, { all: SVGElement; flown: SVGElement }>;
+  private tracks: Partial<Record<Craft, ReturnType<typeof groundTrack>>> = {};
   private boxes: Partial<Record<Craft, readonly [number, number, number, number]>> = {};
   private size = { width: 1, height: 1 };
 
@@ -75,9 +94,10 @@ export class FlatMap {
   show(path: FlightPath): void {
     this.path = path;
     for (const craft of CRAFTS) {
-      const track = path.tracks[craft];
+      const track = groundTrack(path, craft);
+      this.tracks[craft] = track;
       this.lines[craft].all.setAttribute("d", track ? lineOf(track.latitude, track.longitude) : "");
-      this.boxes[craft] = track && boxOf(track.latitude, track.longitude);
+      this.boxes[craft] = track ? boxOf(track.latitude, track.longitude) : undefined;
     }
   }
 
@@ -94,7 +114,7 @@ export class FlatMap {
     const scale = Math.min(width / box[2], height / box[3]);
     this.marks = [];
     for (const craft of CRAFTS) {
-      const track = path.tracks[craft];
+      const track = this.tracks[craft];
       if (!track) continue;
       const state = craftAt(path, craft, t, emptyState());
       let past = 0;
@@ -103,12 +123,13 @@ export class FlatMap {
       this.lines[craft].flown.setAttribute("d", d && `${d}L${wrapped(state.longitude).toFixed(3)} ${(-state.latitude).toFixed(3)}`);
       const x = 0.5 + ((wrapped(state.longitude) - box[0] - box[2] / 2) * scale) / width;
       const y = 0.5 + ((-state.latitude - box[1] - box[3] / 2) * scale) / height;
-      if (Math.abs(x - 0.5) < 0.5 && Math.abs(y - 0.5) < 0.5) this.marks.push({ craft, x, y, tall: 0, lost: track.ending === "lost" && state.phase === "ended" });
+      if (Math.abs(x - 0.5) < 0.5 && Math.abs(y - 0.5) < 0.5) this.marks.push({ craft, x, y, tall: 0, lost: trackOf(path, craft)!.ending === "lost" && state.phase === "ended" });
     }
   }
 
-  /** A map has no dots to save. */
-  ease(): void {}
+  ease(): void {
+    // a map has no pixels to save
+  }
 
   dispose(): void {
     this.canvas.remove();
