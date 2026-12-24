@@ -1,11 +1,11 @@
-// Painted is the look a page opens on. A line drawing is a choice. The yard is a scene and the docs are prose, so they have no look. The drawing builder on the Rockets page is a thick-line drawing on purpose.
+// Painted is the look a page opens on. A line drawing is a choice. The yard and the real flights are scenes and the docs are prose, so they have no look. The drawing builder on the Rockets page is a thick-line drawing on purpose.
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
 
 const URL = "/uchusen-rockets/";
 
 /** A page in the bar that is not a rocket view. */
-const NOT_A_ROCKET = new Set(["yard.html", "docs/index.html"]);
+const NOT_A_ROCKET = new Set(["yard.html", "docs/index.html", "replay.html"]);
 
 /** The craft a reader sees first. A page in the bar that is missing here fails the test. */
 const CRAFT: Record<string, string> = {

@@ -9,6 +9,7 @@ const PAGES: readonly [string, string][] = [
   ["Rockets", "index.html"],
   ["Compare", "compare.html"],
   ["Journey", "journey.html"],
+  ["Flights", "replay.html"],
   ["Fleet", "fleet-db.html"],
   ["Yard", "yard.html"],
   ["Builder", "builder.html"],
