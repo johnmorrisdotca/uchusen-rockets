@@ -68,7 +68,7 @@ test("kind search uses IDs, plurals, Japanese readings and French words", () => 
     "dragon-2", "crew-dragon-inside",
   ]);
   const ships = findRocketVariants("recovery ships");
-  assert.deepEqual(ships.map(({ variant }) => variant.id).sort(), ["asog", "bob", "doug", "jacklyn", "jrti", "linghangzhe", "megan", "ocisly", "shannon", "xingji-guihang"]);
+  assert.deepEqual(ships.map(({ variant }) => variant.id).sort(), ["asog", "bob", "doug", "freedom-star", "jacklyn", "jrti", "jrti-2015", "liberty-star", "linghangzhe", "megan", "ms-chief", "ms-tree", "ocisly", "roi", "shannon", "tianju", "xingji-guihang", "youll-thank-me-later"]);
   assert.equal(findRockets(" ").length, Object.keys(ROCKETS).length);
   for (const find of [findRockets, findRocketVariants, findParts]) assert.deepEqual(find("zarmelvox"), []);
 });
