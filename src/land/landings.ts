@@ -8,14 +8,12 @@ import type { Vec3 } from "../physics/vector.ts";
 /** What is measured when it is down. */
 export type Measure = "speed" | "distance" | "tilt" | "left";
 
-/** The deck of a drone ship. Metres: how high its engines and how far out its feet are, the height of the deck above the sea, the hull's length and the deck's width. `clear` is half the outline of the deck between the walls at its ends, along the ship and across it from the middle of the rings, and `hull` is where the hull begins and ends and half its width: both as the ship is drawn. */
+/** The deck of a drone ship. Metres: how high its engines and how far out its feet are, and the height of the deck above the sea. `clear` is half the outline of the deck between the walls at its ends, along the ship and across it from the middle of the rings, and `hull` is where the hull begins and ends and half its width: both as the ship is drawn. */
 export interface Deck {
   kind: "deck";
   legs: number;
   foot: number;
   deck: number;
-  long: Figure;
-  wide: Figure;
   clear: readonly (readonly [number, number])[];
   hull: readonly [number, number, number];
 }
@@ -102,7 +100,7 @@ export const LANDINGS = [
     least: { value: 0.4, source: "wikipedia-merlin", note: "The first stage's engine. The 39% on the same page is the second stage's." },
     spool: 1.5,
     body: { base: 10.5, side: 76.25, flank: 175, drag: 1.867 },
-    stands: { kind: "deck", legs: 2, foot: 10.2, deck: 3.92, long: { value: 91.44, source: "mcdonough-barges" }, wide: { value: 46, source: "space-offshore-ocisly" }, clear: [[-28.4, 15.24], [-18, 23], [18, 23], [31, 15.24], [35.3, 15.24]], hull: [-40.5, 50.94, 15.24] },
+    stands: { kind: "deck", legs: 2, foot: 10.2, deck: 3.92, clear: [[-28.4, 15.24], [-18, 23], [18, 23], [31, 15.24], [35.3, 15.24]], hull: [-40.5, 50.94, 15.24] },
     brakes: { lights: 0.8, slow: [0, 0], steadies: 0 },
     limits: { speed: 6, tilt: 10 },
     near: 10,

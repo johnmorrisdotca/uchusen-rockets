@@ -17,7 +17,7 @@ import { FROM_TOWER_1, padMap, siteOf, wrapGround } from "./ground.ts";
 import { type Aside, awayFrom, type Box, colourOf, type Mark } from "./marks.ts";
 import { add, ease, type Frame, frameAt, heightOf, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
 import { armsAt, glowAt, HELD, poseAt, pressureAt } from "./pose.ts";
-import { DECK, droneShip, LaunchTower, ON_DECK, stand, tanks } from "./site.ts";
+import { droneShip, LaunchTower, ON_DECK, stand, tanks } from "./site.ts";
 import { Sky, wrapEarth } from "./sky.ts";
 import { Stars, Way } from "./track.ts";
 import { type CraftDraw, drawOf, type Rocket } from "./vehicles.ts";
@@ -300,8 +300,8 @@ export class ReplayView {
       this.site.add(this.mount);
       this.shadows(this.mount);
     }
-    if (path.crafts.some((one) => one.ending === "landed")) {
-      this.afloat = droneShip(wardrobe);
+    if (rocket.lands && path.crafts.some((one) => one.ending === "landed")) {
+      this.afloat = droneShip(wardrobe, rocket.lands);
       this.near.add(this.afloat);
       this.shadows(this.afloat);
     }
@@ -399,7 +399,7 @@ export class ReplayView {
       this.deckTurn = broadside(sideAt(this.parts[id]!.sides, last.t));
       const [c, z] = [Math.cos(this.deckTurn), Math.sin(this.deckTurn)];
       const { at: __, ...level } = this.sea;
-      this.towerEye = { at: outOf(this.sea, [ON_DECK[0] * c + ON_DECK[2] * z, ON_DECK[1], ON_DECK[2] * c - ON_DECK[0] * z]), ...level };
+      this.towerEye = { at: outOf(this.sea, [ON_DECK[0] * c + ON_DECK[2] * z, rocket.lands!.deck + ON_DECK[1], ON_DECK[2] * c - ON_DECK[0] * z]), ...level };
     }
     this.ground(start.latitude, start.longitude, turn);
     this.stale();
@@ -764,7 +764,7 @@ export class ReplayView {
       turnParts(part.movers, own?.pose ?? poseAt(path, craft, state, part.draw.folding));
       if (own) this.wreck(own, part, here);
       const burning = state.engines;
-      const floor = -state.height + (this.afloat && state.base < 3_000 && t > path.parted ? DECK : 0);
+      const floor = -state.height + (this.afloat && state.base < 3_000 && t > path.parted ? this.rocket!.lands!.deck : 0);
       const lit = pickBells(part.draw.bells, burning);
       part.flames.light(lit);
       part.plume.set(Math.max(0, ...lit.map((bell) => Math.hypot(bell.x, bell.z) + bell.exit)), pressureAt(state.base), seconds, floor, track?.ending === "splashdown" ? 14 : 2);
@@ -871,7 +871,7 @@ export class ReplayView {
     else if (back.ending === "splashdown") this.cloud.set(t - back.wet, back.end - back.wet, 62, 0.5 * mix(1, 0.45, dark * ease(back.end, back.end + 5, t)));
     else this.cloud.set(t - back.end + 7.5, 6, 85, 0.42);
     const place = back?.place ?? this.pad;
-    set(this.cloud.mesh, here, back?.ending === "landed" ? { ...place, at: outOf(place, [0, DECK, 0]) } : place);
+    set(this.cloud.mesh, here, back?.ending === "landed" ? { ...place, at: outOf(place, [0, this.rocket!.lands!.deck, 0]) } : place);
     // spray is water: whiter than the dust of a pad
     if (back && back.ending !== "caught") {
       const sun = uniforms.uSun!.value as Color;

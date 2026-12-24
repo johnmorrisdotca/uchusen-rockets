@@ -8,7 +8,7 @@ import { between, type CameraName, type Reader, type Shot, UNMOVED } from "../sr
 import { endOf, flightAt, hurryAt, type Timeline, timelineOf, trackOf, watched } from "../src/replay/clock.ts";
 import type { UchusenReplay } from "../src/replay/element.ts";
 import { HELD } from "../src/replay/pose.ts";
-import { DECK, type LaunchTower } from "../src/replay/site.ts";
+import type { LaunchTower } from "../src/replay/site.ts";
 import type { Sky } from "../src/replay/sky.ts";
 import { loadRocket, type Rocket } from "../src/replay/vehicles.ts";
 import type { ReplayView, ViewOptions } from "../src/replay/view.ts";
@@ -189,7 +189,7 @@ describe.each(FLIGHT_PATHS.map((one) => one.id))("%s", (id) => {
   });
 
   test("each craft ends as it did: in the arms, on the ship, in the sea, or gone", async () => {
-    const { at, view, inside, path } = await stage(id);
+    const { at, view, inside, path, rocket } = await stage(id);
     for (const follow of crafts(path)) {
       const end = endOf(path, follow);
       const { ending } = trackOf(path, follow)!;
@@ -208,7 +208,7 @@ describe.each(FLIGHT_PATHS.map((one) => one.id))("%s", (id) => {
         assert.equal(uFoam.value.y, 0);
       } else if (ending === "landed") {
         const sea = placeOf(inside.afloat!);
-        near(box().min.y - sea.y, DECK, 0.25, "its feet on the deck");
+        near(box().min.y - sea.y, rocket.lands!.deck, 0.25, "its feet on the deck");
         assert.ok(across(placeOf(group), sea) < 1);
       } else if (ending === "splashdown") {
         assert.equal(inside.water.visible, true);
@@ -435,10 +435,10 @@ describe("the cameras", () => {
   });
 
   test("a stage that lands at sea is watched from the ship", async () => {
-    const { at, renderer, inside, path } = await stage("falcon-9-starlink-2019");
+    const { at, renderer, inside, path, rocket } = await stage("falcon-9-starlink-2019");
     at(endOf(path, "booster") - 2, { follow: "booster", camera: "tower" });
     const eye = placeOf(renderer.pictures.at(-1)!.camera).sub(placeOf(inside.afloat!));
-    assert.ok(Math.hypot(eye.x, eye.z) < 45 && eye.y > DECK, `${eye.toArray()}`);
+    assert.ok(Math.hypot(eye.x, eye.z) < 45 && eye.y > rocket.lands!.deck, `${eye.toArray()}`);
   });
 
   test("a reader turns, tilts and zooms", async () => {

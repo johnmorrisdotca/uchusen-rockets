@@ -5,6 +5,8 @@ import type { Cut, Wardrobe } from "./craft.ts";
 import { NOISE, OUT } from "./effects.ts";
 import { add, ease, type Frame, mix, turned } from "./place.ts";
 
+type Pair = readonly [number, number];
+
 /** A lost craft at a moment. Metres from the middle of the place to land, at sea level. */
 export interface Lost {
   home: Frame;
@@ -16,8 +18,8 @@ export interface Lost {
   chunks: readonly { from: number; to: number; mid: number; at: Vec3; turn: readonly [number, number, number, number] }[];
   bursts: readonly { kind: "fire" | "water"; at: Vec3; t: number; wide: number; lasts: number }[];
   fire: { at: Vec3; t: number; wide: number } | null;
-  /** The mark of the fire. On a deck: which way that lies, east and south, and half its width in the middle and at its ends. */
-  scar: { at: Vec3; wide: number; deck: readonly [east: number, south: number, middle: number, ends: number] | null } | null;
+  /** The mark of the fire. On a deck: which way that lies, east and south, where the hull begins and ends along it and half its width, and half the outline of the deck, along it and across. */
+  scar: { at: Vec3; wide: number; deck: { along: Pair; hull: readonly [number, number, number]; clear: readonly Pair[] } | null } | null;
 }
 
 /** The pull that brings down what flies about, metres a second squared. */
@@ -150,18 +152,26 @@ void main() {
   gl_FragColor = vec4(mix(0.06, 0.42, vDark) * (uSun * max(0.0, dot(n, uToSun)) + uSky) / 3.14159, 1.0);${OUT}
 }`;
 
+/** The most corners that half the outline of a deck has. */
+const CORNERS = 8;
 const SCAR_FRAGMENT = /* glsl */ `
 uniform vec2 uAt;
-uniform vec4 uDeck;
+uniform vec2 uAlong;
+uniform vec3 uHull;
+uniform vec2 uClear[${CORNERS}];
 uniform float uWide;
 varying vec2 vOff;
 ${NOISE}
 void main() {
   vec2 home = uAt + vOff * uWide;
-  if (uDeck.z > 0.0) {
-    float along = dot(home, uDeck.xy);
-    float across = abs(uDeck.x * home.y - uDeck.y * home.x);
-    if (across > mix(uDeck.w, uDeck.z, step(abs(along), 18.0))) discard;
+  if (uHull.z > 0.0) {
+    float along = dot(home, uAlong);
+    float wide = along > uHull.x && along < uHull.y ? uHull.z : 0.0;
+    for (int i = 1; i < ${CORNERS}; i++) {
+      vec2 a = uClear[i - 1], b = uClear[i];
+      if (along > a.x && along <= b.x) wide = max(wide, mix(a.y, b.y, (along - a.x) / (b.x - a.x)));
+    }
+    if (abs(uAlong.x * home.y - uAlong.y * home.x) > wide) discard;
   }
   float r = length(vOff) + (rough(home * 0.45) - 0.5) * 0.7 + (noise(home * 2.3) - 0.5) * 0.16;
   float dark = smoothstep(1.0, 0.25, r);
@@ -207,7 +217,7 @@ export class Remains {
     flakes.instanceCount = SHARDS;
     this.shards = new Mesh(flakes, new ShaderMaterial({ vertexShader: SHARD_VERTEX, fragmentShader: SHARD_FRAGMENT, uniforms: { ...light, uAge: { value: -1 }, uSpeed: { value: 1 }, uFloor: { value: 0 } } }));
     this.shards.frustumCulled = false;
-    this.scar = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ vertexShader: "varying vec2 vOff;\nuniform float uWide;\nvoid main() {\n  vOff = vec2(position.x, -position.y);\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position * vec3(uWide, uWide, 1.0), 1.0);\n}", fragmentShader: SCAR_FRAGMENT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uAt: { value: new Vector2() }, uDeck: { value: new Vector4() }, uWide: { value: 1 } } }));
+    this.scar = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ vertexShader: "varying vec2 vOff;\nuniform float uWide;\nvoid main() {\n  vOff = vec2(position.x, -position.y);\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position * vec3(uWide, uWide, 1.0), 1.0);\n}", fragmentShader: SCAR_FRAGMENT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uAt: { value: new Vector2() }, uAlong: { value: new Vector2() }, uHull: { value: new Vector3() }, uClear: { value: Array.from({ length: CORNERS }, () => new Vector2()) }, uWide: { value: 1 } } }));
     this.scar.rotation.x = -Math.PI / 2;
     this.scar.renderOrder = -1;
     this.group.add(...this.blasts, this.shards, this.scar);
@@ -312,7 +322,10 @@ export class Remains {
       const { uniforms } = this.scar.material;
       uniforms.uAt!.value.set(scar.at[0], scar.at[2]);
       uniforms.uWide!.value = Math.max(0.01, scar.wide);
-      uniforms.uDeck!.value.set(...(scar.deck ?? [0, 0, 0, 0]));
+      const { along, hull, clear } = scar.deck ?? { along: [0, 0], hull: [0, 0, 0], clear: [[0, 0]] };
+      uniforms.uAlong!.value.set(...along);
+      uniforms.uHull!.value.set(...hull);
+      for (const [i, corner] of (uniforms.uClear!.value as Vector2[]).entries()) corner.set(...(clear[i] ?? clear.at(-1)!));
     }
     const glow = bursts.reduce((sum, one) => sum + (one.kind === "fire" && t > one.t ? Math.exp((-1.6 * (t - one.t)) / one.lasts) * Math.min(1, (t - one.t) / 0.1) * one.wide : 0), 0) + (fire ? fire.wide * 0.8 : 0);
     const at = fire?.at ?? burst?.at;

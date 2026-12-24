@@ -165,14 +165,15 @@ describe("where a stage comes down", () => {
       }
     });
 
-  for (const [id, { clear, deck, draught, ends, hull, long, middle, stage, wide }] of Object.entries<LandingDeck>(DECKS))
+  for (const [id, { clear, deck, draught, ends, hull, middle, stage }] of Object.entries<LandingDeck>(DECKS))
     test(`${id}'s deck is free as far as a landing by hand is told`, () => {
       const rocket = variantOf("droneship", id) ? "droneship" : "china-recovery-ship";
       const built = craft(rocket, id);
-      const top = DRONESHIP_BUILDS.find(({ variant }) => variant === id)?.parts[0]?.height ?? variantOf(rocket, id)!.facts.sizes!["Hull depth"]!.value!;
+      const { sizes } = variantOf(rocket, id)!.facts;
+      const top = DRONESHIP_BUILDS.find(({ variant }) => variant === id)?.parts[0]?.height ?? sizes!["Hull depth"]!.value!;
       assert.ok(Math.abs(top - deck - (draught.value ?? 0)) < (draught.value === null ? 3.5 : 0.001), "the height over the sea is what the water leaves of the hull");
       const faces = facesOf(built, "deck").map(({ material, corners }) => ({ material, corners: corners.map(([x, y, z]) => [x - middle, y, z] as const) as unknown as Face["corners"] }));
-      assert.ok(long.source && wide.source, "its length and its width have a source");
+      assert.ok(sizes!["Hull length"]!.source && sizes!["Hull width"]!.source, "its length and its width have a source");
       const risen = faces.filter(({ corners }) => corners.some(([, y]) => y > top + 0.5));
       const floor = faces.filter(({ corners }) => corners.every(([, y]) => Math.abs(y - top) < 0.15));
       for (const side of [1, -1])
