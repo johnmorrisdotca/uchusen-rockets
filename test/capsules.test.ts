@@ -15,6 +15,8 @@ const CRAFT: readonly [keyof typeof ROCKETS, number, number, number, number, str
   ["atv", 9.794, 4.48, 22.281, 10.3, "europe"],
   ["cygnus", 6.39, 3.05, 10.72, 6.39, "northrop-grumman"],
   ["dream-chaser", 13.71, 4.57, 4.57, 13.71, "sierra"],
+  ["shenzhou", 9, 2.8, 17, 9, "china"],
+  ["tianzhou", 10.6, 3.35, 14.9, 10.6, "china"],
 ];
 
 for (const [id, height, width, span, top, maker] of CRAFT) {
@@ -34,8 +36,8 @@ for (const [id, height, width, span, top, maker] of CRAFT) {
 }
 
 test("some carry crews and the others carry cargo", () => {
-  for (const id of ["orion", "starliner", "soyuz-ms"] as const) assert.ok(ROCKETS[id].tags.includes("crew-capsule"), id);
-  for (const id of ["progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser"] as const) {
+  for (const id of ["orion", "starliner", "soyuz-ms", "shenzhou"] as const) assert.ok(ROCKETS[id].tags.includes("crew-capsule"), id);
+  for (const id of ["progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "tianzhou"] as const) {
     assert.ok(ROCKETS[id].tags.includes("spacecraft"), id);
     assert.equal(ROCKETS[id].tags.includes("crew-capsule"), false, id);
   }

@@ -92,6 +92,8 @@ export const ROCKET_COUNTRIES: Readonly<Record<string, Figure<CountryCode>>> = {
   atv: blank("Built in Europe for the European Space Agency, a group of countries.", "international"),
   cygnus: us("northrop-ng21", "Built and flown by Northrop Grumman, of the United States, for NASA. Its cargo module is made in Italy."),
   "dream-chaser": us("nasa-dream-chaser", "Built by Sierra Space, of the United States."),
+  shenzhou: { value: "CN", source: "space40-2011-063a" },
+  tianzhou: { value: "CN", source: "cgwic-tianzhou-1" },
   "explorer-1": us("nasa-explorer-1-fast-facts", "NASA's page for the first United States satellite."),
   n1: blank("Its source names the USSR. The Soviet Union is not one of the ISO 3166-1 codes this package lists.", "Soviet Union"),
   "titan-ii-glv": us("wikipedia-titan-ii-glv"),

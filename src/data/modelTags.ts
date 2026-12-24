@@ -13,10 +13,10 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   ],
   booster: ["grasshopper"],
   spacecraft: [
-    "dragon", "agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
+    "dragon", "agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "tianzhou", "fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
     "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu", "fleet-samples",
   ],
-  "crew-capsule": ["apollo-soyuz", "gemini", "mercury", "freedom-7", "orion", "starliner", "soyuz-ms"],
+  "crew-capsule": ["apollo-soyuz", "gemini", "mercury", "freedom-7", "orion", "starliner", "soyuz-ms", "shenzhou"],
   lander: ["lunar-module", "viking-lander"],
   probe: ["voyager", "juno", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper"],
   satellite: ["starlink", "lageos", "explorer-1", "vanguard-1", "sputnik-1"],
@@ -122,7 +122,7 @@ const PART_OVERRIDES: Readonly<Record<string, RocketTagId>> = {
 };
 
 // Uncrewed craft drawn as one part.
-const CARGO_SHIPS = new Set(["agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser"]);
+const CARGO_SHIPS = new Set(["agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "tianzhou"]);
 
 export function partTags(record: PartRecord): readonly RocketTagId[] {
   const tags: RocketTagId[] = ["part"];

@@ -532,11 +532,15 @@ flight5.variant; // "v1"
 
 `atv`: one form, `atv`. Europe's Automated Transfer Vehicle, 9.794 m long with its probe in and 10.3 m with it out, as drawn, 4.48 m across, with a span of 22.281 m, first flown on 2008-03-09. The first length, the width and the span are ESA's, and the second length is NASA's. The four wings stand halfway between the front and one side; in flight they turned to follow the Sun. Maker `europe`; its country is a blank, because ESA is a group of countries, and `partnersOf("atv")` lists them.
 
-`cygnus`: one form, `cygnus`. The enhanced Cygnus, 6.39 m tall, from Northrop Grumman's profile of its 21st mission, and 3.05 m across, from NASA's guide, first flown on 2015-12-06. The maker of the solar arrays says only that they are more than 11 feet across: here they are 3.7 m, measured against the hull on photographs. Maker `northrop`, country the United States, and `partnersOf("cygnus")` adds Italy for the cargo module.
+`cygnus`: one form, `cygnus`. The enhanced Cygnus, 6.39 m tall, from Northrop Grumman's profile of its 21st mission, and 3.05 m across, from NASA's guide, first flown on 2015-12-06. The maker of the solar arrays says only that they are more than 11 feet across: here they are 3.7 m, measured against the hull on photographs. Maker `northrop-grumman`, country the United States, and `partnersOf("cygnus")` adds Italy for the cargo module.
 
 `dream-chaser`: one form, `dream-chaser`, announced and not flown to orbit. Sierra Space's cargo spaceplane on its cargo module Shooting Star, as it stands for launch: wings folded and solar arrays stowed. 13.71 m tall, this package's own sum of NASA's 30 feet for the spaceplane and 15 feet for Shooting Star, and 15 feet (4.57 m) wide with the wings folded. It is drawn after the photographs of the first one, Tenacity, in NASA's test hall in 2024. Many of the belly's tiles were not fitted then, and they are drawn dark all over. Its back faces the front view. Maker `sierra`, country the United States.
 
-All nine were read 2026-12-23. The painted look of each is this package's own model at the same sizes as its line looks. No name, flag or mark is drawn. Slot: `craft`.
+`shenzhou`: one form, `shenzhou`. China's crew ship with the docking ring that it has had since Shenzhou 8 of 2011-10-31, as it flies to the Tiangong station. 9 m long and 2.8 m across, the round figures of China's state broadcaster, because no page of the agency that was read gives the sizes. The span of 17 m is Wikipedia's, and the agency's photograph of October 2023 agrees with it. The heights of the modules, the wings' place and the fittings are measured on that photograph. Maker `china`, country China.
+
+`tianzhou`: one form, `tianzhou`. China's cargo ship, 10.6 m long and 3.35 m across, from the China Great Wall Industry Corporation, with a span of 14.9 m, from China's state broadcaster, first flown on 2017-04-20. Where the cargo module ends, the wings' place, the dish and the fittings are measured on the same photograph. Maker `china`, country China.
+
+All eleven were read 2026-12-23. The painted look of each is this package's own model at the same sizes as its line looks. No name, flag or mark is drawn. Slot: `craft`.
 
 ## Still to come
 

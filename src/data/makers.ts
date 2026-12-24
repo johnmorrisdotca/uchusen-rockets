@@ -112,6 +112,8 @@ export const MADE_BY: Readonly<Record<string, MadeBy>> = {
   atv: { maker: "europe", madeBy: { value: "European industry, for ESA", source: "esa-atv-jules-verne" } },
   cygnus: { maker: "northrop-grumman", madeBy: { value: "Northrop Grumman; its cargo module built by Thales Alenia Space", source: "northrop-cygnus-fact-sheet" } },
   "dream-chaser": { maker: "sierra", madeBy: { value: "Sierra Space", source: "nasa-dream-chaser" } },
+  shenzhou: { maker: "china", madeBy: { value: "China Academy of Space Technology", source: "space40-2011-063a" } },
+  tianzhou: { maker: "china", madeBy: { value: "China Academy of Space Technology", source: "cgwic-tianzhou-1" } },
   "sputnik-1": { maker: "ussr", madeBy: { value: "USSR", source: "nasa-history-sputnik-chronology", note: "NASA's chronology lists Sputnik 1 as a launch of the USSR. It names no design bureau." } },
   "fleet-ship-01": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
   "fleet-atc": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
