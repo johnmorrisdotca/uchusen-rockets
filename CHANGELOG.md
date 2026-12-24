@@ -9,6 +9,7 @@
 - When you land a rocket yourself and it comes down beside the arms or the deck, the height now says how far below them it is. 自分で操縦した着陸で、アームや甲板の横に降りてしまったとき、それより何メートル下にいるかを高さの欄に表示します。
 - Fixed: for a few seconds after a Starship's stages separate, the top of the booster was drawn inside the ship's tail. It now stays clear, on every flight. 修正：スターシップの段が切りはなされてから数秒間、ブースターの先端が宇宙船の尾部にめり込んで見える問題を、すべての飛行で直しました。
 - Fixed: on the Flights page, pressing an event of another craft with the keyboard no longer loses your place in the list. 修正：飛行のページで、別の機体のできごとをキーボードで選んだあとも、一覧の同じ場所から続けて操作できるようにしました。
+- Fixed: a site built with Vite or webpack stopped with an error when only three.js was installed beside this package. It now builds, and nothing more needs to be installed. 修正：このパッケージと three.js だけをインストールしたサイトで、Vite や webpack のビルドがエラーで止まる問題を直しました。今は、ほかに何もインストールしなくてもビルドできます。
 - Added Return On Investment, the landing barge being built for Neutron, with Neutron standing on its deck. It is drawn from the maker's own picture. Neutron の着陸用の船 Return On Investment を追加しました。まだ建造中なので、メーカーの画像をもとに描いています。甲板には、Neutron が立っています。
 - Added Ms. Tree and Ms. Chief, the ships that caught falling fairing halves in a large net. 落ちてくるフェアリングを大きな網で受け止めた船、Ms. Tree と Ms. Chief を追加しました。
 - Added You'll Thank Me Later, the covered barge that takes Starship and Super Heavy from Texas to Florida. スターシップとスーパーヘビーをテキサスからフロリダへ運ぶ、屋根付きの船 You'll Thank Me Later を追加しました。

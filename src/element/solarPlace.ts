@@ -1,5 +1,5 @@
 // Where the Sun, the planets and the major moons sit in the compare scene. The craft stays at the origin. The Earth is held 400 km under it, and everything else is measured from that.
-import { apparent, BODIES, heliocentric, moonGeocentric, system, type BodyId, type HostId } from "@johnmorrisdotca/wakusei-planets";
+import { apparent, BODIES, heliocentric, moonGeocentric, system, type BodyId, type HostId } from "./planets.ts";
 
 export const AU_M = 149_597_870_700;
 
