@@ -22,10 +22,11 @@ export const FINISH: Readonly<Record<string, readonly [number, number, string?]>
   crystal: [0.9, 0.1, "glass"],
   kapton: [0.9, 0.32],
   foil: [1, 0.3],
+  "silver-blanket": [0.45, 0.4, "foil"],
   "dark-foil": [0.35, 0.42, "kapton"],
   solar: [0.4, 0.22],
 };
-export type Finish = "white" | "foam" | "soot" | "steel" | "bell" | "engine-metal" | "gold-foil" | "polished" | "satin" | "blasted" | "crystal" | "kapton" | "foil" | "dark-foil" | "solar";
+export type Finish = "white" | "foam" | "soot" | "steel" | "bell" | "engine-metal" | "gold-foil" | "polished" | "satin" | "blasted" | "crystal" | "kapton" | "foil" | "silver-blanket" | "dark-foil" | "solar";
 
 const RAD = Math.PI / 180;
 /** `a` moved `by` times along `d`. */

@@ -341,7 +341,7 @@ const PARKER: NasaPart = { id: "craft", triangles: 5_000, error: 0.02, place: pl
 const CASSINI_SCALE = 4 / 4.009;
 const CASSINI: NasaPart = { id: "craft", triangles: 14_000, error: 0.01, place: placer([0, -8.2711, 0], CASSINI_SCALE, CASSINI_SCALE, 0) };
 
-// Mir. The base block's wide section is 187 of the file's units across: scaled to NASA SP-4225's 4.15 m. The file has the base block down its y, its node and Kristall towards +y: turned over, so the base block stands on its node at y 0 with Kvant above it, as this package's plain shape does, and Kristall hangs below. The arrangement, Kristall on the front port with its arrays drawn in and two modules at the sides, is that of 1995.
+// Mir. The base block's wide section is 187 of the file's units across: scaled to NASA SP-4225's 4.15 m. The file has the base block down its y, its node and Kristall towards +y: turned over, so the base block stands on its node at y 0 with Kvant above it, as this package's plain shape does, and Kristall hangs below. The arrangement, Kristall on the front port with its arrays drawn in and Kvant 2 and Spektr at the sides, is that of 10 June to 17 July 1995 (NASA TP-98-207890).
 const MIR_SCALE = 4.15 / 187.3;
 const MIR: NasaPart = {
   id: "craft",
@@ -630,13 +630,13 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
       "GPMcore-SolarFaces8": ["solar", "#22191b"],
       "JUNO-solar-face": ["solar", "#221a1a"],
       "JUNO-solar-edge": ["engine-metal", "#6d6a66"],
-      "JUNO-Main-gold-sm": ["foil", "#bcb8af"],
-      "JUNO-bronze-sm": ["foil", "#99917f"],
+      "JUNO-Main-gold-sm": ["silver-blanket", "#d2cfc7"],
+      "JUNO-bronze-sm": ["silver-blanket", "#b9b2a3"],
       "JUNO-white-sm": ["white", "#cfcdc6"],
       "JUNO-black-bottom-sm": ["dark-foil", "#1c1c1e"],
       "JUNO-black-fl": ["dark-foil", "#1f1f21"],
       "JUNO-black-sm": ["dark-foil", "#1f1f21"],
-      "Main Dish": ["foil", "#c6c3bb"],
+      "Main Dish": ["silver-blanket", "#d2cfc7"],
       "Main Dish-black": ["soot", "#1c1c1e"],
       "Stereo-Detail1-bronze": ["kapton", "#8f7347"],
       "Stereo-Detail2-dkgrey": ["engine-metal", "#5a5c5f"],
