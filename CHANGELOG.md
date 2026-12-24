@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-25
+
 - Land on the Moon yourself: `<uchusen-land landing="apollo-11">` lets you fly Apollo 11's Lunar Module over Tranquility Base from 125 m up, past West Crater and its blocks to the place where Eagle stands. The ground has its real shape, measured from orbit, and the real morning light; details too small to be measured are made up. A block, a slope, sideways speed or too little propellant can cost you the landing, and the score shows the real landing beside yours. 自分で月に着陸できるようになりました。`<uchusen-land landing="apollo-11">` で、アポロ11号の月着陸船を、高さ125 mから、ウェスト・クレーターとまわりの岩をこえて、イーグルが立っている場所の近くまで飛ばします。地面の形は軌道から測った実際のもので、光もあの朝のとおりです。測れないほど小さな部分は、このパッケージが作りました。岩、斜面、横の速さ、推進剤の残りに気をつけないと、着陸は失敗します。点数の表には、実際の着陸の値も並びます。
 - Fly a rocket of your own: "Fly it" in the builder opens the launch page with the rocket that you built, and its address can be shared. `<uchusen-launch>` has two new attributes for it, `build` and `payload`. Before the flight the page shows the engines' thrust compared with the weight, how much speed each stage can add and how much an orbit needs. A badly built rocket stays on the pad, breaks up in the air or runs out of propellant, and you are told what to change. 29 real rockets fly, with their boosters and up to four stages, and so do combinations of their parts. A figure that nobody publishes is estimated and marked "about". 自分で組み立てたロケットを飛ばせるようになりました。ビルダーの「飛ばす」を押すと、そのロケットで打ち上げのページが開きます。アドレスを送れば、ほかの人も同じロケットを飛ばせます。`<uchusen-launch>` には、`build` と `payload` の2つの属性が加わりました。飛ばす前に、エンジンの力が重さの何倍か、各段がどれだけ速さを出せるか、軌道にはどれだけ必要かを表示します。うまく作れていないと、発射台から離れなかったり、空中で壊れたり、推進剤がなくなったりします。そのときは、何を変えればよいかを伝えます。実際のロケット29種類を、ブースターも含めて飛ばせます（段は4段まで）。部品を組み合わせたロケットも飛ばせます。公表されていない数値は計算で求め、「約」と付けています。
 
