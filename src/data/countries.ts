@@ -96,6 +96,7 @@ export const ROCKET_COUNTRIES: Readonly<Record<string, Figure<CountryCode>>> = {
   tianzhou: { value: "CN", source: "cgwic-tianzhou-1" },
   "x-37b": us("dvids-x-37b", "Built by Boeing for the US Air Force."),
   buran: blank("Its source names the USSR. The Soviet Union is not one of the ISO 3166-1 codes this package lists.", "Soviet Union"),
+  surveyor: us("nssdca-surveyor-3", "NASA's Surveyor programme, of the United States."),
   "explorer-1": us("nasa-explorer-1-fast-facts", "NASA's page for the first United States satellite."),
   n1: blank("Its source names the USSR. The Soviet Union is not one of the ISO 3166-1 codes this package lists.", "Soviet Union"),
   "titan-ii-glv": us("wikipedia-titan-ii-glv"),

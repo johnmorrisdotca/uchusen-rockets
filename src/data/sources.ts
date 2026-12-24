@@ -315,6 +315,9 @@ export const SOURCES = {
   "buran-energia-buran": { title: "Buran's main characteristics (the table)", publisher: "Buran-Energia.com (Vassili Petrovitch)", url: "https://www.buran-energia.com/bourane-buran/bourane-carac.php", date: "2026-12-24", read: "direct" },
   "buran-energia-description": { title: "Buran's description (geometry and mass)", publisher: "Buran-Energia.com (Vassili Petrovitch)", url: "https://www.buran-energia.com/bourane-buran/bourane-desc.php", date: "2026-12-24", read: "direct" },
   "russianspaceweb-buran": { title: "Buran reusable shuttle (the table of its specifications and the history)", publisher: "RussianSpaceWeb.com (Anatoly Zak)", url: "https://www.russianspaceweb.com/buran.html", date: "2026-12-24", read: "direct" },
+  "nssdca-surveyor-3": { title: "Surveyor 3, 1967-035A", publisher: "NASA Space Science Data Coordinated Archive", url: "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1967-035A", date: "2026-12-24", read: "direct" },
+  "si-surveyor": { title: "Lunar Lander, Surveyor (A19700294000; its size, read in a search result)", publisher: "Smithsonian National Air and Space Museum", url: "https://www.si.edu/object/lunar-lander-surveyor:nasm_A19700294000", date: "2026-12-24", read: "search" },
+  "hughes-surveyor-a21a": { title: "Surveyor Spacecraft A-21A Model Description (NTRS 19670029911, the general arrangement drawing)", publisher: "Hughes Aircraft Company, for NASA's Jet Propulsion Laboratory", url: "https://ntrs.nasa.gov/citations/19670029911", date: "1964", read: "direct" },
 } as const satisfies Record<string, Source>;
 
 /**

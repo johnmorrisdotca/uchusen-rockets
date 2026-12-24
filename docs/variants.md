@@ -557,6 +557,10 @@ flight5.variant; // "v1"
 
 All thirteen were read 2026-12-23 or 2026-12-24. The painted look of each is this package's own model at the same sizes as its line looks. No name, flag or mark is drawn. Slot: `craft`, but for Buran.
 
+## Landers on the Moon
+
+`surveyor`: one form, `surveyor`, drawn as Surveyor 3 with its legs down and its sampler's arm out. The seven Surveyors landed, or tried to, between 1966 and 1968. Surveyor 3 was launched on 1967-04-17 and landed on 1967-04-20, and Apollo 12's crew walked to it on 1969-11-20. 10 feet tall and 14 feet wide in the Smithsonian's record of the engineering model, which was read in a search result because its page refuses this kind of reading; NASA's archive says about 3 m tall. 1,026 kg at launch and 296 kg at the landing. Every part stands where Hughes Aircraft's drawing of 1964 has it, and the colours are the photographs'. No name, flag or mark is drawn. Slot: `craft`.
+
 ## Still to come
 
 `PLANNED_ROCKETS` lists rockets with no mesh yet, with sourced facts and no shape. It is empty: Ariane 6 now has a shape.
