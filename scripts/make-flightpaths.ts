@@ -1,6 +1,7 @@
 // Works out the flight paths and writes them to src/flightpath/tracks. What the fits found is kept in scripts/flightpath/fitted, so a second run only flies them again.
 //   node scripts/make-flightpaths.ts starship-flight-16            write one flight again from its kept fit
-//   node scripts/make-flightpaths.ts starship-flight-16 --fit      fit it afresh (about half a minute)
+//   node scripts/make-flightpaths.ts starship-flight-16 --fit      fit it afresh (about half a minute); --fit=climb, back or descent for one part
+//   node scripts/make-flightpaths.ts starship-flight-16 --fit --again   fit it again, starting from its kept fit
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { type Fitted, work } from "./flightpath/flight.ts";
@@ -12,10 +13,11 @@ mkdirSync(new URL("flightpath/fitted/", import.meta.url), { recursive: true });
 for (const facts of FLIGHTS) {
   if (asked.length && !asked.includes(facts.id)) continue;
   const kept = new URL(`flightpath/fitted/${facts.id}.json`, import.meta.url);
-  const before = existsSync(kept) && fresh !== "--fit" ? (JSON.parse(readFileSync(kept, "utf8")) as Fitted) : {};
+  const last = existsSync(kept) ? (JSON.parse(readFileSync(kept, "utf8")) as Fitted) : {};
+  const before = fresh === "--fit" ? {} : { ...last };
   const part = fresh?.split("=")[1] as keyof Fitted | undefined;
   if (part) delete before[part];
-  const { packed, fitted, kept: points } = work(facts, before, process.argv.includes("--log") ? facts.id : undefined);
+  const { packed, fitted, kept: points } = work(facts, before, process.argv.includes("--log") ? facts.id : undefined, process.argv.includes("--again") ? last : {});
   writeFileSync(kept, `${JSON.stringify(fitted, null, 1)}\n`);
   const text = `// ${facts.id}: worked out by scripts/make-flightpaths.ts from the facts in scripts/flightpath/flights.ts. Not written by hand.\nimport type { PackedFlight } from "../decode.ts";\n\nexport const FLIGHT: PackedFlight = ${JSON.stringify(packed)};\n`;
   writeFileSync(new URL(`../src/flightpath/tracks/${facts.id}.ts`, import.meta.url), text);

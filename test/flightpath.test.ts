@@ -3,6 +3,7 @@ import { strict as assert } from "node:assert";
 import { describe, test } from "vitest";
 import { metresToPlace, placeToMetres, RAD } from "../src/flightpath/earth.ts";
 import { craftAt, emptyState, FLIGHT_PATHS, type FlightPath, type FlightPathId, loadFlightPath, type Vehicle } from "../src/flightpath/index.ts";
+import { TOWER_HEIGHT } from "../src/data/tower.ts";
 import { elementsOf } from "../src/physics/index.ts";
 import { missesOfPath, readingsOf } from "../scripts/flightpath/flight.ts";
 import { FLIGHTS } from "../scripts/flightpath/flights.ts";
@@ -92,6 +93,19 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
         assert.ok(Math.abs(a.latitude) <= 90 && Math.abs(a.longitude) <= 180, where);
       }
     }
+  });
+
+  test("goes straight up until it has passed the tower", async () => {
+    const path = await loaded;
+    const pad = at(path, "stack", 0);
+    let state = pad;
+    for (let t = 0; state.base - pad.base < TOWER_HEIGHT; t += 0.25) {
+      state = at(path, "stack", t);
+      const lean = Math.acos(noseUp(state.turn)) / RAD;
+      const aside = Math.hypot((state.latitude - pad.latitude) * 111_000, (state.longitude - pad.longitude) * 111_000 * Math.cos(pad.latitude * RAD));
+      assert.ok(lean < 3 && aside < 6, `at ${t} s it leans ${lean} degrees and is ${aside} m aside`);
+    }
+    assert.ok(state.t < 20, `passes the tower at ${state.t} s`);
   });
 
   test("the crafts part from where the stack is", async () => {
