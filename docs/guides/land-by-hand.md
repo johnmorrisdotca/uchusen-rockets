@@ -52,7 +52,7 @@ While the rocket falls fast with a weak engine, the air pushes harder than the e
 
 ## Choose the ship
 
-`falcon-9` lands on one of four ships. Each has its own deck, with other things at its ends. The ship's shape loads only when it is chosen.
+`falcon-9` lands on one of four ships. Each has its own deck, with other things at its ends.
 
 | `ship` | Ship | Free deck |
 | --- | --- | --- |
