@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { type Built, build } from "../src/build/index.ts";
 import { LOOK_NAMES, ROCKETS, variantOf } from "../src/index.ts";
+import { CHINA_RECOVERY_SHIP_BUILDS, DRONESHIP_BUILDS, LANDING_ZONE_BUILDS, RECOVERY_SHIP_BUILDS } from "../src/model/landing.ts";
+import { meshOf, type Piece, type Plate } from "../src/model/pieces.ts";
 
 type Corner = readonly [number, number, number];
 interface Face {
@@ -94,6 +96,37 @@ describe("the hulls", () => {
     assert.ok(megan!.max[0] - megan!.min[0] > shannon!.max[0] - shannon!.min[0] + 2, "Megan is the longer");
     assert.equal(megan!.max[1], shannon!.max[1]);
   });
+});
+
+/** The edges that one face walks along and no other face walks back: a hole, or a face that is inside out. */
+function openEdges(pieces: readonly Piece[]): string[] {
+  const walks = new Map<string, number>();
+  const name = (positions: readonly number[], i: number) => [0, 1, 2].map((k) => Math.round(positions[i * 3 + k]! * 1000) + 0).join();
+  for (const { positions, indices } of meshOf(pieces).faces.values())
+    for (let i = 0; i < indices.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [name(positions, indices[i + k]!), name(positions, indices[i + ((k + 1) % 3)]!)];
+        if (a !== b) walks.set(a < b ? `${a} ${b}` : `${b} ${a}`, (walks.get(a < b ? `${a} ${b}` : `${b} ${a}`) ?? 0) + (a < b ? 1 : -1));
+      }
+  return [...walks].filter(([, n]) => n).map(([edge]) => edge);
+}
+
+describe("closed shapes", () => {
+  for (const { rocket, variant, parts } of [...DRONESHIP_BUILDS, ...RECOVERY_SHIP_BUILDS, ...CHINA_RECOVERY_SHIP_BUILDS, ...LANDING_ZONE_BUILDS])
+    test(`${rocket}/${variant} has no open edge in its hull or its houses`, () => {
+      const plates = parts[0]!.pieces().filter((piece): piece is Plate => piece.kind === "plate" && piece.only !== "drawing");
+      for (const piece of plates) if (!("facets" in piece)) assert.deepEqual(openEdges([piece]), [], `a ${piece.material} piece`);
+      // a skin made of single faces may meet the middle of another's edge, so it is weighed instead: the faces of a closed shape lean as far one way as the other
+      const lean = [0, 0, 0];
+      for (const piece of plates)
+        if ("facets" in piece)
+          for (const [a, b, c] of piece.facets!)
+            for (let k = 0; k < 3; k++) {
+              const [i, j] = [(k + 1) % 3, (k + 2) % 3];
+              lean[k]! += (b[i]! - a[i]!) * (c[j]! - a[j]!) - (b[j]! - a[j]!) * (c[i]! - a[i]!);
+            }
+      assert.ok(Math.hypot(...lean) < 0.5, `its skin is open by ${lean} square metres`);
+    });
 });
 
 describe("where a stage comes down", () => {
