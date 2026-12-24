@@ -1,6 +1,6 @@
 // Makes the pictures of the ground the flight view shows from the air: for each launch site three square sheets, one inside the other, 6, 60 and 600 km from the pad to each side. Writes models/ground/<site>-<sheet>.webp.
 // The land is photographs in the public domain: USGS The National Map (USDA aerial photographs) close by, NASA's Landsat WELD for the coast, NASA's Blue Marble for the region. The open sea in them has clouds, gaps and seams, so it is painted, lighter towards the shore.
-//   node scripts/make-ground.ts <folder for the downloads>
+//   node scripts/make-ground.ts <folder for the source files>
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const folder = process.argv[2];
-if (!folder) throw new Error("usage: make-ground.ts <folder for the downloads>");
+if (!folder) throw new Error("usage: make-ground.ts <folder for the source files>");
 mkdirSync(folder, { recursive: true });
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "models", "ground");
 mkdirSync(out, { recursive: true });
