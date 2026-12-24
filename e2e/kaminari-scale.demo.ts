@@ -33,8 +33,8 @@ async function inView(page: Page, variant: string, scale: number, beside: boolea
     .toEqual(corners.map(() => true));
 }
 
-test("the size slider: offered to the concepts only, 60 to 100 in steps of 5, in the address, kept on a reload, and Fit follows it", async ({ page, browserName }) => {
-  test.setTimeout(240_000);
+/** The errors that a page logs or throws, but for those that a navigation causes in WebKit. */
+const watch = (page: Page, browserName: string) => {
   const problems: string[] = [];
   const note = (text: string) => {
     // WebKit logs this when a navigation aborts the 3D module, and the next page has already drawn. The rocket and the slider are checked on their own.
@@ -45,6 +45,12 @@ test("the size slider: offered to the concepts only, 60 to 100 in steps of 5, in
   };
   page.on("console", (message) => message.type() === "error" && note(message.text()));
   page.on("pageerror", (error) => note(error.message));
+  return problems;
+};
+
+test("the size slider: offered to the concepts only, 60 to 100 in steps of 5, in the address, kept on a reload, and Fit follows it", async ({ page, browserName }) => {
+  test.setTimeout(240_000);
+  const problems = watch(page, browserName);
   // a craft that is not a concept has no slider
   await open(page, "?rocket=saturn-v", "saturn-v");
   await expect(slider(page)).toBeHidden();
@@ -100,17 +106,28 @@ test("the size slider: offered to the concepts only, 60 to 100 in steps of 5, in
     await expect.poll(() => param(page, "kscale")).toBe("85");
   }
 
-  // a reload keeps it, and a size between two steps lands on the nearest
+  // a reload keeps it
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(slider(page)).toHaveValue("85");
   await expect(hero(page)).toHaveAttribute("scale", "85");
+  expect(problems).toEqual([]);
+});
+
+// Tests of their own, each in a new page: after about eight loads in one page, a hosted WebKit runner did not draw the next one.
+test("the size in an address lands on the nearest step, and a value that is no number is left out", async ({ page, browserName }) => {
+  test.setTimeout(240_000);
+  const problems = watch(page, browserName);
   await open(page, "?rocket=fleet-romaryu&variant=fleet-romaryu&kscale=73", "fleet-romaryu");
   await expect(slider(page)).toHaveValue("75");
   await expect(hero(page)).toHaveAttribute("scale", "75");
   await open(page, "?rocket=fleet-emiake&variant=fleet-emiake&kscale=nonsense", "fleet-emiake");
   await expect(slider(page)).toHaveValue("100");
+  expect(problems).toEqual([]);
+});
 
-  // the size goes with the choice to another concept, and goes away with a craft that has none
+test("the size goes with the choice to another concept, and goes away with a craft that has none", async ({ page, browserName }) => {
+  test.setTimeout(240_000);
+  const problems = watch(page, browserName);
   await open(page, "?rocket=fleet-kaminari&variant=fleet-kaminari&kscale=70", "fleet-kaminari");
   await page.locator('[data-testid="rocket-fleet-emiake"]').click();
   await expect(slider(page)).toHaveValue("70");
