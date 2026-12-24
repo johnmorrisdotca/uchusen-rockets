@@ -20,7 +20,7 @@
     "./replay": { "en": "Watch a real flight in 3D, from the pad to the landing", "ja": "実際の飛行を3Dで見る：打ち上げから着陸まで" },
     "./land": { "en": "Land a real rocket by hand, with a score", "ja": "実際のロケットを自分で着陸させて、点数に挑戦" },
     "./launch": { "en": "Launch a rocket by hand, from the pad to orbit, with a score", "ja": "ロケットを発射台から軌道まで自分で打ち上げて、点数に挑戦" },
-    "./mission": { "en": "Fly a mission by hand: the first stage home to its ship, with a score", "ja": "ミッションを自分で飛ばす：第1段を船まで連れて帰って、点数に挑戦" },
+    "./mission": { "en": "Fly a whole mission by hand: one stage by you, the other by the computer, with a score", "ja": "ミッションを自分で飛ばす：片方の段は自分で、もう片方はコンピューターで。点数にも挑戦" },
     "./element": { "en": "The web components", "ja": "Webコンポーネント" },
     "./react": { "en": "The React wrapper", "ja": "Reactラッパー" },
     "./launches": { "en": "The launch log: orbital launch attempts since 1957, with lookups and counts", "ja": "打ち上げ記録：1957年以降の軌道打ち上げの試行と、検索・集計" },
