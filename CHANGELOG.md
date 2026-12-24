@@ -10,9 +10,10 @@
 - On Starship flights 1, 3, 8 and 9, a craft that lost its steering turns over until it is lost. How fast it turns is an estimate, except on flight 1. スターシップの1、3、8、9回目の飛行では、姿勢を制御できなくなった機体が、失われるまで回り続けます。回る速さは、1回目を除いて推定です。
 - The flight log has Starship flights 15 and 16. 飛行記録に、スターシップの15回目と16回目の飛行を加えました。
 - The flaps, grid fins and legs of painted Starships and Falcon stages can move: set `element.pose`. 塗装したスターシップとファルコンの各段で、フラップ、グリッドフィン、着陸脚を動かせます。`element.pose` で指定します。
+- Two new craft: NASA's Nancy Grace Roman Space Telescope, and Starlink V3 with its arrays open or folded. 新しい機体を2つ追加しました。NASAのナンシー・グレース・ローマン宇宙望遠鏡と、スターリンク V3（太陽電池の翼を広げた状態と、たたんだ状態）です。
 - Sputnik 1, Explorer 1, Vanguard 1, LAGEOS-1, Tiangong-1, two Starlink satellites, Mercury-Redstone and Titan II have detailed painted models, and Mir is NASA's model of the station in mid-1995. スプートニク1号、エクスプローラー1号、ヴァンガード1号、LAGEOS-1、天宮1号、スターリンク衛星2種類、マーキュリー・レッドストーン、タイタンIIに、細部まで作った塗装モデルを用意しました。ミールは、1995年半ばの姿を表したNASAのモデルです。
 - Galileo, Voyager, Cassini, New Horizons, Pioneer, Juno, Skylab and Freedom 7 have the colours that photographs show. ガリレオ、ボイジャー、カッシーニ、ニュー・ホライズンズ、パイオニア、ジュノー、スカイラブ、フリーダム7の色を、写真に合わせました。
-- Fixed: Mercury-Redstone has its four fins in every look, and the folded Starlink V3 shows its panels in the line looks. 修正：マーキュリー・レッドストーンの4枚のフィンが、どの見た目でも表示されます。折りたたんだスターリンク V3のパネルが、線画でも表示されます。
+- Fixed: Mercury-Redstone has its four fins in every look. 修正：マーキュリー・レッドストーンの4枚のフィンが、どの見た目でも表示されます。
 
 ## [0.45.0] - 2026-12-23
 
