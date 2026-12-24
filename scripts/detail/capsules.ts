@@ -53,6 +53,23 @@ function orion(part: Part): void {
   for (const az of round(8, 22.5)) upright(part, "white", drum, az, foot + 0.29, collar - 0.42, 0.02, "#97989a");
   for (const y of [2.1, 2.9, 3.5]) dots(part, "soot", drum, round(20, y * 30), y, 0.014, "#6d6d69", 4);
   for (const az of [-15, 15, 45, 75, 105, 135, 165, 195, 225, 255, 285, 315]) part.boxes("engine-metal", body, 2.98, [az], 0.09, 0.13, 0.13, "#a58d5e");
+  // over each wing a pair of rails with a box at their top, and a camera at the ring's seam
+  const slope: Hull = [[body + 0.02, collar - 0.42], [R - 0.03, collar - 0.03]];
+  for (const az of ORION_WINGS) {
+    for (const off of [-1.7, 1.7]) upright(part, "white", drum, az + off, foot + 0.6, collar - 0.55, 0.03, "#eceae4");
+    part.boxes("white", body + 0.05, collar - 0.52, [az], 0.24, 0.2, 0.12, "#e4e3dd");
+    part.boxes("engine-metal", R - 0.02, collar - 0.03, [az + 3], 0.2, 0.2, 0.14, "#6f7274");
+    part.boxes("soot", R + 0.05, collar - 0.03, [az + 3], 0.09, 0.09, 0.02, "#17181a");
+    part.beam("white", polar(R, collar + 0.1, az + 14), polar(R + 0.02, collar + 0.5, az + 14), 0.15, 0.09, polar(1, 0, az + 104), "#f0efea", 0.35);
+  }
+  // the fairings on the slope behind the ring, white with a pale plate, and the loops of cable beside them
+  for (const az of [85, 265]) {
+    const side = polar(1, 0, az + 90);
+    part.beam("white", polar(body + 0.06, collar - 0.4, az), polar(R - 0.02, collar - 0.07, az), 0.78, 0.14, side, "#efeee9", 0.62);
+    part.beam("satin", polar(body + 0.23, collar - 0.265, az), polar(R - 0.12, collar - 0.135, az), 0.27, 0.16, side, "#cfc6b0");
+    cable(part, "engine-metal", slope, [[az + 12, collar - 0.32], [az + 15, collar - 0.14], [az + 17, collar - 0.3], [az + 20, collar - 0.12]], 0.012, "#a9a698", 0.02, 4);
+    part.boxes("white", 2.28, collar - 0.2, [az + 18], 0.16, 0.14, 0.12, "#e6e5df");
+  }
   // six pods in white blankets, each with four small thrusters
   for (const [az, y] of [[60, foot + 0.55], [60, collar - 0.72], [240, foot + 0.55], [240, collar - 0.72], [150, foot + 0.55], [330, foot + 0.55]] as const) {
     const side = polar(1, 0, az + 90);
