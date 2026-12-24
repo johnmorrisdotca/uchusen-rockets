@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, test, vi } from "vitest";
 import { SOURCES } from "../src/data/sources.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, type FlightPath } from "../src/flightpath/index.ts";
+import { variantOf } from "../src/index.ts";
 import { bestOf, keepBest } from "../src/land/best.ts";
 import { onPicture, shotOf, sidesFrom, VIEWS } from "../src/land/camera.ts";
 import { advance, begin, bite, comesDown, type Fly, type Help, type Input, needed, STEP, wanted } from "../src/land/fly.ts";
@@ -13,7 +14,8 @@ import { LANDINGS, type Landing, landingOf, leastOf, powerAt, wayTo } from "../s
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onDeck, onShip, restOf, roomAt, type Touch, tiltOf } from "../src/land/places.ts";
 import { adviceText, degreesText, kiloText, measureText, metresText, paceText, powerText, say, WORDS, type WordKey } from "../src/land/words.ts";
 import { Wardrobe } from "../src/replay/craft.ts";
-import { DECK, droneShip, LaunchTower } from "../src/replay/site.ts";
+import { droneShip, LaunchTower } from "../src/replay/site.ts";
+import { loadRocket } from "../src/replay/vehicles.ts";
 
 type Pair = readonly [number, number];
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
@@ -60,29 +62,32 @@ describe("the landings", () => {
     assert.ok(falcon.from >= 30 && falcon.from <= 60);
   });
 
-  test("a real craft that has landed stands at the height the landing here ends at", () => {
+  test("a real craft that has landed stands at the height the landing here ends at", async () => {
     const last = craftAt(path, falcon.craft, path.tracks[falcon.craft]!.t.at(-1)!);
     const { deck, legs } = falcon.stands;
+    const { lands } = await loadRocket("falcon-9", "block-5");
     near(last.height, restOf(field), 0.3);
     near(restOf(field), deck + legs + field.pivot, 1e-9);
-    assert.equal(deck, DECK, "the deck is the drone ship's");
+    assert.equal(deck, lands!.deck, "the deck is the drone ship's");
   });
 
-  test("the deck that is judged is the deck that is drawn: as wide, as long and as cut at its corners", () => {
-    const ship = droneShip(new Wardrobe(4, false));
+  test("the deck that is judged is the deck that is drawn: as wide, as long and as cut at its corners", async () => {
+    const { lands } = await loadRocket("falcon-9", "block-5");
+    const ship = droneShip(new Wardrobe(4, false), lands!);
     ship.updateMatrixWorld(true);
     const over = (x: number, z: number): number => new Raycaster(new Vector3(x, 60, z), new Vector3(0, -1, 0)).intersectObject(ship, true)[0]?.point.y ?? -10;
-    const { clear, hull, wide, long } = falcon.stands;
-    assert.equal(2 * Math.max(...clear.map(([, z]) => z)), wide.value);
-    near(hull[1] - hull[0], long.value!, 0.01);
+    const { clear, deck, hull } = falcon.stands;
+    const sizes = variantOf("droneship", "ocisly")!.facts.sizes!;
+    assert.equal(2 * Math.max(...clear.map(([, z]) => z)), sizes["Deck width"]!.value);
+    near(hull[1] - hull[0], sizes["Hull length"]!.value!, 0.01);
     const ship0 = { ...field, along: [1, 0] as const };
     for (let i = 0; i + 1 < clear.length; i++) {
       const [[a, p], [b, q]] = [clear[i]!, clear[i + 1]!];
       const [x, z] = [(a + b) / 2, (p + q) / 2];
       for (const side of [1, -1]) {
         // the rail at its edge stands a little over the deck
-        near(over(x, side * (z - 0.9)), DECK, 0.3, `inside the edge at ${x}`);
-        assert.ok(over(x, side * (z + 0.6)) < DECK - 0.5, `outside the edge at ${x}`);
+        near(over(x, side * (z - 0.9)), deck, 0.3, `inside the edge at ${x}`);
+        assert.ok(over(x, side * (z + 0.6)) < deck - 0.5, `outside the edge at ${x}`);
         assert.ok(onDeck(ship0, x, side * (z - 0.9)) && !onDeck(ship0, x, side * (z + 0.6)));
       }
     }
@@ -92,7 +97,7 @@ describe("the landings", () => {
 
   test("each figure names a source that the package has, and what the real landing was is left out where nothing says it", () => {
     for (const one of LANDINGS as readonly Landing[]) {
-      for (const figure of [one.empty, ...(typeof one.least === "number" ? [] : [one.least]), ...(one.stands.kind === "deck" ? [one.stands.long, one.stands.wide] : []), ...Object.values(one.real)]) {
+      for (const figure of [one.empty, ...(typeof one.least === "number" ? [] : [one.least]), ...Object.values(one.real)]) {
         assert.ok(figure.source! in SOURCES, `${one.id}: ${figure.source}`);
         assert.ok(figure.value! > 0);
       }

@@ -1,4 +1,5 @@
 // What each flight's craft are drawn with: this package's shapes, the painted models' files, and the few sizes the view needs. Pure but for the loading.
+import { DECKS, type ShipId } from "../data/decks.ts";
 import { type Bell, bellsOf } from "../engines.ts";
 import type { Piece } from "../model/pieces.ts";
 import type { OnHull } from "./hull.ts";
@@ -22,6 +23,14 @@ export interface CraftDraw {
   cameras: readonly OnHull[];
 }
 
+/** The ship that a stage comes down on. Its own height 0 is its keel, and the middle of its rings is where the path ends. */
+export interface LandingShip {
+  pieces: readonly Piece[];
+  /** Metres: how high its deck is over the sea, and how deep it lies in the water. */
+  deck: number;
+  draft: number;
+}
+
 export interface Rocket {
   booster: CraftDraw;
   /** The ship, or the upper stage with what it carries. */
@@ -32,6 +41,8 @@ export interface Rocket {
   mate: number;
   /** What it stands on before it leaves: Starbase's tower and mount, or a plain stand. */
   pad: "tower" | "stand";
+  /** What a stage lands on at sea. */
+  lands?: LandingShip;
   flame: "methane" | "kerosene";
 }
 
@@ -51,9 +62,9 @@ async function camerasOf(rocket: string, variant: string, feet: Readonly<Record<
   return hullCameras(rocket, variant).flatMap((camera) => (camera.slot in feet ? { camera, ...aboard(camera, feet[camera.slot]) } : []));
 }
 
-/** The shapes of the rocket a flight flew, loaded when it is asked for. */
-export async function loadRocket(rocket: string, variant: string): Promise<Rocket> {
-  if (rocket === "falcon-9") return falcon(variant);
+/** The shapes of the rocket a flight flew, loaded when it is asked for, and of the ship that its stage lands on. */
+export async function loadRocket(rocket: string, variant: string, boat: ShipId = "ocisly"): Promise<Rocket> {
+  if (rocket === "falcon-9") return falcon(variant, boat);
   if (rocket !== "starship") throw new Error(`No flight view for ${rocket}`);
   const { STARSHIP_DRAWS, boosterPieces, shipPieces } = await import("../model/starship.ts");
   const draw = STARSHIP_DRAWS[variant];
@@ -81,8 +92,23 @@ export async function loadRocket(rocket: string, variant: string): Promise<Rocke
   };
 }
 
-async function falcon(variant: string): Promise<Rocket> {
-  const [{ FALCON_DRAWS, falconFairing, falconFirstStage, falconSecondStage }, { shifted }] = await Promise.all([import("../model/falcon.ts"), import("../model/fleet/solids.ts")]);
+async function loadShip(id: ShipId): Promise<LandingShip> {
+  const { deck } = DECKS[id];
+  const drawn = (pieces: readonly Piece[], high: number): LandingShip => ({ pieces, deck, draft: high - deck });
+  if (id === "jacklyn") {
+    const { JACKLYN, jacklyn } = await import("../model/jacklyn.ts");
+    return drawn(jacklyn(), JACKLYN.depth);
+  }
+  if (id === "roi") {
+    const { NEUTRON_BARGE, neutronBarge } = await import("../model/neutronbarge.ts");
+    return drawn(neutronBarge(), NEUTRON_BARGE.depth);
+  }
+  const { DRONESHIPS, FIRST_DECK, SHIP_DECK } = await import("../model/droneship.ts");
+  return drawn(DRONESHIPS[id](), id === "jrti-2015" ? FIRST_DECK : SHIP_DECK);
+}
+
+async function falcon(variant: string, boat: ShipId): Promise<Rocket> {
+  const [{ FALCON_DRAWS, falconFairing, falconFirstStage, falconSecondStage }, { shifted }, lands] = await Promise.all([import("../model/falcon.ts"), import("../model/fleet/solids.ts"), loadShip(boat)]);
   const draw = FALCON_DRAWS[variant];
   if (!draw) throw new Error(`No Falcon 9 ${variant}`);
   const { first, second, fairing } = draw;
@@ -90,14 +116,15 @@ async function falcon(variant: string): Promise<Rocket> {
   // the upper stage's nozzle stands down inside the first stage's top: its height 0 is where its tank begins
   const body = second.height - second.joint;
   const [shell, ...floor] = shifted(falconFairing(variant), 0, body, 0).filter((one) => one.kind === "lathe");
-  const ship = [...shifted(falconSecondStage(variant), 0, -second.joint, 0), ...floor];
+  const upper = [...shifted(falconSecondStage(variant), 0, -second.joint, 0), ...floor];
   const half = (from: number): Piece[] => [{ ...shell!, arc: () => [from, from + Math.PI] }];
   const r = first.radius;
   return {
     flame: "kerosene",
     mate: first.height,
     pad: "stand",
+    lands,
     booster: { pieces: booster, file: `falcon-9-${variant}-first-stage.glb`, height: first.height, radius: r, bells: bellsOf(booster), tiled: false, folding: true, hull: [[r, 0], [r, first.height]], cameras: await camerasOf("falcon-9", variant, { "first-stage": 0 }) },
-    ship: { pieces: ship, file: null, height: body + fairing.height, radius: r, bells: bellsOf(ship), tiled: false, folding: false, sheds: { event: "fairing", pieces: [half(-Math.PI / 2), half(Math.PI / 2)], height: body }, hull: [[r, 0], [r, body]], cameras: await camerasOf("falcon-9", variant, { "second-stage": -second.joint, fairing: body }) },
+    ship: { pieces: upper, file: null, height: body + fairing.height, radius: r, bells: bellsOf(upper), tiled: false, folding: false, sheds: { event: "fairing", pieces: [half(-Math.PI / 2), half(Math.PI / 2)], height: body }, hull: [[r, 0], [r, body]], cameras: await camerasOf("falcon-9", variant, { "second-stage": -second.joint, fairing: body }) },
   };
 }
