@@ -5,6 +5,7 @@ const F = "spacenews-blue-moon-mark-1" as const;
 const N = "nasa-blue-moon-mark-1-tests" as const;
 const P = "nasa-hls-iac-2026" as const;
 const B = "blue-origin-blue-moon-mark-1" as const;
+const G = "nasa-blue-moon-mark-1-gallery" as const;
 
 export const BLUE_MOON_HIGH = 8.05;
 export const BLUE_MOON_WIDE = 3.08;
@@ -27,10 +28,10 @@ export const BLUE_MOON_MARK_1: Variant = {
       mass: { value: 21350, source: F, brief: "announced", note: `In kilograms, the most that it weighs with its fuel. ${FILED}` },
       cargo: { value: 3000, source: B, brief: "announced", note: "In kilograms, the most that it is to land." },
       photographed: { value: "the body, the ring, the tanks and the legs", source: N, note: "NASA's photographs show the real lander, named Endurance, in its maker's hall and in a vacuum chamber at the Johnson Space Center in 2026." },
-      pictured: { value: "the lander standing on the Moon", source: P, note: "This is known from the maker's own pictures only. Those of later flights add solar panels, a radiator and a crane, which are not drawn." },
+      pictured: { value: "the lander standing on the Moon, its solar wings and the white box in front", source: G, note: "These are known from the maker's own picture only, and NASA calls it an artist's rendering. It shows a later lander that brings a rover. NASA's photographs of the first one in 2026 show no wings and no box. The crane on the picture is not drawn." },
     },
   },
-  note: "Blue Moon Mark 1 as its first flight is planned. It is built and tested, and it had not flown when this was read, on 2026-12-24. The height and the diameter are sourced, from the maker's filing. The eight-sided white ring, the gold barrel, the four tanks, the foils and the legs are judged from NASA's photographs of the real lander, and measured on two of the maker's pictures. How it stands on the Moon is known from those pictures only. No name, flag or mark is drawn.",
+  note: "Blue Moon Mark 1 as its first flight is planned. It is built and tested, and it had not flown when this was read, on 2026-12-24. The height and the diameter are sourced, from the maker's filing. The eight-sided white ring, the gold barrel, the four tanks, the foils and the legs are judged from NASA's photographs of the real lander, and measured on two of the maker's pictures. How it stands on the Moon, the two solar wings, the rail that they stand on and the tall white box in front are taken from one of those pictures. It shows a later lander, and NASA's photographs of the first one do not show them. No name, flag or mark is drawn.",
 };
 
 export const BLUE_MOON_MARK_1_VARIANTS: readonly Variant[] = [BLUE_MOON_MARK_1];

@@ -1,13 +1,14 @@
 // Blue Moon Mark 1 for the painted look. The sizes are the sourced ones in src/data and the places are those of src/model/bluemoon.ts; the foils, the ring, the tanks and the legs are judged from NASA's photographs of the real lander.
 import { BLUE_MOON_HIGH } from "../../src/data/bluemoon.ts";
-import { BLUE_MOON_AT as A, capsule, eight } from "../../src/model/bluemoon.ts";
+import { BLUE_MOON_AT as A, capsule, eight, wingEdge, wingHalf } from "../../src/model/bluemoon.ts";
 import { spot } from "../../src/model/landerkit.ts";
 import { blanket } from "./craft.ts";
 import { along, chance, type Finish, type Part, shade, type V3 } from "./kit.ts";
-import { between, crumple, footpad, jet, patch, strut } from "./landerkit.ts";
+import { between, crumple, footpad, jet, onBoard, patch, slab, strut } from "./landerkit.ts";
 import type { Detail } from "./paint.ts";
 
 const [AMBER, GOLD, WHITE, STEEL, DARK, SILVER] = ["#a9621f", "#d29b20", "#e6e8ea", "#b7bac0", "#36373b", "#c6c8cb"];
+const [CELL, COPPER, FRAME] = ["#1d2030", "#a8743f", "#8a8d92"];
 const flatOn = (y: number) => (x: number, z: number, up = 0): V3 => [x, y + up, z];
 
 /** A tank or a bottle in creased foil, standing off the axis. */
@@ -24,6 +25,47 @@ function belt(part: Part, low: readonly [number, number][], y0: number, high: re
     const long = Math.hypot(x + x1, z + z1);
     crumple(part, "kapton", [[x, y0, z], [x1, y0, z1], [h1[0], y1, h1[1]], [h[0], y1, h[1]]], [(x + x1) / long, 0, (z + z1) / long], AMBER, across, up, fold, seed + i * 5);
   });
+}
+
+/** A wing of solar cells: rows of cells on a copper sheet that faces out, and a ribbed frame behind it on four short posts. */
+function wing(part: Part, az: number): void {
+  const on = onBoard(spot(az, A.wing.out, 0, 0), spot(az, 1, 0, 0));
+  slab(part, "satin", on, wingEdge, -0.03, 0, COPPER);
+  patch(part, "soot", on, wingEdge, DARK, -0.034);
+  const [foot, top] = [wingEdge[0][1], wingEdge[2][1]];
+  const rows = [0.02, 0.09, 0.2, 0.37, 0.51, 0.67, 0.845, 0.98].map((k) => foot + (top - foot) * k);
+  rows.slice(1).forEach((y, i) => {
+    const [low, high] = [rows[i] + 0.022, y - 0.022];
+    for (const side of [1, -1]) for (const [a, b] of [[0.02, 0.49], [0.51, 0.97]]) {
+      const kink = low < A.wing.half[1][1] && high > A.wing.half[1][1] ? [A.wing.half[1][1]] : [];
+      const edge = (k: number, up: readonly number[]) => up.map((v): [number, number] => [side * k * wingHalf(v), v]);
+      patch(part, "solar", on, [...edge(a, [low, high]), ...edge(b, [high, ...kink, low])], shade(CELL, 0.9 + 0.3 * chance(i, side + b * 8, az)), 0.006);
+    }
+  });
+  const loop = [...wingEdge, wingEdge[0]].map(([u, v]) => on(u * 0.985, v, -0.13));
+  strut(part, "satin", loop, 0.022, FRAME, 4);
+  wingEdge.forEach(([u, v], i) => {
+    const [u1, v1] = wingEdge[(i + 1) % wingEdge.length];
+    const n = Math.max(2, Math.round(Math.hypot(u1 - u, v1 - v) / 0.42));
+    for (let k = 0; k < n; k++) strut(part, "satin", [on((u + ((u1 - u) * k) / n) * 0.985, v + ((v1 - v) * k) / n, -0.03), on((u + ((u1 - u) * k) / n) * 0.985, v + ((v1 - v) * k) / n, -0.13)], 0.016, FRAME, 3);
+  });
+  for (const side of [1, -1]) {
+    strut(part, "satin", [on(side * 1.88, 5.3, -0.1), on(0, 5.94, -0.1)], 0.02, FRAME, 4);
+    strut(part, "white", [spot(az, A.rail.r * 0.94, side * 0.72, A.rail.y), on(side * 0.78, 4.12, -0.1)], 0.028, WHITE, 5);
+    strut(part, "white", [spot(az, A.barrel.r * 0.93, side * 0.6, 5.5), on(side * 0.9, 5.5, -0.1)], 0.028, WHITE, 5);
+  }
+}
+
+/** The tall white box in front, on two posts, with a lower step at its side. */
+function box(part: Part): void {
+  const { x, y, z, posts } = A.box;
+  const on = onBoard([0, 0, 0], [0, 0, 1]);
+  const oblong = (u0: number, u1: number, v0: number, v1: number): [number, number][] => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  slab(part, "white", on, oblong(x[0], x[1], y[0], y[1]), z[0], z[1], WHITE);
+  slab(part, "white", on, oblong(x[0] - 0.09, x[0], y[0], y[0] + 0.62), z[0], z[1] - 0.06, shade(WHITE, 0.95));
+  patch(part, "satin", on, oblong(x[0] + 0.02, x[1] - 0.02, y[0] + 0.27, y[0] + 0.285), "#9da0a5", z[1] + 0.004);
+  for (const u of [x[0] + 0.17, x[1] - 0.15]) patch(part, "satin", on, oblong(u, u + 0.012, y[0] + 0.33, y[1] - 0.28), "#b4b7bb", z[1] + 0.004);
+  for (const u of posts) strut(part, "white", [[u, A.rail.y, A.rail.r * 0.94], [u, y[0], (z[0] + z[1]) / 2]], 0.03, WHITE, 5);
 }
 
 function lander(part: Part): void {
@@ -63,6 +105,10 @@ function lander(part: Part): void {
   part.flat("kapton", waist.map(([x, z]): V3 => [x, A.waist.from, z]), shade(AMBER, 0.45), [0, -1, 0]);
   blanket(part, "gold-foil", [[A.barrel.r, A.barrel.from], [A.barrel.r, A.barrel.to]], (az, y) => shade(GOLD, 0.9 + 0.2 * chance(Math.round(az / 15), Math.round(y * 2))), 24, 0.6, 0.5, 3);
   for (const y of [A.barrel.from + 0.02, A.barrel.from + 0.5, A.barrel.to - 0.22]) part.band("gold-foil", A.barrel.r, y, y + 0.05, 0.02, shade(GOLD, 0.8), { segs: 30 });
+  const rail = eight(A.rail.r).map(([x, z]): V3 => [x, A.rail.y, z]);
+  strut(part, "white", [...rail, rail[0]], 0.045, WHITE, 5);
+  for (const az of A.wings) wing(part, az);
+  box(part);
   // the amber neck that opens out to the ring
   belt(part, eight(A.neck.low), A.barrel.to, eight(A.neck.high), A.neck.to, 4, 2, 0.09, 90);
   // the ring: white panels between silver posts, a silver deck, and a rail with small thrusters at its corners
@@ -124,5 +170,5 @@ function lander(part: Part): void {
 }
 
 export const BLUE_MOON: readonly Detail[] = [
-  { file: "blue-moon-mark-1-craft", title: "Blue Moon Mark 1", changes: "The height and the diameter in the maker's filing, 8.05 m and 3.08 m; the ring, the barrel, the four tanks, the foils and the legs judged from NASA's photographs of the real lander and measured on two of the maker's pictures. The engine's bell is hidden on every picture, so it is left out. No name, flag or mark is drawn.", make: lander },
+  { file: "blue-moon-mark-1-craft", title: "Blue Moon Mark 1", changes: "The height and the diameter in the maker's filing, 8.05 m and 3.08 m; the ring, the barrel, the four tanks, the foils and the legs judged from NASA's photographs of the real lander and measured on two of the maker's pictures. The solar wings, the rail and the tall white box in front are taken from one of those pictures, which shows a later lander with a rover; the cells' rows are simplified, and the posts that hold the wings are judged. The engine's bell is hidden on every picture, so it is left out. No name, flag or mark is drawn.", make: lander },
 ];
