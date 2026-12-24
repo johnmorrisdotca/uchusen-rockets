@@ -6,7 +6,7 @@
 .lh #camera { grid-column: span 4; }
 .lh #assist::part(button), .lh kazoku-choice-buttons::part(button) { flex: 1 1 0; min-width: 0; padding-inline: 2px; white-space: nowrap; }
 /* as wide as their words ask for */
-.lh #camera::part(button) { flex: 1 1 auto; padding-inline: 5px; }
+.lh #camera::part(button) { flex: 1 1 auto; padding-inline: 1px; }
 @media (max-width: 900px) {
   .lh .ld-stage { height: clamp(300px, 100svh - 29.2rem, 60svh); }
 }

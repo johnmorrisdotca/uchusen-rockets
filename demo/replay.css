@@ -32,11 +32,11 @@ body.replay main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
   --kazoku-accent: var(--felt);
 }
 @media (min-width: 901px) {
-  .rp-watch .chip { min-height: 36px; padding-inline: 0.5rem; font-size: 0.88rem; }
+  .rp-watch .chip { min-height: 36px; padding-inline: 0.25rem; font-size: 0.88rem; }
   .rp-flights { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .rp-flights .chip { min-height: 36px; padding-block: 0; }
   /* a flight with four craft has more rows of events */
-  .rp-main:has(.rp-events > :nth-child(5)) .rp-stage { height: calc(100vh - 26.4rem); }
+  .rp-main:has(.rp-events > :nth-child(5)) .rp-stage { height: calc(100vh - 27.4rem); }
   .rp-side p { line-height: 1.35; }
   .rp-side #about { font-size: 0.88rem; }
 }
