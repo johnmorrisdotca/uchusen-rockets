@@ -298,7 +298,9 @@ export class ReplayView {
       const [group, body] = [new Group(), new Group()];
       const flames = new PartPlumes(this.kit, draw.bells, rocket.flame);
       const plume = rocket.flame === "kerosene" ? new Plume("#fff0c4", "#ff8a2a", "#e0a684") : new Plume();
-      const pivot = track?.pivot ?? path.tracks.stack.pivot;
+      const { stack } = path.tracks;
+      // a ship with no path of its own stands on the booster all the same
+      const pivot = track?.pivot ?? (craft === "ship" ? path.shipOnStack + stack.pivot - rocket.mate : stack.pivot);
       body.position.y = -pivot;
       body.add(shape, flames.group, plume.mesh);
       group.add(body);
