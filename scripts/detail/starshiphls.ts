@@ -34,8 +34,8 @@ function lander(part: Part): void {
   part.turn("white", { segs: 64, profile: [[r, skirt], [r, door.from]], colour: WHITE });
   part.turn("white", { segs: 58, arc: [door.half, 360 - door.half], profile: [[r, door.from], [r, 35.7], [hullAt(door.to), door.to]], colour: WHITE });
   part.turn("white", { segs: 64, profile: [[hullAt(door.to), door.to], ...nose], colour: WHITE });
-  part.turn("blasted", { segs: 64, profile: [[r - 0.12, foot], [r, foot], [r, skirt]], colour: GREY });
-  part.turn("soot", { segs: 32, profile: [[0.001, 1.25], [r - 0.12, 1.25], [r - 0.12, foot]], colour: BLACK });
+  part.turn("blasted", { segs: 64, profile: [[r - 0.24, foot], [r, foot], [r, skirt]], colour: GREY });
+  part.turn("soot", { segs: 32, profile: [[0.001, 1.25], [r - 0.215, 1.25], [r - 0.215, foot]], colour: BLACK });
   // the row of windows, lit from inside, each in a dark frame
   for (let i = 0; i < w.count; i++) {
     const az = (i - (w.count - 1) / 2) * w.every;
