@@ -1,4 +1,4 @@
-// Explorer 1: a 2.03 m tube. The antennas have no length in a source, so they are not drawn.
+// Explorer 1: a 2.03 m tube. The antennas have no length in a source, so only the painted model has them.
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { build } from "../src/build/index.ts";
@@ -25,7 +25,7 @@ test("the drawing is this package's own tube and cone at the sourced size, and t
   const box = built.boundsOf("together");
   assert.ok(Math.abs(box.max[1] - box.min[1] - 2.03) < 0.02);
   assert.ok(Math.abs(box.max[0] - box.min[0] - 0.159) < 0.01);
-  assert.equal(built.parts[0]?.record.painted, null);
+  assert.deepEqual(built.parts[0]?.record.painted, { file: "explorer-1-craft.glb", credit: null });
   assert.ok(built.svg({ look: "line" }).startsWith("<svg"));
   assert.ok(built.svg({ look: "painted" }).startsWith("<svg"));
   assert.ok(built.glb().bytes.length < 600 * 1024);

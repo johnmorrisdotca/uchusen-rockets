@@ -41,8 +41,8 @@ test("no material is named for a product or a mark", () => {
 /** NASA's models that had no mark to remove: looked at, from every side. The station's parts, `iss-*.glb`, are one of them. */
 const NO_MARKS_FOUND = new Set(["mercury-capsule.glb", "space-shuttle-stack-external-tank.glb", "space-shuttle-stack-srb.glb"]);
 const OUR_MATERIALS = new Set([...Object.keys(MATERIALS), "atlas", "painted"]);
-/** The models this package draws itself, by scripts/make-detail.ts: each is as tall as its part. */
-const OWN_HEIGHTS = new Map(PART_ENTRIES.flatMap(({ record }) => (record.painted && !record.painted.credit ? [[record.painted.file, record.height] as const] : [])));
+/** The models this package draws itself, by scripts/make-detail.ts: each is as tall as its part, or as the box it fills. */
+const OWN_HEIGHTS = new Map(PART_ENTRIES.flatMap(({ record }) => (record.painted && !record.painted.credit ? [[record.painted.file, record.reach?.max[1] ?? record.height] as const] : [])));
 const modelFiles = readdirSync("models").filter((name) => name.endsWith(".glb"));
 
 test("a painted model carries no logo: only our materials, only the images chosen, and its credit", () => {

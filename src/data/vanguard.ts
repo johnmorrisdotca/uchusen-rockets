@@ -52,7 +52,7 @@ export const VANGUARD_1: Variant = {
       "Antenna diameter": { value: VANGUARD_ANTENNA_DIAMETER, source: TECHNICAL_NOTE, note: "The outside diameter is 5/16 inch." },
     },
   },
-  note: "NASA TN D-495 gives Vanguard 1 a sphere 6.44 inches across, a mass of 3.25 pounds and six antennas. The drawing and mesh show the sphere and deployed antennas. No name or mark is drawn. Maker the US Navy (its Naval Research Laboratory built it), country the United States.",
+  note: "NASA TN D-495 gives Vanguard 1 a sphere 6.44 inches across, a mass of 3.25 pounds and six antennas. The drawing and mesh show the sphere and deployed antennas. The painted model adds the note's six clusters of solar cells and the ring that joins the halves, their sizes judged from photographs. No name or mark is drawn. Maker the US Navy (its Naval Research Laboratory built it), country the United States.",
 };
 
 export const VANGUARD_VARIANTS: readonly Variant[] = [VANGUARD_1];

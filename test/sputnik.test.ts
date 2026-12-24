@@ -35,7 +35,7 @@ test("the drawing is the sphere, not the antennas", () => {
   assert.ok(Math.abs(tall - 0.58) < 0.001);
   assert.ok(span < 1);
   assert.ok(built.parts[0]?.pieces.every((piece) => piece.kind === "lathe"));
-  assert.equal(built.parts[0]?.record.painted, null);
+  assert.deepEqual(built.parts[0]?.record.painted, { file: "sputnik-1-craft.glb", credit: null });
   assert.ok(built.glb().bytes.length < 600 * 1024);
   assert.equal(built.flamesOf("together").length, 0);
 });

@@ -7,8 +7,8 @@ export type V3 = readonly [number, number, number];
 /** A colour as "#rrggbb", or one worked out from the angle and the height of the middle of a face. */
 export type Paint = string | ((az: number, y: number) => string);
 
-/** Each finish: how metal and how rough. Its name is a material's name in src/model/materials.ts, which the 3D view reads. */
-const FINISH = {
+/** Each finish: how metal and how rough, and the material's name in src/model/materials.ts, which the 3D view reads, where it is not the finish's own. */
+const FINISH: Readonly<Record<string, readonly [number, number, string?]>> = {
   white: [0, 0.5],
   foam: [0, 0.8],
   soot: [0.2, 0.85],
@@ -16,10 +16,16 @@ const FINISH = {
   bell: [0.55, 0.42],
   "engine-metal": [0.85, 0.4],
   "gold-foil": [0.9, 0.35],
-} as const;
-export type Finish = keyof typeof FINISH;
+  polished: [1, 0.07, "engine-pale"],
+  satin: [1, 0.36, "engine-pale"],
+  blasted: [0.7, 0.52, "engine-metal"],
+  crystal: [0.9, 0.1, "glass"],
+};
+export type Finish = "white" | "foam" | "soot" | "steel" | "bell" | "engine-metal" | "gold-foil" | "polished" | "satin" | "blasted" | "crystal";
 
 const RAD = Math.PI / 180;
+/** `a` moved `by` times along `d`. */
+export const along = (a: V3, d: V3, by: number): V3 => [a[0] + d[0] * by, a[1] + d[1] * by, a[2] + d[2] * by];
 export const polar = (r: number, y: number, az: number): V3 => [r * Math.sin(az * RAD), y, r * Math.cos(az * RAD)];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -227,6 +233,36 @@ export class Part {
     }
   }
 
+  /** A ball, smooth all round. */
+  ball(finish: Finish, centre: V3, r: number, colour: Paint, segs = 64, extra: Partial<Turned> = {}): void {
+    const half = segs / 2;
+    this.turn(finish, { profile: Array.from({ length: half + 1 }, (_, i): [number, number] => [Math.max(0.0005, r * Math.sin((i / half) * Math.PI)), centre[1] - r * Math.cos((i / half) * Math.PI)]), at: [centre[0], centre[2]], segs, colour, ...extra });
+  }
+
+  /** A flat round plate standing across `facing`, or a ring when `inner` is given. Each of its wedges can lean its own way, so a cut glass catches the light in pieces: `lean` is how far, `turn` where the first begins. */
+  disc(finish: Finish, centre: V3, facing: V3, r: number, colour: string | ((wedge: number) => string), o: { sides?: number; inner?: number; wedges?: number; lean?: number; turn?: number } = {}): void {
+    const n = unit(facing);
+    const v = unit(cross(n, Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
+    const w = cross(n, v);
+    const sides = o.sides ?? 12;
+    const wedges = o.wedges ?? 1;
+    const at = (a: number, by: number): V3 => along(along(centre, v, Math.cos(a) * by), w, Math.sin(a) * by);
+    for (let i = 0; i < sides; i++) {
+      const wedge = Math.floor((i * wedges) / sides);
+      const start = (o.turn ?? 0) * RAD;
+      const [a, b] = [start + (i / sides) * 2 * Math.PI, start + ((i + 1) / sides) * 2 * Math.PI];
+      const mid = start + ((wedge + 0.5) / wedges) * 2 * Math.PI;
+      const tilt = o.lean ?? 0;
+      const normal = unit(along(along(n, v, Math.cos(mid) * tilt), w, Math.sin(mid) * tilt));
+      const c = linear(typeof colour === "string" ? colour : colour(wedge));
+      const corner = (p: V3): Corner => ({ p, n: normal, c });
+      if (o.inner) {
+        this.tri(finish, corner(at(a, o.inner)), corner(at(a, r)), corner(at(b, r)));
+        this.tri(finish, corner(at(a, o.inner)), corner(at(b, r)), corner(at(b, o.inner)));
+      } else this.tri(finish, corner(centre), corner(at(a, r)), corner(at(b, r)));
+    }
+  }
+
   /** An egg shape: a pump, a tank, a pod. */
   egg(finish: Finish, centre: V3, size: V3, colour: string, across = 10, up = 6): void {
     const c = linear(colour);
@@ -347,8 +383,8 @@ export class Part {
         }
         index.push(i);
       }
-      const [metal, rough] = FINISH[finish];
-      const material = document.createMaterial(finish).setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(metal).setRoughnessFactor(rough);
+      const [metal, rough, name] = FINISH[finish];
+      const material = document.createMaterial(name ?? finish).setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(metal).setRoughnessFactor(rough);
       const accessor = (type: "VEC3" | "SCALAR", array: Float32Array<ArrayBuffer> | Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>) => document.createAccessor().setType(type).setArray(array).setBuffer(buffer);
       mesh.addPrimitive(
         document

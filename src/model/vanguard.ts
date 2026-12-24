@@ -24,7 +24,7 @@ export const VANGUARD_BUILDS: readonly StackBuild[] = [
   {
     rocket: "vanguard-1",
     variant: "vanguard-1",
-    drawnFrom: "This package's own sphere and six deployed antennas, from NASA TN D-495. No name or mark is drawn.",
-    parts: [{ slot: "craft", kind: "spacecraft", name: "Vanguard 1", height: VANGUARD_SPAN.value, diameter: VANGUARD_SPAN.value, sourcedDiameter: VANGUARD_SPAN, pieces: craft }],
+    drawnFrom: "This package's own sphere and six deployed antennas, from NASA TN D-495. The painted look is this package's own model at the same sizes, with the report's six clusters of solar cells and joining ring, drawn as photographs show them. No name or mark is drawn.",
+    parts: [{ slot: "craft", kind: "spacecraft", name: "Vanguard 1", height: VANGUARD_SPAN.value, diameter: VANGUARD_SPAN.value, sourcedDiameter: VANGUARD_SPAN, painted: { file: "vanguard-1-craft.glb", credit: null }, pieces: craft }],
   },
 ];
