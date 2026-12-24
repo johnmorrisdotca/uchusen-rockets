@@ -114,6 +114,7 @@ export const STAGES: Readonly<Record<string, Stage>> = {
   "starship-v2-booster": liquid("wikipedia-starship", 275_000, 3_250_000, [(7_500 * TF * 347) / 327, 7_500 * TF], 347, { engines: 33 }),
   // three engines for the air at 347 s and three for space at 380 s
   "starship-v1-ship": liquid("wikipedia-starship", 100_000, 1_200_000, [1_250 * TF, 1_250 * TF], 363.5, { engines: 6 }),
+  "starship-v1-flight1-ship": liquid("wikipedia-starship", 100_000, 1_200_000, [1_250 * TF, 1_250 * TF], 363.5, { engines: 6 }),
   "starship-v2-ship": liquid("wikipedia-starship", 85_000, 1_500_000, [1_400 * TF, 1_400 * TF], 363.5, { engines: 6 }),
 };
 

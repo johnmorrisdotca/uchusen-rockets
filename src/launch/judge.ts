@@ -123,12 +123,14 @@ const FEEBLE = 0.5;
 /** A rocket from parts can be lost by how it is built, and then no hand saves it: that is said first. */
 function ownReason({ rocket }: Launch, fly: Fly, help: Help, loss: Loss): Reason {
   if (loss === "heavy") return "heavy";
-  if (loss === "broke") return fly.worst.bent ? "bent" : rocket.first.least.value === 1 && liftOf(rocket) > WILD ? "wild" : "pushed";
+  // one that has come down into the air again was lost before the air broke it
+  if (loss === "broke" && heightOf(fly) > fly.top - 5_000) return fly.worst.bent ? "bent" : rocket.first.least.value === 1 && liftOf(rocket) > WILD ? "wild" : "pushed";
   const last = countOf(rocket);
   const speeds = speedsOf(rocket);
   const top = stageAt(rocket, last);
   const feeble = top.engine.thrust < FEEBLE * 9.8 * (top.empty.value! + top.propellant.value! + rocket.payload.value!);
-  if (speeds.reduce((sum, one) => sum + one, 0) < NEVER || (help.tilt && help.power && fly.power > 0 === leftNow(fly) > 0)) return feeble ? "feeble" : "small";
+  if (speeds.reduce((sum, one) => sum + one, 0) < NEVER) return "small";
+  if (help.tilt && help.power && fly.power > 0 === leftNow(fly) > 0) return feeble ? "feeble" : "small";
   if (fly.stage < last) return leftNow(fly) <= 0 ? "kept" : loss === "fell" ? "weak" : "stopped";
   if (loss === "back" && fly.power === 0 && leftNow(fly) > 0) return "stopped";
   if (fly.left.some((left, k) => k < last - 1 && left > 0.08 * stageAt(rocket, k + 1).propellant.value!)) return "short";

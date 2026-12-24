@@ -23,7 +23,8 @@ const NO_WEBGL = () => {
 const ready = (page: Page) => expect.poll(() => read(page, (node) => node.frames)).toBeGreaterThan(0);
 const open = async (page: Page, query = "", flat = true) => {
   if (flat) await page.addInitScript(NO_WEBGL);
-  await page.goto(URL + query);
+  // the page opens with the rocket: these tests are of the settings beside it
+  await page.goto(`${URL}?show=settings${query.replace("?", "&")}`);
   await ready(page);
 };
 /** Runs the page's clock on until the launch is over, or until something is so. */

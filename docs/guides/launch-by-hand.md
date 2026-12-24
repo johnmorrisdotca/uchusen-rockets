@@ -24,6 +24,7 @@ The 3D view needs `three`. It loads when the element is on screen. In a browser 
 | `slow` | `on`, `off`: back to 1× shortly before each thing to do | `on` |
 | `hints` | `on`, `off`: a line that says what to do next | `on` |
 | `camera` | `chase`, `ground`, `board` | `chase` |
+| `build`, `payload` | a rocket from parts and its load: see [Fly a rocket of your own](fly-your-own-rocket.md) | the Falcon 9 |
 | `lang` | `en`, `ja` | the page's language |
 | `assets` | a folder URL | the package's `assets` folder |
 | `earth-texture` | a folder URL | flat land and sea colours |
@@ -124,6 +125,6 @@ launch.addEventListener("uchusen-launch", (event) => {
 });
 ```
 
-`end` is `orbit`, or `fell`, `broke`, `dry` or `back` where the rocket was lost.
+`end` is `orbit`, or `fell`, `broke`, `dry` or `back` where the rocket was lost. A rocket from parts can also be too heavy to leave: `heavy`.
 
 The launch pauses when it is off screen or in a hidden tab, and draws nothing while it is paused. A reader who prefers less motion sees one still picture of how it was lost.

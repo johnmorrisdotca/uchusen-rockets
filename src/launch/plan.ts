@@ -86,13 +86,17 @@ export interface LaunchPlan {
   speeds: readonly number[];
   /** What a flight to orbit takes in all, metres a second. */
   needs: number;
-  /** What it carries, kilograms, and the loads that a page can offer for it. */
+  /** What it carries over its own capsule, if it has one, and the loads that a page can offer for it, kilograms. */
   load: number;
   loads: readonly number[];
+  /** All that is over the last stage, kilograms, but for the fairing. */
+  carries: number;
   /** How many boosters stand beside it. */
   boosters: number;
-  /** How the figures were worked out that nobody has published, in English. With any here, the numbers above are estimates. */
+  /** How the figures were worked out that nobody has published, in English. */
   estimates: readonly string[];
+  /** Whether such a figure is behind what is said of the flight (`lift` and `speeds`), and behind what it carries. */
+  about: { readonly flight: boolean; readonly load: boolean };
   /** Why it may fail: too heavy to leave, only just able to, with too little speed for an orbit, hardly enough, or too fast in the thick air with motors that cannot be turned down. */
   warnings: readonly ("heavy" | "barely" | "small" | "tight" | "wild")[];
 }
@@ -110,15 +114,18 @@ export function planOf(rocket: LaunchRocket, label: string | null = null, load =
     ...(sum < NEEDS - 500 ? (["small"] as const) : sum < NEEDS ? (["tight"] as const) : []),
     ...(rocket.first.least.value === 1 && lift > WILD ? (["wild"] as const) : []),
   ];
-  const bare = { ...rocket, payload: { ...rocket.payload, value: rocket.payload.value! - load } };
+  const own = rocket.payload.value! - load;
+  const bare = { ...rocket, payload: { ...rocket.payload, value: own } };
   return {
     label,
     lift,
     speeds,
     needs: NEEDS,
     load,
-    loads: rocket.own ? loadsOf(bare).offered : [load],
+    carries: rocket.payload.value!,
+    loads: !rocket.own ? [load] : own > 0 ? [0, ...loadsOf(bare).offered.slice(1)] : loadsOf(bare).offered,
     boosters: (rocket.sides ?? []).reduce((all, { count }) => all + count, 0),
+    about: { flight: figures.some(({ estimate }) => estimate), load: rocket.payload.estimate === true },
     estimates: [...new Set(figures.flatMap(({ estimate, derivation }) => (estimate ? [derivation ?? ""] : [])))],
     warnings,
   };

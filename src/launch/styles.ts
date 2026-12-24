@@ -27,6 +27,9 @@ export const CSS = `${SHARED}
 .stage > canvas.round { inset: 10px 10px auto auto; width: 132px; height: 132px; border-radius: 12px; background: rgb(6 10 18 / .5); }
 .score h2 + .total { margin-top: 2px; }
 .score .why { margin: 6px 0 8px; }
+/* a rocket that cannot be flown leaves only the reason */
+.stage.refused > :not(.said) { display: none; }
+.stage.refused > .said { max-width: 80%; white-space: normal; text-align: center; }
 /* without WebGL the way round the Earth is the picture */
 .stage.flat { background: #0b1626; }
 .stage.flat > canvas.round { inset: 62px auto auto 50%; width: min(100cqw - 380px, 100cqh - 76px); height: auto; aspect-ratio: 1; transform: translateX(-50%); background: none; }

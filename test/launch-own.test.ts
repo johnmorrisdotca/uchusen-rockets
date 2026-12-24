@@ -45,7 +45,7 @@ const ends = ({ rocket }: Built): [end: Fly["end"], why: Reason | null, fly: Fly
 
 /** What each whole rocket is said to carry to a low orbit, kilograms. Null for one that carries its own capsule here. */
 const CARRIES: Readonly<Record<string, number | null>> = {
-  "falcon-9/ft": 15_600, "falcon-9/block-5": 15_600, "falcon-heavy/falcon-heavy": 63_800, "falcon-1/falcon-1": 180, "falcon-1/falcon-1e": 1_010, "saturn-v/saturn-v": null, "saturn-ib/skylab": null, "delta-iv-heavy/heavy": 28_790, "atlas-v/401": 9_797, "ariane-5/eca": 20_000, "ariane-5/es": 20_000, "soyuz/soyuz-2": 8_200, "soyuz/soyuz-fg": 7_100, "long-march-2f/cz-2f": 8_400, "long-march-5/cz-5": 25_000, "lvm3/lvm3": 10_000, "proton/breeze-m": 6_920, "vega-c/vega-c": 2_300, "h2b/h2b": 16_500, "h2a/202": 10_000, "h3/22s": 10_000, "h3/24l": 15_000, "delta-ii/7925-95": 5_000, "antares/230": 8_000, "starship/v1": 15_000, "starship/v2": 35_000,
+  "falcon-9/ft": 15_600, "falcon-9/block-5": 15_600, "falcon-9/block-5-dragon-2": null, "falcon-heavy/falcon-heavy": 63_800, "falcon-1/falcon-1": 180, "falcon-1/falcon-1e": 1_010, "saturn-v/saturn-v": null, "saturn-ib/skylab": null, "delta-iv-heavy/heavy": 28_790, "atlas-v/401": 9_797, "ariane-5/eca": 20_000, "ariane-5/es": 20_000, "soyuz/soyuz-2": 8_200, "soyuz/soyuz-fg": 7_100, "long-march-2f/cz-2f": 8_400, "long-march-5/cz-5": 25_000, "lvm3/lvm3": 10_000, "proton/breeze-m": 6_920, "vega-c/vega-c": 2_300, "h2b/h2b": 16_500, "h2a/202": 10_000, "h3/22s": 10_000, "h3/24l": 15_000, "delta-ii/7925-95": 5_000, "antares/230": 8_000, "starship/v1-flight1": 15_000, "starship/v1": 15_000, "starship/v2": 35_000,
 };
 
 describe("the figures", () => {
@@ -116,6 +116,11 @@ describe("the flight", () => {
     }
   }, 60_000);
 
+  test("those and the Pegasus are all the whole rockets that fly", () => {
+    const flies = Object.values(ROCKETS).flatMap(({ id, variants }) => variants.flatMap((one) => ("why" in builtOf({ rocket: one.rocket, variant: one.id }) ? [] : [`${id}/${one.id}`])));
+    assert.deepEqual(flies.sort(), [...Object.keys(CARRIES), "pegasus/pegasus-xl"].sort());
+  });
+
   test("it is scored as the Falcon 9 is", () => {
     const { rocket } = built("falcon-9", "block-5", 15_600);
     const launch = launchOf(rocket, PAD, 0);
@@ -135,6 +140,12 @@ describe("the flight", () => {
     assert.ok(end === "dry" || end === "back", `${end}`);
     assert.equal(why, "small");
     assert.ok(fly.top > 50_000);
+  });
+
+  test("one that falls back into the air was lost by its load, not by the air that broke it", () => {
+    const [end, why, fly] = ends(built("ariane-5", "eca", 70_000));
+    assert.deepEqual([end, why], ["broke", "small"]);
+    assert.ok(heightOf(fly) < fly.top - 10_000);
   });
 
   test("the Pegasus is made to be let go by an aircraft: from the ground the air breaks it", () => {

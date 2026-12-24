@@ -488,7 +488,7 @@ export class UchusenLaunch extends Base {
   private async fetch(): Promise<void> {
     const turn = ++this.turn;
     this.fly = this.launch = this.live = this.plans = this.refusal = null;
-    this.nodes.view.hidden = false;
+    this.nodes.stage.classList.remove("refused");
     this.reset();
     put(this.nodes.said, say(this.language, "loading"));
     try {
@@ -502,7 +502,7 @@ export class UchusenLaunch extends Base {
         const raised = raise(build, Number.isFinite(asked) ? Math.max(0, Math.min(1e6, asked)) : null, path);
         if ("why" in raised) {
           this.refusal = raised;
-          this.nodes.view.hidden = true;
+          this.nodes.stage.classList.add("refused");
           this.name();
           this.tell();
           return;
@@ -770,7 +770,8 @@ export class UchusenLaunch extends Base {
       parts.push(table, el("p", "note", undefined, say(language, "orbits", { n: Math.round((2 * Math.PI * Math.sqrt(a ** 3 / 3.986004418e14)) / 60) })), ...(flown ? [el("p", "note", undefined, say(language, "real-from"))] : []));
     } else {
       parts.push(el("p", "why", undefined, reasonText(reasonOf(launch!, fly, HELP[assist]), language, launch!.rocket.own && fly.stage)));
-      parts.push(el("p", "how", undefined, say(language, "reached", { n: Math.round(reached * 100), m: metresText(Math.max(0, fly.top - launch!.pad.height), language) })), el("p", "note", undefined, helped));
+      if (end !== "heavy") parts.push(el("p", "how", undefined, say(language, "reached", { n: Math.round(reached * 100), m: metresText(Math.max(0, fly.top - launch!.pad.height), language) })));
+      parts.push(el("p", "note", undefined, helped));
     }
     box.setAttribute("aria-label", title);
     box.replaceChildren(...parts);
