@@ -175,13 +175,13 @@ The fleet's default hull lettering uses Microma JP outlines for Latin letters, d
 
 | Painted / 塗装 | Title / タイトル | Creator / 作者 | Source / 出典 | Changed / 変更点 |
 | --- | --- | --- | --- | --- |
-| Block 3 | SpaceX Starship Block 3 | [Clarence365](https://sketchfab.com/clarence365) | [Sketchfab](https://sketchfab.com/3d-models/spacex-starship-block-3-6f6c6f88a3eb4b4d822fdca66733fbb2) | Reduced, logos and serial number removed, rescaled to sourced sizes, parts separated<br>軽量化、ロゴと製造番号を削除、出典の寸法に合わせて拡大縮小、部品を分離 |
-| Block 1 as it first flew | Spacex Starship Ship 24 & Booster 7 V4 | [clarence365](https://sketchfab.com/clarence365) | [Sketchfab](https://sketchfab.com/3d-models/spacex-starship-ship-24-booster-7-v4-97875d14b63e4b9ca9ed425ef4253306) | Reduced, logo, serial number and decals removed, rescaled to sourced sizes, parts separated<br>軽量化、ロゴ、製造番号、デカールを削除、出典の寸法に合わせて拡大縮小、部品を分離 |
+| Blocks 2, 3 and 4 | SpaceX Starship Block 3 | [Clarence365](https://sketchfab.com/clarence365) | [Sketchfab](https://sketchfab.com/3d-models/spacex-starship-block-3-6f6c6f88a3eb4b4d822fdca66733fbb2) | Reduced, logos and serial number removed, rescaled to sourced sizes, parts separated; changed further into Blocks 2 and 4<br>軽量化、ロゴと製造番号を削除、出典の寸法に合わせて拡大縮小、部品を分離。さらに手を加えて Block 2 と Block 4 も作成 |
+| Block 1 | Spacex Starship Ship 24 & Booster 7 V4 | [clarence365](https://sketchfab.com/clarence365) | [Sketchfab](https://sketchfab.com/3d-models/spacex-starship-ship-24-booster-7-v4-97875d14b63e4b9ca9ed425ef4253306) | Reduced, logo, serial number and decals removed, rescaled to sourced sizes, parts separated; a second booster made with the vented ring that later ones flew<br>軽量化、ロゴ、製造番号、デカールを削除、出典の寸法に合わせて拡大縮小、部品を分離。のちの機体で使われた、通気口のあるリングを載せたブースターも、もう1つ作成 |
 | 2019 design | SpaceX Starship | [MartianDays](https://sketchfab.com/MartianDays) | [Sketchfab](https://sketchfab.com/3d-models/spacex-starship-a8a0b69f776841a1a465cd9fb3762fd2) | Rescaled to the sourced height, turned to this package's axes<br>出典の高さに合わせて拡大縮小し、このパッケージの軸に向き直し |
-| Falcon 9 Block 5 | Falcon 9 - SpaceX | [Stanley Creative](https://sketchfab.com/Stanley_Creative) | [Sketchfab](https://sketchfab.com/3d-models/falcon-9-spacex-394f7cf52d124bbd9db69f24d1ff2f08) | Reduced, wordmark, logos and flags removed, rescaled to sourced sizes, parts separated<br>軽量化、ワードマーク、ロゴ、旗を削除、出典の寸法に合わせて拡大縮小、部品を分離 |
-| Dragon 2 | SpaceX - Dragon 2 | [KUBAHA](https://sketchfab.com/KUBAHA) | [Sketchfab](https://sketchfab.com/3d-models/spacex-dragon-2-1b125e30a2cb442288580290536fbe5d) | Reduced, rescaled to sourced sizes, parts separated<br>軽量化、出典の寸法に合わせて拡大縮小、部品を分離 |
+| Launch tower | Starship Launch Tower & Launch Pad with Functional Chopsticks (1:144 scale) | [MikeNotBrick](https://www.thingiverse.com/mikenotbrick) | [Thingiverse](https://www.thingiverse.com/thing:5908857) | Print-only parts left out, reduced, rescaled to the sourced height, arms separated, materials added<br>3Dプリントにだけ必要な部品を除外、軽量化、出典の高さに合わせて拡大縮小、アームを分離、素材を追加 |
+| Falcon 9 and Falcon Heavy | Falcon 9 - SpaceX | [Stanley Creative](https://sketchfab.com/Stanley_Creative) | [Sketchfab](https://sketchfab.com/3d-models/falcon-9-spacex-394f7cf52d124bbd9db69f24d1ff2f08) | Reduced, wordmark, logos and flags removed, rescaled to sourced sizes, parts separated; changed further into the earlier Falcon 9s, Falcon Heavy and a landed first stage<br>軽量化、ワードマーク、ロゴ、旗を削除、出典の寸法に合わせて拡大縮小、部品を分離。さらに手を加えて、以前の Falcon 9、Falcon Heavy、着陸した第1段も作成 |
+| Dragon 2 | SpaceX - Dragon 2 | [KUBAHA](https://sketchfab.com/KUBAHA) | [Sketchfab](https://sketchfab.com/3d-models/spacex-dragon-2-1b125e30a2cb442288580290536fbe5d) | Reduced, rescaled to sourced sizes, parts separated; changed further into the cargo version<br>軽量化、出典の寸法に合わせて拡大縮小、部品を分離。さらに手を加えて貨物型も作成 |
 | Dragon 1 | SpaceX Cargo Dragon | [ProgressTH](https://sketchfab.com/ProgressTH) | [Sketchfab](https://sketchfab.com/3d-models/spacex-cargo-dragon-0ca8951e47b343dc8a41e23b3e9c55e5) | Merged, logo and hidden pressure vessel removed, rescaled to sourced sizes, parts separated<br>結合、ロゴと隠れた与圧容器を削除、出典の寸法に合わせて拡大縮小、部品を分離 |
-| Falcon Heavy | SpaceX Falcon Heavy(Low Poly) | [Antonio_Adams](https://sketchfab.com/AAdams3112) | [Sketchfab](https://sketchfab.com/3d-models/spacex-falcon-heavylow-poly-0dc068a462e34258b3872085a7f592c8) | Wordmark and logos painted out, rescaled to sourced sizes, side boosters separated<br>ワードマークとロゴを塗りつぶし、出典の寸法に合わせて拡大縮小、サイドブースターを分離 |
 | Roadster, first generation | 2008 Roadster | [the 86 guy](https://sketchfab.com/the_86_guy) | [Sketchfab](https://sketchfab.com/3d-models/2008-tesla-roadster-317dabbe5e824948a92091f7bd39c2de) | Badges and lettering removed, roof off, bonnet bare carbon, reduced, rescaled to the sourced length<br>バッジと文字を削除、屋根を外し、ボンネットは素のカーボン、軽量化、出典の全長に合わせて拡大縮小 |
 | Roadster, second generation | Roadster 2020 | [metarex.4d](https://sketchfab.com/metarex.4d) | [Sketchfab](https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8) | Badges and lettering removed, reduced, rescaled to the sourced wheelbase, repainted<br>バッジと文字を削除、軽量化、出典のホイールベースに合わせて拡大縮小、塗り直し |
 | Roadster, second generation, another model | Roadster 2.0 (Will be enchanced soon), its wheels Roadster fly wheels | [Michael (gmmichaelonearth)](https://sketchfab.com/gmmichaelonearth), its wheels [minchou19](https://sketchfab.com/minchou19) | [Sketchfab](https://sketchfab.com/3d-models/tesla-roadster-20-will-be-enchanced-soon-8d5da3904e434fc3830edf558cb9014d), [its wheels](https://sketchfab.com/3d-models/tesla-roadster-fly-wheels-31a0476f5fd14fc282e799b8ae4ae4f3) | Wheel caps with a mark removed, reduced, rescaled to the sourced wheelbase, repainted<br>マークのあるホイールキャップを削除、軽量化、出典のホイールベースに合わせて拡大縮小、塗り直し |
@@ -197,9 +197,9 @@ Starlink V3's painted model is by [William Jacobs](https://github.com/wjacobs203
 
 Starlink V3 の塗装モデルは [William Jacobs](https://github.com/wjacobs20301) の作品で、[MIT ライセンス](NOTICE.md#starlink-v3s-model-mit)です。翼はこのパッケージが組み立てています。
 
-Every model in the table above is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NASA is named as the source of its models, as its guidelines ask, with no suggestion that it endorses this package, and no NASA logo, insignia, flag or lettering is shipped: [NOTICE.md](NOTICE.md) says what that rests on. Starship Blocks 1, 2 and 4 and the older Falcon 9s are painted by this package's own code: no model is stretched to stand in for another version.
+Every model in the table above is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NASA is named as the source of its models, as its guidelines ask, with no suggestion that it endorses this package, and no NASA logo, insignia, flag or lettering is shipped: [NOTICE.md](NOTICE.md) says what that rests on. Versions with no model of their own were made by changing the nearest one: Starship Blocks 2 and 4 from Block 3, the later Block 1 booster from the first one, and the earlier Falcon 9s and Falcon Heavy from Falcon 9 Block 5. [NOTICE.md](NOTICE.md) lists every change.
 
-上の表のモデルは、すべて [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) です。NASA のモデルは、そのガイドラインの求めに従って出典を NASA と示しています。NASA がこのパッケージを推奨しているという意味ではなく、NASA のロゴ、記章、旗、文字は含めていません。その根拠は [NOTICE.md](NOTICE.md) にあります。Starship の Block 1、2、4 と古い Falcon 9 は、このパッケージのコードで塗っています。ある版のモデルを伸ばして別の版の代わりにすることはありません。
+上の表のモデルは、すべて [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) です。NASA のモデルは、そのガイドラインの求めに従って出典を NASA と示しています。NASA がこのパッケージを推奨しているという意味ではなく、NASA のロゴ、記章、旗、文字は含めていません。その根拠は [NOTICE.md](NOTICE.md) にあります。専用のモデルがない型式は、いちばん近い型式のモデルに手を加えて作りました。Starship の Block 2 と Block 4 は Block 3 を、のちの Block 1 のブースターは最初のブースターを、以前の Falcon 9 と Falcon Heavy は Falcon 9 Block 5 をもとにしています。変更点はすべて [NOTICE.md](NOTICE.md) にあります。
 
 **No mesh or drawing carries a logo, a wordmark or a flag.** Rocket names appear only as plain descriptive words. The element's `flags` attribute can show a rocket's country flag in the corner of the picture, beside the drawing and never on it, from the optional peer `@johnmorrisdotca/hata` (see [Variants and sourced sizes](docs/guides/variants-and-sources.md)). All trademarks belong to their owners, and this project is not affiliated with or endorsed by SpaceX, NASA or any other maker or agency named here. [NOTICE.md](NOTICE.md) names each source and what was taken from it.
 
@@ -280,7 +280,7 @@ Each guide has a Japanese twin in [docs/guides/ja](docs/guides/ja).
 
 ## How to cite / 引用方法
 
-> Morris, J. (2026). *Uchusen Rockets* (version 0.44.1) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
+> Morris, J. (2026). *Uchusen Rockets* (version 0.45.0) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
 
 
 
@@ -303,10 +303,10 @@ Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBU
 ## The family / ファミリー
 
 <!-- family:start (made by kazoku-family-readme from @johnmorrisdotca/kazoku-ui/family-template; change that, not this) -->
-Uchusen Rockets is one of forty-six packages, each made for the same site, each at
-[github.com/johnmorrisdotca](https://github.com/johnmorrisdotca) or [github.com/spxis](https://github.com/spxis). The code of every one is MIT.
+Uchusen Rockets is one of forty-seven packages, each made for the same site, each at
+[github.com/johnmorrisdotca](https://github.com/johnmorrisdotca) or [github.com/spxis](https://github.com/spxis). Each is MIT unless it says otherwise.
 
-Uchusen Rockets は、同じサイトのために作られた 46 個のパッケージの一つです。どのパッケージも上の2か所のいずれかにあり、コードはすべて MIT ライセンスです。
+Uchusen Rockets は、同じサイトのために作られた 47 個のパッケージの一つです。どのパッケージも上の2か所のいずれかにあります。特に書かれていなければ、ライセンスは MIT です。
 
 **Games — board / ボードゲーム**
 
@@ -423,6 +423,8 @@ Uchusen Rockets は、同じサイトのために作られた 46 個のパッケ
 
 **Fonts / フォント**
 
+- [Asanova](https://github.com/johnmorrisdotca/asanova) (アサノヴァ), [demo](https://johnmorrisdotca.github.io/asanova/): a single-case Latin and kana display font.
+  欧文大文字とかなの見出し用書体。
 - [Microma JP](https://github.com/johnmorrisdotca/michroma-jp) (ミクロマ): a wide Latin and kana display font.
   横長の欧文・かな書体。
 
@@ -434,9 +436,9 @@ Uchusen Rockets は、同じサイトのために作られた 46 個のパッケ
   チケットとテレメトリーのクライアント。
 
 
-**This package is Uchusen Rockets.** The demos of all forty-six share one header and footer, so each links the rest.
+**This package is Uchusen Rockets.** The demos of all forty-seven share one header and footer, so each links the rest.
 
-**このパッケージは Uchusen Rockets です。** 46 個のデモはすべて同じヘッダーとフッターを使い、どのデモからもほかのデモに移れます。
+**このパッケージは Uchusen Rockets です。** 47 個のデモはすべて同じヘッダーとフッターを使い、どのデモからもほかのデモに移れます。
 <!-- family:end -->
 
 ## The rest / 関連資料

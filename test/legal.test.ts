@@ -41,6 +41,8 @@ test("no material is named for a product or a mark", () => {
 /** NASA's models that had no mark to remove: looked at, from every side. The station's parts, `iss-*.glb`, are one of them. */
 const NO_MARKS_FOUND = new Set(["mercury-capsule.glb", "space-shuttle-stack-external-tank.glb", "space-shuttle-stack-srb.glb"]);
 const OUR_MATERIALS = new Set([...Object.keys(MATERIALS), "atlas", "painted"]);
+/** The models this package draws itself, by scripts/make-detail.ts: each is as tall as its part. */
+const OWN_HEIGHTS = new Map(PART_ENTRIES.flatMap(({ record }) => (record.painted && !record.painted.credit ? [[record.painted.file, record.height] as const] : [])));
 const modelFiles = readdirSync("models").filter((name) => name.endsWith(".glb"));
 
 test("a painted model carries no logo: only our materials, only the images chosen, and its credit", () => {
@@ -52,7 +54,8 @@ test("a painted model carries no logo: only our materials, only the images chose
     assert.ok((json.images?.length ?? 0) <= 4, `${name}: ${json.images?.length} images`);
     // the materials that carried a mark are gone by name too
     assert.ok(!/logo|serial|wordmark/i.test(JSON.stringify(json.materials)), name);
-    assert.match(json.asset.extras.license, /CC-BY-4\.0|CC0-1\.0|^MIT, Copyright|^Public domain, NASA /, name);
+    if (OWN_HEIGHTS.has(name)) assert.deepEqual([json.asset.extras.author, json.asset.extras.license, json.images], ["uchusen-rockets", "MIT", undefined], name);
+    else assert.match(json.asset.extras.license, /CC-BY-4\.0|CC0-1\.0|^MIT, Copyright|^Public domain, NASA /, name);
     assert.ok(json.asset.extras.author && json.asset.extras.source && json.asset.extras.title, name);
     assert.ok(json.asset.extras.changes, `${name} says what was changed`);
   }
@@ -60,21 +63,39 @@ test("a painted model carries no logo: only our materials, only the images chose
 
 test("each painted model is under 8 MB and to its sourced size", () => {
   const sized: Record<string, [number, number]> = {
+    "starship-v2-ship.glb": [52.1, 9],
+    "starship-v4-booster.glb": [81, 9],
+    "starship-v4-ship.glb": [61, 9],
     "starship-v3-booster.glb": [72.3, 9],
     "starship-v3-ship.glb": [52.1, 9],
+    "starship-v1-booster.glb": [71, 9],
     "starship-v1-flight1-booster.glb": [69, 9],
     "starship-v1-flight1-ship.glb": [50.3, 9],
+    "launch-tower-arms-closed.glb": [24.91, 19.35],
+    "launch-tower-arms-open.glb": [24.91, 33.59],
+    "launch-tower-mount.glb": [23.71, 64],
+    "launch-tower-tower.glb": [149.35, 26.55],
     "starship-2019-ship.glb": [50, Number.NaN],
     "falcon-9-block-5-first-stage.glb": [47.7, 3.7],
-    "falcon-9-block-5-second-stage.glb": [10.85, 3.7],
+    // from the engine's mount to the payload's: the nozzle under it is this package's own
+    "falcon-9-block-5-second-stage.glb": [10.8, 3.7],
     "falcon-9-block-5-fairing.glb": [13.1, 5.2],
+    // 47.7 m of stage, held two metres up by its legs
+    "falcon-9-block-5-landed.glb": [49.7, Number.NaN],
+    "falcon-9-ft-first-stage.glb": [47.7, 3.7],
+    "falcon-9-v1.1-first-stage.glb": [46, 3.7],
+    "falcon-9-v1.1-second-stage.glb": [11.1, 3.7],
+    "falcon-9-v1.0-first-stage.glb": [44.5, 3.7],
+    "falcon-9-v1.0-second-stage.glb": [5.8, 3.7],
+    "falcon-9-v1.0-fairing.glb": [6.4, 5.2],
     "dragon-dragon-2-trunk.glb": [3.94, 3.7],
     "dragon-dragon-2-capsule.glb": [4.5, 4],
+    "dragon-cargo-dragon-2-trunk.glb": [3.94, 3.7],
+    "dragon-cargo-dragon-2-capsule.glb": [4.5, 4],
     "dragon-dragon-1-trunk.glb": [2.3, 3.7],
     "dragon-dragon-1-capsule.glb": [3.8, 3.7],
     "falcon-heavy-falcon-heavy-centre.glb": [70, 3.7],
-    "falcon-heavy-falcon-heavy-side-left.glb": [45.57, 3.7],
-    "falcon-heavy-falcon-heavy-side-right.glb": [45.57, 3.7],
+    "falcon-heavy-falcon-heavy-side.glb": [45.57, 3.7],
     "grasshopper-grasshopper-vehicle.glb": [32, Number.NaN],
     "space-shuttle-discovery-orbiter.glb": [37.24, 23.79],
     "lunar-module-descent.glb": [3.96, 9.4],
@@ -180,6 +201,11 @@ test("each painted model is under 8 MB and to its sourced size", () => {
       hi = Math.max(hi, accessor.max[1] / unit);
     }
     const height = (hi - lo) * scale;
+    const own = OWN_HEIGHTS.get(name);
+    if (own) {
+      assert.ok(lift + lo * scale > -0.1 && Math.abs(lift + hi * scale - own) / own < 0.012, `${name}: from ${lift + lo * scale} to ${lift + hi * scale} against ${own}`);
+      continue;
+    }
     const want = sized[name];
     assert.ok(want, `${name} has no sourced size in this test`);
     assert.ok(Math.abs(height - want[0]) / want[0] < 0.012, `${name}: ${height} against ${want[0]}, lift ${lift}`);
@@ -195,6 +221,14 @@ test("NASA's models have a dated public-domain notice, carry no marks and imply 
   for (const name of modelFiles) {
     const extras = (JSON.parse(glbJson(new Uint8Array(readFileSync(join("models", name))))) as { asset: { extras: Record<string, string> } }).asset.extras;
     if (extras.author === "NASA") assert.ok(/painted out|removed|no mark/i.test(extras.changes) || NO_MARKS_FOUND.has(name) || name.startsWith("iss-"), `${name} says what became of its marks`);
+  }
+});
+
+test("each model this package draws itself is there, and the notice names its rocket's files as MIT", () => {
+  const notice = readFileSync("NOTICE.md", "utf8");
+  for (const name of OWN_HEIGHTS.keys()) {
+    assert.ok(modelFiles.includes(name), name);
+    assert.ok([...notice.matchAll(/`([a-z0-9-]+-)\*\.glb`/g)].some(([, start]) => name.startsWith(start)), name);
   }
 });
 
@@ -243,7 +277,9 @@ test("nothing private, no other project's name, no word on who did the work", ()
 test("the code that draws has no mark in it, and takes nothing from a source it may not use", () => {
   const banned = /appleMark|"Logo"\s*:\s*"|thingiverse|Spiri0|Forest Katsch|Crew_Dragon/i;
   for (const file of [...walk("src"), ...walk("scripts").filter((name) => !name.endsWith("model-recipes.ts"))]) {
-    const text = readFileSync(file, "utf8");
+    let text = readFileSync(file, "utf8");
+    // the launch tower is CC BY and must link to its maker; every other address there stays banned
+    if (file === "src/data/credits.ts") for (const url of ["https://www.thingiverse.com/mikenotbrick", "https://www.thingiverse.com/thing:5908857"]) text = text.replaceAll(`"${url}"`, "");
     assert.ok(!banned.test(text), `${file}: ${banned.exec(text)?.[0]}`);
   }
 });

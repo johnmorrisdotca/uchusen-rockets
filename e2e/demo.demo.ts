@@ -390,11 +390,11 @@ test("the page opens on the painted model for the variant on screen, and the cre
   expect(models.sort()).toEqual(["starship-v3-booster.glb", "starship-v3-ship.glb"]);
   await press(page, "look-painted");
   const back = models.length;
-  // Block 2 has no model: its paint is this package's own, and it says so
+  // Block 2's ship is made from Block 3's model, on the later Block 1 booster
   await press(page, "variant-v2");
-  await expect(hero(page)).toHaveAttribute("data-painted", "code", { timeout: 60_000 });
-  await expect(credit).toContainText("own code");
-  expect(models.length).toBe(back);
+  await expect.poll(() => models.slice(back).sort(), { timeout: 60_000 }).toEqual(["starship-v1-booster.glb", "starship-v2-ship.glb"]);
+  await expect(hero(page)).toHaveAttribute("data-painted", "model", { timeout: 60_000 });
+  await expect(credit).toContainText("Clarence365");
   await press(page, "variant-2019");
   await expect(credit).toContainText("MartianDays");
   await expect(hero(page)).toHaveAttribute("data-painted", "model", { timeout: 60_000 });
@@ -683,7 +683,7 @@ test("the sources and the credits are on the page, and the page says no one endo
   await press(page, "more-sources");
   await expect(page.locator('[data-testid="sources"]')).toContainText("Wikipedia");
   const credits = page.locator('[data-testid="credits"]');
-  for (const name of ["Clarence365", "clarence365", "MartianDays", "Stanley Creative", "KUBAHA", "ProgressTH", "Antonio_Adams", "Echo_3"]) await expect(credits).toContainText(name);
+  for (const name of ["Clarence365", "clarence365", "MartianDays", "Stanley Creative", "KUBAHA", "ProgressTH", "Echo_3"]) await expect(credits).toContainText(name);
   await expect(page.locator("#legal")).toContainText("not affiliated with or endorsed by SpaceX");
   await press(page, "more-planned");
   await expect(page.locator("#planned-title")).toHaveText("Still to come");
@@ -737,7 +737,7 @@ test("each rocket's painted look fetches only its own models, and credits their 
   const credit = page.locator('[data-testid="credit"]');
   for (const [rocket, creator, count] of [
     ["falcon-9", "Stanley Creative", 3],
-    ["falcon-heavy", "Antonio_Adams", 3],
+    ["falcon-heavy", "Stanley Creative", 2],
     ["dragon", "KUBAHA", 2],
     ["grasshopper", "Echo_3", 1],
   ] as const) {
@@ -747,8 +747,7 @@ test("each rocket's painted look fetches only its own models, and credits their 
     await expect(hero(page)).toHaveAttribute("data-painted", "model", { timeout: 90_000 });
     expect(models.length).toBe(count);
   }
-  await press(page, "rocket-falcon-9");
-  await press(page, "variant-v1.0");
+  await press(page, "rocket-falcon-1");
   await expect(credit).toContainText("own code");
   await expect(hero(page)).toHaveAttribute("data-painted", "code", { timeout: 60_000 });
   expect(problems).toEqual([]);

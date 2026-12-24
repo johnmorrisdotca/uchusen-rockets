@@ -33,7 +33,7 @@ const report = check({ rocket: "starship", variant: "v3" });
 for (const credit of report.credits) console.log(credit.id, credit.licence, "-", creditLine(credit.id));
 ```
 
-A rocket shown as one part credits that part only. A variant this package paints itself, like Starship Blocks 2 and 4, needs no credit because no licensed model is used: no model is stretched to stand in for another version.
+A rocket shown as one part credits that part only. A version made by changing another version's model, like Starship Blocks 2 and 4 or the earlier Falcon 9s, needs the same credit as the model it came from. A part this package paints itself needs none, because no licensed model is used.
 
 ## Embeds carry the credit for you
 

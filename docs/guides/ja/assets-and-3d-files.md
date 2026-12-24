@@ -18,7 +18,7 @@ description: 同梱の .glb と .svg をそのまま使い、build で自分用�
 | `parts/raptor-vacuum.glb` | 小さな部品。 |
 | `models/starship-v3-booster.glb` | 彩色モデル。CC BY 4.0。 |
 
-すべてメートル単位で、Y が上、部品の底が軸上にあり、風上側が +Z です。位置と法線は `KHR_mesh_quantization` で量子化されており、three.js などのビューアーはデコーダーなしで読めます。
+すべてメートル単位で、Y が上、部品の底が軸上にあり、風上側が +Z です。位置と法線はビット数の少ない数値（`KHR_mesh_quantization`）で入っていて、three.js などのビューアーはデコーダーなしで読めます。`models/` の彩色モデルはさらに圧縮してあり、デコーダーが必要です。下の説明を見てください。
 
 ## そのまま使う
 
@@ -34,6 +34,20 @@ import { assetPathOf } from "@johnmorrisdotca/uchusen-rockets";
 console.log(assetPathOf({ rocket: "falcon-9", variant: "block-5", show: "apart", look: "thick" }));
 console.log(assetPathOf({ rocket: "falcon-9", variant: "block-5", view: "side" }));
 ```
+
+## 彩色モデルを自分で読み込む
+
+`models/` のファイルは `EXT_meshopt_compression` で圧縮してあり、大きさは半分以下です。`<uchusen-rocket>` 要素は、これを自動で展開します。自分の `GLTFLoader` で読み込むときは、three.js に付いているデコーダーを渡してください。渡さないと読み込めません。
+
+```ts no-run
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const { scene } = await loader.loadAsync("/static/uchusen-assets/models/starship-v3-ship.glb");
+```
+
+デコーダーは WebAssembly を使います。コンテンツセキュリティポリシーのあるページでは、`script-src 'wasm-unsafe-eval'` で許可してください。圧縮したファイルを読めないソフトで使うときは、`npx @gltf-transform/cli copy starship-v3-ship.glb plain.glb` で圧縮していないファイルを作れます。ここにあるほかの `.glb` と、`build` で作る `.glb` は圧縮していません。
 
 ## 自分で作る
 

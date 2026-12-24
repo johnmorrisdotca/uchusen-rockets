@@ -3,8 +3,8 @@
 // The pieces are found by position, so a piece the simplifier split from the rest goes with the specks only when it is small too. The picture and the other pieces are not touched.
 import { readFileSync, writeFileSync } from "node:fs";
 import process from "node:process";
-import { type Accessor, Document, NodeIO, type Primitive } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { type Accessor, Document, type Primitive } from "@gltf-transform/core";
+import { modelIo, packModel } from "./pack-models.ts";
 import { prune } from "@gltf-transform/functions";
 
 /** The floor `trimBelow` is usually given: seven centimetres, under 3% of Parker's 2.4 m heat shield. */
@@ -126,10 +126,10 @@ export async function trimSpecks(doc: Document, floor: number = SPECK_FLOOR): Pr
 
 /** Trims one file in place. */
 export async function trimFile(file: string, floor: number = SPECK_FLOOR): Promise<{ pieces: number; triangles: number }> {
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const io = await modelIo();
   const doc = await io.readBinary(new Uint8Array(readFileSync(file)));
   const result = await trimSpecks(doc, floor);
-  if (result.pieces > 0) writeFileSync(file, await io.writeBinary(doc));
+  if (result.pieces > 0) writeFileSync(file, await packModel(await io.writeBinary(doc)));
   return result;
 }
 

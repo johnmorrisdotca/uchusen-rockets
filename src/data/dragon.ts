@@ -51,7 +51,7 @@ export const DRAGON_VARIANTS: readonly Variant[] = [
     status: "flown",
     firstFlight: said("2020-12-06", D2, { note: "CRS-21." }),
     slots: ["trunk", "capsule"],
-    note: "The cargo version of Dragon 2. Its article gives one set of sizes for both versions, and says Cargo Dragon lacks Crew Dragon's seats, controls, life support, windows and SuperDraco abort engines. Painted by this package's own code: the licensed model shows Crew Dragon, with windows, and no model stands in for another version.",
+    note: "The cargo version of Dragon 2. Its article gives one set of sizes for both versions, and says Cargo Dragon lacks Crew Dragon's seats, controls, life support, windows and SuperDraco abort engines. The painted look is a model of Crew Dragon, changed by this package as photographs of the cargo version show it: no windows, its engine bays closed, two fins on its trunk.",
     facts: {
       height: m(8.1, D2, { note: "Capsule with trunk: the article's one figure for both versions." }),
       diameter: m(4, D2),

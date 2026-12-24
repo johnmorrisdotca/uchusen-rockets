@@ -2,6 +2,7 @@
 // and Grasshopper take their proportions from their licensed models at the sourced sizes (see NOTICE.md), and the older Falcons from the sourced totals and the documented differences.
 import { MVAC_EXIT_DIAMETER } from "../data/falcon.ts";
 import { deg } from "../framing.ts";
+import type { MaterialName } from "./materials.ts";
 import { type Lathe, type Piece, pointOf, radial, strut, type Vec3 } from "./pieces.ts";
 import { gridFin } from "./starship.ts";
 
@@ -24,6 +25,10 @@ export interface FirstStageDraw {
   engines: "octaweb" | "grid";
   legs: boolean;
   fins: boolean;
+  /** The interstage: white until Block 5. */
+  top?: MaterialName;
+  /** Legs and raceway: white until Block 5. */
+  trim?: MaterialName;
 }
 
 export interface FalconDraw {
@@ -35,8 +40,8 @@ export interface FalconDraw {
 const R = 1.85;
 
 /** Each part's height is the sourced figure where there is one; the others share out what the sourced whole leaves, so the parts add up to it. */
-const falconOf = (first: number, interstage: number, secondHeight: number, joint: number, fairing: number, fairingRadius: number, engines: "octaweb" | "grid", legs: boolean, fins: boolean): FalconDraw => ({
-  first: { height: first, interstage, radius: R, engines, legs, fins },
+const falconOf = (first: number, interstage: number, secondHeight: number, joint: number, fairing: number, fairingRadius: number, engines: "octaweb" | "grid", legs: boolean, fins: boolean, paint: MaterialName = "white"): FalconDraw => ({
+  first: { height: first, interstage, radius: R, engines, legs, fins, top: paint, trim: paint },
   // the v1.0's Merlin 1C Vacuum has no sourced width, so its nozzle keeps its drawn proportion
   second: { height: secondHeight, joint, radius: R, nozzle: joint * 0.9, exit: engines === "grid" ? R * 0.62 : (MVAC_EXIT_DIAMETER.value ?? 0) / 2 },
   fairing: { height: fairing, radius: fairingRadius },
@@ -48,17 +53,17 @@ export const FALCON_DRAWS: Readonly<Record<string, FalconDraw>> = {
   // 68.4 m in all: 41.2 m of stage
   "v1.1": falconOf(46, 4.8, 13.8, 4.5, 13.1, 2.6, "octaweb", true, false),
   ft: falconOf(47.7, 6.5, 13.8, 4.8, 13.1, 2.6, "octaweb", true, true),
-  "block-5": falconOf(47.7, 6.5, 13.8, 4.8, 13.1, 2.6, "octaweb", true, true),
+  "block-5": falconOf(47.7, 6.5, 13.8, 4.8, 13.1, 2.6, "octaweb", true, true, "black"),
 };
 
 function firstStage(d: FirstStageDraw, withTop: boolean): Piece[] {
-  const { height: H, interstage, radius: r } = d;
+  const { height: H, interstage, radius: r, top = "black", trim = "black" } = d;
   const tank = H - interstage;
   const pieces: Piece[] = [];
   const skirt = 1.2;
   const hull: Lathe = { kind: "lathe", material: "white", segs: 48, uv: false, body: true, outline: true, profile: [[r, skirt], [r, tank]], rings: [skirt + 0.02, tank * 0.28, tank * 0.74], welds: [tank * 0.5, tank * 0.62, tank * 0.86] };
   pieces.push(hull);
-  if (withTop) pieces.push({ kind: "lathe", material: "black", segs: 48, body: true, outline: true, profile: [[r, tank], [r, H]], rings: [tank + 0.02, H - 0.02], welds: [tank + interstage * 0.5] });
+  if (withTop) pieces.push({ kind: "lathe", material: top, segs: 48, body: true, outline: true, profile: [[r, tank], [r, H]], rings: [tank + 0.02, H - 0.02], welds: [tank + interstage * 0.5] });
   pieces.push({ kind: "lathe", material: "soot", segs: 36, under: true, profile: [[0, skirt + 0.5], [r - 0.1, skirt + 0.5], [r, skirt]], rings: [skirt + 0.5] });
   if (d.engines === "grid") {
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) pieces.push(...merlin([i * 1.05, j * 1.05], 0, 0.42, 2));
@@ -70,11 +75,11 @@ function firstStage(d: FirstStageDraw, withTop: boolean): Piece[] {
     }
   }
   // a raceway up the back
-  pieces.push(strut("black", pointOf(radial(Math.PI), r + 0.06, skirt + 1), pointOf(radial(Math.PI), r + 0.06, tank + 0.5), 0.28, 0.14, { plain: false }));
+  pieces.push(strut(trim, pointOf(radial(Math.PI), r + 0.06, skirt + 1), pointOf(radial(Math.PI), r + 0.06, tank + 0.5), 0.28, 0.14, { plain: false }));
   if (d.legs)
     for (const az of [45, 135, 225, 315]) {
       const frame = radial(deg(az));
-      pieces.push({ kind: "plate", material: "black", frame, outline: [[r - 0.05, 0.8], [r + 0.5, 0.8], [r + 0.55, 3], [r + 0.15, 10.5], [r - 0.05, 11]], thickness: 1.2, move: { name: "legs", pivot: pointOf(frame, r + 0.2, 0.8), axis: frame.w } });
+      pieces.push({ kind: "plate", material: trim, frame, outline: [[r - 0.05, 0.8], [r + 0.5, 0.8], [r + 0.55, 3], [r + 0.15, 10.5], [r - 0.05, 11]], thickness: 1.2, move: { name: "legs", pivot: pointOf(frame, r + 0.2, 0.8), axis: frame.w } });
     }
   if (d.fins) for (const az of [45, 135, 225, 315]) pieces.push(...gridFin(az, tank + 0.1, r, r + 1.4, 1.5, 0.3, false, { name: "grid-fins", about: "tangent" }));
   return pieces;
@@ -161,7 +166,8 @@ export function trunk(d: DragonDraw): Piece[] {
     const half = (y: number): readonly [number, number] => { void y; return [-Math.PI / 2, Math.PI / 2]; };
     pieces.push({ kind: "lathe", material: "solar", segs: 40, body: true, profile: [[r, 0], [r, H]], arc: half, rings: [H - 0.02] });
     pieces.push({ kind: "lathe", material: "white", segs: 40, body: true, profile: [[r, 0], [r, H]], arc: () => [Math.PI / 2, (3 * Math.PI) / 2], rings: [H - 0.02] });
-    for (const az of [45, 135, 225, 315]) pieces.push({ kind: "plate", material: "white", frame: radial(deg(az)), outline: [[r - 0.05, 0], [r + 0.6, 0], [r + 0.25, 1.4], [r - 0.05, 1.8]], thickness: 0.12 });
+    // the cargo version, the one with no windows, has two
+    for (const az of d.windows ? [45, 135, 225, 315] : [90, 270]) pieces.push({ kind: "plate", material: "white", frame: radial(deg(az)), outline: [[r - 0.05, 0], [r + 0.6, 0], [r + 0.25, 1.4], [r - 0.05, 1.8]], thickness: 0.12 });
   } else {
     pieces.push({ kind: "lathe", material: "white", segs: 40, body: true, outline: true, profile: [[r, 0], [r, H]], rings: [0.02, H - 0.02], welds: [H * 0.5] });
   }
@@ -201,7 +207,9 @@ export function sideBooster(height: number, r: number, side: 1 | -1): Piece[] {
 export function centreCore(height: number, r: number): Piece[] {
   const first = 47.7;
   // The legs were already a moving group. The grid fins turn the same way as Falcon 9's. The upper stage and the fairing stay on this one part.
-  const pieces = firstStage({ height: first, interstage: 6.5, radius: r, engines: "octaweb", legs: true, fins: true }, true);
+  const pieces = firstStage({ height: first, interstage: 6.5, radius: r, engines: "octaweb", legs: true, fins: true, top: "white" }, true);
+  // a thin black ring where the fins hinge, and white above it
+  pieces.push({ kind: "lathe", material: "black", segs: 48, body: true, profile: [[r + 0.01, first - 7.3], [r + 0.01, first - 6.5]], rings: [first - 6.5] });
   const secondTop = height - 13.1;
   pieces.push({ kind: "lathe", material: "white", segs: 40, body: true, outline: true, profile: [[r, first], [r, secondTop]], rings: [secondTop - 0.02] });
   const fair = fairing({ height: 13.1, radius: 2.6 }, r);

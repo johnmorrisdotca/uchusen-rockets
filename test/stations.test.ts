@@ -9,7 +9,8 @@ import { build, buildPart } from "../src/build/index.ts";
 
 const CRAFT = [
   { rocket: "iss", variant: "iss", credit: "nasa-iss", parts: 27, tall: 71.7, wide: 109, tolerance: 0.015 },
-  { rocket: "tiangong", variant: "tiangong", credit: "w29572227-tiangong", parts: 10, tall: 55.6, wide: 39, tolerance: 0.03 },
+  // 39 m is across the two laboratories; the wings on their ends stand 0.7 m past them on each side, as photographs show
+  { rocket: "tiangong", variant: "tiangong", credit: "w29572227-tiangong", parts: 10, tall: 55.6, wide: 39 + 1.4, tolerance: 0.03 },
   { rocket: "hubble", variant: "hubble", credit: "robo-reboot-hubble", parts: 9, tall: 13.2, wide: 10.3, tolerance: 0.01 },
   { rocket: "jupiter-c", variant: "jupiter-c", credit: "nasa-jupiter-c", parts: 4, tall: 21.3, wide: 2.09, tolerance: 0.01 },
 ] as const;

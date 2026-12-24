@@ -21,6 +21,7 @@ import { piecesOf } from "./pieces.ts";
 import { applyMove, readBinaryStl } from "./read-stl.ts";
 import { skipsEmptyPart } from "./recipe-parts.ts";
 import { bakeSheets } from "./sheets.ts";
+import { packModel } from "./pack-models.ts";
 import { trimSpecks } from "./trim-specks.ts";
 import { weld } from "./weld.ts";
 import { acquireBrowserLock } from "@johnmorrisdotca/kazoku-ui/testing";
@@ -563,7 +564,7 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
       console.log(`  ${trimmed.pieces} loose pieces under ${recipe.trimBelow * 100} cm left out (${trimmed.triangles} triangles)`);
     }
     const file = join(outDir, `${recipe.id}-${part.id}.glb`);
-    writeFileSync(file, await io.writeBinary(doc));
+    writeFileSync(file, await packModel(await io.writeBinary(doc)));
     const sizes = hi.map((v, i) => (v - lo[i]).toFixed(2));
     console.log(`${recipe.id}-${part.id}.glb  ${(statSync(file).size / 1024).toFixed(0)} KB (picture ${(picture.length / 1024).toFixed(0)} KB)  ${startTris} to ${outAll.length / 3} triangles  x y z ${sizes.join(" ")} m  y ${lo[1].toFixed(2)} to ${hi[1].toFixed(2)}, x ${lo[0].toFixed(2)} to ${hi[0].toFixed(2)}, z ${lo[2].toFixed(2)} to ${hi[2].toFixed(2)}`);
   }

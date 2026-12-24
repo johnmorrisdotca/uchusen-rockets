@@ -28,11 +28,12 @@ test("Falcon 1e says it was announced and never flew", () => {
   assert.equal(check({ rocket: "falcon-1", variant: "falcon-1e" }).size?.height, 27.4);
 });
 
-test("Cargo Dragon 2 is Dragon 2's sizes with no windows, painted by this package's own code", () => {
+test("Cargo Dragon 2 is Dragon 2's sizes with no windows, painted by a model of its own that says what was changed", () => {
   const glass = (id: string) => (partEntry(id)?.pieces() ?? []).filter((piece) => piece.kind === "plate" && piece.material === "glass").length;
   assert.equal(glass("dragon-dragon-2-capsule"), 4);
   assert.equal(glass("dragon-cargo-dragon-2-capsule"), 0);
-  assert.equal(partEntry("dragon-cargo-dragon-2-capsule")?.record.painted, null);
+  assert.deepEqual(partEntry("dragon-cargo-dragon-2-capsule")?.record.painted, { file: "dragon-cargo-dragon-2-capsule.glb", credit: "kubaha-dragon-2" });
+  assert.match(partEntry("dragon-cargo-dragon-2-capsule")?.record.drawnFrom ?? "", /changed to the cargo version/);
   assert.equal(variantOf("dragon", "cargo-dragon-2")?.firstFlight.value, "2020-12-06");
   assert.ok(Math.abs((check({ rocket: "dragon", variant: "cargo-dragon-2" }).size?.height ?? 0) - 8.1) < 0.01);
 });
@@ -215,8 +216,8 @@ test("Ariane 6, Atlas V 401 and Delta IV Heavy are the sourced stacks, and leave
   assert.equal(a64?.facts.height.value, 63);
   assert.equal(a62?.facts.parts["fairing"]?.value, 14);
   assert.equal(a62?.facts.parts["first-stage"]?.value, null);
-  assert.equal(a62?.facts.parts["srb-left"]?.value, 13.5);
-  assert.equal(a64?.facts.parts["srb-far"]?.value, 13.5);
+  assert.equal(a62?.facts.parts["srb-left"]?.value, 22);
+  assert.equal(a64?.facts.parts["srb-far"]?.value, 22);
   const atlas = variantOf("atlas-v", "401");
   assert.equal(atlas?.facts.parts["first-stage"]?.value, 32.46);
   assert.equal(atlas?.facts.parts["second-stage"]?.value, 12.68);
@@ -227,7 +228,7 @@ test("Ariane 6, Atlas V 401 and Delta IV Heavy are the sourced stacks, and leave
   assert.equal(heavy?.facts.parts["second-stage"]?.value, 13.7);
   assert.equal(heavy?.facts.parts["fairing"]?.value, null);
   assert.equal(bells("ariane-6-a62-first-stage"), 1);
-  assert.equal(bells("atlas-v-401-first-stage"), 1);
+  assert.equal(bells("atlas-v-401-first-stage"), 2, "one RD-180, which has two bells");
   assert.equal(bells("atlas-v-401-second-stage"), 1);
   assert.equal(bells("delta-iv-heavy-heavy-first-stage"), 1);
   assert.equal(bells("delta-iv-heavy-heavy-second-stage"), 1);
@@ -263,19 +264,22 @@ test("Ariane 5 is the stage infoboxes' lengths, the fairing what the least of th
   assert.equal(ROCKETS["ariane-5"].country.value, null);
 });
 
-test("the N1 is its five blocks at the sourced lengths and widths, and what the whole leaves is one part with no width of its own", () => {
+test("the N1 is its five blocks at the sourced lengths and widths, and its shroud stands on Block V over Blocks G and D", () => {
   const n1 = variantOf("n1", "n1");
   const heights = ["first-stage", "second-stage", "third-stage", "fourth-stage", "fifth-stage"].map((slot) => partEntry(`n1-n1-${slot}`)?.record.height);
   assert.deepEqual(heights, [30.09, 20.461, 11.51, 7.91, 5.5]);
   assert.deepEqual(["first-stage", "second-stage", "third-stage", "fourth-stage", "fifth-stage"].map((slot) => partEntry(`n1-n1-${slot}`)?.record.diameter), [16.875, 10.3, 7.6, 4.1, 3.7]);
   assert.deepEqual(["first-stage", "second-stage", "third-stage", "fourth-stage", "fifth-stage"].map((slot) => partEntry(`n1-n1-${slot}`)?.record.sourced.diameter.source), Array(5).fill("russianspaceweb-n1"));
-  assert.ok(Math.abs((partEntry("n1-n1-payload")?.record.height ?? 0) - 29.829) < 1e-9);
+  assert.ok(Math.abs((partEntry("n1-n1-payload")?.record.height ?? 0) - 43.239) < 1e-9);
   assert.equal(n1?.facts.parts["payload"]?.estimate, true);
-  assert.ok(Math.abs((n1?.facts.parts["payload"]?.value ?? 0) - 29.829) < 1e-9);
-  assert.equal(partEntry("n1-n1-payload")?.record.sourced.diameter.estimate, true);
+  assert.ok(Math.abs((n1?.facts.parts["payload"]?.value ?? 0) - 43.239) < 1e-9);
+  assert.equal(partEntry("n1-n1-payload")?.record.sourced.diameter.value, 5.92);
+  assert.equal(partEntry("n1-n1-payload")?.record.sourced.diameter.source, "russianspaceweb-n1-shroud");
+  assert.ok(Math.abs((partEntry("n1-n1-payload")?.record.joints.bottom?.y ?? 0) - 13.41) < 1e-9);
+  assert.ok(Math.abs((check({ rocket: "n1", variant: "n1" }).size?.height ?? 0) - 105.3) < 1e-6);
   assert.equal(n1?.facts.more["Block shapes"]?.estimate, true);
   assert.match(n1?.facts.parts["payload"]?.derivation ?? "", /no source/);
-  assert.match(n1?.facts.more["Block shapes"]?.derivation ?? "", /taper not shown: no source/);
+  assert.match(n1?.facts.more["Block shapes"]?.derivation ?? "", /single frustum/);
   assert.deepEqual(n1?.facts.parts["fifth-stage"]?.others?.map((other) => other.value), [5.7, 6.28]);
   assert.equal(n1?.facts.height.value, 105.3);
   assert.equal(n1?.status, "flown");
@@ -323,7 +327,7 @@ test("an estimate is marked and says how it was worked out, and nothing else car
     }
   for (const part of PART_ENTRIES.filter((entry) => ["ariane-5", "n1", "vanguard-1"].includes(entry.record.rocket)))
     for (const figure of [part.record.sourced.height, part.record.sourced.diameter]) if (figure.estimate) assert.ok(figure.derivation, part.record.id);
-  assert.deepEqual(found.sort(), ["ariane-5 eca fairing", "ariane-5 es fairing", "n1 n1 Block shapes", "n1 n1 payload", "vanguard-1 vanguard-1 craft", "vanguard-1 vanguard-1 height"]);
+  assert.deepEqual(found.sort(), ["ariane-5 eca fairing", "ariane-5 es fairing", "n1 n1 Block shapes", "n1 n1 payload", ...["v3", "v3-stowed"].flatMap((id) => ["Bus length", "Bus thickness", "Bus width", "craft"].map((name) => `starlink ${id} ${name}`)), "vanguard-1 vanguard-1 craft", "vanguard-1 vanguard-1 height"]);
   assert.equal(figureWords({ value: 17.489, source: "wikipedia-ariane-5", estimate: true, derivation: "x" }, " m"), "about 17.489 m");
 });
 
