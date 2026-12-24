@@ -24,6 +24,7 @@ import { applyMove, readBinaryStl } from "./read-stl.ts";
 import { skipsEmptyPart } from "./recipe-parts.ts";
 import { bakeSheets } from "./sheets.ts";
 import { packModel } from "./pack-models.ts";
+import { solarTiles } from "./solar-cells.ts";
 import { trimSpecks } from "./trim-specks.ts";
 import { weld } from "./weld.ts";
 import { acquireBrowserLock } from "@johnmorrisdotca/kazoku-ui/testing";
@@ -297,6 +298,59 @@ function withoutOutsidePictures(bytes: Uint8Array): Uint8Array {
   return out;
 }
 
+/** Takes the two broad faces of every flat box among the panels and draws them as cells and lines instead; the thin edges stay. In metres, where the part stands. */
+function drawPanels(buckets: Map<string, Triangles>, { of, cell, line }: NonNullable<NasaRecipe["panels"]>): void {
+  const blank = (): Triangles => ({ positions: [], normals: [], uvs: [] });
+  const [cells, lines] = [blank(), blank()];
+  for (const [name, t] of [...buckets]) {
+    if (!of.test(name)) continue;
+    // the boxes, found by the corners their triangles share: the file stores them mixed together
+    const boxes: number[][] = [];
+    const holder = new Map<string, number[]>();
+    for (let i = 0; i < t.positions.length / 3; i += 3) {
+      const keys = [0, 1, 2].map((k) => t.positions.slice((i + k) * 3, (i + k) * 3 + 3).map((v) => v.toFixed(3)).join());
+      const held = [...new Set(keys.map((key) => holder.get(key)).filter((one) => one !== undefined))];
+      const box = held[0] ?? [];
+      if (!held.length) boxes.push(box);
+      for (const other of held.slice(1)) {
+        box.push(...other.splice(0));
+        for (const [key, one] of holder) if (one === other) holder.set(key, box);
+      }
+      box.push(i);
+      for (const key of keys) holder.set(key, box);
+    }
+    for (const box of boxes) {
+      if (!box.length) continue;
+      const places = box.flatMap((i) => [i, i + 1, i + 2]);
+      const corners = places.map((i) => t.positions.slice(i * 3, i * 3 + 3));
+      const min = [0, 1, 2].map((k) => Math.min(...corners.map((c) => c[k])));
+      const max = [0, 1, 2].map((k) => Math.max(...corners.map((c) => c[k])));
+      const [thin, short, long] = [0, 1, 2].sort((a, b) => max[a] - min[a] - (max[b] - min[b]));
+      const along = (k: number) => [0, 1, 2].map((d) => (d === k ? max[k] - min[k] : 0)) as [number, number, number];
+      const count = (k: number, size: number) => Math.max(1, Math.round((max[k] - min[k]) / size));
+      for (const side of [min[thin], max[thin]]) {
+        const from = min.map((v, k) => (k === thin ? side : v)) as [number, number, number];
+        const facing = [0, 1, 2].map((k) => (k === thin ? (side === max[thin] ? 1 : -1) : 0));
+        for (const tile of solarTiles(from, along(long), along(short), [count(long, cell[0]), count(short, cell[1])], line)) {
+          const to = tile.line ? lines : cells;
+          for (const k of [0, 1, 2, 0, 2, 3]) {
+            to.positions.push(...tile.corners[k]);
+            to.normals.push(...facing);
+            to.uvs.push(0, 0);
+          }
+        }
+      }
+      // a broad face's own triangles are folded to a point, which leaves them out
+      for (let f = 0; f < places.length; f += 3) {
+        const at = corners.slice(f, f + 3).map((c) => c[thin]);
+        if (Math.max(...at) - Math.min(...at) < (max[thin] - min[thin]) / 2) for (const i of places.slice(f, f + 3)) for (let k = 0; k < 3; k++) t.positions[i * 3 + k] = corners[f][k];
+      }
+    }
+  }
+  buckets.set("cell", cells);
+  buckets.set("line", lines);
+}
+
 async function runRecipe(recipe: NasaRecipe): Promise<void> {
   const parts = new Map<string, Map<string, Triangles>>();
   const paints = new Map<string, Paint>();
@@ -480,6 +534,7 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
       console.log(`${recipe.id}-${part.id}.glb  nothing fell in it: no file`);
       continue;
     }
+    if (recipe.panels) drawPanels(buckets, recipe.panels);
     for (const t of buckets.values()) agree(t);
     // with finishes there is no picture: each material's number stands in its corners' coordinates, which keeps the materials apart while the part is simplified
     const kinds = [...buckets.keys()];

@@ -171,6 +171,7 @@ test("each painted model is under 8 MB and to its sourced size", () => {
     "parker-solar-probe-craft.glb": [2.2, 2.4],
     "cassini-craft.glb": [11.64, 17.94],
     "galileo-craft.glb": [11, 9.19],
+    "mir-craft.glb": [37.36, 22.98],
     "pioneer-craft.glb": [8.25, 4.52],
     "new-horizons-craft.glb": [2.25, 2.76],
     "europa-clipper-craft.glb": [10.98, 30],

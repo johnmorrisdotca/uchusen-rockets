@@ -66,7 +66,7 @@ console.log(Object.keys(ROCKETS));
 ROCKETS.starlink.variants.map((variant) => variant.id).join(","); // "f9-1,f9-2"
 ```
 
-`look` を変えても角度は保ちます。`show` の変更はアニメーションで動き、動きを減らす設定では切り替わります。部品を1つだけ表示すると枠いっぱいになり、その部品の寸法が載ります。どの見た目も、すべての型式とすべての部品の組み合わせで使えます。正面は風を受けるタイルの側、背面は鋼の側です。ミールは基本モジュールとクバントを端どうしでつないだものです。クバント2、クリスタル、スペクトル、プリローダ、太陽電池パドルは描きません。NASA SP-4225 に取り付け位置が書かれていないためです。
+`look` を変えても角度は保ちます。`show` の変更はアニメーションで動き、動きを減らす設定では切り替わります。部品を1つだけ表示すると枠いっぱいになり、その部品の寸法が載ります。どの見た目も、すべての型式とすべての部品の組み合わせで使えます。正面は風を受けるタイルの側、背面は鋼の側です。線画のミールは、基本モジュールとクバントを端どうしでつないだものです。クバント2、クリスタル、スペクトル、プリローダ、太陽電池パドルは線画には描きません。NASA SP-4225 に取り付け位置が書かれていないためです。彩色した見た目は NASA のモデルで、横のモジュールと太陽電池パドルも付いています。
 
 ![The code builder: a row of makers, rockets, variants, parts, looks and views beside the rocket, and under it the embed panel: a size, ten tabs from HTML to Image link, the drawing beside the code, and Copy code, Open the embed page and Read the docs.](../../images/builder.jpg)
 

@@ -69,6 +69,8 @@ export interface NasaRecipe {
   finishes?: Readonly<Record<string, readonly [Finish, string]>>;
   /** Sorts a source's one material into several, by the triangle's middle in the file's own space, its node and the piece it is part of: the name to use in place of the material's own. */
   sort?: (material: string, centre: readonly number[], node: string, piece: PieceBox) => string;
+  /** Flat panels the file has as plain boxes, square to its axes, to be drawn as cells with lines between them: the materials (after `sort`) that are panels, how long about a cell is and how wide a line, in metres. Their faces take the materials "cell" and "line". */
+  panels?: { of: RegExp; cell: readonly [number, number]; line: number };
   /** A material's picture at this share of its size. */
   pictureScale?: Readonly<Record<string, number>>;
   /** The largest picture a part may have, in pixels on a side. */
@@ -338,6 +340,29 @@ const PARKER: NasaPart = { id: "craft", triangles: 5_000, error: 0.02, place: pl
 // Cassini (A). The high-gain antenna is 4.009 of the file's units across: scaled to the sourced 4 m.
 const CASSINI_SCALE = 4 / 4.009;
 const CASSINI: NasaPart = { id: "craft", triangles: 6_000, error: 0.06, place: placer([0, -8.2711, 0], CASSINI_SCALE, CASSINI_SCALE, 0) };
+
+// Mir. The base block's wide section is 187 of the file's units across: scaled to NASA SP-4225's 4.15 m. The file has the base block down its y, its node and Kristall towards +y: turned over, so the base block stands on its node at y 0 with Kvant above it, as this package's plain shape does, and Kristall hangs below. The arrangement, Kristall on the front port with its arrays drawn in and two modules at the sides, is that of 1995.
+const MIR_SCALE = 4.15 / 187.3;
+const MIR: NasaPart = {
+  id: "craft",
+  triangles: 60_000,
+  place: (p, n) => {
+    [p[0], p[1], p[2]] = [(p[0] - 460.5) * MIR_SCALE, (512.5 - p[1]) * MIR_SCALE, -(p[2] + 937) * MIR_SCALE];
+    [n[1], n[2]] = [-n[1], -n[2]];
+  },
+};
+const wide = ({ min, max }: PieceBox) => max.map((v, k) => v - min[k]);
+/** What each piece of Mir is, by its shape: the file has one material. The arrays are the flat boxes; the colours are from photographs of STS-71 to STS-91. */
+function mirPiece(piece: PieceBox): string {
+  const [x, y, z] = wide(piece);
+  const [least, , most] = [x, y, z].sort((a, b) => a - b);
+  if (piece.triangles === 12 && least < 12 && most > 100) return "array";
+  if (most < 24) return "engine";
+  if (piece.triangles === 24) return "radiator";
+  if (piece.triangles === 32) return "fitting";
+  if (piece.min[1] < -365) return "soyuz";
+  return most > 150 || Math.max(x, y, z) / least < 1.25 ? "hull" : "blanket";
+}
 
 // Galileo. Its longest side is 232.1289 of the file's units: scaled to the sourced 11 m magnetometer boom.
 const GALILEO_SCALE = 11 / 232.1289;
@@ -639,6 +664,30 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     freeBorders: true,
     atlas: 128,
     quality: 0.62,
+  },
+  {
+    id: "mir",
+    files: [`${FOLDER}/mir.glb`],
+    title: "Mir",
+    source: "https://science.nasa.gov/3d-resources/mir/",
+    changes: "its one grey changed to the white, blanket and metal colours of NASA's photographs, and its plain solar arrays drawn with cells; rescaled so the base block is the sourced 4.15 m across, and turned to stand on its node. The file has no pictures and no lettering: it carried no mark to remove.",
+    parts: [MIR],
+    partOf: () => MIR,
+    sort: (_material, _centre, _node, piece) => mirPiece(piece),
+    panels: { of: /^array$/, cell: [0.62, 0.55], line: 0.045 },
+    finishes: {
+      hull: ["white", "#d9d7d0"],
+      blanket: ["white", "#b9b2a2"],
+      soyuz: ["white", "#8f9288"],
+      radiator: ["white", "#e6e5e0"],
+      fitting: ["engine-metal", "#8b8d90"],
+      engine: ["engine-metal", "#5d5f63"],
+      array: ["engine-metal", "#a39d8e"],
+      cell: ["solar", "#1a2140"],
+      line: ["engine-metal", "#cfc8b6"],
+    },
+    looseWeld: true,
+    freeBorders: true,
   },
   {
     id: "galileo",

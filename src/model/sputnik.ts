@@ -16,7 +16,7 @@ const craft = (): Piece[] => [
 ];
 
 /** The box the painted model fills with its rods, measured from the file. */
-const REACH = { min: [-1.93, 0, -1.65], max: [1.93, 2.491, 1.65] } as const;
+const REACH = { min: [-1.37, 0, -1.37], max: [1.37, 2.491, 1.37] } as const;
 
 export const SPUTNIK_BUILDS: readonly StackBuild[] = [
   {

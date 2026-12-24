@@ -28,6 +28,7 @@ const ROWS: readonly Row[] = [
   { rocket: "jwst", variant: "jwst", credit: "nasa-jwst", files: ["jwst-craft.glb"] },
   { rocket: "parker-solar-probe", variant: "parker-solar-probe", credit: "nasa-parker", files: ["parker-solar-probe-craft.glb"] },
   { rocket: "cassini", variant: "cassini", credit: "nasa-cassini", files: ["cassini-craft.glb"] },
+  { rocket: "mir", variant: "mir", credit: "nasa-mir", files: ["mir-craft.glb"] },
   { rocket: "galileo", variant: "galileo", credit: "nasa-galileo", files: ["galileo-craft.glb"] },
   { rocket: "pioneer", variant: "pioneer", credit: "nasa-pioneer", files: ["pioneer-craft.glb"] },
   { rocket: "new-horizons", variant: "new-horizons", credit: "nasa-new-horizons", files: ["new-horizons-craft.glb"] },
@@ -73,7 +74,7 @@ for (const { rocket, variant, credit, files } of ROWS)
     for (const file of files) {
       const bytes = statSync(join("models", file)).size;
       assert.ok(bytes <= MAX_BYTES, file);
-      if (file === "voyager-craft.glb" || file === "juno-craft.glb" || file === "jwst-craft.glb" || file === "parker-solar-probe-craft.glb" || file === "cassini-craft.glb" || file === "galileo-craft.glb" || file === "pioneer-craft.glb" || file === "new-horizons-craft.glb" || file === "europa-clipper-craft.glb" || file === "viking-lander-craft.glb" || file === "skylab-craft.glb" || file === "agena-craft.glb" || file === "freedom-7-capsule.glb" || file === "roman-craft.glb") assert.ok(bytes <= 400 * 1024, `${file} is ${(bytes / 1024).toFixed(0)} KB`);
+      if (file === "voyager-craft.glb" || file === "juno-craft.glb" || file === "jwst-craft.glb" || file === "parker-solar-probe-craft.glb" || file === "cassini-craft.glb" || file === "galileo-craft.glb" || file === "pioneer-craft.glb" || file === "new-horizons-craft.glb" || file === "europa-clipper-craft.glb" || file === "viking-lander-craft.glb" || file === "skylab-craft.glb" || file === "agena-craft.glb" || file === "freedom-7-capsule.glb" || file === "roman-craft.glb" || file === "mir-craft.glb") assert.ok(bytes <= 400 * 1024, `${file} is ${(bytes / 1024).toFixed(0)} KB`);
     }
     // Voyager's antenna is the sourced 3.7 m, which is the file's Z. Juno's sourced 20 m is tip to tip; the file's height at that scale is 6.89 m.
     if (rocket === "voyager") assert.ok(Math.abs(glbSpan("voyager-craft.glb", 2) - 3.7) / 3.7 < 0.05);
@@ -92,6 +93,8 @@ for (const { rocket, variant, credit, files } of ROWS)
     if (rocket === "agena") assert.ok(Math.abs(glbSpan("agena-craft.glb", 1) - 9.75) / 9.75 < 0.05);
     if (rocket === "freedom-7") assert.ok(Math.abs(glbSpan("freedom-7-capsule.glb", 1) - 2.9) / 2.9 < 0.05);
     if (rocket === "roman") assert.ok(Math.abs(glbSpan("roman-craft.glb", 0) - 6.82) / 6.82 < 0.05);
+    // the arrays and modules past the base block have no sourced span: the file is 37.36 m from Kristall to the Soyuz at the base block's 4.15 m
+    if (rocket === "mir") assert.ok(Math.abs(glbSpan("mir-craft.glb", 1) - 37.36) / 37.36 < 0.05);
     const built = build({ rocket, variant });
     assert.ok(built.parts.every((part) => part.record.painted && part.pieces.length > 0));
     assert.ok(built.svg({ look: "line" }).startsWith("<svg"));

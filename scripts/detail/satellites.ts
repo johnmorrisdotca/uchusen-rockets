@@ -1,4 +1,5 @@
-// The first small satellites, for the painted look. Sizes are the sourced ones in src/data; what is judged from photographs says so.
+// The first small satellites and Tiangong-1, for the painted look. Sizes are the sourced ones in src/data; what is judged from photographs says so.
+import { TIANGONG_1 } from "../../src/data/tiangong1.ts";
 import { VANGUARD_ANTENNA_DIAMETER, VANGUARD_DIAMETER, VANGUARD_SPAN } from "../../src/data/vanguard.ts";
 import { EXPLORER_1 } from "../../src/data/explorer.ts";
 import { LAGEOS_1 } from "../../src/data/lageos.ts";
@@ -6,6 +7,7 @@ import { SPUTNIK_1, SPUTNIK_DIAMETER } from "../../src/data/sputnik.ts";
 import { SPUTNIK_FOOT } from "../../src/model/sputnik.ts";
 import { along, near, type Part, polar, type V3 } from "./kit.ts";
 import type { Detail } from "./paint.ts";
+import { solarTiles } from "../solar-cells.ts";
 
 const figure = (value: number | string | null | undefined): number => {
   if (typeof value !== "number") throw new Error("a sourced figure is missing");
@@ -22,8 +24,9 @@ function sputnik(part: Part): void {
   // the flange: the front half's shield ends in a lip, with the joint just behind it
   part.turn("polished", { profile: [[R * 0.9995, centre[1] - 0.004], [R + 0.0022, centre[1] - 0.003], [R + 0.0022, centre[1] + 0.006], [R * 0.9995, centre[1] + 0.012]], colour: "#cfd2d5", segs: 72 });
   part.turn("soot", { profile: [[R + 0.0006, centre[1] - 0.0065], [R + 0.0006, centre[1] - 0.0035]], colour: "#33363a", segs: 72 });
-  for (const az of [0, 90, 180, 270]) {
-    const length = figure(az % 180 === 0 ? shortAntennaLength?.value : longAntennaLength?.value);
+  // turned an eighth round, so the box they fill is at its smallest and the view can stand nearer
+  for (const az of [45, 135, 225, 315]) {
+    const length = figure(az % 180 === 45 ? shortAntennaLength?.value : longAntennaLength?.value);
     const face = polar(Math.cos(sweep), Math.sin(sweep), az);
     const back = polar(Math.sin(sweep), -Math.cos(sweep), az);
     const touch = along(centre, face, R);
@@ -37,7 +40,7 @@ function sputnik(part: Part): void {
     part.egg("satin", on(length, 0.024), [0.006, 0.006, 0.006], "#b9bdc1", 8, 6);
   }
   // two small round fittings on the back half
-  for (const [az, down] of [[45, 48], [45, 76]] as const) {
+  for (const [az, down] of [[0, 48], [0, 76]] as const) {
     const out = polar(Math.cos((down * Math.PI) / 180), -Math.sin((down * Math.PI) / 180), az);
     part.disc("soot", along(centre, out, R + 0.0006), out, 0.019, "#3a3d41", { sides: 24, inner: 0.016 });
     part.disc("satin", along(centre, out, R + 0.0008), out, 0.016, "#b4b8bc", { sides: 24 });
@@ -128,10 +131,58 @@ function vanguard(part: Part): void {
   for (const off of [-0.0042, 0.0042]) part.pipe("satin", Array.from({ length: 61 }, (_, i) => along(along(along(centre, [pole, pole, pole], off), a, Math.cos((i * Math.PI) / 30) * R), b, Math.sin((i * Math.PI) / 30) * R)), 0.0011, "#9ea2a6", 6);
 }
 
+/** The docking end at the foot, the experiment section, the joining cone and the service module, whose two wings open to the sides. The lengths and diameters are the catalogue's and the wings are ESA's 3 by 7 m. No photograph of it in orbit is free to look at closely, so the paint, the front cone, the dish and where the wings stand are judged from a photograph of its scale model. */
+function tiangong(part: Part): void {
+  const { height, diameter, more } = TIANGONG_1.facts;
+  const [top, wide, narrow] = [figure(height.value), figure(diameter.value) / 2, figure(more.serviceDiameter?.value) / 2];
+  const [first, second] = [figure(more.experimentLength?.value), figure(more.experimentLength?.value) + figure(more.coneLength?.value)];
+  const [white, grey, dark] = ["#dedcd4", "#595c5e", "#2b2d30"];
+  // the docking ring and the dark cone behind it
+  part.turn("engine-metal", { profile: [[0.42, 0.03], [0.42, 0], [0.62, 0], [0.62, 0.14], [0.56, 0.14], [0.56, 0.3], [0.7, 0.36]], colour: "#8e9195", segs: 48 });
+  part.turn("soot", { profile: [[0.001, 0.06], [0.42, 0.06]].reverse() as [number, number][], colour: "#191a1c", segs: 32 });
+  part.boxes("engine-metal", 0.56, 0.22, [0, 60, 120, 180, 240, 300], 0.12, 0.12, 0.08, "#74777b");
+  part.turn("white", { profile: [[0.7, 0.36], [wide - 0.04, 1.3], [wide, 1.36]], colour: dark, segs: 72 });
+  part.ribs("white", 0.74, 0.4, wide - 0.05, 1.28, 24, 0.02, dark, 0.2);
+  // the experiment section: grey in front, a white belt behind it
+  part.turn("white", { profile: [[wide, 1.36], [wide, first]], colour: (_, y) => (y < 3.55 ? grey : white), rows: [3.55], segs: 72 });
+  part.turn("white", { profile: [[wide, first], [narrow, second]], colour: grey, segs: 72 });
+  for (const y of [1.38, 2.45, 3.55, 4.6, first]) part.band("white", wide, y - 0.035, y + 0.035, 0.022, y < 3.5 ? "#6c6f71" : "#c9c7bf", { segs: 72 });
+  part.ribs("white", wide, first + 0.06, narrow, second - 0.06, 36, 0.018, "#66696b", 0.22);
+  // the service module and its flared end
+  part.turn("white", { profile: [[narrow, second], [narrow, top - 0.32], [narrow + 0.12, top - 0.05], [narrow + 0.12, top]], colour: white, segs: 72 });
+  part.turn("soot", { profile: [[narrow + 0.12, top], [narrow, top - 0.12], [0.001, top - 0.12]], colour: "#2a2b2d", segs: 48 });
+  for (const y of [second, 8.25, 9.3]) part.band("white", narrow, y - 0.03, y + 0.03, 0.02, "#c4c2ba", { segs: 72 });
+  part.boxes("engine-metal", narrow, 7.75, [0, 60, 120, 180, 240, 300], 0.16, 0.2, 0.1, "#7d8084");
+  // the wings: five panels each, on a three-cornered yoke
+  const [long, chord, y] = [figure(more.panelLength?.value), 3, 8.75];
+  for (const side of [1, -1]) {
+    const root = narrow + 0.75;
+    part.pipe("engine-metal", [[side * narrow, y, 0], [side * (narrow + 0.2), y, 0]], 0.13, "#8e9195", 16);
+    for (const end of [-1, 1]) part.pipe("engine-metal", [[side * (narrow + 0.2), y, 0], [side * root, y + end * (chord / 2 - 0.1), 0]], 0.03, "#a9adb1", 8);
+    for (let i = 0; i < 5; i++) {
+      const [from, to] = [root + (i * long) / 5 + 0.03, root + ((i + 1) * long) / 5 - 0.03];
+      part.beam("engine-metal", [side * from, y, 0], [side * to, y, 0], chord, 0.04, [0, 1, 0], "#a7a294");
+      for (const face of [1, -1])
+        for (const tile of solarTiles([side * from, y - chord / 2, face * 0.024], [side * (to - from), 0, 0], [0, chord, 0], [4, 8], 0.022)) part.flat(tile.line ? "engine-metal" : "solar", tile.corners, tile.line ? "#a49f90" : "#1b2546", [0, 0, face]);
+    }
+  }
+  // the dish on its mast
+  part.pipe("engine-metal", [[0, second + 0.1, narrow - 0.05], [0, second + 0.1, narrow + 0.62]], 0.035, "#a9adb1", 10);
+const bowl = [[0.04, 0], [0.24, 0.045], [0.45, 0.16]] as const;
+  for (let k = 0; k < 2; k++)
+    for (let i = 0; i < 32; i++) {
+      const at = ([r, out]: readonly [number, number], a: number): V3 => [Math.sin(a) * r, second + 0.1 + Math.cos(a) * r, narrow + 0.62 + out];
+      const [a, b] = [(i * Math.PI) / 16, ((i + 1) * Math.PI) / 16];
+      for (const face of [1, -1]) part.flat("white", [at(bowl[k], a), at(bowl[k], b), at(bowl[k + 1], b), at(bowl[k + 1], a)].map((p) => along(p, [0, 0, 1], face * 0.004)), "#cfcdc6", [0, 0, face]);
+    }
+  part.pipe("engine-metal", [[0, second + 0.1, narrow + 0.62], [0, second + 0.1, narrow + 0.9]], 0.02, "#a9adb1", 8);
+}
+
 const NONE = "Drawn here from the sourced sizes and judged from photographs. No name or mark is drawn.";
 export const SATELLITES: readonly Detail[] = [
   { file: "sputnik-1-craft", title: "Sputnik 1", changes: NONE, make: sputnik },
   { file: "lageos-craft", title: "LAGEOS-1", changes: NONE, make: lageos },
   { file: "explorer-1-craft", title: "Explorer 1", changes: NONE, make: explorer },
   { file: "vanguard-1-craft", title: "Vanguard 1", changes: NONE, make: vanguard },
+  { file: "tiangong-1-craft", title: "Tiangong-1", changes: NONE, make: tiangong },
 ];

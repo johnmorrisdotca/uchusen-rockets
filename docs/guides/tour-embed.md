@@ -66,7 +66,7 @@ console.log(Object.keys(ROCKETS));
 ROCKETS.starlink.variants.map((variant) => variant.id).join(","); // "f9-1,f9-2"
 ```
 
-Changing `look` keeps the angle. Changing `show` is an animated move, and a cut under reduced motion. Each part alone fills the frame and has its own listed size. Every look works for every variant and every choice of parts. Front is the windward, tiled side; back is the steel side. Mir is the base block and Kvant, end to end. Kvant 2, Kristall, Spektr, Priroda and the solar arrays are not drawn: NASA SP-4225 does not say where they sit.
+Changing `look` keeps the angle. Changing `show` is an animated move, and a cut under reduced motion. Each part alone fills the frame and has its own listed size. Every look works for every variant and every choice of parts. Front is the windward, tiled side; back is the steel side. In the line looks Mir is the base block and Kvant, end to end. Kvant 2, Kristall, Spektr, Priroda and the solar arrays are left out of them: NASA SP-4225 does not say where they sit. The painted look is NASA's model, with side modules and solar arrays.
 
 ![The code builder: a row of makers, rockets, variants, parts, looks and views beside the rocket, and under it the embed panel: a size, ten tabs from HTML to Image link, the drawing beside the code, and Copy code, Open the embed page and Read the docs.](../images/builder.jpg)
 
