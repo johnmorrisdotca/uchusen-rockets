@@ -18,7 +18,7 @@ const HELPS = { both: { upright: true, power: true }, upright: { upright: true, 
 let places: { field: Field; start: Fly }[];
 beforeAll(async () => {
   places = await Promise.all(
-    LANDINGS.map(async (landing) => {
+    LANDINGS.filter(({ stands }) => stands.kind !== "ground").map(async (landing) => {
       const [path] = await loadWay(landing);
       const field = fieldOf(landing, path, landing.stands.kind === "tower" ? awayFromTower(path) : [1, 0]);
       return { field, start: begin(field, path) };

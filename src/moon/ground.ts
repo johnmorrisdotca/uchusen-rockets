@@ -177,19 +177,20 @@ export function shareOf({ name, west, north, across, down, step }: Sheet, east: 
 function dotAt(dots: Float32Array, across: number, down: number, x: number, z: number, round: boolean): number {
   const [i, j] = [Math.floor(x), Math.floor(z)];
   const [u, v] = [x - i, z - j];
-  const at = (a: number, b: number): number => {
-    const [p, q] = round ? [((a % across) + across) % across, ((b % down) + down) % down] : [Math.min(across - 1, Math.max(0, a)), Math.min(down - 1, Math.max(0, b))];
-    return dots[(q * across + p) * 4]!;
-  };
-  return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+  const put = (n: number, many: number): number => (round ? ((n % many) + many) % many : Math.min(many - 1, Math.max(0, n)));
+  const [p, q, r, s] = [put(i, across), put(i + 1, across), put(j, down) * across, put(j + 1, down) * across];
+  return (dots[(r + p) * 4]! * (1 - u) + dots[(r + q) * 4]! * u) * (1 - v) + (dots[(s + p) * 4]! * (1 - u) + dots[(s + q) * 4]! * u) * v;
 }
 
 /** How high the ground is at a place. */
 export function heightAt({ reliefs, fine }: Ground, east: number, south: number): number {
-  let high = 0;
-  for (const { sheet, dots } of [...reliefs].reverse()) {
-    const share = shareOf(sheet, east, south);
-    if (share > 0) high += share * (dotAt(dots, sheet.across, sheet.down, (east - sheet.west) / sheet.step, (south + sheet.north) / sheet.step, false) - high);
+  // from the finest sheet on, until nothing is left for the wider ones
+  let [high, left] = [0, 1];
+  for (let i = 0; left > 0; i++) {
+    const { sheet, dots } = reliefs[i]!;
+    const share = left * shareOf(sheet, east, south);
+    if (share > 0) high += share * dotAt(dots, sheet.across, sheet.down, (east - sheet.west) / sheet.step, (south + sheet.north) / sheet.step, false);
+    left -= share;
   }
   return high + dotAt(fine, DOTS, DOTS, (east / TILE) * DOTS, (south / TILE) * DOTS, true);
 }

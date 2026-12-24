@@ -1,6 +1,6 @@
 // The look back after a craft was lost: from when on was it too late, and which one thing would have saved it. Nothing here is guessed: the same flight is flown again from earlier and earlier steps, once with the computer at all the controls and once with it at each of them alone, while the reader's own hands do the rest as they did. It works in small pieces, so that a picture can be drawn between them. Pure.
 import { advance, comesDown, type Fly, type Help, type Input, STANDS, STEP, standsUp, wanted } from "./fly.ts";
-import { type Sides, scoreOf, sideOf } from "./judge.ts";
+import { roughAt, type Sides, scoreOf, sideOf } from "./judge.ts";
 import { clearance, type Field, leftIn, type Pair } from "./places.ts";
 import { kiloText, type Language, metresText, sayAt, secondsText, type WordKey } from "./words.ts";
 
@@ -30,8 +30,10 @@ export interface Look {
   flips: number | null;
 }
 
-/** Steps between two decisions of the computer, near the end and high up, and how much of the work is one piece. */
-const [EVERY, SELDOM, PIECE] = [12, 36, 40];
+/** Steps between two decisions of the computer, near the end and high up, and for a craft that glides down; and how much of the work is one piece. */
+const [EVERY, SELDOM, SLOWLY, PIECE] = [12, 36, 30, 40];
+/** Steps after which a flight that has not come down is given up. */
+const LONGEST = 240 / STEP;
 /** Steps after the moment over which its hands are compared with the reader's. */
 const AFTER = 120;
 /** The moment is known to so many steps. */
@@ -46,6 +48,18 @@ function home(field: Field, fly: Fly, to: Pair): Pair {
   return [Math.max(-1, Math.min(1, -east / most)), Math.max(-1, Math.min(1, -south / most))];
 }
 
+/** Where the computer brings it: the middle of the place to land, or on open ground the nearest place without blocks or a slope to where it would come down by itself. */
+function goalOf(field: Field, fly: Fly): Pair {
+  if (field.landing.stands.kind !== "ground") return [0, 0];
+  const [east, south] = comesDown(field, fly);
+  for (let i = 0; i < 60; i++) {
+    // on a spiral, a few metres farther out each time round
+    const place = [east + 1.2 * i * Math.cos(i * 0.9), south + 1.2 * i * Math.sin(i * 0.9)] as const;
+    if (!roughAt(field, place)) return place;
+  }
+  return [east, south];
+}
+
 /** Flies on from a step with the computer at some of the controls. Gives back what it did, step by step. */
 function* flown(field: Field, log: Log, from: number, takes: readonly Control[]): Generator<undefined, Fly[]> {
   const has = (one: Control) => takes.includes(one);
@@ -54,15 +68,15 @@ function* flown(field: Field, log: Log, from: number, takes: readonly Control[])
   // with other power the reader's steering no longer fits: then it is brought to where the reader brought it, or was bringing it
   const steers = has("steer") || has("power");
   const { position } = log.flies.at(-1)!;
-  const to = has("steer") ? ([0, 0] as const) : [[position[0], position[2]] as const, comesDown(field, flies[0]!)].sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0]!;
+  const to = has("steer") ? goalOf(field, flies[0]!) : [[position[0], position[2]] as const, comesDown(field, flies[0]!)].sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0]!;
   let steer: Pair = [0, 0];
   let next = 0;
-  for (let i = 0; !flies.at(-1)!.touch && i < 60 / STEP; i++) {
+  for (let i = 0; !flies.at(-1)!.touch && i < LONGEST; i++) {
     const fly = flies.at(-1)!;
     const own = log.inputs[Math.min(from + i, log.inputs.length - 1)]!;
     if (steers && i >= next) {
       steer = home(field, fly, to);
-      next = i + (clearance(field, fly) > 300 ? SELDOM : EVERY);
+      next = i + (field.landing.brakes.glides ? SLOWLY : clearance(field, fly) > 300 ? SELDOM : EVERY);
       yield;
     }
     const late = Boolean(field.landing.flip) && clearance(field, fly) < field.landing.flip!.at;
@@ -85,7 +99,7 @@ function* lastFor(field: Field, log: Log, takes: readonly Control[], first: numb
   let late = log.flies.length - 1;
   let found: { n: number; flies: Fly[] } | null = null;
   // back in longer and longer strides, and then between the last two
-  for (let stride = 15; !found; stride = Math.min(240, stride * 1.7)) {
+  for (let stride = 15; !found; stride = Math.min(field.landing.brakes.glides ? 900 : 240, stride * 1.7)) {
     const n = Math.max(first, Math.floor(late - stride));
     const flies = yield* flown(field, log, n, takes);
     if (saves(field, log, takes, flies)) found = { n, flies };
@@ -117,7 +131,7 @@ export function* lookBack(field: Field, log: Log): Generator<undefined, Look | n
   }
   if (one) best = one;
   const { n, by, flies } = best;
-  const span = Math.min(AFTER, log.inputs.length - n, flies.length - 1);
+  const span = Math.min(field.landing.brakes.glides ? 3 * AFTER : AFTER, log.inputs.length - n, flies.length - 1);
   const over = <T>(pick: (i: number) => T): T[] => Array.from({ length: span }, (_, i) => pick(i));
   const power = mean(over((i) => flies[i + 1]!.power - log.flies[n + i + 1]!.power));
   const steer = [0, 1].map((k) => mean(over((i) => flies[i + 1]!.position[2 * k]! - log.flies[n + i + 1]!.position[2 * k]!))) as unknown as Pair;
@@ -135,7 +149,7 @@ export function enough(field: Field, fly: Fly): number {
   const full: Field = { ...field, landing: { ...field.landing, empty: { ...field.landing.empty, value: field.landing.empty.value! / 2 } } };
   let now = fly;
   const help: Help = { upright: true, power: true };
-  for (let i = 0; i < 900 && !now.touch && clearance(full, now) > 0; i++) now = advance(full, now, { steer: [0, 0], power: now.lie > STANDS && now.flips ? wanted(full, now) : 0 }, help, i > 30 && clearance(full, now) > 200 ? 0.2 : 0.1);
+  for (let i = 0; i < 900 && !now.touch && clearance(full, now) > 0; i++) now = advance(full, now, { steer: [0, 0], power: now.lie > STANDS && now.flips ? wanted(full, now) : 0 }, help, field.landing.brakes.glides || (i > 30 && clearance(full, now) > 200) ? 0.2 : 0.1);
   return leftIn(field.landing, fly) / Math.max(1, fly.mass - now.mass);
 }
 

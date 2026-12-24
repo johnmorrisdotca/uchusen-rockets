@@ -74,7 +74,7 @@ describe("the landings", () => {
     for (const one of LANDINGS as readonly Landing[]) {
       for (const figure of [one.empty, ...(typeof one.least === "number" ? [] : [one.least]), ...Object.values(one.real)]) {
         assert.ok(figure.source! in SOURCES, `${one.id}: ${figure.source}`);
-        assert.ok(figure.value! > 0);
+        assert.ok(figure.value! >= 0);
       }
       assert.ok(one.start > one.empty.value!);
       assert.deepEqual(one.wind, [0, 0, 0]);

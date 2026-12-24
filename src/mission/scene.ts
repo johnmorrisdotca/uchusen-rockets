@@ -76,7 +76,7 @@ export function firstStage({ path, rocket, way, home: { fall, land, end }, gone:
   const left = wreck && remainsOf(wreck, field, since);
   const settled = end === "landed" ? ease(0, 0.7, since) : 0;
   const lean = land.lean.map((one) => mix(one, 0, settled)) as unknown as Pair;
-  const position = left ? left.at : ([land.position[0], mix(land.position[1], restOf(field), settled), land.position[2]] as const);
+  const position = left ? left.at : ([land.position[0], mix(land.position[1], restOf(field, land.position), settled), land.position[2]] as const);
   const turn = left ? left.turn : turnOf(field, { lean, lie: 0 });
   const stands = turned(turn, [0, 1, 0]);
   const [latitude, longitude, high] = metresToPlace(outOf(home, position));

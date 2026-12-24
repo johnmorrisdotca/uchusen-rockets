@@ -4,7 +4,7 @@ import { add, dot, mix, sizeOf, turned, unit } from "../replay/place.ts";
 import type { Lost } from "../replay/wreck.ts";
 import type { Fly } from "./fly.ts";
 import type { Loss } from "./judge.ts";
-import { type Field, leftIn, noseOf, onDeck, onShip, type Pair, turnOf, wallAt } from "./places.ts";
+import { type Field, leftIn, noseOf, onDeck, onShip, type Pair, standsAt, turnOf, wallAt } from "./places.ts";
 
 /** A part of the hull that moves as one piece. Metres, seconds and radians, from the middle of the place to land at sea level. */
 export interface Chunk {
@@ -53,8 +53,9 @@ export const BEAT = 1 / 120;
 export const fireballOf = (kilos: number): { wide: number; lasts: number } => ({ wide: 3.933 * kilos ** 0.316, lasts: 0.2583 * kilos ** 0.349 });
 /** What a tank that has run dry still gives: a small fire, metres and seconds. No source. */
 const DRY = { wide: 9, lasts: 1.6 } as const;
-/** Where a hull breaks, as parts of its length. */
+/** Where a hull breaks, as parts of its length. The lunar module does where its two stages meet. */
 const BREAKS = [0.24, 0.6] as const;
+const STAGES = [0.38] as const;
 /** The middle of mass of an empty craft with its engines, as a part of its length. */
 const HEAVY = 0.38;
 /** It breaks where it hits something faster than this, metres a second. */
@@ -63,19 +64,22 @@ const BRITTLE = 6;
 const HOLDS = 14;
 /** A hull that comes in faster than the first is crushed from its end on, and at the second hardly any of it is left. */
 const [CRUSHED, GONE] = [40, 260];
-/** How much of its speed it keeps as it bounces, and how it drags over the ground. */
-const [BOUNCE, DRAGS] = [0.06, 0.55];
+/** How much of its speed it keeps as it bounces, and how it drags over a deck or hard ground, and through loose soil. */
+const [BOUNCE, DRAGS, DIGS] = [0.06, 0.55, 1.2];
+/** What is left of a piece's speed and turning after each step that it lies in the soil. */
+const SOAKS = 0.8;
 
 /** An even spread of numbers from 0 to 1, always the same. */
 const part = (i: number): number => Math.abs((Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1);
 
-/** How high what is under a place is: the deck or what stands at its ends, the launch mount, the ground, or no floor where the sea is. */
+/** How high what is under a place is: the deck or what stands at its ends, open ground, the launch mount, the ground, or no floor where the sea is. */
 function floorAt(field: Field, [x, y, z]: Vec3): number {
   const { stands } = field.landing;
   if (stands.kind === "deck") {
     const top = stands.deck + wallAt(field, x, z)[0];
     return y < top + 1 && y > stands.deck - 2.5 && onShip(field, x, z) ? top : Number.NEGATIVE_INFINITY;
   }
+  if (stands.kind === "ground") return field.ground!.heightAt(x, z);
   return Math.hypot(x, z) < stands.mount[0] && y > stands.mount[1] - 2.5 ? stands.mount[1] : 0;
 }
 
@@ -88,10 +92,14 @@ export function wreckOf(field: Field, before: Fly, fly: Fly, loss: Loss, { tall,
   let spin = cross(noseOf(field, before), nose).map((one) => one * 60) as unknown as Vec3;
   const over: Vec3 = [nose[0], 0, nose[2]];
   let speed = fly.velocity;
-  const hard = stands.kind === "deck" && (loss === "too-fast" || (loss === "struck" && sizeOf(speed) > field.landing.limits.speed));
+  const open = stands.kind === "ground";
+  const hard = stands.kind !== "tower" && (loss === "too-fast" || (loss === "struck" && sizeOf(speed) > field.landing.limits.speed));
   // all the legs give way when it comes down too hard, those on the side to which it leans, and half of them when all stand on the roof of a house: it is no place to stand
   const roof = loss === "struck" && field.feet.every(([east, south]) => wallAt(field, fly.position[0] + east, fly.position[2] + south)[0] > 0);
-  const legs = stands.kind === "deck" && loss !== "missed" ? field.feet.map(([east, south], i) => ({ out: 1, broken: hard || (roof && i < field.feet.length / 2) || (loss === "tipped" && east * nose[0] + south * nose[2] > 0) })) : [];
+  // on open ground it goes over to the side that it slides or leans to, or where the ground falls away
+  const falls = open ? add(add([0, 0, 0], speed, 0.3), [standsAt(field, fly.position[0], fly.position[2]).lean[0] + nose[0], 0, standsAt(field, fly.position[0], fly.position[2]).lean[1] + nose[2]], 3) : over;
+  const legs = stands.kind !== "tower" && loss !== "missed" ? field.feet.map(([east, south], i) => ({ out: 1, broken: hard || (roof && i < field.feet.length / 2) || ((loss === "tipped" || loss === "slid" || (open && loss === "struck")) && east * falls[0] + south * falls[2] > 0) })) : [];
+  if (open && !hard) spin = add(spin, cross([0, 1, 0], unit([falls[0], 0, falls[2]])), 0.55);
   if (hard) {
     // the legs take what they are made for
     const left = Math.sqrt(Math.max(4, speed[1] ** 2 - field.landing.limits.speed ** 2));
@@ -176,8 +184,8 @@ function fall(wreck: Wreck, chunk: Chunk): { hit: number; where: Vec3; high: num
       const lift = under * field.pull * Math.max(0.9, 1.9 - wreck.n * BEAT * 0.09) * BEAT;
       shove(chunk, off, [(moves[0] * slows) / 5, (moves[1] * slows + lift) / 5, (moves[2] * slows) / 5], ease2);
     }
-    if (chunk.from === 0) for (const [i, { out, broken }] of legs.entries()) if (!broken && out > 0.04) points.push(turned(chunk.turn, foot(field, i, out, chunk.mid)));
   }
+  if (stands.kind !== "tower" && chunk.from === 0) for (const [i, { out, broken }] of legs.entries()) if (!broken && out > 0.04) points.push(turned(chunk.turn, foot(field, i, out, chunk.mid)));
   let [sunk, into] = [0, 0];
   const [east, south] = field.along;
   for (const [i, off] of points.entries()) {
@@ -201,9 +209,11 @@ function fall(wreck: Wreck, chunk: Chunk): { hit: number; where: Vec3; high: num
     if (i < 5 && -moves[1] > hit) [hit, where, high] = [-moves[1], p, i / 4];
     const up = (-(1 + BOUNCE) * moves[1]) / (1 + (off[0] ** 2 + off[2] ** 2) / ease2);
     const slides = Math.hypot(moves[0], moves[2]);
-    const holds = slides > 0.01 ? -Math.min(DRAGS * up, slides * 0.4) / slides : 0;
+    const holds = slides > 0.01 ? -Math.min((stands.kind === "ground" ? DIGS : DRAGS) * up, slides * 0.4) / slides : 0;
     shove(chunk, off, [moves[0] * holds, up, moves[2] * holds], ease2);
   }
+  // loose soil gives way under a broken piece and takes the turning and the speed out of it
+  if (stands.kind === "ground" && sunk && wreck.chunks.length > 1) [chunk.spin, chunk.speed] = [add([0, 0, 0], chunk.spin, SOAKS), add([0, 0, 0], chunk.speed, SOAKS)];
   // it does not turn about its own length
   chunk.spin = add(chunk.spin, nose, -dot(chunk.spin, nose));
   chunk.at = add(add(chunk.at, chunk.speed, BEAT), [-into * east, sunk, -into * south], 0.25);
@@ -229,7 +239,7 @@ function foot({ landing: { stands }, feet, stood }: Field, i: number, out: numbe
   const [east, south]: Pair = feet[i]!;
   // the feet are known as they stand: turned back to the craft's own axes
   const [x, , z] = turned([-stood[0], -stood[1], -stood[2], stood[3]], [east, 0, south]);
-  return [x * mix(0.3, 1, out), -(stands.kind === "deck" ? stands.legs : 0) * out - mid, z * mix(0.3, 1, out)];
+  return [x * mix(0.3, 1, out), -(stands.kind === "tower" ? 0 : stands.legs) * out - mid, z * mix(0.3, 1, out)];
 }
 
 /** Goes on to so many seconds after the touchdown. */
@@ -241,6 +251,7 @@ export function wreckAt(wreck: Wreck, seconds: number): Wreck {
 function beat(wreck: Wreck): void {
   const { field, loss, legs } = wreck;
   const { stands } = field.landing;
+  const open = stands.kind === "ground";
   wreck.n++;
   const t = wreck.n * BEAT;
   if (legs.length) {
@@ -257,11 +268,12 @@ function beat(wreck: Wreck): void {
     const { hit, where, high, wet } = fall(wreck, chunk);
     const first = wreck.chunks.length === 1;
     const breaks = loss === "too-fast" && stands.kind === "deck" ? hit > 0 : hit > (loss === "tipped" && high < 0.5 ? HOLDS : BRITTLE) && !(loss === "edge" && where[1] > 1);
-    if (breaks && (first || wreck.fuel > 50) && !wreck.fire) {
+    if (breaks && (first || (wreck.fuel > 50 && !open)) && !wreck.fire) {
       const wide = burst(wreck, where, 1);
-      wreck.fire = { at: where, t, wide: Math.max(3, wide * 0.16) };
+      // with no air nothing burns on
+      if (!open) wreck.fire = { at: where, t, wide: Math.max(3, wide * 0.16) };
       if (first) {
-        split(wreck, chunk, BREAKS, Math.min(9, 1.5 + 0.09 * wide + 0.12 * hit));
+        split(wreck, chunk, open ? STAGES : BREAKS, Math.min(open ? 4 : 9, 1.5 + 0.09 * wide + 0.12 * hit));
         // only its lower end is stopped by the hit: the rest still comes on
         if (hit > CRUSHED) for (const above of wreck.chunks.slice(1)) above.speed = came;
       }

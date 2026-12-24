@@ -9,7 +9,7 @@ import { step as move } from "../physics/propagate.ts";
 import { massFlow, thrustAt } from "../physics/rocket.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import { dot, ease, frameAt, into, sizeOf, turned, turnInto } from "../replay/place.ts";
-import { type Landing, leastOf } from "./landings.ts";
+import { givenAt, type Landing, leastOf } from "./landings.ts";
 import { clearance, type Field, leftIn, meet, noseOf, type Pair, type Touch } from "./places.ts";
 
 /** Seconds of one step. */
@@ -131,7 +131,14 @@ export const needed = (field: Field, fly: Fly): number => brake(field, fly, Math
 /** The power that brings it down in good time: what stops it, or what slows it before the last slow part where that is more. For a ship that does not stand yet, the power for its flip. */
 export function wanted(field: Field, fly: Fly): number {
   if (fly.lie > STANDS) return field.landing.flip!.power;
-  const [over, pace] = field.landing.brakes.slow;
+  const { glides, slow: [over, pace] } = field.landing.brakes;
+  if (glides) {
+    // an engine that burns all the way: enough to hold it up, and as much more or less as brings it to its pace within a second or two
+    const [last, more, most] = glides;
+    const rate = Math.min(most, last + more * Math.max(0, clearance(field, fly)));
+    const hold = (fly.mass * Math.max(0, field.pull + (-fly.velocity[1] - rate) / 1.5)) / field.landing.engine.thrust / Math.max(0.5, noseOf(field, fly)[1]);
+    return Math.max(needed(field, fly), hold);
+  }
   const above = clearance(field, fly) - over;
   return Math.max(needed(field, fly), over && above > 0 ? brake(field, fly, Math.max(40, above), pace) : 0);
 }
@@ -141,6 +148,7 @@ function helped(field: Field, fly: Fly): number {
   const want = wanted(field, fly);
   if (fly.lie > STANDS) return fly.flips ? want : 0;
   const least = leastOf(field.landing);
+  if (field.landing.brakes.glides) return clamp(want, least, 1);
   const gap = clearance(field, fly);
   if (fly.velocity[1] > 0.3 || gap < 0) return 0;
   if (!fly.lit && want < field.landing.brakes.lights) return 0;
@@ -162,17 +170,17 @@ export function advance(field: Field, fly: Fly, input: Input, help: Help, h = ST
   const asked = input.power > 0 ? clamp(input.power, least, 1) : 0;
   const own = help.power ? helped(field, fly) : 0;
   const dry = leftIn(landing, fly) <= 0;
-  const want = dry ? 0 : Math.max(asked, own);
+  const want = dry ? 0 : givenAt(landing, Math.max(asked, own));
   const power = dry ? 0 : fly.power + clamp(want - fly.power, -h / landing.spool, h / landing.spool);
 
   // the steering says where to push it. While the air is stronger than the engine, that takes a lean the other way
   const push = bite(field, fly);
-  const grip = clamp(push / GRIP, -1, 1);
+  const { steadies, grip: whole = GRIP, leans = LEANS } = landing.brakes;
+  const grip = clamp(push / whole, -1, 1);
   const size = Math.max(1, Math.hypot(...input.steer));
-  const { steadies } = landing.brakes;
-  const steady = help.loose || !steadies ? 0 : (STEADY * ease(steadies, steadies * 0.75, clearance(field, fly))) / Math.max(GRIP, push);
+  const steady = help.loose || !steadies ? 0 : (STEADY * ease(steadies, steadies * 0.75, clearance(field, fly))) / Math.max(whole, push);
   const swing = fly.swing.map((now, i) => {
-    const upright = clamp(-fly.velocity[2 * i]! * steady, -LEANS, LEANS);
+    const upright = clamp(-fly.velocity[2 * i]! * steady, -leans, leans);
     const wanted = (input.steer[i]! / size) * TURN * grip - (help.upright ? RIGHTS * (fly.lean[i]! - upright) : 0);
     return now + clamp(wanted - now, -QUICK * h, QUICK * h);
   }) as [number, number];
@@ -225,6 +233,7 @@ export function comesDown(given: Field, from: Fly, loose = false): Pair {
   const field: Field = stands.kind === "tower" ? { ...given, landing: { ...landing, stands: { ...stands, closes: [-8, -9] } } } : given;
   const help: Help = { upright: true, power: true, loose };
   let fly = from;
-  for (let i = 0; i < 900 && !fly.touch && clearance(field, fly) > 0; i++) fly = advance(field, fly, NOTHING, help, i > 30 && clearance(field, fly) > 200 ? 0.2 : 0.1);
+  const slow = Boolean(landing.brakes.glides);
+  for (let i = 0; i < 900 && !fly.touch && clearance(field, fly) > 0; i++) fly = advance(field, fly, NOTHING, help, slow || (i > 30 && clearance(field, fly) > 200) ? 0.2 : 0.1);
   return [fly.position[0], fly.position[2]];
 }

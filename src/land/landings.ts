@@ -43,9 +43,18 @@ export interface Tower {
   mount: readonly [number, number];
 }
 
+/** Open ground: the craft stands wherever it comes down. Metres: how high its engine hangs over its feet, how far out they are and which way round the craft (degrees), and the highest thing that may stand under it. */
+export interface Open {
+  kind: "ground";
+  legs: number;
+  foot: number;
+  round: readonly number[];
+  rise: number;
+}
+
 export interface Landing {
   id: string;
-  /** The flight whose path it starts on. Null where this package has no path of it: `loadWay` then has one of its own. */
+  /** The flight whose path it starts on. Null where this package has no path of it: `loadWay` then has one of its own, and a landing on open ground has a start alone. */
   flight: FlightPathId | null;
   craft: "booster" | "ship";
   /** How long before the end of the real path it starts, seconds. */
@@ -60,18 +69,20 @@ export interface Landing {
   burning: readonly [all: number, few: number];
   /** The least they can be turned down to while any burns, as a part of their full power together. A plain number has no source. */
   least: Figure | number;
+  /** The most it can be set to, where that is not full power, and a range below that in which it must not run. */
+  most?: { power: number; skips: readonly [number, number] };
   /** Seconds from no power to full power. */
   spool: number;
   /** How the air takes hold of it: square metres of its end and of its side, and the drag that the real path was fitted with. */
   body: { base: number; side: number; flank: number; drag: number };
   /** Where it comes to rest. */
-  stands: Deck | Tower;
-  /** How the computer brakes: the part of full power at which it lights the engines, and how high over the end and how slow it wants to be before the last slow part, metres and metres a second (0 where it brakes all the way). Under `steadies` metres, holding it upright also takes its sideways speed off: 0 is never. */
-  brakes: { lights: number; slow: readonly [number, number]; steadies: number };
+  stands: Deck | Tower | Open;
+  /** How the computer brakes: the part of full power at which it lights the engines, and how high over the end and how slow it wants to be before the last slow part, metres and metres a second (0 where it brakes all the way). Under `steadies` metres, holding it upright also takes its sideways speed off: 0 is never. Where the engine burns all the way, `glides` has how fast it comes down at the end, metres a second, how much faster for each metre over that, and the most. `grip` is the push at which steering has its whole effect, metres a second squared a radian, and `leans` the most it leans to take its sideways speed off, radians. */
+  brakes: { lights: number; slow: readonly [number, number]; steadies: number; glides?: readonly [last: number, more: number, most: number]; grip?: number; leans?: number };
   /** A ship that falls lying flat, and stands up over its engines near the end: how far it still has to go down when the computer starts that, metres, and the part of full power that it gives meanwhile. */
   flip?: { at: number; power: number };
-  /** Faster than this when it is down, metres a second, or leaning more than this, degrees, it is lost. No source gives the real limits. */
-  limits: { speed: number; tilt: number };
+  /** Faster than this when it is down, metres a second, or leaning more than this, degrees, it is lost. No source gives the real limits of a rocket. `side` is the most sideways alone; of a craft that comes down faster than that leaves room for, less. */
+  limits: { speed: number; tilt: number; side?: number };
   /** How far from the middle still counts as on course, metres. */
   near: number;
   /** What counts, how much of the hundred it is, where it has them all and where it has none left. */
@@ -187,12 +198,42 @@ export const LANDINGS = [
     real: {},
     burn: 42,
   },
+  {
+    id: "apollo-11",
+    flight: null,
+    craft: "ship",
+    from: 138,
+    empty: { value: 7_127, source: "apollo-11-mission-report", estimate: true, derivation: "Its weight on the Moon, 7,327 kg (table A-I), less what could still be burned: 50 seconds of hovering, worked out after the flight." },
+    // what the real crew burned by the figures here, and what they had left
+    start: 7_890,
+    engine: { thrust: 46_706, exhaustSpeed: exhaustSpeedOf(305) },
+    burning: [1, 1],
+    least: { value: 0.1, source: "nasa-lm-descent-engine" },
+    most: { power: 0.925, skips: [0.65, 0.925] },
+    spool: 1.2,
+    body: { base: 0, side: 0, flank: 0, drag: 0 },
+    stands: { kind: "ground", legs: 0.43, foot: 4.24, round: [0, 90, 180, 270], rise: 0.61 },
+    brakes: { lights: 0.06, slow: [0, 0], steadies: 200, glides: [0.45, 0.018, 2.8], grip: 1.2, leans: 0.2 },
+    limits: { speed: 3.05, tilt: 12, side: 1.22 },
+    near: 40,
+    points: { speed: { most: 40, best: 0.9, none: 3.05 }, distance: { most: 25, best: 10, none: 300 }, tilt: { most: 20, best: 5, none: 12 }, left: { most: 15, best: 200, none: 0 } },
+    wind: [0, 0, 0],
+    real: {
+      speed: { value: 0.82, source: "apollo-11-mission-report", derivation: "1.7 feet a second down and 2.1 to the left." },
+      distance: { value: 0, source: "lroc-human-features" },
+      tilt: { value: 4.5, source: "apollo-11-mission-report" },
+      left: { value: 200, source: "apollo-11-mission-report", estimate: true, derivation: "50 seconds of hovering at 4 kg a second." },
+    },
+    burn: 138,
+  },
 ] as const satisfies readonly Landing[];
 
 export type LandingId = (typeof LANDINGS)[number]["id"];
 
 /** The least part of full power that keeps the engines burning. */
 export const leastOf = ({ least }: Landing): number => (typeof least === "number" ? least : least.value!);
+/** The power that an engine gives where it is asked for this much: never in a range where it must not run. */
+export const givenAt = ({ most }: Landing, power: number): number => (!most || power <= most.skips[0] ? power : power * power < most.skips[0] * most.skips[1] ? most.skips[0] : most.power);
 /** The power for a part of the lever's way, 0 (the least) to 1 (all): each step up makes it stronger by the same factor, so that a small power can be set as finely as a big one. */
 export const powerAt = (landing: Landing, way: number): number => leastOf(landing) ** (1 - way);
 /** The lever's way for a power, back from {@link powerAt}. */
