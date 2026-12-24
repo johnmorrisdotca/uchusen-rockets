@@ -221,8 +221,9 @@ The widths, the Breeze M and the fairing are from the launch company's planner's
 | Variant | Whole | Core | Boosters | Across | First flew |
 | --- | --- | --- | --- | --- | --- |
 | `energia` | 58.765 m | 58.765 m, 7.75 m across | four, 39.46 m, 3.92 m across | 17.65 m over the boosters | 1987-05-15 |
+| `buran` | the same | the same | the same | 23.92 m over Buran's wings | 1988-11-15 |
 
-The load rode on the core's back, and that place is empty here. Where the boosters stand, their slanted tops, the covers over their parachutes, the core's nose and the paint are judged from photographs and drawings, and no name or mark is drawn.
+The load rode on the core's back. That place is empty on `energia`, and Buran stands there on `buran`. No page that was read gives where it stands, so that is measured on photographs: the tail's tip is about level with the foot of the engines. The front view shows Buran behind the core, so a lineup shows this form from the back. Where the boosters stand, their slanted tops, the covers over their parachutes, the core's nose and the paint are judged from photographs and drawings, and no name or mark is drawn.
 
 ## H-IIA
 
@@ -542,7 +543,9 @@ flight5.variant; // "v1"
 
 `x-37b`: one form, `x-37b`. The US Air Force's uncrewed spaceplane, built by Boeing, 8.92 m long (29 feet 3 inches) with a wingspan of 4.55 m (14 feet 11 inches), from the Air Force's fact sheet, first flown on 2010-04-22. It stands on its tail with its cargo bay shut and its wheels up, and its back faces the front view. The outlines and the paint are measured on the Air Force's photographs of the landings of 2017 and 2019. The solar array that it opens in space is not drawn. Maker `boeing`, country the United States.
 
-All twelve were read 2026-12-23. The painted look of each is this package's own model at the same sizes as its line looks. No name, flag or mark is drawn. Slot: `craft`.
+`buran`: one form, `buran`. The Soviet Union's spaceplane, which flew once, on 1988-11-15, with no crew. 36.37 m long with a wingspan of 23.92 m, a body 30.85 m long and 5.5 m wide, and 16.35 m high on its wheels: Buran-Energia.com and RussianSpaceWeb give the same five sizes, and neither names its own source. It stands on its tail with its cargo bay shut and its wheels up. Its belly faces the front view and its back the rear, as the Shuttle's orbiter has them. The outlines and the paint are measured on photographs of 1988. `energia` has it on its back as `buran`. Slot: `orbiter`. Maker `ussr`, no country, because the Soviet Union has no code on the list.
+
+All thirteen were read 2026-12-23 or 2026-12-24. The painted look of each is this package's own model at the same sizes as its line looks. No name, flag or mark is drawn. Slot: `craft`, but for Buran.
 
 ## Still to come
 

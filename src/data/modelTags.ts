@@ -25,7 +25,7 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   "ground-equipment": ["crawler", "landing-zone", "starbase"],
   "launch-tower": ["launch-tower"],
   "recovery-ship": ["droneship"],
-  shuttle: ["space-shuttle"],
+  shuttle: ["space-shuttle", "buran"],
   payload: ["roadster"],
   engine: ["fleet-engines"],
   habitat: ["fleet-habitats"],

@@ -6,38 +6,15 @@ import { nozzle } from "./cargo.ts";
 import { round, skin } from "./craft.ts";
 import { along, chance, type Finish, type Part, shade, type V3 } from "./kit.ts";
 import type { Detail } from "./paint.ts";
-import { type Body, foil, onBody, Turned } from "./spaceplanes.ts";
+import { type Body, foil, onBody, panelOn, port, seamOn, spotOn, Turned } from "./spaceplanes.ts";
 
 const [TILE, FELT, CREAM, STAIN, AMBER, STENCIL] = ["#2a2b30", "#d9dad8", "#e6e1d0", "#e2d8b8", "#dac796", "#a7aaad"];
 const y = (at: number) => X_37B_LONG - at;
 const body: Body = { table: X_37B_BODY, y };
 
-/** A place on the skin by its height towards the belly and not by its angle. */
-const spot = (at: number, z: number, side: number, lift: number) => onBody(body, at, angleAt(sliceAt(X_37B_BODY, at), z), side, lift);
-/** A panel that follows the skin between two places back from the nose and two heights. */
-function panel(part: Part, finish: Finish, side: number, [a0, a1]: readonly [number, number], [z0, z1]: readonly [number, number], colour: string, lift: number): void {
-  part.flat(finish, [spot(a0, z0, side, lift), spot(a1, z0, side, lift), spot(a1, z1, side, lift), spot(a0, z1, side, lift)].map(({ p }) => p), colour, spot((a0 + a1) / 2, (z0 + z1) / 2, side, 0).n);
-}
-/** A thin line along places on the skin. */
-function seam(part: Part, side: number, path: readonly (readonly [at: number, angle: number])[], wide: number, colour: string, lift = 0.006): void {
-  const points = path.map(([at, angle]) => onBody(body, at, angle, side, lift));
-  for (let i = 0; i + 1 < points.length; i++) {
-    const [a, b] = [points[i], points[i + 1]];
-    const run = [b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]];
-    const edge = (n: V3): V3 => {
-      const s: V3 = [n[1] * run[2] - n[2] * run[1], n[2] * run[0] - n[0] * run[2], n[0] * run[1] - n[1] * run[0]];
-      const long = Math.hypot(...s) || 1;
-      return [s[0] / long, s[1] / long, s[2] / long];
-    };
-    const [s, t] = [edge(a.n), edge(b.n)];
-    part.flat("white", [along(a.p, s, wide / 2), along(b.p, t, wide / 2), along(b.p, t, -wide / 2), along(a.p, s, -wide / 2)], colour, a.n);
-  }
-}
-/** A round opening with a pale rim. */
-function port(part: Part, { p, n }: { p: V3; n: V3 }, r: number): void {
-  part.disc("engine-metal", p, n, r, STENCIL, { sides: 12 });
-  part.disc("soot", along(p, n, 0.004), n, r * 0.72, "#121316", { sides: 12 });
-}
+const spot = (at: number, z: number, side: number, lift: number) => spotOn(body, at, z, side, lift);
+const panel = (part: Part, finish: Finish, side: number, ats: readonly [number, number], heights: readonly [number, number], colour: string, lift: number) => panelOn(part, finish, body, side, ats, heights, colour, lift);
+const seam = (part: Part, side: number, path: readonly (readonly [at: number, angle: number])[], wide: number, colour: string, lift?: number) => seamOn(part, body, side, path, wide, colour, lift);
 
 function x37b(to: Part): void {
   const part = new Turned(to);

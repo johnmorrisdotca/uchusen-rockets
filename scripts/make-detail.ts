@@ -22,6 +22,7 @@ import { SLS } from "./detail/sls.ts";
 import { SOYUZ } from "./detail/soyuz.ts";
 import { SHENZHOU } from "./detail/shenzhou.ts";
 import { X_37B } from "./detail/x37b.ts";
+import { BURAN } from "./detail/buran.ts";
 import { SPACEPLANES } from "./detail/spaceplanes.ts";
 import { ATLAS, VULCAN } from "./detail/ula.ts";
 import { VOSTOK } from "./detail/vostok.ts";
@@ -40,7 +41,7 @@ import { PSLV } from "./detail/pslv.ts";
 import { ENERGIA } from "./detail/energia.ts";
 import { NEW_SHEPARD } from "./detail/newshepard.ts";
 
-const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3, ...ATLAS, ...VULCAN, ...ELECTRON, ...LONG_MARCH, ...SATELLITES, ...EARLY, ...VOSTOK, ...NEW_SHEPARD, ...PROTON, ...LONG_MARCH_2F, ...H2, ...DELTA_II, ...LVM3, ...PSLV, ...ENERGIA, ...VEGA_C, ...ANTARES, ...FIREFLY_ALPHA, ...PEGASUS, ...NEUTRON, ...LONG_MARCH_3B, ...CAPSULES, ...CARGO, ...SPACEPLANES, ...SHENZHOU, ...X_37B];
+const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3, ...ATLAS, ...VULCAN, ...ELECTRON, ...LONG_MARCH, ...SATELLITES, ...EARLY, ...VOSTOK, ...NEW_SHEPARD, ...PROTON, ...LONG_MARCH_2F, ...H2, ...DELTA_II, ...LVM3, ...PSLV, ...ENERGIA, ...VEGA_C, ...ANTARES, ...FIREFLY_ALPHA, ...PEGASUS, ...NEUTRON, ...LONG_MARCH_3B, ...CAPSULES, ...CARGO, ...SPACEPLANES, ...SHENZHOU, ...X_37B, ...BURAN];
 const only = process.argv[2] ?? "";
 let [triangles, bytes] = [0, 0];
 for (const detail of DETAILS) {

@@ -95,7 +95,7 @@ export function sliceBody(material: MaterialName, table: readonly Slice[], ats: 
 export const AHEAD: Frame = { o: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] };
 const ACROSS: Frame = { o: [0, 0, 0], u: [0, 0, 1], v: [0, 1, 0], w: [-1, 0, 0] };
 /** The two flat outlines a drawing uses for a body of slices: from the side, then from the front, which stands `at` metres towards the belly so that it covers the first from the back. */
-export function sliceOutlines(material: MaterialName, table: readonly Slice[], ats: readonly number[], y: (at: number) => number, at: number): Piece[] {
+export function sliceOutlines(material: MaterialName, table: readonly Slice[], ats: readonly number[], y: (at: number) => number, at: number): [Plate, Plate] {
   const slices = ats.map((back) => sliceAt(table, back));
   const plate = (frame: Frame, outline: [number, number][]): Plate => ({ kind: "plate", material, only: "drawing", frame, outline, thickness: 0.02 });
   return [

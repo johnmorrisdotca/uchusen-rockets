@@ -79,6 +79,7 @@ import { DREAM_CHASER_VARIANTS } from "./data/dreamchaser.ts";
 import { SHENZHOU_VARIANTS } from "./data/shenzhou.ts";
 import { TIANZHOU_VARIANTS } from "./data/tianzhou.ts";
 import { X_37B_VARIANTS } from "./data/x37b.ts";
+import { BURAN_VARIANTS, ENERGIA_BURAN } from "./data/buran.ts";
 import { VANGUARD_VARIANTS } from "./data/vanguard.ts";
 import { SPUTNIK_VARIANTS } from "./data/sputnik.ts";
 import { HUBBLE_VARIANTS } from "./data/hubble.ts";
@@ -179,7 +180,7 @@ export interface PlannedRocket {
 }
 
 /** Craft that fly in space: seen from any side, from straight above or below. Everything else stands on the ground or the sea, and keeps the ground in view. */
-const IN_SPACE = new Set(["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "roman", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "explorer-1", "vanguard-1", "skylab", "mir", "sputnik-1", "tiangong-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "shenzhou", "tianzhou", "x-37b"]);
+const IN_SPACE = new Set(["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "roman", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "explorer-1", "vanguard-1", "skylab", "mir", "sputnik-1", "tiangong-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "shenzhou", "tianzhou", "x-37b", "buran"]);
 
 /**
  * Whether a craft flies in space: the same ones that may be seen from straight above or below, including the fleet. A rocket or a place on the ground does not. On the compare page one of these stands on a marked plinth, so it is not read as a rocket on a pad.
@@ -238,7 +239,7 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   "atlas-lv-3b": { id: "atlas-lv-3b", name: "Atlas LV-3B (Mercury-Atlas)", status: "built", ...MADE_BY["atlas-lv-3b"], variants: ATLAS_LV_3B_VARIANTS, defaultVariant: "mercury" },
   "vostok-k": { id: "vostok-k", name: "Vostok-K", status: "built", ...MADE_BY["vostok-k"], variants: VOSTOK_K_VARIANTS, defaultVariant: "vostok-k" },
   proton: { id: "proton", name: "Proton-M", status: "built", ...MADE_BY["proton"], variants: PROTON_VARIANTS, defaultVariant: "breeze-m" },
-  energia: { id: "energia", name: "Energia", status: "built", ...MADE_BY["energia"], variants: ENERGIA_VARIANTS, defaultVariant: "energia" },
+  energia: { id: "energia", name: "Energia", status: "built", ...MADE_BY["energia"], variants: [...ENERGIA_VARIANTS, ENERGIA_BURAN], defaultVariant: "energia" },
   "long-march-2f": { id: "long-march-2f", name: "Long March 2F", status: "built", ...MADE_BY["long-march-2f"], variants: LONG_MARCH_2F_VARIANTS, defaultVariant: "cz-2f" },
   h2a: { id: "h2a", name: "H-IIA", status: "built", ...MADE_BY["h2a"], variants: H2A_VARIANTS, defaultVariant: "202" },
   h2b: { id: "h2b", name: "H-IIB", status: "built", ...MADE_BY["h2b"], variants: H2B_VARIANTS, defaultVariant: "h2b" },
@@ -295,6 +296,7 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   shenzhou: { id: "shenzhou", name: "Shenzhou 神舟", status: "built", ...MADE_BY.shenzhou, variants: SHENZHOU_VARIANTS, defaultVariant: "shenzhou" },
   tianzhou: { id: "tianzhou", name: "Tianzhou 天舟", status: "built", ...MADE_BY.tianzhou, variants: TIANZHOU_VARIANTS, defaultVariant: "tianzhou" },
   "x-37b": { id: "x-37b", name: "X-37B", status: "built", ...MADE_BY["x-37b"], variants: X_37B_VARIANTS, defaultVariant: "x-37b" },
+  buran: { id: "buran", name: "Buran", status: "built", ...MADE_BY.buran, variants: BURAN_VARIANTS, defaultVariant: "buran" },
   "sputnik-1": { id: "sputnik-1", name: "Sputnik 1", status: "built", ...MADE_BY["sputnik-1"], variants: SPUTNIK_VARIANTS, defaultVariant: "sputnik-1" },
   droneship: { id: "droneship", name: "Drone ships", status: "built", ...MADE_BY["droneship"], variants: DRONESHIP_VARIANTS, defaultVariant: "ocisly" },
   "landing-zone": { id: "landing-zone", name: "Landing zones", status: "built", ...MADE_BY["landing-zone"], variants: LANDING_ZONE_VARIANTS, defaultVariant: "lz-1" },

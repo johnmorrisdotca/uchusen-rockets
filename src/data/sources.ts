@@ -297,6 +297,9 @@ export const SOURCES = {
   "cgtn-tianzhou-2": { title: "China Space Station: What does Tianzhou-2 cargo spacecraft look like? (30 May 2021)", publisher: "CGTN", url: "https://news.cgtn.com/news/2021-05-30/China-Space-Station-What-does-Tianzhou-2-cargo-spacecraft-look-like--10GpmuoPgQ0/index.html", date: "2026-12-23", read: "direct" },
   "cgwic-tianzhou-1": { title: "LM-7 successfully launches China's first cargo spacecraft Tianzhou-1 (20 April 2017)", publisher: "China Great Wall Industry Corporation", url: "https://cgwic.com/News/2017/0420h.html", date: "2026-12-23", read: "direct" },
   "dvids-x-37b": { title: "X-37B Orbital Test Vehicle Fact Sheet (7 May 2017)", publisher: "US Air Force, Secretary of the Air Force Public Affairs, on DVIDS", url: "https://www.dvidshub.net/news/printable/232877", date: "2026-12-23", read: "direct" },
+  "buran-energia-buran": { title: "Buran's main characteristics (the table)", publisher: "Buran-Energia.com (Vassili Petrovitch)", url: "https://www.buran-energia.com/bourane-buran/bourane-carac.php", date: "2026-12-24", read: "direct" },
+  "buran-energia-description": { title: "Buran's description (geometry and mass)", publisher: "Buran-Energia.com (Vassili Petrovitch)", url: "https://www.buran-energia.com/bourane-buran/bourane-desc.php", date: "2026-12-24", read: "direct" },
+  "russianspaceweb-buran": { title: "Buran reusable shuttle (the table of its specifications and the history)", publisher: "RussianSpaceWeb.com (Anatoly Zak)", url: "https://www.russianspaceweb.com/buran.html", date: "2026-12-24", read: "direct" },
 } as const satisfies Record<string, Source>;
 
 /**
