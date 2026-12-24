@@ -50,10 +50,14 @@ const twice = (points: readonly Point[], y: number): [Vec3, Vec3][] => points.sl
 const sided = (points: readonly Point[], s: number): Point[] => (s > 0 ? [...points] : points.map(([x, z]): Point => [x, -z]).reverse());
 
 const half = <T>(list: readonly T[]): T[] => list.filter((_, i) => i % 2 === 0);
-/** A thin bent pipe, with half the sides that a thick one gets. */
-const bent = (points: readonly Vec3[], r: number, material: MaterialName): Piece[] => roundedRun(points, r, material).map((piece) => (piece.kind === "lathe" ? { ...piece, segs: 7, profile: half(piece.profile) } : piece.kind === "plate" ? { ...piece, outline: half(piece.outline) } : piece));
+/** Is this a pipe less than a metre across? Its corners are all as far from its middle. */
+const thin = (piece: Piece): boolean => piece.kind === "plate" && piece.outline.length === 14 && piece.outline.every(([x, y]) => Math.abs(Math.hypot(x, y) - Math.hypot(...piece.outline[0])) < 1e-6) && Math.hypot(...piece.outline[0]) < 0.5;
+/** The same pieces, the thin pipes with half the sides. */
+const slim = (pieces: readonly Piece[]): Piece[] => pieces.map((piece) => (piece.kind === "plate" && thin(piece) ? { ...piece, outline: half(piece.outline) } : piece));
+/** A thin bent pipe. The balls in its bends are all but hidden. */
+const bent = (points: readonly Vec3[], r: number, material: MaterialName): Piece[] => slim(roundedRun(points, r, material)).map((piece) => (piece.kind === "lathe" ? { ...piece, segs: 7, profile: half(piece.profile) } : piece));
 /** A dome less than a metre across. */
-const dome = (...at: Parameters<typeof radome>): Piece[] => radome(...at).map((piece) => (piece.kind === "lathe" ? { ...piece, segs: 14 } : piece));
+const dome = (...at: Parameters<typeof radome>): Piece[] => radome(...at).map((piece) => (piece.kind === "lathe" ? { ...piece, segs: 10 } : piece));
 
 export const HARVEY_STONE = { length: 64.8, beam: 18, depth: 7.8, top: 31.4 };
 const [FORE, HALF, D] = [HARVEY_STONE.length / 2, HARVEY_STONE.beam / 2, HARVEY_STONE.depth];
@@ -106,7 +110,7 @@ export function harveyStone(): Piece[] {
     }
     out.push(pipe("ship-blue", turn([22.2, 10.95, side(22.2, 11)[2]]), turn(round[0]), 0.34, 12));
   }
-  return [...out, ...rail(), ...work(), ...added(), ...house(), ...bridge(), ...masts()];
+  return slim([...out, ...rail(), ...work(), ...added(), ...house(), ...bridge(), ...masts()]);
 }
 
 /** The crash rails on both sides of the working deck: posts and plates, a pipe along the top, and a second pipe outside it that comes in round the stern. */
@@ -141,7 +145,7 @@ function work(): Piece[] {
   ];
   for (const [x, y, r] of [[-4.8, 9.25, 1.25], [-1.6, 9.4, 1.35]] as const) {
     out.push(pipe("deck-primer", [x, y, -1.9], [x, y, 1.9], r * 0.75, 20));
-    for (const s of SIDES) out.push(pipe("deck-sky", [x, y, s * 1.9], [x, y, s * 2.05], r, 24), span("deck-sky", x - 1.2, x + 1.2, D, y, s * 2.3 - 0.2, s * 2.3 + 0.2));
+    for (const s of SIDES) out.push(pipe("deck-sky", [x, y, s * 1.9], [x, y, s * 2.05], r, 16), span("deck-sky", x - 1.2, x + 1.2, D, y, s * 2.3 - 0.2, s * 2.3 + 0.2));
   }
   return out;
 }
@@ -154,7 +158,7 @@ function added(): Piece[] {
     ...container("house-white", -1.7, 6.3, 9, 4, 3.15, ADDED, false), ...container("house-white", -1.9, -4.75, 9.9, 2.9, 3.05, ADDED, false),
     // the second dome stands partly on a stand behind its container
     span("house-white", -10, -6.8, 14.05, 14.25, -7.4, -2.1, true), ...[-9.85, -6.95].flatMap((x) => [-7.25, -2.25].map((z): Piece => span("house-white", x - 0.1, x + 0.1, x < x0 ? D : ADDED, 14.05, z - 0.1, z + 0.1))),
-    ball(-0.9, -4.75, 16.6, 2.35), ball(-7, -4.75, 16.6, 2.35), ...radome(-0.8, 5.4, 17.6, 0.95), cyl("ship-blue", [-0.8, 5.4], 0.16, 14.3, 16.3, 10),
+    ...[-0.9, -7].map((x): Piece => ({ ...ball(x, -4.75, 16.6, 2.35), segs: 24 } as Piece)), ...radome(-0.8, 5.4, 17.6, 0.95).map((piece): Piece => (piece.kind === "lathe" ? { ...piece, segs: 16 } : piece)), cyl("ship-blue", [-0.8, 5.4], 0.16, 14.3, 16.3, 10),
     sky([[[-6.1, 14.35, 4.4], [2.7, 14.35, 4.4]], [[-6.1, 14.35, 8.2], [2.7, 14.35, 8.2]], [[-6.1, 14.35, 4.4], [-6.1, 14.35, 8.2]], [[2.7, 14.35, 4.4], [2.7, 14.35, 8.2]]], "mark-yellow"),
     sky([...twice([[x0, HALF - 0.2], [x1, HALF - 0.2]], ADDED), [[x0, ADDED, 7.6], [x0, ADDED, HALF - 0.2]], [[x0, ADDED, -1.8], [x0, ADDED, 5.2]]]),
   ];
@@ -173,7 +177,7 @@ function house(): Piece[] {
     span("house-white", 5.4, 9.6, UPPER, 12.95, 5.3, 7.45, true), span("deck-sky", 5.37, 9.63, UPPER, 11.45, 5.27, 7.48), span("deck-grey", 4.7, 5.7, UPPER, 11.9, -4.6, -1.2),
     ...boat(7, 12.75, -7, 6.8, 2.5, 0.6), span("hull-orange-red", 4.3, 5.9, 12.8, 14, -7.8, -6.2), beam("hull-indigo", [6, UPPER, -5.2], [6, 11.9, -7], 0.4), beam("hull-indigo", [8.2, UPPER, -5.2], [8.2, 11.9, -7], 0.4),
     sky([...twice([[4.4, HALF - 0.2], [18.2, 8.5]], UPPER), [[4.4, UPPER, -8.6], [4.4, UPPER, -5]], [[4.4, UPPER, 3.8], [4.4, UPPER, 8.6]]]),
-    ...[-0.92, 0.92].map((z): Piece => pipe("deck-sky", [26.6, 12.3, z - 0.08], [26.6, 12.3, z + 0.08], 1.25, 24)), pipe("mark-white", [26.6, 12.3, -0.85], [26.6, 12.3, 0.85], 0.85, 20), pipe("deck-sky", [26.6, 12.3, -2.6], [26.6, 12.3, 2.6], 0.35, 12), ...[-2, 2].map((z): Piece => span("deck-sky", 26, 27.2, UPPER, 12.4, z - 0.25, z + 0.25)),
+    ...[-0.92, 0.92].map((z): Piece => pipe("deck-sky", [26.6, 12.3, z - 0.08], [26.6, 12.3, z + 0.08], 1.25, 16)), pipe("mark-white", [26.6, 12.3, -0.85], [26.6, 12.3, 0.85], 0.85, 20), pipe("deck-sky", [26.6, 12.3, -2.6], [26.6, 12.3, 2.6], 0.35, 12), ...[-2, 2].map((z): Piece => span("deck-sky", 26, 27.2, UPPER, 12.4, z - 0.25, z + 0.25)),
     ...bent([[30.3, UPPER, -0.7], [30.3, 13.4, -0.7], [30.3, 13.4, 0.7], [30.3, UPPER, 0.7]], 0.28, "ship-blue"),
   ];
   for (const s of [0.34, 0.56, 0.73]) for (const [wall, a] of [[1, s], [5, 0.955 - s]] as const) out.push(pane(low, high, wall, [a, a + 0.045, 0.24, 0.6]));
