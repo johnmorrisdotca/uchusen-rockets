@@ -18,6 +18,12 @@ const WHOLES: readonly (readonly [string, string, number, Readonly<Record<string
   ["delta-ii", "7925-95", 0.01, { "first-stage": 1, "booster-1": 1, "booster-9": 1, "second-stage": 1, "third-stage": 1 }],
   ["lvm3", "lvm3", 0.01, { "first-stage": 2, "srb-left": 1, "second-stage": 1 }],
   ["pslv", "xl", 0.01, { "first-stage": 1, "booster-1": 1, "booster-6": 1, "second-stage": 1, "third-stage": 1, "fourth-stage": 2 }],
+  ["vega-c", "vega-c", 0.01, { "first-stage": 1, "second-stage": 1, "third-stage": 1, "fourth-stage": 1 }],
+  ["antares", "230", 0.01, { "first-stage": 2, "second-stage": 1 }],
+  ["firefly-alpha", "alpha", 0.01, { "first-stage": 4, "second-stage": 1 }],
+  ["pegasus", "pegasus-xl", 0.01, { "first-stage": 1, "second-stage": 1, "third-stage": 1 }],
+  ["neutron", "neutron", 0.01, { "first-stage": 9, "second-stage": 1 }],
+  ["long-march-3b", "3b-e", 0.01, { "first-stage": 4, "booster-1": 1, "booster-4": 1, "second-stage": 1, "third-stage": 2 }],
   ["vostok-k", "vostok-k", 0.01, { "first-stage": 4, "booster-1": 4, "booster-4": 4, "third-stage": 1 }],
 ];
 

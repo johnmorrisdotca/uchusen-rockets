@@ -264,6 +264,54 @@ The sizes are from ISRO's page and the brochure of the LVM3-M5 flight. How high 
 
 The sizes are from ISRO's page of the PSLV-C30 flight, and the fairing's from the article. The third stage is hidden in the ring and the fourth in the fairing. The forms with four, two or no strap-on motors are not listed. The motors' place, the fairing's outline and the paint are judged from photographs, and no name, flag or mark is drawn.
 
+## Vega-C
+
+| Variant | Whole | First stage | Second stage | Third stage | Fourth stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `vega-c` | 34.8 m; ESA's page says nearly 35 m | P120C, 13.5 m | Zefiro 40, 7.6 m, 2.3 m across | Zefiro 9, 3.9 m, 1.9 m across | AVUM+, 2.04 m, 2 m across, of which 0.8 m shows | over 9 m, ESA says: 9 m is drawn; 3.3 m across | 3.4 m | 2022-07-13 |
+
+The whole and the fairing are ESA's, and the motors are their maker's; the article gives slightly other lengths, and both are kept. The two rings between the stages have no sourced length: 2.6 m and 1.4 m are drawn. They, the fairing's outline and the paint are judged from ESA's drawing and a photograph of a model on show, and no name, flag or mark is drawn.
+
+## Antares
+
+| Variant | Whole | First stage | Cylinder | Second stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `230` | 42.5 m | 27.6 m | not given: the whole leaves 6.6 m | CASTOR 30XL, hidden, not given: 6.2 m is drawn | 8.3 m | 3.9 m | 2016-10-17 |
+
+The sizes are from the maker's guide of 2018, whose drawing gives the fairing's outline, and the whole is from the article. The first Antares flew on 2013-04-21. The 110, the 120, the 130 and the 330 that is to follow are not listed. The second stage and the paint are judged from the guide's figures and photographs, and no name, flag or mark is drawn.
+
+## Firefly Alpha
+
+| Variant | Whole | First stage | Second stage | Payload segment | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- |
+| `alpha` | 29.48 m; the maker's page says 31.7 m | 18.9 m | 5.37 m | 5.21 m, 2.2 m across | 1.82 m | 2021-09-03 |
+
+The sizes are from the maker's guide, and the body's width from the article. The fairing's outline and the paint are judged from the guide's figure and photographs, and no name, flag or mark is drawn.
+
+## Pegasus
+
+| Variant | Whole | First stage | Ring | Second stage | Third stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `pegasus-xl` | 16.939 m; the article says 17.6 m | 9.535 m, with a wing of 6.706 m | 0.805 m | 3.11 m | 1.899 m, 0.97 m across | 4.413 m | 1.27 m | 1994-06-27 |
+
+An aircraft carries it up and drops it. It is drawn standing on its nozzle and without the aircraft, and its wing faces the front. The lengths are the stations of the maker's guide, whose three views give the wing's and the fins' outlines. The first Pegasus, which was shorter and flew on 1990-04-05, is not listed. The paint and small parts are judged from photographs, and no name, flag or mark is drawn.
+
+## Neutron
+
+| Variant | Whole | First stage | Second stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- |
+| `neutron` | 42.8 m | not given alone: 36.1 m is drawn | 11.5 m, 4.9 m across, inside the first stage | not given: 6.7 m is drawn | 7 m | not yet |
+
+Announced and not flown, as read on 2026-12-23: in October 2026 its maker put the first flight off to 2027. The sizes are Wikidata's, which cites the maker's payload guide. The rocket may change before it flies. Everything else, from the hull's outline to the legs, is judged from the maker's picture of July 2023, and no name, flag or mark is drawn.
+
+## Long March 3B
+
+| Variant | Whole | First stage | Boosters | Second stage | Third stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `3b-e` | 56.3 m | 24.76 m | four, 16.1 m, 2.25 m across | 12.92 m, of which 10.32 m shows | 12.38 m, 3 m across, of which 11.62 m shows | not given: 9.6 m is drawn, 4 m across | 3.35 m | 2007-05-13 |
+
+The sizes are from the article. The first 3B, 54.8 m tall, flew on 1996-02-14 and is not listed. How far the upper stages sit in those below, the fairing, the boosters' place and fins and the paint are judged from a drawing and photographs, and no name, flag or mark is drawn.
+
 ## Long March 2F
 
 | Variant | Whole | First stage | Boosters | Second stage | Fairing | Escape tower | Across | First flew |

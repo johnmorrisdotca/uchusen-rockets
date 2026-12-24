@@ -75,6 +75,14 @@ export const PROPELLANTS: readonly EnginePropellant[] = [
   { id: "s200", name: "S200", names: ["S200"], propellant: { value: "HTPB and ammonium perchlorate", source: "wikipedia-lvm3", date: "2026-12-23", note: "The infobox, for the two boosters." }, flame: "solid" },
   { id: "ce-20", name: "CE-20", names: ["CE-20"], propellant: { value: "LH2 / LOX", source: "isro-lvm3", date: "2026-12-23", note: "\"28 tonnes of LOX + LH2\", for the upper stage." }, flame: "hydrogen" },
   { id: "vikas", name: "Vikas", names: ["Vikas"], propellant: { value: "N2O4 / UDMH", source: "isro-pslv", date: "2026-12-23", note: "\"UDMH + N2O4\", for the PSLV's second stage." }, flame: "hypergolic" },
+  { id: "vega-c-motors", name: "P120C, Zefiro 40 and Zefiro 9", names: ["P120C", "Zefiro 40", "Zefiro 9"], propellant: { value: "HTPB, ammonium perchlorate and aluminium", source: "wikipedia-vega-c", date: "2026-12-23", note: "The infobox, for the three solid stages." }, flame: "solid" },
+  { id: "rd-843", name: "RD-843", names: ["RD-843"], propellant: { value: "N2O4 / UDMH", source: "wikipedia-vega-c", date: "2026-12-23", note: "The infobox, for the AVUM+." }, flame: "hypergolic" },
+  { id: "rd-181", name: "RD-181", names: ["RD-181"], propellant: { value: "RP-1 / LOX", source: "northrop-grumman-antares-guide", date: "2018-08", note: "\"LO2/RP-1 engines\", in figure 2.2-1." }, flame: "kerosene" },
+  { id: "castor-30xl", name: "CASTOR 30XL", names: ["CASTOR 30XL"], propellant: { value: "HTPB, aluminium and ammonium perchlorate", source: "wikipedia-antares", date: "2026-12-23", note: "The infobox, for the CASTOR 30's three forms." }, flame: "solid" },
+  { id: "firefly-reaver", name: "Reaver and Lightning", names: ["Reaver", "Lightning"], propellant: { value: "RP-1 / LOX", source: "firefly-alpha-guide", date: "2026-09", note: "\"LOX/RP-1\", in figure 2, for both stages." }, flame: "kerosene" },
+  { id: "archimedes", name: "Archimedes", names: ["Archimedes"], propellant: { value: "CH4 / LOX", source: "wikipedia-neutron", date: "2026-12-23", note: "\"CH4/LOx (methalox) Archimedes rocket engines\"." }, flame: "methane" },
+  { id: "yf-21c", name: "YF-21C, YF-25 and YF-24E", names: ["YF-21C", "YF-25", "YF-24E"], propellant: { value: "N2O4 / UDMH", source: "wikipedia-long-march-3b", date: "2026-12-23", note: "The infobox, for the boosters and the first two stages." }, flame: "hypergolic" },
+  { id: "yf-75", name: "YF-75", names: ["YF-75"], propellant: { value: "LH2 / LOX", source: "wikipedia-long-march-3b", date: "2026-12-23", note: "The infobox, for the third stage." }, flame: "hydrogen" },
   { id: "lm-descent", name: "Lunar module descent engine", names: ["LM descent engine"], propellant: { value: "Aerozine 50 fuel / nitrogen tetroxide oxidizer", source: "wikipedia-lunar-module", date: "2026-11-03", note: "Aerozine 50 and nitrogen tetroxide." }, flame: "hypergolic" },
 ];
 

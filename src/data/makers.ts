@@ -11,7 +11,7 @@ import { blank, type Figure } from "./types.ts";
  * console.log(MAKERS.spacex, Object.keys(MAKERS).length);
  * ```
  */
-export const MAKERS = { spacex: "SpaceX", nasa: "NASA", "blue-origin": "Blue Origin", "rocket-lab": "Rocket Lab", ula: "United Launch Alliance", europe: "Europe", japan: "Japan", russia: "Russia", "us-army": "US Army", "us-navy": "US Navy", ussr: "USSR", china: "China", india: "India", fleet: "SPX", sites: "Sites" } as const;
+export const MAKERS = { spacex: "SpaceX", nasa: "NASA", "blue-origin": "Blue Origin", "rocket-lab": "Rocket Lab", ula: "United Launch Alliance", "northrop-grumman": "Northrop Grumman", firefly: "Firefly Aerospace", europe: "Europe", japan: "Japan", russia: "Russia", "us-army": "US Army", "us-navy": "US Navy", ussr: "USSR", china: "China", india: "India", fleet: "SPX", sites: "Sites" } as const;
 /**
  * The id of a group in `MAKERS`.
  *
@@ -65,6 +65,12 @@ export const MADE_BY: Readonly<Record<string, MadeBy>> = {
   "delta-ii": { maker: "ula", madeBy: { value: "McDonnell Douglas, then Boeing, then United Launch Alliance", source: "wikipedia-delta-ii", note: "The infobox gives each maker's years: 1989 to 1997, 1997 to 2006 and 2006 to 2018." } },
   lvm3: { maker: "india", madeBy: { value: "ISRO", source: "wikipedia-lvm3" } },
   pslv: { maker: "india", madeBy: { value: "ISRO", source: "wikipedia-pslv" } },
+  "vega-c": { maker: "europe", madeBy: { value: "Avio", source: "wikipedia-vega-c" } },
+  antares: { maker: "northrop-grumman", madeBy: { value: "Orbital Sciences, then Orbital ATK, then Northrop Grumman", source: "wikipedia-antares", note: "The infobox gives each maker's years, and the makers of the first stage." } },
+  "firefly-alpha": { maker: "firefly", madeBy: { value: "Firefly Aerospace", source: "firefly-alpha-guide" } },
+  pegasus: { maker: "northrop-grumman", madeBy: { value: "Orbital Sciences, then Orbital ATK, then Northrop Grumman", source: "wikipedia-pegasus", note: "The infobox gives each maker." } },
+  neutron: { maker: "rocket-lab", madeBy: { value: "Rocket Lab", source: "wikipedia-neutron" } },
+  "long-march-3b": { maker: "china", madeBy: { value: "China Academy of Launch Vehicle Technology", source: "wikipedia-long-march-3b" } },
   soyuz: { maker: "russia", madeBy: { value: "RKTs Progress, Russia", source: "wikipedia-soyuz-2" } },
   "lunar-module": { maker: "nasa", madeBy: { value: "Operated by NASA; built by Grumman", source: "wikipedia-lunar-module" } },
   "apollo-soyuz": { maker: "nasa", madeBy: { value: "Operated by NASA and the Soviet space program; Apollo built by North American Rockwell, Soyuz by NPO Energia", source: "wikipedia-apollo-soyuz" } },
