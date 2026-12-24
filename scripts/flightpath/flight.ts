@@ -134,6 +134,10 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
     }
   }
 
+  if (facts.tumble) {
+    const { vehicle, ...tumble } = facts.tumble;
+    tracks[vehicle] = { ...tracks[vehicle]!, tumble };
+  }
   const sources = [...new Set(facts.events.map((one) => one[4]))];
   const packed: PackedFlight = {
     id: facts.id,

@@ -65,10 +65,19 @@ export function craftAt(path: FlightPath, vehicle: Vehicle, t: number, out: Craf
   out.climb = still ? 0 : da * up + db * climb[low]! + dc * climb[high]!;
 
   const [i, j] = [4 * low, 4 * high];
-  const x = turn[i]! + s * (turn[j]! - turn[i]!);
-  const y = turn[i + 1]! + s * (turn[j + 1]! - turn[i + 1]!);
-  const z = turn[i + 2]! + s * (turn[j + 2]! - turn[i + 2]!);
-  const w = turn[i + 3]! + s * (turn[j + 3]! - turn[i + 3]!);
+  let x = turn[i]! + s * (turn[j]! - turn[i]!);
+  let y = turn[i + 1]! + s * (turn[j + 1]! - turn[i + 1]!);
+  let z = turn[i + 2]! + s * (turn[j + 2]! - turn[i + 2]!);
+  let w = turn[i + 3]! + s * (turn[j + 3]! - turn[i + 3]!);
+  const { tumble } = track;
+  if (tumble && at > tumble.from) {
+    const { from, turns, ramp, axis } = tumble;
+    const since = at - from;
+    const half = (Math.PI * turns * (since < ramp ? (since * since) / (2 * ramp) : since - ramp / 2)) / (track.t[last]! - from - ramp / 2);
+    const sin = Math.sin(half);
+    const [p, q, r, c] = [sin * axis[0], sin * axis[1], sin * axis[2], Math.cos(half)];
+    [x, y, z, w] = [w * p + x * c + y * r - z * q, w * q - x * r + y * c + z * p, w * r + x * q - y * p + z * c, w * c - x * p - y * q - z * r];
+  }
   const size = Math.sqrt(x * x + y * y + z * z + w * w);
   out.turn[0] = x / size;
   out.turn[1] = y / size;

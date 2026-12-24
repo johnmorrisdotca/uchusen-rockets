@@ -246,6 +246,53 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
   });
 });
 
+/** The craft that turned over once their steering was lost: from when, and how many turns to the end. */
+const TUMBLES: Partial<Record<FlightPathId, readonly [vehicle: Vehicle, from: number, turns: number]>> = {
+  "starship-flight-1": ["stack", 160, 3],
+  "starship-flight-3": ["ship", 815, 15],
+  "starship-flight-8": ["ship", 488, 3],
+  "starship-flight-9": ["ship", 1320, 11],
+};
+
+test("only the craft that a source says turned over have a tumble", async () => {
+  for (const { id } of FLIGHT_PATHS) {
+    const { tracks } = await loadFlightPath(id);
+    for (const vehicle of ["stack", "booster", "ship"] as const) assert.equal(tracks[vehicle]?.tumble !== undefined, TUMBLES[id]?.[0] === vehicle, `${id} ${vehicle}`);
+  }
+});
+
+test.each(Object.entries(TUMBLES))("%s turns over as often as is written down, from a smooth start", async (id, [vehicle, from, turns]) => {
+  const path = await loadFlightPath(id as FlightPathId);
+  const track = path.tracks[vehicle]!;
+  const { axis, source } = track.tumble!;
+  assert.match(source, /^https:/);
+  assert.ok(Math.abs(Math.hypot(...axis) - 1) < 1e-12);
+  const steered: FlightPath = { ...path, tracks: { ...path.tracks, [vehicle]: { ...track, tumble: undefined } } };
+  /** How far it has turned about its axis from where it would lie, half radians between -pi and pi. */
+  const spun = (t: number) => {
+    const [a, b, c, d] = at(steered, vehicle, t).turn;
+    const [x, y, z, w] = at(path, vehicle, t).turn;
+    return Math.atan2(axis[0] * (d * x - a * w - b * z + c * y) + axis[1] * (d * y + a * z - b * w - c * x) + axis[2] * (d * z - a * y + b * x - c * w), d * w + a * x + b * y + c * z);
+  };
+  assert.ok(Math.abs(spun(from)) < 1e-6 && Math.abs(spun(from + 0.1)) < 0.001, "it starts from the steered attitude, and slowly");
+  const end = spanOf(path, vehicle)[1];
+  let sum = 0;
+  let last = 0;
+  let fastest = 0;
+  for (let t = from; t < end; ) {
+    t = Math.min(t + 0.5, end);
+    const now = spun(t);
+    const step = now - last - Math.PI * Math.round((now - last) / Math.PI);
+    assert.ok(step >= -1e-6 && step < fastest + 0.02, `it jumps at ${t}`);
+    fastest = Math.max(fastest, step);
+    sum += step;
+    last = now;
+    const [a, b] = [at(path, vehicle, t), at(steered, vehicle, t)];
+    for (const key of ["latitude", "longitude", "height", "speed", "climb", "heading", "engines", "basis", "phase"] as const) assert.equal(a[key], b[key], `${key} at ${t}`);
+  }
+  assert.ok(Math.abs(sum / Math.PI - turns) < 0.01, `${sum / Math.PI} turns`);
+});
+
 test("fills the state it is given and allocates nothing", async () => {
   const path = await loadFlightPath("starship-flight-16");
   const out = emptyState();

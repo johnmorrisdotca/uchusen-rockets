@@ -3,7 +3,7 @@ import type { State } from "../physics/propagate.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import { coast } from "./coast.ts";
 import { curvature, metresToPlace, RAD, SPIN } from "./earth.ts";
-import type { Basis, Ending, FlightEvent, FlightPath, Track, Vehicle } from "./types.ts";
+import type { Basis, Ending, FlightEvent, FlightPath, Track, Tumble, Vehicle } from "./types.ts";
 
 /** The size of one step in each column: seconds, degrees, metres, degrees a second, metres a second, and parts of a turn. */
 export const STEPS = [0.01, 1e-7, 1e-7, 0.01, 1e-8, 1e-8, 0.001, 1e-4, 1e-4, 1e-4, 1e-4] as const;
@@ -15,6 +15,7 @@ export interface PackedTrack {
   readonly ending: Ending;
   readonly basis: readonly (readonly [number, "r" | "p" | "c"])[];
   readonly engines: readonly (readonly [number, number])[];
+  readonly tumble?: Tumble;
   readonly legs: readonly PackedLeg[];
 }
 
@@ -97,6 +98,7 @@ function openTrack(packed: PackedTrack, near: number): Track {
     pivot: packed.pivot,
     basis: packed.basis.map(([from, basis]) => [from, BASIS[basis]]),
     engines: packed.engines,
+    ...(packed.tumble ? { tumble: packed.tumble } : {}),
     ending: packed.ending,
   };
 }

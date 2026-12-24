@@ -97,18 +97,20 @@ Each path is calculated so that it passes through the known points and ends as r
 | 12 | Webcast: the booster all the way, the ship almost to the end | The booster ends at 375 s, not at the reported 380 s. The ship's place is calculated | The booster's readings reach the water at 375 s. Only the ocean is reported for the ship |
 | 11 | Webcast: the booster all the way, the ship for 40 minutes | The ship's splashdown was on time, in the middle of its target area | Only the area is reported |
 | 10 | Three heights, and the booster's highest point | The booster came down 30 km from the pad, and the ship in the middle of its target area. The climb's engines stopped at 142 km | The booster's place is not reported. The ship was at 145 km later, and 142 km fits that |
-| 9 | One height, and the booster's highest point | The booster flew as planned, towards a point 30 km from the pad, until it was lost. The ship fell side-on, without lift | The booster's place is not reported. The ship had lost attitude control |
-| 8 | None | The ship coasted from 485 s until it was lost at 575 s | Four of its six engines had failed, and the effect of the other two is not known |
+| 9 | One height, and the booster's highest point | The booster flew as planned, towards a point 30 km from the pad, until it was lost. The ship's path is that of a ship falling side-on, without lift. From 1,320 s it is shown tumbling, one turn every 2 minutes | The booster's place is not reported. The ship lost attitude control between 22 and 26 minutes, and no rate is reported |
+| 8 | None | The ship coasted from 485 s until it was lost at 575 s. From 488 s it is shown tumbling, one turn every 27 seconds | Four of its six engines had failed, and the effect of the other two is not known. It was seen tumbling, and no rate is reported |
 | 7 | One height, and the booster's highest point | The ship coasted from 506 s until it was lost at 683 s | Contact ended at 506 s |
 | 6 | None | The ship's place is calculated | Only the ocean is reported |
 | 5 | One height, at stage separation | The ship's place is calculated | Only the ocean is reported |
 | 4 | None | The booster came down 30 km from the pad. The ship's place is calculated | The booster's place is not reported. The ship's is reported only as north-west of Australia |
-| 3 | Four heights, and the booster's highest point | The booster came down 30 km from the pad. The ship fell side-on, without lift | The booster's place is not reported. The ship was rolling out of control |
+| 3 | Four heights, and the booster's highest point | The booster came down 30 km from the pad. The ship's path is that of a ship falling side-on, without lift. From 815 s it is shown rolling, one turn every 2 minutes | The booster's place is not reported. The ship began to roll several minutes after engine cutoff, and no rate is reported |
 | 2 | Three heights and one speed | How hard the booster was still burning when it broke up | It is set by where weather radar saw the debris |
-| 1 | One height, and the highest point with its speed | From 172 s the stack fell nose first, without thrust | It was turning over with engines still burning, and its attitude was not recorded |
+| 1 | One height, and the highest point with its speed | From 172 s the stack's path is that of a stack falling nose first, without thrust. From 160 s it is shown making three loops | It was turning over with engines still burning. One report gives "over 3" loops, from 160 s until it was destroyed |
 | Falcon 9 | None. The shape of its climb comes from another flight's readings | The drone ship was 650 km from the pad, east of Charleston. The flight was on time | Only the rough place and the planned times are published |
 
 The distance of 30 km for a booster comes from other flights. Flight 6's booster came down 32 km from the pad, and the readings of flights 11, 13 and 14 give 28 to 50 km.
+
+The stack of flight 1 and the ships of flights 3, 8 and 9 had lost their steering, and sources say that they turned over. `craftAt` adds the turning to `turn`, and the track's `tumble` has its start, number of turns, axis and source. The turning starts slowly and does not change the path. Except on flight 1, the number of turns is chosen, and `tumble.chosen` is `true`.
 
 On flights 3 and 9 the lowest point of the ship's orbit was also changed, so that the ship passes through the height where it was lost. It is −39 km on flight 3, where the sources give −50 and −54 km. It is −8 km on flight 9, where they give 5 and −15 km.
 
