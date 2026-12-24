@@ -257,6 +257,7 @@ Each guide has a Japanese twin in [docs/guides/ja](docs/guides/ja).
 | [Looks, views and parts](docs/guides/looks-views-and-parts.md) · [日本語](docs/guides/ja/looks-views-and-parts.md) | The three choices that change what you see<br>見えるものを変える3つの選択 |
 | [Build a rocket from parts](docs/guides/build-from-parts.md) · [日本語](docs/guides/ja/build-from-parts.md) | Part records, the fit check, `build`, the builder<br>部品の記録、組み合わせの確認、`build`、ビルダー |
 | [Lit engines and flights](docs/guides/engines-and-flights.md) · [日本語](docs/guides/ja/engines-and-flights.md) | Engines at full thrust, flights, what is sourced<br>全推力のエンジン、飛行、出典があるもの |
+| [Watch a real flight](docs/guides/watch-a-real-flight.md) · [日本語](docs/guides/ja/watch-a-real-flight.md) | `<uchusen-replay>`: Starship and Falcon 9 flights in 3D, from the launch to the landing<br>`<uchusen-replay>`：スターシップとファルコン9の飛行を、打ち上げから着陸まで3Dで表示 |
 | [Rockets to scale](docs/guides/scale-lineups.md) · [日本語](docs/guides/ja/scale-lineups.md) | `<uchusen-lineup>` and `lineupSvg`<br>`<uchusen-lineup>` と `lineupSvg` |
 | [Printable sheets for children](docs/guides/printable-sheets.md) · [日本語](docs/guides/ja/printable-sheets.md) | A rocket to colour, one to cut out and stand up, and a to-scale line-up beside a person and a building, on A4 or US Letter, in English, Japanese and French<br>色を塗るロケット、切り抜いて立てるロケット、人と建物を添えた同じ縮尺の並び。A4 か US レター、英語、日本語、フランス語 |
 | [Journey mode](docs/guides/journey.md) · [日本語](docs/guides/ja/journey.md) | Fly a rocket or a fleet ship to the Moon or a planet: windows, burns, the flip<br>ロケットか船団の船で月や惑星へ：期間、噴射、反転 |
