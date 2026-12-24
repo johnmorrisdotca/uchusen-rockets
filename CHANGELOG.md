@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Bring a rocket's first stage home yourself: a new page and the `<uchusen-mission>` element start where the stages of a Falcon 9 separate. Turn the stage round, slow it down with the entry burn, steer it through the air with its fins and land it on its drone ship, for a score out of 100. A small picture shows the second stage on its way to orbit. A stage that comes in too fast burns up or breaks up, and you are told why. ロケットの第1段を、自分で連れて帰れるようになりました。新しいページと `<uchusen-mission>` 要素は、ファルコン9の第1段を切りはなす所から始まります。反転し、再突入の噴射で速さを落とし、フィンで向きを変えながら落ちて、ドローン船に着陸させると、100点満点の点数がつきます。小さい画面には、軌道へ向かう第2段が映ります。速すぎるまま空気に入ると、燃え尽きたり壊れたりして、その理由が表示されます。
+- Fixed: when a craft flown by hand is lost, its pieces and its fire are drawn only in the picture that shows it. 修正：自分で操縦した機体が壊れたとき、破片と火は、その機体を映している画面だけに描かれるようになりました。
+
 ## [0.49.0] - 2026-12-25
 
 - Watch a Falcon Heavy fly: Arabsat-6A, of April 2019, with four craft to follow. Both side boosters come down on their landing pads side by side, the centre core lands on its drone ship and the upper stage goes on to orbit. The path is calculated from published times and places. ファルコンヘビーの飛行を見られるようになりました。2019年4月の Arabsat-6A の打ち上げで、4つの機体を追いかけられます。サイドブースター2本は、並んだ着陸地点に同時に降ります。中央コアはドローン船に着陸し、上段は軌道に向かいます。道すじは、公開された時刻と場所から計算したものです。
