@@ -29,7 +29,7 @@ export const LUNA_9_VARIANTS: readonly Variant[] = [
       engines: {},
       more: {
         landing: LANDING,
-        mass: { value: 99, source: N, note: "In kilograms, the station alone.", others: [{ value: 100, source: R, note: "Rounded." }] },
+        mass: { value: 99, source: N, note: "In kilograms, the station alone.", others: [{ value: 100, source: R, note: "Rounded to tens." }] },
       },
       sizes: {
         "The ball": { value: LUNA_9_BALL, source: N, note: "58 cm across." },
