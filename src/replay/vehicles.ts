@@ -9,6 +9,8 @@ export interface CraftDraw {
   /** The painted model's file, where there is one. */
   file: string | null;
   height: number;
+  /** How far its nozzle hangs down under its height 0. */
+  hangs?: number;
   radius: number;
   bells: readonly Bell[];
   /** A Starship ship: its dark faces are heat tiles. */
@@ -141,7 +143,7 @@ async function falcon(variant: string, boat: ShipId): Promise<Rocket> {
     pad: "stand",
     lands,
     booster: { pieces: booster, file: `falcon-9-${variant}-first-stage.glb`, height: first.height, radius: r, bells: bellsOf(booster), tiled: false, folding: true, hull: [[r, 0], [r, first.height]], cameras: await camerasOf("falcon-9", variant, { "first-stage": 0 }) },
-    ship: { pieces: upper, file: null, height: body + fairing.height, radius: r, bells: bellsOf(upper), tiled: false, folding: false, sheds: { event: "fairing", pieces: [half(-Math.PI / 2), half(Math.PI / 2)], height: body }, hull: [[r, 0], [r, body]], cameras: await camerasOf("falcon-9", variant, { "second-stage": -second.joint, fairing: body }) },
+    ship: { pieces: upper, file: null, height: body + fairing.height, hangs: second.joint, radius: r, bells: bellsOf(upper), tiled: false, folding: false, sheds: { event: "fairing", pieces: [half(-Math.PI / 2), half(Math.PI / 2)], height: body }, hull: [[r, 0], [r, body]], cameras: await camerasOf("falcon-9", variant, { "second-stage": -second.joint, fairing: body }) },
   };
 }
 

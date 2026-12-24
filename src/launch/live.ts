@@ -1,0 +1,146 @@
+// The flight that is being flown, in the shape that the flight view draws: tracks of two moments each, written again at every step. Pure.
+import { curvature, EARTH, metresToPlace, RAD, SPIN } from "../flightpath/earth.ts";
+import type { FlightCraft, FlightEvent, FlightPath, Track } from "../flightpath/types.ts";
+import { atmosphereAt, EARTH_ATMOSPHERE } from "../physics/atmosphere.ts";
+import { quatFromAxisAngle } from "../physics/attitude.ts";
+import { gravityAt } from "../physics/gravity.ts";
+import { step as move } from "../physics/propagate.ts";
+import { addScaled, cross, length, sub, type Vec3 } from "../physics/vector.ts";
+import { frameAt, turnInto } from "../replay/place.ts";
+import { type Fly, type Launch, STEP, secondsOf, turnBack, waysAt } from "./fly.ts";
+
+type Open<T> = { -readonly [K in keyof T]: T[K] };
+type Turn = readonly [number, number, number, number];
+/** Later than any flight ends. */
+const NEVER = 1e9;
+
+/** A dropped stage, or what is left after the end: a body that only falls. */
+export interface Falling {
+  position: Vec3;
+  velocity: Vec3;
+}
+
+/** One more step of a body that only falls: the pull and the drag, with so many square metres for each kilogram. */
+export function fallOn({ position, velocity }: Falling, area: number, h = STEP): Falling {
+  return move({ t: 0, position, velocity }, h, (_, p, v) => {
+    const high = metresToPlace(p)[2];
+    const wind = sub(v, cross([0, 0, SPIN], p));
+    const air = high < 150_000 ? atmosphereAt(EARTH_ATMOSPHERE, Math.max(0, high)).density : 0;
+    return addScaled(gravityAt(p, EARTH), wind, -0.5 * air * length(wind) * area);
+  }, "rk4");
+}
+
+const product = (a: Turn, b: Turn): Turn => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+
+function blank(pivot: number, t: number): Open<Track> {
+  const two = (): Float64Array => new Float64Array(2);
+  return { t: Float64Array.of(t - STEP, t), latitude: two(), longitude: two(), height: two(), latitudeRate: two(), longitudeRate: two(), climb: two(), turn: new Float32Array(8), pivot, basis: [[-NEVER, "calculated"]], engines: [[-NEVER, 0]], ending: "orbit" };
+}
+
+export class Live {
+  readonly path: Open<FlightPath>;
+  /** What the view sees of the craft has changed: one has left another, or has lost its shells. */
+  changed = false;
+  private launch: Launch;
+  private stood: Turn;
+  private crafts: Open<FlightCraft>[];
+  private booster: Falling | null = null;
+  private source: FlightPath;
+
+  /** `real` is the flight that it is based on: its craft, its pad and its day. */
+  constructor(launch: Launch, real: FlightPath, stood: Turn) {
+    this.launch = launch;
+    this.stood = stood;
+    this.source = real;
+    this.crafts = real.crafts.map((craft) => ({ ...craft, ending: "orbit" as const }));
+    this.path = { ...real, crafts: this.crafts, within: null };
+  }
+
+  /** The real path again, for as long as the view takes its cameras' places from it. */
+  real(): void {
+    const { tracks, parted, end, crafts } = this.source;
+    Object.assign(this.path, { tracks, parted, end, events: [] });
+    for (const [i, craft] of this.crafts.entries()) craft.parted = crafts[i]!.parted;
+  }
+
+  /** Puts a flight at its start in place of the real one. */
+  start(fly: Fly): void {
+    const { path, crafts, source } = this;
+    for (const craft of crafts) craft.parted = NEVER;
+    path.parted = path.end = NEVER;
+    path.events = [];
+    const pivots = Object.fromEntries(crafts.map(({ id }) => [id, source.tracks[id]!.pivot]));
+    path.tracks = { stack: blank(source.tracks.stack.pivot, 0), ...Object.fromEntries(crafts.map(({ id }) => [id, blank(pivots[id]!, 0)])) };
+    this.booster = null;
+    this.changed = true;
+    for (const track of Object.values(path.tracks)) for (const i of [0, 1] as const) this.write(track!, i, fly, (i - 1) * STEP, this.turnOf(fly, 0));
+  }
+
+  /** The turn that stands a model as the rocket is: leaned over from how it stood on the pad. */
+  private turnOf(fly: Fly, t: number): Turn {
+    const place = this.frame(fly.position, t);
+    const { up, along } = waysAt(this.launch, fly.position);
+    const axis = turnInto(place, turnBack(cross(up, along), t));
+    // the physics keeps the turn's own part first, the view last
+    const [w, x, y, z] = quatFromAxisAngle(axis, fly.tilt);
+    return product([x, y, z, w], this.stood);
+  }
+
+  private frame(position: Vec3, t: number): ReturnType<typeof frameAt> {
+    const [latitude, longitude] = metresToPlace(turnBack(position, t));
+    return frameAt(latitude / RAD, longitude / RAD, 0);
+  }
+
+  private write(track: Track, i: 0 | 1, { position, velocity }: Falling, t: number, turn: Turn): void {
+    const [latitude, longitude, height] = metresToPlace(turnBack(position, t));
+    const over = turnInto(frameAt(latitude / RAD, longitude / RAD, 0), turnBack(sub(velocity, cross([0, 0, SPIN], position)), t));
+    const [meridian, prime] = curvature(latitude);
+    track.t[i] = t;
+    track.latitude[i] = latitude / RAD;
+    track.longitude[i] = longitude / RAD;
+    track.height[i] = height;
+    track.latitudeRate[i] = -over[2] / (meridian + height) / RAD;
+    track.longitudeRate[i] = over[0] / ((prime + height) * Math.cos(latitude)) / RAD;
+    track.climb[i] = over[1];
+    // the same turn has two signs: the one next to the last, or it would go the long way round
+    const before = track.turn.subarray(i ? 0 : 4, i ? 4 : 8);
+    const same = turn.reduce((sum, x, k) => sum + x * before[k]!, 0) < 0 ? -1 : 1;
+    track.turn.set(turn.map((x) => x * same), 4 * i);
+  }
+
+  /** The step from `was` to `fly`. */
+  follow(was: Fly, fly: Fly): void {
+    const { path, crafts, launch } = this;
+    const [from, to] = [secondsOf(was), secondsOf(fly)];
+    const stage = fly.stage === 1 ? launch.rocket.first : launch.rocket.second;
+    const parts = fly.stage === 2 && was.stage === 1;
+    if (parts) {
+      for (const craft of crafts) craft.parted = from;
+      path.parted = from;
+      this.booster = { position: was.position, velocity: was.velocity };
+      this.changed = true;
+    }
+    if (fly.bared !== null && was.bared === null) {
+      path.events = [{ id: "fairing", name: "", t: from, vehicle: "ship", basis: "calculated", source: "" } satisfies FlightEvent];
+      this.changed = true;
+    }
+    const track = (fly.stage === 1 ? path.tracks.stack : path.tracks.ship!) as Open<Track>;
+    const start = parts ? { ...was, position: addScaled(was.position, this.noseOf(was), launch.mate) } : was;
+    this.write(track, 0, start, from, this.turnOf(was, from));
+    this.write(track, 1, fly, to, this.turnOf(fly, to));
+    track.engines = [[-NEVER, fly.power > 0.02 && !fly.end ? stage.engines : 0]];
+    const { booster } = this;
+    if (!booster) return;
+    const dropped = path.tracks.booster as Open<Track>;
+    const next = metresToPlace(booster.position)[2] > 0 ? fallOn(booster, 18 / launch.rocket.first.empty.value!) : booster;
+    const turn = parts ? this.turnOf(was, from) : (Array.from(dropped.turn.subarray(4)) as unknown as Turn);
+    this.write(dropped, 0, booster, from, turn);
+    this.write(dropped, 1, next, to, turn);
+    this.booster = next;
+  }
+
+  private noseOf(fly: Fly): Vec3 {
+    const { up, along } = waysAt(this.launch, fly.position);
+    return addScaled(up.map((x) => x * Math.cos(fly.tilt)) as unknown as Vec3, along, Math.sin(fly.tilt));
+  }
+}

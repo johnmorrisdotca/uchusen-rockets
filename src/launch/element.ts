@@ -1,0 +1,719 @@
+// <uchusen-launch>: a rocket flown by hand from its pad to orbit, with a score. This file has the controls, the clock and the words. The scene is the flight view's, and loads with three.js when the element is on screen. It asks for no frames while it stands still, is off screen or is in a hidden tab.
+import { loadFlightPath } from "../flightpath/catalogue.ts";
+import { RAD } from "../flightpath/earth.ts";
+import { craftAt, emptyState } from "../flightpath/state.ts";
+import { bestOf, keepBest } from "../land/best.ts";
+import { type Reader, UNMOVED } from "../replay/cameras.ts";
+import { Pace, type Timeline, timelineOf } from "../replay/clock.ts";
+import { bindHands } from "../replay/hands.ts";
+import { openView } from "../replay/open.ts";
+import { add, ease, frameAt } from "../replay/place.ts";
+import type { Rocket } from "../replay/vehicles.ts";
+import type { ByHand, ReplayView } from "../replay/view.ts";
+import { type Breakup, breakupOf, drift, lostAt, trail } from "./breakup.ts";
+import { advance, begin, type Fly, groundSpeed, type Help, heightOf, type Launch, launchOf, leftNow, orbitOf, STEP, secondsOf, stageOf, type Wish } from "./fly.ts";
+import { wishAt } from "./guide.ts";
+import { type Advice, adviceAt, busyAt, MEASURES, type Measure, POINTS, reasonOf, type Score, scoreOf } from "./judge.ts";
+import { Live } from "./live.ts";
+import { drawOrbit } from "./orbit.ts";
+import { LAUNCH_ROCKETS } from "./rockets.ts";
+import { CSS } from "./styles.ts";
+import { adviceOf, clockText, kiloText, type Language, metresText, paceText, partText, pointText, reasonText, say, valueText, type WordKey } from "./words.ts";
+
+/**
+ * What the computer helps with in a launch flown by hand: it leans the nose over, it takes power off where that is too much, both or neither.
+ *
+ * @example
+ * ```ts no-run
+ * import type { LaunchAssist } from "@johnmorrisdotca/uchusen-rockets/launch";
+ *
+ * const assist: LaunchAssist = "tilt";
+ * document.querySelector("uchusen-launch")?.setAttribute("assist", assist);
+ * ```
+ */
+export type LaunchAssist = "both" | "tilt" | "power" | "none";
+
+const HELP: Readonly<Record<LaunchAssist, Help>> = { both: { tilt: true, power: true }, tilt: { tilt: true, power: false }, power: { tilt: false, power: true }, none: { tilt: false, power: false } };
+const HELP_WORDS: Readonly<Record<LaunchAssist, WordKey>> = { both: "both", tilt: "lean", power: "helped", none: "none" };
+
+/** How many times faster than real the clock may run. */
+export const SPEEDS = [1, 2, 4, 8] as const;
+/** The cameras: beside the rocket, from the ground, and on its hull. */
+export const CAMERAS = ["chase", "ground", "board"] as const;
+/**
+ * From where a launch flown by hand is seen: beside the rocket, from the ground, or from a camera on its hull.
+ *
+ * @example
+ * ```ts no-run
+ * import type { LaunchCamera } from "@johnmorrisdotca/uchusen-rockets/launch";
+ *
+ * const camera: LaunchCamera = "ground";
+ * document.querySelector("uchusen-launch")?.setAttribute("camera", camera);
+ * ```
+ */
+export type LaunchCamera = (typeof CAMERAS)[number];
+
+/**
+ * The `detail` of a `uchusen-launch` event, which the element dispatches when a launch is ready, starts, pauses or is over.
+ *
+ * @example
+ * ```ts no-run
+ * import type { LaunchState } from "@johnmorrisdotca/uchusen-rockets/launch";
+ *
+ * document.querySelector("uchusen-launch")?.addEventListener("uchusen-launch", (event) => {
+ *   const { phase, end, score } = (event as CustomEvent<LaunchState>).detail;
+ *   console.log(phase, end, score);
+ * });
+ * ```
+ */
+export interface LaunchState {
+  rocket: string;
+  assist: LaunchAssist;
+  phase: "loading" | "ready" | "flying" | "paused" | "over";
+  /** How it ended: `orbit`, or `fell`, `dry`, `broke` or `back` where it was lost. Null until then. */
+  end: Fly["end"];
+  /** Out of 100, once it is over. */
+  score: number | null;
+  /** The best score with this help, in this browser. */
+  best: number | null;
+}
+
+/** The part of the lever, from its lower end, where the engines are off, as on the hand landing's. */
+const OFF = 0.14;
+/** Seconds after the end that the score comes, and that the picture goes on after a loss. */
+const SCORE_AT = { orbit: 1, lost: 3 } as const;
+const AFTER = 9;
+/** The camera draws back until so many times the width of the fire count as the craft's length. */
+const BACK = 1.5;
+/** Steps between two looks at what to say. */
+const THINKS = 6;
+/** The dial shows up to so many degrees to each side. */
+const DIAL = 110;
+const KEYS: readonly string[] = ["ArrowLeft", "ArrowRight", "KeyW", "KeyS", "KeyP", "KeyR", "Space"];
+const READS = ["time", "height", "speed", "strain", "high", "low", "left"] as const;
+
+const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
+const put = (node: Element, text: string): void => {
+  if (node.textContent !== text) node.textContent = text;
+};
+function el(tag: string, className = "", into?: Node, text = ""): HTMLElement {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  into?.appendChild(node);
+  return node;
+}
+
+/**
+ * The `<uchusen-launch>` element: a rocket flown by hand from its pad to orbit, in the browser, with a score out of 100. The left and right arrows lean the nose, W and S set the power, Space drops the first stage, P pauses and R starts again. A dial, a lever and a button on the picture do the same for a thumb or a mouse, and a drag on the picture turns the view. Without WebGL it is flown on the small picture of its orbit and its numbers.
+ *
+ * Attributes:
+ *
+ * - `assist`: `both` (the default), `tilt`, `power` or `none`.
+ * - `speed`: how many times faster than real it flies: `1`, `2` (the default), `4` or `8`.
+ * - `slow`: `on` (the default) brings the clock back to 1 shortly before there is something to do, and to `speed` again after it. `off` leaves it at `speed`.
+ * - `hints`: `on` (the default) says in one line what to do next. `off` leaves the reader alone.
+ * - `camera`: `chase` (the default), `ground` or `board`.
+ * - `lang`: `en` or `ja`.
+ * - `assets`: the folder with this package's assets.
+ * - `earth-texture`: a folder with `day-2048.webp`, `night-2048.webp` and `clouds-2048.webp`. Without it the Earth has flat land and sea colours.
+ *
+ * @example
+ * ```ts no-run
+ * import type { UchusenLaunch } from "@johnmorrisdotca/uchusen-rockets/launch";
+ *
+ * const launch = document.createElement("uchusen-launch") as UchusenLaunch;
+ * launch.setAttribute("assist", "tilt");
+ * document.body.append(launch);
+ * launch.play();
+ * ```
+ */
+export class UchusenLaunch extends Base {
+  static readonly observedAttributes = ["assist", "speed", "slow", "hints", "camera", "lang"];
+
+  /** How many frames the element has drawn. */
+  frames = 0;
+  private launch: Launch | null = null;
+  private live: Live | null = null;
+  private rocket: Rocket | null = null;
+  private line: Timeline | null = null;
+  private fly: Fly | null = null;
+  private was: Fly | null = null;
+  private wish: Wish = { tilt: 0, power: 1 };
+  private advice: Advice = "up";
+  private view: ReplayView | null = null;
+  private flat = false;
+  private making = false;
+  private running = false;
+  private started = false;
+  private frame = 0;
+  private last = 0;
+  private spare = 0;
+  /** Seconds since the end. */
+  private since = 0;
+  private pace = new Pace();
+  private result: Score | null = null;
+  private record = false;
+  private broken: Breakup | null = null;
+  private keys = new Set<string>();
+  /** The dial, -1 to 1, and how far up the lever is, 0 to 1. */
+  private lean = 0;
+  private lever = 1;
+  private drops = false;
+  private reader: Reader = { ...UNMOVED };
+  private seen = false;
+  private turn = 0;
+  private watch: IntersectionObserver | null = null;
+  private measure: ResizeObserver | null = null;
+  private told = "";
+  private state = emptyState();
+  private nodes!: Record<"stage" | "view" | "read" | "advice" | "dial" | "needle" | "mark" | "lever" | "fire" | "hold" | "drop" | "centre" | "hint" | "said" | "score", HTMLElement> & { round: HTMLCanvasElement; numbers: Record<(typeof READS)[number], readonly [HTMLElement, HTMLElement]>; strain: HTMLElement; bar: HTMLElement };
+
+  connectedCallback(): void {
+    if (!this.shadowRoot) this.build();
+    this.watch = new IntersectionObserver((all) => {
+      this.seen = all.some((one) => one.isIntersecting);
+      if (!this.seen) this.pause();
+      else void this.open();
+      this.redraw();
+    });
+    this.watch.observe(this);
+    this.measure = new ResizeObserver(() => this.redraw());
+    this.measure.observe(this.nodes.stage);
+    document.addEventListener("visibilitychange", this.hidden_);
+    void this.fetch();
+  }
+
+  disconnectedCallback(): void {
+    this.turn++;
+    this.pause();
+    for (const one of [this.watch, this.measure]) one?.disconnect();
+    document.removeEventListener("visibilitychange", this.hidden_);
+    this.view?.dispose();
+    this.view = null;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
+
+  attributeChangedCallback(name: string, before: string | null, after: string | null): void {
+    if (!this.shadowRoot || before === after) return;
+    if (name === "assist") this.reset();
+    if (name === "camera") this.reader = { ...UNMOVED };
+    this.name();
+    this.redraw();
+  }
+
+  get language(): Language {
+    const asked = this.lang || this.closest("[lang]")?.getAttribute("lang") || "en";
+    return asked.toLowerCase().startsWith("ja") ? "ja" : "en";
+  }
+
+  get assist(): LaunchAssist {
+    const asked = this.getAttribute("assist") ?? "";
+    return Object.hasOwn(HELP, asked) ? (asked as LaunchAssist) : "both";
+  }
+
+  /** How many times faster than real it flies. */
+  get speed(): number {
+    return SPEEDS.find((one) => String(one) === this.getAttribute("speed")) ?? 2;
+  }
+
+  /** Whether the clock comes back to 1 shortly before there is something to do. */
+  get slow(): "on" | "off" {
+    return this.getAttribute("slow") === "off" ? "off" : "on";
+  }
+
+  /** Whether it says what to do next. */
+  get hints(): "on" | "off" {
+    return this.getAttribute("hints") === "off" ? "off" : "on";
+  }
+
+  /** How fast the clock runs at this moment. */
+  get clock(): number {
+    return this.slow === "on" && this.launch && this.fly && busyAt(this.launch, this.fly) ? 1 : this.speed;
+  }
+
+  get camera(): LaunchCamera {
+    return CAMERAS.find((one) => one === this.getAttribute("camera")) ?? "chase";
+  }
+
+  get playing(): boolean {
+    return this.running;
+  }
+
+  /** The score out of 100, or null until the launch is over. */
+  get score(): number | null {
+    return this.result?.total ?? null;
+  }
+
+  /** Draw calls and triangles of the last frame, and the geometries and textures in memory. */
+  get cost(): { calls: number; triangles: number; geometries: number; textures: number } {
+    return this.view?.drawn ?? { calls: 0, triangles: 0, geometries: 0, textures: 0 };
+  }
+
+  /** Starts, or goes on after a pause. When the launch is over it starts again. The keys work from then on. */
+  play(): void {
+    if (!this.fly || !this.awake) return;
+    if (this.result) this.reset();
+    this.nodes.stage.focus({ preventScroll: true });
+    this.pace = new Pace();
+    this.spare = 0;
+    this.runs(true);
+  }
+
+  /** Stops where it is. */
+  pause(): void {
+    if (!this.running) return;
+    this.letGo();
+    this.runs(false);
+  }
+
+  private runs(on: boolean): void {
+    this.running = on;
+    this.started ||= on;
+    this.redraw();
+    this.tell();
+  }
+
+  /** Goes back to the pad and flies at once. */
+  restart(): void {
+    this.reset();
+    this.play();
+  }
+
+  /** Turns the view back to the rocket. */
+  centre(): void {
+    this.reader = { ...UNMOVED };
+    this.redraw();
+  }
+
+  private letGo(): void {
+    this.keys.clear();
+    this.lean = 0;
+    this.drops = false;
+  }
+
+  /** Back on the pad, waiting. */
+  private reset(): void {
+    this.letGo();
+    this.running = this.started = this.record = false;
+    this.result = this.broken = null;
+    this.since = this.spare = 0;
+    this.lever = 1;
+    this.advice = "up";
+    this.reader = { ...UNMOVED };
+    const { launch, live, view, nodes } = this;
+    if (launch && live) {
+      this.fly = this.was = begin(launch);
+      this.wish = wishAt(launch, this.fly);
+      live.start(this.fly);
+      view?.again(live.path);
+    }
+    nodes.score.hidden = true;
+    this.redraw();
+    this.tell();
+  }
+
+  private get awake(): boolean {
+    return this.isConnected && this.seen && document.visibilityState === "visible";
+  }
+
+  private hidden_ = (): void => {
+    if (document.visibilityState !== "visible") this.pause();
+    this.redraw();
+  };
+
+  private build(): void {
+    const root = this.attachShadow({ mode: "open" });
+    el("style", "", root).textContent = CSS;
+    const stage = el("div", "stage", root);
+    stage.tabIndex = 0;
+    stage.setAttribute("role", "application");
+    const view = el("div", "view", stage);
+    const round = el("canvas", "over round", stage) as HTMLCanvasElement;
+    round.setAttribute("role", "img");
+    const read = el("dl", "over read", stage);
+    const numbers = Object.fromEntries(READS.map((key) => [key, [el("dt", "", read), el("dd", key === "height" || key === "speed" ? "big" : "", read)]])) as unknown as (typeof this.nodes)["numbers"];
+    const strain = el("span", "", numbers.strain[1]);
+    const bar = el("i", "", el("span", "bar", numbers.strain[1]));
+    const live = (className: string): HTMLElement => {
+      const node = el("p", `over ${className}`, stage);
+      node.setAttribute("role", "status");
+      return node;
+    };
+    const [advice, said] = [live("advice"), live("said")];
+    const pad = (className: string): HTMLElement => {
+      const node = el("div", `pad ${className}`, stage);
+      node.setAttribute("aria-hidden", "true");
+      el("p", "", node);
+      return node;
+    };
+    const dial = pad("dial");
+    const face = el("div", "face", dial);
+    el("span", "way back", face, "◀");
+    el("span", "way over-to", face, "▶");
+    const [mark, needle] = [el("div", "mark-to", face), el("div", "needle", face)];
+    const lever = pad("lever");
+    const slot = el("div", "slot", lever);
+    const fire = el("div", "fire", slot);
+    el("div", "zero", slot);
+    const hold = el("div", "hold", lever);
+    const drop = pad("drop");
+    const hint = el("p", "over hint", stage);
+    const centre = el("button", "centre", stage);
+    centre.setAttribute("type", "button");
+    centre.addEventListener("click", () => {
+      this.centre();
+      stage.focus({ preventScroll: true });
+    });
+    const score = el("section", "score", stage);
+    score.setAttribute("role", "region");
+    score.hidden = true;
+    this.nodes = { stage, view, read, advice, dial, needle, mark, lever, fire, hold, drop, centre, hint, said, score, round, numbers, strain, bar };
+    this.hands();
+    this.name();
+  }
+
+  /** The keys, the dial, the lever and the button, and a drag on the picture to look round. */
+  private hands(): void {
+    const { stage, view, dial, lever, drop } = this.nodes;
+    stage.addEventListener("keydown", (event) => {
+      if (event.target !== stage || !KEYS.includes(event.code) || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (event.code === "KeyR") this.restart();
+      else if (event.code === "KeyP") this[this.running ? "pause" : "play"]();
+      else if (event.code === "Space") this.drops = this.running;
+      else this.keys.add(event.code);
+      this.redraw();
+    });
+    stage.addEventListener("keyup", ({ code }) => this.keys.delete(code));
+    stage.addEventListener("blur", () => this.keys.clear());
+    bindHands(view, { reader: () => this.reader, focal: () => this.view?.focal[0] ?? 900, look: (moved) => {
+      this.reader = { ...this.reader, ...moved };
+      this.redraw();
+    }, centre: () => this.centre() });
+    view.addEventListener("pointerdown", () => stage.focus({ preventScroll: true }));
+    const hold = (node: HTMLElement, at: ((x: number, y: number) => void), up?: () => void): void => {
+      const move = (event: PointerEvent): void => {
+        const box = node.getBoundingClientRect();
+        at((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
+        this.redraw();
+      };
+      let finger = -1;
+      node.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        stage.focus({ preventScroll: true });
+        finger = event.pointerId;
+        node.setPointerCapture(finger);
+        move(event);
+      });
+      node.addEventListener("pointermove", (event) => {
+        if (event.pointerId === finger) move(event);
+      });
+      for (const over of ["pointerup", "pointercancel", "lostpointercapture"]) node.addEventListener(over, () => {
+        finger = -1;
+        up?.();
+        this.redraw();
+      });
+    };
+    hold(dial, (x) => {
+      this.lean = Math.max(-1, Math.min(1, (x - 0.5) * 2.6));
+    }, () => {
+      this.lean = 0;
+    });
+    hold(lever, (_, y) => {
+      this.lever = Math.max(0, Math.min(1, 1.04 - y * 1.08));
+    });
+    hold(drop, () => {
+      this.drops = this.running;
+    });
+  }
+
+  /** The words that stay, in the element's language. */
+  private name(): void {
+    const { language, nodes } = this;
+    nodes.stage.setAttribute("aria-label", say(language, "game"));
+    for (const key of READS) put(nodes.numbers[key][0], say(language, key));
+    put(nodes.dial.firstElementChild!, say(language, "tilt"));
+    put(nodes.drop.firstElementChild!, say(language, "drop"));
+    put(nodes.centre, say(language, "centre"));
+    put(nodes.hint, say(language, "keys"));
+    nodes.round.setAttribute("aria-label", say(language, "orbit"));
+    if (this.result && !nodes.score.hidden) this.tally();
+  }
+
+  private async fetch(): Promise<void> {
+    const turn = ++this.turn;
+    this.fly = this.launch = this.live = null;
+    put(this.nodes.said, say(this.language, "loading"));
+    try {
+      const chosen = LAUNCH_ROCKETS[0];
+      const [{ FLIGHT_PATHS }, { loadRocket }, path] = await Promise.all([import("../flightpath/catalogue.ts"), import("../replay/vehicles.ts"), loadFlightPath(chosen.flight)]);
+      const entry = FLIGHT_PATHS.find(({ id }) => id === chosen.flight)!;
+      const rocket = await loadRocket(entry.rocket, entry.variant);
+      if (turn !== this.turn) return;
+      const { latitude, longitude, height, turn: stood } = craftAt(path, "stack", 0);
+      this.launch = launchOf(chosen, { latitude, longitude, height }, path.shipOnStack);
+      this.live = new Live(this.launch, path, [...stood]);
+      this.rocket = rocket;
+      this.line = timelineOf(this.live.path, "ship");
+      this.stand();
+      this.reset();
+      void this.open();
+    } catch {
+      if (turn === this.turn) put(this.nodes.said, say(this.language, "failed"));
+    }
+  }
+
+  /** Shows the flight in the view: it takes its cameras' places from the real path, so that comes first. */
+  private stand(): void {
+    if (this.view && this.live && this.rocket) this.view.show(this.live.path, this.rocket);
+  }
+
+  private async open(): Promise<void> {
+    if (this.view || this.flat || this.making || !this.live || !this.seen) return;
+    this.making = true;
+    const view = await openView(this, () => this.redraw(), (lost) => {
+      if (this.view !== lost) return;
+      lost.dispose();
+      this.view = null;
+      this.flat = true;
+      this.redraw();
+    });
+    this.making = false;
+    if (!view) this.flat = true;
+    else if (!this.isConnected || !this.live) return view.dispose();
+    else {
+      this.view = view;
+      view.canvas.setAttribute("aria-hidden", "true");
+      this.nodes.view.replaceChildren(view.canvas);
+      // the cameras' places come from the real flight: the one by hand takes its place at once
+      const { tracks, events, parted, end } = this.live.path;
+      this.live.real();
+      this.stand();
+      Object.assign(this.live.path, { tracks, events, parted, end });
+      if (!this.started) this.live.start(this.fly!);
+      view.again(this.live.path);
+    }
+    this.redraw();
+    this.tell();
+  }
+
+  private redraw(): void {
+    if (this.frame || !this.fly || !this.awake) return;
+    this.last = 0;
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  /** The next picture will not be the same as this one. */
+  private get moving(): boolean {
+    return this.running || (this.result !== null && this.since < (this.broken ? AFTER : SCORE_AT.orbit + 1));
+  }
+
+  private tick = (now: number): void => {
+    this.frame = 0;
+    if (!this.fly || !this.awake) return;
+    const passed = this.last ? now - this.last : 0;
+    if (this.moving && passed && passed < this.pace.least) {
+      this.frame = requestAnimationFrame(this.tick);
+      return;
+    }
+    if (this.moving && passed) {
+      const seconds = Math.min(0.1, passed / 1000);
+      if (this.running) this.pass(seconds * this.clock);
+      else this.since += seconds;
+      if (this.pace.add(passed)) this.view?.ease();
+      if (this.result && this.nodes.score.hidden && this.since >= SCORE_AT[this.broken ? "lost" : "orbit"]) this.tally();
+    }
+    this.last = now;
+    this.paint(now);
+    if (this.moving) this.frame = requestAnimationFrame(this.tick);
+  };
+
+  /** Flies on by so many seconds, in even steps. */
+  private pass(seconds: number): void {
+    const launch = this.launch!;
+    const help = HELP[this.assist];
+    this.spare += seconds;
+    while (this.spare >= STEP && !this.result) {
+      this.spare -= STEP;
+      const way = Number(this.keys.has("KeyW")) - Number(this.keys.has("KeyS"));
+      this.lever = Math.max(0, Math.min(1, this.lever + (way * STEP) / this.clock));
+      const lean = Math.max(-1, Math.min(1, this.lean + Number(this.keys.has("ArrowRight")) - Number(this.keys.has("ArrowLeft"))));
+      const least = stageOf(launch, this.fly!).least.value!;
+      const power = this.lever < OFF ? 0 : least + ((this.lever - OFF) / (1 - OFF)) * (1 - least);
+      this.was = this.fly!;
+      this.fly = advance(launch, this.was, { tilt: lean, power, drop: this.drops }, help, this.wish);
+      this.drops = false;
+      this.live!.follow(this.was, this.fly);
+      if (this.live!.changed) {
+        this.live!.changed = false;
+        this.view?.again(this.live!.path);
+      }
+      if (this.fly.n % THINKS === 0) {
+        this.wish = wishAt(launch, this.fly);
+        this.advice = adviceAt(launch, this.fly, this.wish);
+      }
+      if (this.fly.end) this.finish();
+    }
+  }
+
+  private finish(): void {
+    const { launch, fly, rocket } = this;
+    this.result = scoreOf(launch!, fly!);
+    this.running = false;
+    this.record = fly!.end === "orbit" && keepBest(`launch-${launch!.rocket.id}`, this.assist, this.result.total);
+    if (fly!.end === "broke" || fly!.end === "fell") {
+      const craft = this.craft;
+      const state = craftAt(this.live!.path, craft, secondsOf(fly!));
+      const { height: tall, radius } = rocket![craft === "ship" ? "ship" : "booster"];
+      const pivot = this.live!.path.tracks[craft]!.pivot;
+      this.broken = breakupOf(fly!, secondsOf(fly!), frameAt(state.latitude, state.longitude, 0), { tall, radius, pivot, turn: state.turn.slice() as unknown as Breakup["turn"] });
+      // with less motion there is one picture, of how it ends
+      if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        this.since = AFTER;
+        this.tally();
+      }
+    }
+    this.letGo();
+    this.tell();
+  }
+
+  /** The craft that the camera stays with: the upper stage, or the first while that is what breaks. */
+  private get craft(): "ship" | "booster" {
+    return this.fly?.stage === 1 && (this.fly.end === "broke" || this.fly.end === "fell") ? "booster" : "ship";
+  }
+
+  private paint(now: number): void {
+    const { view, nodes, live, broken } = this;
+    nodes.stage.classList.toggle("flat", this.flat);
+    this.write();
+    this.frames++;
+    const { clientWidth: width, clientHeight: height } = nodes.stage;
+    if (!view || !live || !width || !height) return;
+    const t = secondsOf(this.fly!) - (this.running ? STEP - this.spare : 0);
+    view.resize(width, height);
+    const follow = this.craft;
+    let hand: ByHand | undefined;
+    if (broken) {
+      craftAt(live.path, follow, t, this.state);
+      const gone = add(drift(broken, this.since), trail(broken, this.since), 0.5);
+      const [latitude, longitude] = [this.state.latitude + -gone[2] / 111_000, this.state.longitude + gone[0] / (111_000 * Math.cos(this.state.latitude * RAD))];
+      Object.assign(this.state, { latitude, longitude, height: Math.max(4, this.state.height + gone[1]), base: Math.max(0, this.state.base + gone[1]), engines: 0 });
+      hand = { state: this.state, pose: { fins: 0, finsOut: 0, legs: 0 }, shot: null, tall: BACK * broken.wide * ease(0, 1.2, this.since), arms: 0, dust: null, legs: null, lost: lostAt(broken, this.since) };
+    }
+    // it makes room for the score, at the side or on a phone over it, and for what else lies on the picture
+    const at = SCORE_AT[broken ? "lost" : "orbit"];
+    const room = this.result ? ease(at - 0.6, at + 0.6, this.since) : 0;
+    const aside = width <= 480 ? { x: -0.07, y: (broken ? 0.24 : 0.36) * room - (height <= 340 ? 0.06 : 0.03) * (1 - room), wide: 1.25 + 0.35 * room } : { x: (-room * Math.min(430, width * 0.6)) / (2 * width), y: -0.09 * room, wide: 1 + 0.4 * room };
+    view.draw(this.line!, t, 1, { follow, camera: this.camera, reader: this.reader, kept: false, hand, aside }, now);
+  }
+
+  /** The numbers and words of this moment, the dial, the lever and the small picture. */
+  private write(): void {
+    const { nodes, language, launch, result, advice, wish } = this;
+    const fly = this.fly!;
+    const { high, low } = orbitOf(fly);
+    const { numbers } = nodes;
+    const over = result !== null;
+    put(numbers.time[1], `T+${clockText(secondsOf(fly))}`);
+    put(numbers.time[0], `${say(language, "time")} ${say(language, "clock", { n: this.clock })}`);
+    put(numbers.height[1], metresText(Math.max(0, heightOf(fly) - launch!.pad.height), language));
+    put(numbers.speed[1], paceText(groundSpeed(fly), language));
+    put(numbers.high[1], pointText(Math.max(heightOf(fly), high), language));
+    put(numbers.low[1], pointText(low, language));
+    put(numbers.left[1], kiloText(leftNow(fly), language));
+    const strain = over ? fly.worst.strain : fly.strain;
+    put(nodes.strain, partText(strain));
+    nodes.bar.style.transform = `scaleX(${Math.min(1, strain).toFixed(3)})`;
+    nodes.bar.className = strain > 0.75 ? "bad" : strain > 0.55 ? "warn" : "";
+    numbers.left[1].classList.toggle("low", leftNow(fly) <= 0);
+    put(nodes.advice, this.running && this.hints === "on" ? adviceOf(advice, language) : "");
+    nodes.advice.classList.toggle("good", ["up", "first", "second", "off"].includes(advice));
+    nodes.advice.classList.toggle("urgent", ["bend", "less", "drop", "falls"].includes(advice));
+    put(nodes.said, over || this.running ? "" : say(language, this.started ? "paused" : "ready"));
+    nodes.hint.hidden = this.started;
+    nodes.centre.hidden = !this.view || JSON.stringify(this.reader) === JSON.stringify(UNMOVED) || !nodes.score.hidden;
+    const turned = (angle: number): string => `rotate(${((Math.max(-DIAL, Math.min(DIAL, angle / RAD)) * 90) / DIAL).toFixed(1)}deg)`;
+    nodes.needle.style.transform = turned(fly.tilt);
+    nodes.mark.style.transform = turned(wish.tilt);
+    const lean = this.lean + Number(this.keys.has("ArrowRight")) - Number(this.keys.has("ArrowLeft"));
+    nodes.dial.classList.toggle("back", lean < 0);
+    nodes.dial.classList.toggle("over-to", lean > 0);
+    put(nodes.dial.firstElementChild!, `${say(language, "tilt")} ${Math.round(fly.tilt / RAD)}°`);
+    const least = stageOf(launch!, fly).least.value!;
+    const shown = fly.power < least ? (fly.power / least) * OFF : OFF + ((fly.power - least) / (1 - least)) * (1 - OFF);
+    nodes.fire.style.height = `${(over ? 0 : shown * 100).toFixed(1)}%`;
+    nodes.hold.style.bottom = `${(this.lever * 100).toFixed(1)}%`;
+    put(nodes.lever.firstElementChild!, `${say(language, "power")} ${over || fly.power < 0.01 ? say(language, "off") : partText(fly.power)}`);
+    nodes.drop.hidden = over || fly.stage === 2;
+    nodes.drop.classList.toggle("now", this.running && advice === "drop");
+    nodes.dial.hidden = nodes.lever.hidden = over && !nodes.score.hidden;
+    this.circle(fly);
+  }
+
+  private circle(fly: Fly): void {
+    const { round } = this.nodes;
+    const size = round.clientWidth;
+    const ratio = Math.min(2, globalThis.devicePixelRatio || 1);
+    if (!size) return;
+    if (round.width !== size * ratio) round.width = round.height = size * ratio;
+    const c = round.getContext("2d");
+    if (!c) return;
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.clearRect(0, 0, size, size);
+    drawOrbit(c, 0, 0, size, fly, this.launch!.rocket.orbit.least);
+  }
+
+  /** The score, or what went wrong and what to try. */
+  private tally(): void {
+    const { language, nodes, assist, launch } = this;
+    const fly = this.fly!;
+    const { end, total, points, values, reached } = this.result!;
+    const box = nodes.score;
+    const between = language === "ja" ? "　" : ". ";
+    const title = say(language, `end-${end}`);
+    const parts = [el("h2", "", undefined, title)];
+    const helped = say(language, "assist", { name: say(language, HELP_WORDS[assist]) });
+    if (end === "orbit") {
+      const best = bestOf(`launch-${launch!.rocket.id}`, assist);
+      parts.push(el("p", "total", undefined, say(language, "of", { n: total })), el("p", "how", undefined, [helped, this.record ? say(language, "first") : say(language, "best", { n: best ?? total })].join(between)));
+      const table = el("table");
+      const line = (into: HTMLElement, tag: "th" | "td", texts: readonly string[]): void => {
+        const row = el("tr", "", into);
+        for (const [i, text] of texts.entries()) {
+          const cell = el(i ? tag : "th", "", row, text);
+          if (!i || tag === "th") cell.setAttribute("scope", tag === "th" ? "col" : "row");
+        }
+      };
+      line(el("thead", "", table), "th", [say(language, "what"), say(language, "yours"), say(language, "real"), say(language, "points")]);
+      const [low, high] = [launch!.rocket.real.low.value!, launch!.rocket.real.high.value!];
+      const real: Partial<Record<Measure, number>> = { low, round: high - low };
+      const body = el("tbody", "", table);
+      for (const key of MEASURES) line(body, "td", [say(language, `row-${key}`), valueText(key, values[key], language), real[key] === undefined ? "–" : valueText(key, real[key], language), `${points[key]} / ${POINTS[key].most}`]);
+      const { a } = orbitOf(fly);
+      parts.push(table, el("p", "note", undefined, say(language, "orbits", { n: Math.round((2 * Math.PI * Math.sqrt(a ** 3 / 3.986004418e14)) / 60) })), el("p", "note", undefined, say(language, "real-from")));
+    } else {
+      parts.push(el("p", "why", undefined, reasonText(reasonOf(launch!, fly, HELP[assist]), language)));
+      parts.push(el("p", "how", undefined, say(language, "reached", { n: Math.round(reached * 100), m: metresText(Math.max(0, fly.top - launch!.pad.height), language) })), el("p", "note", undefined, helped));
+    }
+    box.setAttribute("aria-label", title);
+    box.replaceChildren(...parts);
+    box.hidden = false;
+  }
+
+  /** Tells the page when something other than the flight's own numbers has changed. */
+  private tell(): void {
+    const { assist, fly, result } = this;
+    const phase = !fly ? "loading" : result ? "over" : this.running ? "flying" : this.started ? "paused" : "ready";
+    const rocket = LAUNCH_ROCKETS[0].id;
+    const detail: LaunchState = { rocket, assist, phase, end: fly?.end ?? null, score: this.score, best: bestOf(`launch-${rocket}`, assist) };
+    const text = JSON.stringify(detail);
+    if (text === this.told) return;
+    this.told = text;
+    this.dispatchEvent(new CustomEvent("uchusen-launch", { detail, bubbles: true, composed: true }));
+  }
+}
+
+if (typeof customElements !== "undefined" && !customElements.get("uchusen-launch")) customElements.define("uchusen-launch", UchusenLaunch);
