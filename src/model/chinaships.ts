@@ -14,7 +14,7 @@ const PAINTS: Partial<Record<MaterialName, MaterialName>> = { "pipe-steel": "hou
 const painted = (pieces: readonly Piece[]): Piece[] => pieces.map((piece) => ("material" in piece ? { ...piece, material: PAINTS[piece.material] ?? piece.material } : piece));
 
 /** Thin bars as one piece: three-sided and open at the ends, half the triangles of a square bar each. */
-function bars(material: MaterialName, list: readonly (readonly [Vec3, Vec3, number])[]): Piece {
+export function bars(material: MaterialName, list: readonly (readonly [Vec3, Vec3, number])[]): Piece {
   const facets: [Vec3, Vec3, Vec3][] = [];
   for (const [a, b, width] of list) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);

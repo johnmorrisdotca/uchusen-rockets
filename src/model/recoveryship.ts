@@ -25,6 +25,10 @@ export interface Hull {
   paint?: readonly [MaterialName, MaterialName];
   /** A bluff, round bow. */
   bluff?: boolean;
+  /** How far the top of the dark paint stands over `band` at a place along the ship. */
+  sheer?: (x: number) => number;
+  /** The paint at the bottom, and how high it goes. */
+  boot?: readonly [MaterialName, number];
 }
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -53,8 +57,9 @@ export function hull(h: Hull): Piece[] {
     };
     const low = floor(x);
     const top = h.top(x);
+    const band = h.band + (h.sheer?.(x) ?? 0);
     const keel = at(low);
-    return [[keel[0], low, 0], [keel[0], low, keel[2] * 0.86], at(low + 0.9), at(Math.max(h.band * 0.7, low + 1)), at(h.band), at(mix(h.band, top, 0.5)), at(top), at(top, 0.22), [at(h.deck, 0.22)[0], h.deck, at(h.deck, 0.22)[2]], [at(h.deck, 0.22)[0], h.deck, 0]];
+    return [[keel[0], low, 0], [keel[0], low, keel[2] * 0.86], at(low + 0.9), at(Math.max(h.boot?.[1] ?? h.band * 0.7, low + 1)), at(band), at(mix(band, top, 0.5)), at(top), at(top, 0.22), [at(h.deck, 0.22)[0], h.deck, at(h.deck, 0.22)[2]], [at(h.deck, 0.22)[0], h.deck, 0]];
   };
   const columns = stations.map(column);
   const skins = new Map<MaterialName, [Vec3, Vec3, Vec3][]>();
@@ -66,7 +71,7 @@ export function hull(h: Hull): Piece[] {
     }
   };
   const over = ([x, y, z]: Vec3): Vec3 => [x, y, -z];
-  const paint = (row: number): MaterialName => (row < 4 || row === 8 ? under : upper);
+  const paint = (row: number): MaterialName => (h.boot && row < 3 ? h.boot[0] : row < 4 || row === 8 ? under : upper);
   for (let i = 0; i + 1 < columns.length; i++)
     for (let row = 0; row < 9; row++) {
       const [a, b, c, d] = [columns[i][row], columns[i + 1][row], columns[i + 1][row + 1], columns[i][row + 1]];
@@ -87,7 +92,7 @@ export function hull(h: Hull): Piece[] {
   return out;
 }
 
-const radome = (x: number, z: number, y: number, r: number): Piece[] => [cyl("house-white", [x, z], r * 0.35, y - r * 2.1, y - r * 0.6, 10), revolve("house-white", [x, z], [[0.001, y - r * 0.95], [r * 0.8, y - r * 0.9], [r * 0.98, y - r * 0.5], [r, y], [r * 0.87, y + r * 0.5], [r * 0.5, y + r * 0.87], [0.001, y + r]], 24)];
+export const radome = (x: number, z: number, y: number, r: number): Piece[] => [cyl("house-white", [x, z], r * 0.35, y - r * 2.1, y - r * 0.6, 10), revolve("house-white", [x, z], [[0.001, y - r * 0.95], [r * 0.8, y - r * 0.9], [r * 0.98, y - r * 0.5], [r, y], [r * 0.87, y + r * 0.5], [r * 0.5, y + r * 0.87], [0.001, y + r]], 24)];
 export const ball = (x: number, z: number, y: number, r: number): Piece => revolve("house-white", [x, z], Array.from({ length: 11 }, (_, i): Point => [Math.max(0.001, r * Math.sin(0.5 + ((Math.PI - 0.5) * i) / 10)), y - r * Math.cos(0.5 + ((Math.PI - 0.5) * i) / 10)]), 32);
 /** Rails round a level outline. */
 export const fence = (outline: readonly Point[], y: number, tall = 1.1, step = 1.8, skip = -1): Piece[] => outline.flatMap(([x, z], i) => {
