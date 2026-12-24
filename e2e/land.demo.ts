@@ -195,7 +195,7 @@ test("the Flights page has a button to it, and it has one back", async ({ page }
 });
 
 test("in 3D nothing is drawn before the start, in a pause, in a hidden tab or after the end", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await page.goto(URL);
   await ready(page);
   await page.waitForLoadState("networkidle");
@@ -215,10 +215,16 @@ test("in 3D nothing is drawn before the start, in a pause, in a hidden tab or af
   await quiet(page, "in a hidden tab");
   await hide(page, false);
   await button(page, "again").click();
-  // nobody steers: it goes into the sea
+  await moving();
+  // nobody steers: it goes into the sea. The first thirty seconds pass in one frame: drawn in software, they take minutes
+  await read(page, (node) => { (node as unknown as { spare: number }).spare += 30; });
   await expect.poll(() => read(page, (node) => node.score), { timeout: 120_000 }).toBe(0);
   await expect(part(page, ".score")).toContainText("missed the deck");
-  await page.waitForTimeout(9_000);
+  await expect.poll(async () => {
+    const before = await frames(page);
+    await page.waitForTimeout(1_500);
+    return (await frames(page)) - before;
+  }).toBe(0);
   await quiet(page, "after the end");
   const { calls } = await read(page, (node) => node.cost);
   expect(calls).toBeLessThan(120);
