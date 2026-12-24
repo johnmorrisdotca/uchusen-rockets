@@ -7,7 +7,7 @@ const R = 1.4;
 const RED = "#6b1a20";
 const BELL = "#4a4442";
 
-const rings = (part: Part, r: number, ys: readonly number[], segs = 48): void => {
+const rings = (part: Part, r: number, ys: readonly number[]): void => {
   for (const y of ys) ridge(part, r, y, 0.035, 0.02, "#8f8b88");
 };
 
@@ -30,7 +30,7 @@ function first(part: Part): void {
 function strap(part: Part): void {
   const r = 0.5;
   part.turn("white", { profile: [[r, 0.9], [r, 10.6], [0.07, 11.95], [0.001, 12]], segs: 28, rows: [1.9], colour: (_, y) => (y > 10.6 || y < 1.9 ? RED : WHITE) });
-  rings(part, r, [0.95, 1.9, 4.6, 7.6, 10.6], 28);
+  rings(part, r, [0.95, 1.9, 4.6, 7.6, 10.6]);
   part.turn("white", { profile: [[0.42, 0], [0.37, 0.16], [0.26, 0.5], [0.2, 0.75], [0.3, 0.9], [r, 0.9]], segs: 24, colour: (_, y) => (y > 0.85 ? "#6b6562" : BELL) });
   part.turn("white", { profile: [[0.001, 0.55], [0.2, 0.5], [0.42, 0]], segs: 20, colour: "#1d1a19" });
 }
@@ -56,7 +56,7 @@ function ring(part: Part): void {
 
 function third(part: Part): void {
   part.turn("white", { profile: [[0.4, 0.75], [0.8, 0.95], [1, 1.5], [1, 2.6], [0.94, 2.9], [0.94, 3.6], [0.001, 3.6]], segs: 40, rows: [2.9], colour: (_, y) => (y > 2.9 ? "#b7b8b3" : "#33312e") });
-  rings(part, 1, [1.5, 2.6], 40);
+  rings(part, 1, [1.5, 2.6]);
   bell(part, [0, 0], 0, 0.5, 1, "#3a3634", 24);
 }
 
