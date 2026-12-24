@@ -3,7 +3,7 @@ import { openFlight, type PackedFlight } from "./decode.ts";
 import type { Ending, FlightPath } from "./types.ts";
 
 /**
- * A flight that has a path: its id (the same as in `FLIGHTS` where that has it), the rocket and variant that flew it, and how its craft ended. `stack` is there only when the stages never parted. A craft with no end here is not followed on its own: Falcon 9's upper stage is not.
+ * A flight that has a path: its id (the same as in `FLIGHTS` where that has it), the rocket and variant that flew it, and how its craft ended. `stack` is there only when the stages never parted. On a Falcon 9 the `ship` is the second stage.
  *
  * @example
  * ```ts
@@ -40,7 +40,7 @@ const PATHS = [
   { id: "starship-flight-3", name: "Starship flight 3", ...STARSHIP, variant: "v1", ends: { booster: "lost", ship: "lost" } },
   { id: "starship-flight-2", name: "Starship flight 2", ...STARSHIP, variant: "v1", ends: { booster: "lost", ship: "lost" } },
   { id: "starship-flight-1", name: "Starship flight 1", ...STARSHIP, variant: "v1-flight1", ends: { stack: "lost" } },
-  { id: "falcon-9-starlink-2019", name: "Falcon 9 on a drone ship", rocket: "falcon-9", variant: "block-5", ends: { booster: "landed" } },
+  { id: "falcon-9-starlink-2019", name: "Falcon 9 on a drone ship", rocket: "falcon-9", variant: "block-5", ends: { booster: "landed", ship: "orbit" } },
 ] as const satisfies readonly FlightPathEntry[];
 
 /**

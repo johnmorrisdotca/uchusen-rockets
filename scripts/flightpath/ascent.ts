@@ -170,8 +170,8 @@ export function missesOf(readings: readonly Reading[], states: readonly State[],
   return out;
 }
 
-/** Fits the climb: the stack alone, then the ship alone, loosely at first and then closely, and then both together. */
-export function fitClimb(facts: ClimbFacts): Values {
+/** Fits the climb: the stack alone, then the ship alone, loosely at first and then closely, and then both together. With the stack's part kept as it is, only the ship's. */
+export function fitClimb(facts: ClimbFacts, kept = false): Values {
   const close = facts.loose ?? { kmh: 40, km: 0.4 };
   const down = facts.pad.base + facts.booster.pivot;
   const last = Math.max(0, ...facts.shipReadings.map((one) => one[0]));
@@ -250,16 +250,19 @@ export function fitClimb(facts: ClimbFacts): Values {
     return { ...from, ...values };
   };
   let values = facts.from;
-  if (facts.heading !== undefined) values = { ...values, heading: facts.heading };
+  if (kept) values = { ...values };
+  else if (facts.heading !== undefined) values = { ...values, heading: facts.heading };
   else if (facts.orbit) values = { ...values, heading: headingTo(facts.orbit.inclination, facts.pad.latitude) };
-  if (facts.stack.length) {
+  if (facts.stack.length && !kept) {
     values = round(values, 8, "stack", 1, 12);
     values = round(values, facts.guided ?? 1, "stack", 0.5, 12);
   }
-  if (facts.fall) values = round(values, 1, "stack", 0.3, 40);
+  if (facts.fall && !kept) values = round(values, 1, "stack", 0.3, 40);
   if (facts.shipCutoff === undefined) return values!;
   values = round(values, 20, "ship", 1, 12);
   values = round(values, 4, "ship", 0.5, 15);
+  // the orbit of this flight must not bend a climb that was read off another
+  if (facts.guided !== undefined || kept) return round(values, 1, "ship", 0.3, 30);
   values = round(values, 4, "all", 0.5, 15);
   return round(values, 1, "all", 0.3, 30);
 }

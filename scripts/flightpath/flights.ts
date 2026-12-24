@@ -2,6 +2,7 @@
 import type { ClimbFacts, Craft, Reading } from "./ascent.ts";
 import type { ReturnFacts } from "./booster.ts";
 import type { DescentFacts } from "./ship.ts";
+import type { PackedFlight } from "../../src/flightpath/decode.ts";
 import type { Tumble } from "../../src/flightpath/types.ts";
 
 type Letter = "r" | "p" | "c";
@@ -28,6 +29,10 @@ export interface FlightFacts {
   descent?: Omit<DescentFacts, "start" | "readings" | "from" | "log"> & { ending: "caught" | "splashdown" | "lost" };
   /** The ship was lost in its climb, or soon after its engines had stopped: when. It coasts from the one to the other. */
   lost?: number;
+  /** The upper stage reaches an orbit, and its path stops there: when. */
+  inOrbit?: number;
+  /** What the craft are called, where they are not a booster and a ship. */
+  crafts?: PackedFlight["crafts"];
   /** How a craft that lost its steering turned over, only where a source says that it did. */
   tumble?: Tumble & { vehicle: "stack" | "booster" | "ship" };
   events: readonly EventFact[];
@@ -71,6 +76,9 @@ export const NAMES: Record<string, string> = {
   "entry-burn-end": "Entry burn ends",
   "landing-burn": "Landing burn",
   landing: "Landing",
+  "second-ignition": "Second stage's engine lights",
+  fairing: "Fairing drops away",
+  "in-orbit": "Engine cuts off, in orbit",
 };
 
 const mission = (flight: number) => `https://content.spacex.com/api/spacex-website/missions/starship-flight-${flight}`;
@@ -556,7 +564,11 @@ export const FLIGHTS: readonly FlightFacts[] = [
     climb: {
       pad: { latitude: 28.562, longitude: -80.5772, base: 6 }, booster: { length: 47.7, pivot: 16 }, ship: { length: 22.3, pivot: 8 },
       liftoff: 0, cutoff: 153, staging: 156, kept: 0, heading: 45, guided: 4, coastTo: { t: 380, km: 60, far: 554, within: 2 },
+      // the satellites were let go at 298 x 303 km and 53.0 degrees. The burn that made that orbit round lasts 2 s, which lifts its low point by about 140 km
+      shipCutoff: 529, cutoffHeight: 165, orbit: { apogee: 300, perigee: 160, inclination: 53, within: 10 },
     },
+    inOrbit: 540,
+    crafts: [{ id: "ship", name: "Second stage", nameJa: "第2段" }, { id: "booster", name: "First stage", nameJa: "第1段" }],
     // the drone ship held about 650 km from the pad, roughly due east of Charleston; its deck is 3.9 m above the water, as photographs show it, and the legs are taken as holding the engines 2 m over it
     back: { brake: { start: 380, end: 401 }, landing: { start: 477, end: 504, burn: [18, 18, 18, 18, 18, 18], least: 15 }, goal: { latitude: 32.7, longitude: -75.78, height: 21.9, within: 25 }, mass: 34e3, base: 10.5, flank: 175, ending: "landed" },
     events: [
@@ -564,11 +576,14 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["max-q", 74, "k", "p", STARLINK],
       ["cutoff", 153, "k", "p", STARLINK],
       ["separation", 156, "k", "p", STARLINK],
+      ["second-ignition", 164, "s", "p", STARLINK],
+      ["fairing", 204, "s", "p", STARLINK],
       ["entry-burn", 380, "b", "c", "The planned end of the burn, less the 21 s the same burn took on other flights to a drone ship"],
       ["entry-burn-end", 401, "b", "p", STARLINK],
       ["landing-burn", 477, "b", "c", "The planned landing, less the 27 s that stopping with one engine takes"],
       ["landing", 504, "b", "p", STARLINK],
+      ["in-orbit", 529, "s", "p", STARLINK],
     ],
-    engines: { k: [[0, 9], [153, 0]], b: [[156, 0], [380, 3], [401, 0], [477, 1], [504, 0]] },
+    engines: { k: [[0, 9], [153, 0]], b: [[156, 0], [380, 3], [401, 0], [477, 1], [504, 0]], s: [[156, 0], [164, 1], [529, 0]] },
   },
 ];

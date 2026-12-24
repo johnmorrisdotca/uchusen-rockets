@@ -14,7 +14,7 @@
 export type Basis = "recorded" | "planned" | "calculated";
 
 /**
- * What can be followed: the whole `stack` until it parts, and the `booster` and the `ship` from the pad to their own ends. On a Falcon 9 the booster is the first stage.
+ * What can be followed: the whole `stack` until it parts, and each craft of `FlightPath.crafts` from the pad to its own end. On a Falcon 9 the `booster` is the first stage and the `ship` the second.
  *
  * @example
  * ```ts
@@ -24,10 +24,10 @@ export type Basis = "recorded" | "planned" | "calculated";
  * console.log(followed);
  * ```
  */
-export type Vehicle = "stack" | "booster" | "ship";
+export type Vehicle = "stack" | "booster" | "ship" | (string & {});
 
 /**
- * How a craft's path ended. A `lost` craft's path stops where and when it was lost.
+ * How a craft's path ended. A `lost` craft's path stops where and when it was lost. The path of one that ends in `orbit` stops there, and the craft flies on.
  *
  * @example
  * ```ts
@@ -36,7 +36,7 @@ export type Vehicle = "stack" | "booster" | "ship";
  * console.log(FLIGHT_PATHS.filter((one) => one.ends.booster === "caught").map((one) => one.id));
  * ```
  */
-export type Ending = "caught" | "landed" | "splashdown" | "lost" | "parted";
+export type Ending = "caught" | "landed" | "splashdown" | "lost" | "orbit" | "parted";
 
 /**
  * Something that happened: when, to which craft, and what the time rests on. `planned` is the time published before the launch, kept beside a flown one.
@@ -121,6 +121,33 @@ export interface Track {
 }
 
 /**
+ * One craft of a flight: what it is called, when it separates and from what, and how its path ends.
+ *
+ * @example
+ * ```ts
+ * import { type FlightCraft, loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const { crafts } = await loadFlightPath("starship-flight-16");
+ * console.log(crafts.map((one: FlightCraft) => `${one.name} separates at T+${one.parted} s: ${one.ending}`));
+ * ```
+ */
+export interface FlightCraft {
+  /** What `craftAt` and `FlightPath.tracks` know it by. */
+  id: string;
+  name: string;
+  nameJa: string;
+  /** What it is joined to until it separates: the `stack`, or another craft. */
+  from: Vehicle;
+  /** Seconds after liftoff that it separates. Null where it never did. */
+  parted: number | null;
+  ending: Ending;
+  /** Where its tracked point is while it is joined: metres from the tracked point of what it is joined to, along the model's axes. All 0 for a craft that is tracked by the same point. */
+  mount: readonly [x: number, y: number, z: number];
+  /** Its part of the engines that burn while it is joined, 0 to 1. */
+  share: number;
+}
+
+/**
  * One flight, ready to read with `craftAt`.
  *
  * @example
@@ -141,7 +168,9 @@ export interface FlightPath {
   end: number;
   /** Distance from the stack's tracked point to the ship's while they are joined, metres along the body. */
   shipOnStack: number;
-  tracks: Readonly<Record<"stack", Track>> & Readonly<Partial<Record<Vehicle, Track>>>;
+  /** Every craft of the flight, the one to follow first at the front. */
+  crafts: readonly FlightCraft[];
+  tracks: Readonly<Record<"stack", Track>> & Readonly<Partial<Record<"booster" | "ship", Track>>> & Readonly<Record<string, Track | undefined>>;
   events: readonly FlightEvent[];
   /** The furthest the path lies from any sourced speed (km/h) and height (km). `speed` is 0 where no speed is known. */
   within: { speed: number; height: number } | null;
