@@ -109,6 +109,11 @@ function sizeOf(parts: readonly SlotPart[]): { height: number; diameter: number 
   let y = 0;
   let top = 0;
   for (const { part } of parts) {
+    if (part.stands?.together === null) continue;
+    if (part.stands?.together) {
+      top = Math.max(top, part.stands.together.at[1] + part.height);
+      continue;
+    }
     if (part.strapOn) {
       top = Math.max(top, (part.strapOn.y ?? 0) + part.height);
       continue;
@@ -185,7 +190,7 @@ export function check(description: Description): FitReport {
     parts.push({ slot, part: entry.record });
   }
   // a side booster stands beside the stack, so the joints that must meet are those of the rest
-  const stacked = parts.filter(({ part }) => !part.strapOn);
+  const stacked = parts.filter(({ part }) => !part.strapOn && part.stands?.together === undefined);
   for (let i = 0; i + 1 < stacked.length; i++) {
     const below = stacked[i].part;
     const above = stacked[i + 1].part;

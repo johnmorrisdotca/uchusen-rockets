@@ -1,6 +1,6 @@
 // Where each part stands for a choice of what to show: together on one axis, apart side by side on the ground, or one alone. Pure: the drawing and the 3D view both ask here, so they agree.
-import type { Vec3 } from "./framing.ts";
-import type { PartRecord } from "./parts.ts";
+import { deg, type Vec3 } from "./framing.ts";
+import type { PartRecord, Stand } from "./parts.ts";
 
 /**
  * What to show of a rocket: `together`, `apart`, or the slot of one part, such as `booster`.
@@ -36,6 +36,23 @@ export interface Place {
   slot: string;
   at: Vec3;
   shown: boolean;
+  /** How it is turned, in degrees about x, then y, then z. Left out: as it is drawn. */
+  turn?: Vec3;
+}
+
+/** A point turned by degrees about x, then y, then z, or with `back` the other way round. */
+export function turnPoint(turn: Stand["turn"], point: Vec3, back = false): Vec3 {
+  if (!turn) return point;
+  let p = point;
+  for (const axis of back ? [2, 1, 0] : [0, 1, 2]) {
+    const angle = deg(back ? -turn[axis] : turn[axis]);
+    const [b, c] = [(axis + 1) % 3, (axis + 2) % 3];
+    const next: Vec3 = [...p];
+    next[b] = p[b] * Math.cos(angle) - p[c] * Math.sin(angle);
+    next[c] = p[b] * Math.sin(angle) + p[c] * Math.cos(angle);
+    p = next;
+  }
+  return p;
 }
 
 /**
@@ -89,6 +106,18 @@ export function cleanShow(value: unknown, slots: readonly string[]): string {
  * ```
  */
 export function placesFor(parts: readonly { slot: string; part: PartRecord }[], show: string, widthOf: WidthOf): Place[] {
+  if ((show === "together" || show === "apart") && parts.some(({ part }) => part.stands)) {
+    const stacked = stackOrRow(parts.filter(({ part }) => part.stands?.[show] === undefined), show, widthOf);
+    return parts.map(({ slot, part }): Place => {
+      const stand = part.stands?.[show];
+      if (stand === undefined) return stacked.find((place) => place.slot === slot) as Place;
+      return { slot, at: stand ? [...stand.at] : [0, 0, 0], shown: stand !== null, ...(stand?.turn ? { turn: [...stand.turn] } : {}) };
+    });
+  }
+  return stackOrRow(parts, show, widthOf);
+}
+
+function stackOrRow(parts: readonly { slot: string; part: PartRecord }[], show: string, widthOf: WidthOf): Place[] {
   if (show === "apart") {
     const widths = parts.map(({ part }) => widthOf(part));
     const total = widths.reduce((sum, width) => sum + width * 2, 0) + (parts.length - 1) * 3;
