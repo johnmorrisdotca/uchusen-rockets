@@ -7,6 +7,7 @@
 - In the flight view the small picture no longer covers the followed craft when you make it larger: the craft moves to the free part. 飛行の画面で、小さい画面を大きくしても、大きい画面で追いかけている機体が隠れなくなりました。機体は、空いている側に移ります。
 - Ride on the hull: choose among cameras fixed to the rocket, in the large and the small picture of a flight and for every rocket on the Rockets page (`aboard` on `<uchusen-rocket>`). Each says whether the real rocket has a camera there or this package chose the place, and `hullCameras` lists them all. 機体に固定したカメラから見られるようになりました。飛行の大小の画面と、ロケットのページのどのロケットでも選べます（`<uchusen-rocket>` では `aboard` 属性）。実物にもあるカメラか、このパッケージが選んだ位置かも、それぞれに表示します。`hullCameras` で一覧を取り出せます。
 - When you land a rocket yourself and it comes down beside the arms or the deck, the height now says how far below them it is. 自分で操縦した着陸で、アームや甲板の横に降りてしまったとき、それより何メートル下にいるかを高さの欄に表示します。
+- Fixed: for a few seconds after a Starship's stages separate, the top of the booster was drawn inside the ship's tail. It now stays clear, on every flight. 修正：スターシップの段が切りはなされてから数秒間、ブースターの先が宇宙船の後ろに入り込んで見える問題を、すべての飛行で直しました。
 
 ## [0.48.0] - 2026-12-24
 

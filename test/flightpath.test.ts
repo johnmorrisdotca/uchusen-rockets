@@ -7,6 +7,7 @@ import { craftAt, emptyState, FLIGHT_PATHS, type FlightPath, type FlightPathId, 
 import { FLIGHT_LOG } from "../src/data/flight-log.ts";
 import { TOWER_HEIGHT } from "../src/data/tower.ts";
 import { elementsOf } from "../src/physics/index.ts";
+import { add, dot, frameAt, turned } from "../src/replay/place.ts";
 import { missesOfPath, readingsOf } from "../scripts/flightpath/flight.ts";
 import { FLIGHTS } from "../scripts/flightpath/flights.ts";
 
@@ -48,6 +49,11 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
 
 /** How far a path may lie from a reading of the webcast: km/h, and km above and below a height of 10 km. The readings themselves are whole kilometres above that, and hold still for some seconds now and then. */
 const LIMITS = { speed: 120, height: 1.3, low: 0.4 };
+
+/** Where each booster was in 0.48.0: seconds, degrees and metres, and when its burn back ends. */
+const BEFORE: Partial<Record<FlightPathId, { burnt: number; points: [number, number, number, number][] }>> = JSON.parse(readFileSync("test/data/booster-paths.json", "utf8"));
+/** How far a booster may have moved from there, metres: until its burn back ends, and after that with and without readings of its own. With none, nothing says that another path is better. */
+const MOVED = { burning: 400, read: 100, unread: 10 };
 
 const at = (path: FlightPath, vehicle: Vehicle, t: number) => craftAt(path, vehicle, t, emptyState());
 const metres = (state: { latitude: number; longitude: number; height: number }) => placeToMetres(state.latitude * RAD, state.longitude * RAD, state.height);
@@ -144,6 +150,43 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
       assert.equal(b.phase, "flying");
       assert.ok(apart(metres(a), metres(b)) < 3, `${vehicle} jumps ${apart(metres(a), metres(b))} m`);
       assert.ok(Math.abs(a.turn.reduce((sum, one, i) => sum + one * b.turn[i]!, 0)) > 0.9998, `${vehicle} turns as it parts`);
+    }
+  });
+
+  test("the booster keeps clear of the ship it has let go", async () => {
+    const path = await loaded;
+    const [ship, booster] = [path.tracks.ship, path.tracks.booster];
+    if (!ship || !booster) return;
+    const radius = entry.rocket === "starship" ? 4.5 : 1.85;
+    const long = path.shipOnStack - ship.pivot + booster.pivot;
+    const stood = (vehicle: "ship" | "booster", t: number) => {
+      const state = at(path, vehicle, t);
+      const { at: point, east, up, south } = frameAt(state.latitude, state.longitude, state.height);
+      return (x: number, y: number, z: number) => {
+        const [e, u, s] = turned(state.turn, [x, y - path.tracks[vehicle]!.pivot, z]);
+        return add(add(add(point, east, e), up, u), south, s);
+      };
+    };
+    for (let t = path.parted + 0.1; t < path.parted + 10; t += 0.1) {
+      const [above, below] = [stood("ship", t), stood("booster", t)];
+      // the booster's top edge as the ship has it, and the ship's lower edge as the booster has it
+      for (const [edge, height, body, from, to] of [[below, long, above, 0.3, 50], [above, 0, below, 0, long - 0.3]] as const)
+        for (let k = 0; k < 12; k++) {
+          const off = add(edge(radius * Math.cos((k * Math.PI) / 6), height, radius * Math.sin((k * Math.PI) / 6)), body(0, 0, 0), -1);
+          const along = dot(off, add(body(0, 1, 0), body(0, 0, 0), -1));
+          assert.ok(along < from || along > to || Math.sqrt(dot(off, off) - along * along) > radius, `${(t - path.parted).toFixed(1)} s after separation they overlap`);
+        }
+    }
+  });
+
+  test("the booster's way back stays where it was in 0.48.0", async () => {
+    const was = BEFORE[id];
+    if (!was) return;
+    const path = await loaded;
+    for (const [t, latitude, longitude, height] of was.points) {
+      const moved = apart(metres(at(path, "booster", t)), metres({ latitude, longitude, height }));
+      const most = t < was.burnt ? MOVED.burning : facts.readings ? MOVED.read : MOVED.unread;
+      assert.ok(moved <= most, `${moved.toFixed(0)} m away at ${t} s, and ${most} m is allowed`);
     }
   });
 
