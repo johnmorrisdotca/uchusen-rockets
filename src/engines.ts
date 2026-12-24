@@ -1,10 +1,10 @@
 // Which engines are alight. The bells are the ones the drawing already has; nothing here adds an engine or a size. The flame's length and its diamonds are a picture, not a measured flame. Pure.
 import type { Piece } from "./model/pieces.ts";
 
-/** How many exit-radii a drawn flame reaches, and the most any reaches in metres. A picture, not a measured length. */
+/** How many exit-radii a drawn flame reaches, and the most any reaches in metres. Illustrative, not a measured length. */
 export const PLUME_EXITS = 34;
 export const PLUME_MOST_M = 26;
-/** How many shock diamonds a flame shows near the ground. A picture. */
+/** How many shock diamonds a flame shows near the ground. Illustrative. */
 export const PLUME_DIAMONDS = 6;
 /**
  * With no one touching anything, a flame stops moving after this long and nothing draws: a lit rocket at rest costs the same as a dark one.

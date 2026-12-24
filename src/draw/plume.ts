@@ -7,7 +7,7 @@ import type { FlameKind } from "../data/propellants.ts";
 
 type Point = [number, number];
 
-/** A flame's colours in a picture, by the kind its engine's propellant gives: the hot core, the middle and the cool edge, and the line looks' stroke. A picture, not a measurement of a flame. */
+/** A flame's colours in a picture, by the kind its engine's propellant gives: the hot core, the middle and the cool edge, and the line looks' stroke. Illustrative, not a measurement of a flame. */
 export const FLAME_COLOURS: Readonly<Record<FlameKind, { core: string; mid: string; edge: string; line: string; inner: string }>> = {
   kerosene: { core: "#fff4d2", mid: "#ff9a3a", edge: "#ff4a12", line: "#e7a24a", inner: "#ffd7a1" },
   methane: { core: "#fff1e6", mid: "#9aa5ff", edge: "#5d6dff", line: "#8f9bf0", inner: "#d9ddff" },

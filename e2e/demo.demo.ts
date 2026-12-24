@@ -504,7 +504,7 @@ test("the page itself is in Japanese when asked, and the language picker switche
   await expect(page.locator("#maker-title")).toHaveText("Maker");
   await expect(text("look-painted")).toHaveText("Painted");
   await expect(text("show-booster")).toHaveText("Super Heavy");
-  await expect(page.locator("#sources-title")).toHaveText("Where it comes from");
+  await expect(page.locator("#sources-title")).toHaveText("Sources");
   await expect(page.locator("#data-note")).toBeHidden();
   await expect.poll(() => text("flight").evaluate((node) => node.shadowRoot?.querySelector('[data-testid="flight-play"]')?.textContent)).toBe("Play");
   expect(problems).toEqual([]);
@@ -687,7 +687,7 @@ test("the sources and the credits are on the page, and the page says no one endo
   for (const name of ["Clarence365", "clarence365", "MartianDays", "Stanley Creative", "KUBAHA", "ProgressTH", "Echo_3"]) await expect(credits).toContainText(name);
   await expect(page.locator("#legal")).toContainText("not affiliated with or endorsed by SpaceX");
   await press(page, "more-planned");
-  await expect(page.locator("#planned-title")).toHaveText("Still to come");
+  await expect(page.locator("#planned-title")).toHaveText("Planned");
   await expect(page.locator('[data-testid="planned"]')).toHaveText("");
   await expect(page.locator('[data-testid="planned"]')).not.toContainText("Ariane");
   await expect(page.locator('[data-testid="planned"]')).not.toContainText("Vulcan");

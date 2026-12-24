@@ -19,7 +19,7 @@ const PAD: Skin = { streak: 0.05, patch: 0.16, waveSize: 52, grain: 0.1, scorch:
 const GROUND: Skin = { patch: 0.34, waveSize: 34, streak: 0.12, fine: 0.35, fineSize: 3.2, grain: 0.05, gloss: 0.15 };
 const FOIL: Skin = { wave: 0.45, waveSize: 1.7, fine: 0.5, fineSize: 0.6, patch: 0.06, grain: 0.1 };
 
-/** The skin each material name wears. A name that is not here stays plain. */
+/** The skin each material name uses. A name that is not here stays plain. */
 export const SKINS: Readonly<Record<string, Skin>> = {
   steel: STEEL,
   "steel-seamed": SEAMED,

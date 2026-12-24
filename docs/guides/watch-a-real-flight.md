@@ -119,7 +119,7 @@ replay.centre({}, "small");
 
 ## Control it from a script
 
-`play()`, `pause()`, `seek(seconds)` and `jump(eventId)` control the time. `events` lists the events of every craft, and `jump()` follows the craft of its event.
+`play()`, `pause()`, `seek(seconds)` and `jump(eventId)` control playback. `events` lists the events of every craft, and `jump()` follows the craft of its event.
 
 ```ts no-run
 import type { ReplayState, UchusenReplay } from "@johnmorrisdotca/uchusen-rockets/replay";
@@ -148,12 +148,12 @@ A label on the picture shows the basis of the numbers at each moment, and the ti
 | Planned time | From the timeline published before launch |
 | Calculated | Calculated between known points |
 
-The heights and speeds match the published readings to within the limits in each path's `within`. The clouds, the flames, the steam, the angles of the flaps, fins and legs, and the turning of a craft that lost its steering are drawn, not recorded. The Falcon 9's launch pad is a simple stand, not a model of the real one.
+The heights and speeds match the published readings to within the limits in each path's `within`. The clouds, flames, steam, the angles of the flaps, fins and legs, and the tumbling of a craft that lost attitude control are illustrative, not recorded. The Falcon 9's launch pad is a simple stand, not a model of the real one.
 
 No reading of the Falcon 9's second stage was published. Its path is calculated from the times in the launch timeline and from the orbit where the satellites were released, 298 by 303 km high and inclined by 53.0 degrees. The path ends soon after the stage reaches its first orbit. The halves of the fairing that fall away are drawn, and the satellites are not shown.
 
-A flight that was lost ends where contact ended, with a sentence that says so.
+A lost flight ends where contact was lost, with a sentence saying so.
 
 ## Performance
 
-The element draws up to 60 frames a second, and 30 if the screen cannot keep up. It draws nothing while it is paused, off screen, in a hidden tab or at the end of the flight. If the reader prefers reduced motion, `playing` is ignored and the element shows a still picture until the reader presses play.
+The element draws up to 60 frames a second, and drops to 30 if the device cannot keep up. It draws nothing while it is paused, off screen, in a hidden tab or at the end of the flight. If the reader prefers reduced motion, `playing` is ignored and the element shows a still picture until the reader presses play.
