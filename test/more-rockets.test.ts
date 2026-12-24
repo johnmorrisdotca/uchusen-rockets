@@ -1,0 +1,28 @@
+// The rockets added together in one release: each stands at its sourced whole, has its sourced engines and fits together.
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { build } from "../src/build/index.ts";
+import { check, variantOf } from "../src/index.ts";
+
+/** Rocket, variant, the whole as drawn, how far that may be from the sourced whole, and the bells of each slot. */
+const WHOLES: readonly (readonly [string, string, number, Readonly<Record<string, number>>])[] = [
+  ["saturn-ib", "skylab", 0.04, { "first-stage": 8, "second-stage": 1 }],
+  ["new-shepard", "new-shepard", 0.01, { "first-stage": 1 }],
+  ["atlas-lv-3b", "mercury", 0.01, { "booster-section": 2, "first-stage": 1 }],
+  ["vostok-k", "vostok-k", 0.01, { "first-stage": 4, "booster-1": 4, "booster-4": 4, "third-stage": 1 }],
+];
+
+test("each added rocket fits together, stands at its sourced whole and has its sourced engines", () => {
+  for (const [rocket, variant, off, engines] of WHOLES) {
+    const report = check({ rocket, variant });
+    assert.ok(report.ok && !report.custom, `${rocket}: ${report.issues.map((issue) => issue.message).join(" ")}`);
+    const height = variantOf(rocket, variant)?.facts.height.value;
+    assert.ok(typeof height === "number" && Math.abs((report.size?.height ?? 0) - height) <= off, `${rocket} ${variant}: ${report.size?.height} against ${height}`);
+    const built = build({ rocket, variant });
+    for (const [slot, count] of Object.entries(engines)) {
+      const pieces = built.parts.find((part) => part.slot === slot)?.pieces ?? [];
+      assert.equal(pieces.filter((piece) => piece.kind === "lathe" && piece.material === "bell").length, count, `${rocket} ${slot}`);
+    }
+    for (const { part } of report.parts) assert.ok(part.painted, `${part.id} has a painted model`);
+  }
+});

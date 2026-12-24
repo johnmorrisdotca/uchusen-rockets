@@ -1,4 +1,4 @@
-// The two early crewed launch vehicles, for the painted look: Mercury-Redstone and the Gemini program's Titan II.
+// The early crewed launch vehicles, for the painted look: Mercury-Redstone, Mercury's Atlas and the Gemini program's Titan II.
 import { FUTURE_STAGE_LENGTHS } from "../../src/data/future-lengths.ts";
 import { type Part, polar, type V3 } from "./kit.ts";
 import { BLACK, crown, type Detail, edges, WHITE, well } from "./paint.ts";
@@ -110,10 +110,63 @@ function second(part: Part): void {
   crown(part, TITAN, SECOND, "#a9aaa4", 0.7);
 }
 
+const STEEL = "#c3c6c8";
+const ATLAS_R = 1.524;
+
+/** Mercury-Atlas's booster section, which drops off in flight: a skirt, ribbed above and smooth below, with a slanted nacelle over each of its two engines. The width over the nacelles is sourced; the shape is judged from photographs of the sixth and ninth flights. */
+function atlasSection(part: Part): void {
+  const [foot, middle, top] = [0.6, 2.5, 4.3];
+  part.turn("satin", { profile: [[ATLAS_R, foot], [ATLAS_R, top]], colour: STEEL, segs: 40, rows: [middle] });
+  part.ribs("satin", ATLAS_R, middle + 0.06, ATLAS_R, top - 0.14, 48, 0.035, "#aeb1b3");
+  for (const y of [middle, top - 0.06]) part.band("satin", ATLAS_R, y - 0.05, y + 0.05, 0.03, STEEL, { segs: 40 });
+  part.turn("bell", { profile: [[0.42, foot + 0.4], [ATLAS_R * 0.98, foot + 0.35], [ATLAS_R * 0.98, foot]], colour: "#4c4b49", segs: 32 });
+  part.turn("bell", { profile: [[ATLAS_R * 0.98, top], [ATLAS_R * 0.98, foot + 0.5]], colour: "#6d6e6e", segs: 32 });
+  const round = 2.438 - 1.32;
+  for (const side of [-1, 1]) {
+    const lean = [-side * 0.06, 0] as const;
+    const at = [side * (1.32 + 0.06 * foot), 0] as const;
+    const rAt = (y: number) => (y < 1.2 ? round : round + ((0.5 - round) * (y - 1.2)) / 3);
+    part.turn("satin", { at, lean, profile: [[round, foot], [round, 1.2], [0.5, 4.2], [0.001, top]], colour: STEEL, segs: 28 });
+    for (const y of [0.68, 1.6, middle, 3.4]) part.turn("satin", { at, lean, profile: [[rAt(y - 0.03), y - 0.03], [rAt(y) + 0.02, y], [rAt(y + 0.03), y + 0.03]], colour: "#a3a6a8", segs: 28 });
+    part.turn("bell", { at, lean, profile: [[0.001, foot + 0.3], [round * 0.97, foot + 0.25], [round * 0.97, foot]], colour: "#4c4b49", segs: 28 });
+    part.engine({ at: [side * 1.32, 0], y: 0, exit: 0.58, length: 1.9, segs: 20, hoops: 2, colour: "#6d6359", pump: false });
+  }
+}
+
+/** The Atlas itself, a balloon of bare steel with the engine that burns all the way, its two small steering engines, the long side pods, and the dark ring the spacecraft sits in. */
+function atlasBody(part: Part): void {
+  const [joint, cone, ring, top] = [3.95, 16.05, 19.65, 20.81];
+  const rTop = 0.889;
+  const rAt = (y: number) => (y < cone ? ATLAS_R : ATLAS_R + ((rTop - ATLAS_R) * (y - cone)) / (ring - cone));
+  // each plate of the skin catches the light its own way
+  part.turn("satin", { profile: [[ATLAS_R, joint], [ATLAS_R, cone], [rTop, ring]], colour: (az, y) => ["#c3c6c8", "#bcbfc1", "#c9cccd", "#bfc2c5"][(Math.floor(y / 0.82) + Math.floor(az / 90) * 2) % 4], segs: 48, step: 0.82, cuts: [0, 90, 180, 270] });
+  for (let y = joint + 0.82; y < ring; y += 0.82) part.turn("satin", { profile: [[rAt(y) + 0.006, y - 0.01], [rAt(y) + 0.006, y + 0.01]], colour: "#a0a3a5", segs: 48 });
+  part.band("satin", ATLAS_R, joint, joint + 0.12, 0.025, "#a3a6a8", { segs: 48 });
+  // the ring stands round the spacecraft's retrorockets and hides them until they part
+  part.turn("satin", { profile: [[rTop, ring], [0.95, top + 0.52]], colour: "#26282b", segs: 40 });
+  part.ribs("satin", rTop, ring + 0.05, 0.925, top + 0.42, 40, 0.02, "#303338");
+  part.band("satin", rTop, ring - 0.05, ring + 0.05, 0.02, "#a3a6a8", { segs: 40 });
+  part.turn("bell", { profile: [[0.945, top + 0.52], [0.925, top], [0.001, top - 0.02]], colour: "#3b3d40", segs: 32 });
+  part.turn("bell", { profile: [[0.34, 1.7], [0.55, 2.6], [1.3, joint - 0.05], [ATLAS_R, joint]], colour: "#7d7f80", segs: 28 });
+  // the two pods of guidance and radio gear, on the engines' sides, each with a pointed nose
+  for (const [az, long, wide] of [[90, 4.1, 0.6], [270, 6.6, 0.6]] as const) {
+    part.tunnel("satin", ATLAS_R, joint + 0.05, ATLAS_R, joint + long, az, wide, 0.42, "#bfc1bd", 1);
+    part.tunnel("satin", ATLAS_R, joint + 0.6 + long, ATLAS_R, cone - 0.2, az + 9, 0.16, 0.08, "#a9acae");
+  }
+  // the small steering engines, front and back, under their cones
+  for (const az of [0, 180]) {
+    part.tunnel("satin", ATLAS_R, joint - 0.1, ATLAS_R, joint + 0.95, az, 0.46, 0.34, "#b2b5b7", 0.7);
+    part.pipe("bell", [polar(ATLAS_R + 0.22, joint + 0.2, az), polar(ATLAS_R + 0.34, joint - 0.42, az)], 0.07, "#5f5a54", 12, 0.16);
+  }
+  part.engine({ at: [0, 0], y: 0, exit: 0.6, length: 2.3, segs: 20, hoops: 2, colour: "#6d6359", pump: false });
+}
+
 const NONE = "Drawn here from the sourced sizes and judged from photographs. No lettering, flag or name is drawn.";
 export const EARLY: readonly Detail[] = [
   { file: "mercury-redstone-booster", title: "Mercury-Redstone booster", changes: NONE, make: redstone },
   { file: "mercury-redstone-tower", title: "Mercury escape tower", changes: NONE, make: tower },
   { file: "titan-ii-glv-first-stage", title: "Titan II GLV first stage", changes: NONE, make: first },
   { file: "titan-ii-glv-second-stage", title: "Titan II GLV second stage", changes: NONE, make: second },
+  { file: "atlas-lv-3b-booster-section", title: "Atlas LV-3B booster section", changes: NONE, make: atlasSection },
+  { file: "atlas-lv-3b-first-stage", title: "Atlas LV-3B", changes: NONE, make: atlasBody },
 ];

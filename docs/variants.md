@@ -175,6 +175,39 @@ The extended fairing is 63.2 m, and the CZ-5B has no second stage. Neither is li
 
 The launch-vehicle article gives the whole, the diameter, one Rocketdyne A-7 and the payload as the Mercury spacecraft, read 2026-11-13, and that name is the variant's payload figure. It gives no stage length. The capsule is the part already drawn for Friendship 7. The spacecraft's article gives 3.3 m without the tower and 7.9 m with it. The launch-vehicle article does not say whether 25.41 m includes that spacecraft, and the drawing takes it as included. The black and white bands and the engine's size are judged from photographs. The four fins and their rudders are measured from figure 4-1 of NASA's report on the project, TM X-53107, which draws them and gives the tail unit's 9.27 feet but not their span. No name or mark is drawn. That report ( https://ntrs.nasa.gov/citations/19670028606 ) gives the booster 59.00 feet, 17.98 m; the 17.51 m the article's whole leaves is what is drawn. In the painted look the booster and the tower are this package's own models. Jupiter-C's numbers are not used.
 
+## Saturn IB
+
+| Variant | Whole | First stage, with the interstage | Second stage | Adapter | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- |
+| `skylab` | 68.12 m (station 2681.859) | 30.14 m (station 1186.804); the S-IB alone is 24.44 m | 12.09 m, its engine hanging below that | 9.45 m | 6.61 m; 12.41 m over the fins | 1966-02-26 |
+
+The lengths are worked from the stations, in inches, of figure 1-1 in NASA's Skylab Saturn IB Flight Manual. The stages part above the interstage, so the interstage is drawn with the first stage. The adapter, the Apollo spacecraft and the escape tower are the Saturn V entry's parts, which come to 3 cm less than the stations. The arrangement of the foot and the paint are judged from photographs, and no flag or lettering is drawn.
+
+## Atlas LV-3B
+
+| Variant | Whole | Booster section | Atlas | Capsule | Escape tower | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `mercury` | 29.06 m (95.33 feet) | not given: 4.3 m is drawn | not given: the whole leaves 21.16 m with the booster section | 3.3 m, the existing Mercury capsule | not given: 4.6 m, as on the Mercury-Redstone | 3.05 m; 4.88 m over the booster engines' fairings | 1960-07-29 |
+
+All the engines light on the ground. The two outer ones drop off with their skirt and the middle one burns on, so the booster section is a part of its own. The cone, the pods, the engines' size and the bare steel are judged from photographs, and no name or mark is drawn.
+
+## New Shepard
+
+| Variant | Whole | Booster | Capsule | Across | First flew |
+| --- | --- | --- | --- | --- | --- |
+| `new-shepard` | 19.2 m (63 feet) | not given: 15.8 m is drawn | not given: 3.4 m is drawn | 3.81 m (12.5 feet) | 2015-04-29 |
+| `landed` | not given | the booster alone, on its legs, its brakes out | none | 3.81 m | landed 2015-11-23 |
+
+The maker's page could not be read, so the sizes are its article's. The split between the booster and the capsule and every shape are judged from photographs. No lettering, feather or emblem is drawn.
+
+## Vostok-K
+
+| Variant | Whole | Block A | Boosters | Block E | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `vostok-k` | 38.36 m; the page also gives 41 m, and Wikipedia 30.84 m | 28.75 m, 2.95 m across, with the open frame | four, 19.8 m, 2.68 m across | not given: 1.86 m is drawn above the frame | not given: 7.75 m is drawn; 2.7 m across | 10.3 m over the fins | 1960-12-22 |
+
+The sizes are from the table on Russian Space Web's page about the rocket. The spacecraft under the fairing is not drawn, only the round opening over its hatch. How the 9.61 m above Block A is shared, the lean of the boosters and the paint are judged from photographs, and no name or mark is drawn.
+
 ## N1
 
 | Variant | Whole | Block A | Block B | Block V | Block G | Block D | Payload, shroud and escape tower | First flew |

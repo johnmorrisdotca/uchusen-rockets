@@ -28,7 +28,7 @@ test("the catalogue lists a craft once, with its kind and a fact", () => {
 test("search, kind and family narrow the same list", () => {
   const rows = pickerCatalogue();
   const saturn = filterCraft(rows, { kind: "rocket", family: "nasa", search: "saturn" });
-  assert.deepEqual(saturn.map((row) => row.rocket), ["saturn-v"]);
+  assert.deepEqual(saturn.map((row) => row.rocket), ["saturn-v", "saturn-ib"]);
   assert.equal(filterCraft(rows, { kind: "fleet", family: "all", search: "no-such-craft" }).length, 0);
   assert.ok(familiesOf(rows, "fleet").includes("fleet"));
   assert.equal(familiesOf(rows, "fleet").includes("spacex"), false);

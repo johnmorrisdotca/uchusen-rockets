@@ -60,6 +60,9 @@ export const PROPELLANTS: readonly EnginePropellant[] = [
   { id: "be-3", name: "BE-3", names: ["BE-3"], propellant: { value: "LOX / LH2", source: "wikipedia-be-3", date: "2026-11-03", note: "The infobox of the BE-3 and of the BE-3U." }, flame: "hydrogen" },
   { id: "rutherford", name: "Rutherford", names: ["Rutherford"], propellant: { value: "LOX / RP-1", source: "wikipedia-rutherford", date: "2026-11-03", note: "Liquid oxygen and refined kerosene (RP-1)." }, flame: "kerosene" },
   { id: "rd-107", name: "RD-107 and RD-108", names: ["RD-107", "RD-108"], propellant: { value: "LOX / RG-1", source: "wikipedia-rd-107", date: "2026-11-03", note: "Liquid oxygen and refined kerosene (RG-1)." }, flame: "kerosene" },
+  { id: "h-1", name: "H-1", names: ["H-1"], propellant: { value: "LOX / RP-1", source: "nasa-saturn-ib-manual", date: "2026-12-23", note: "Eight H-1 engines that burn lox and RP-1 fuel." }, flame: "kerosene" },
+  { id: "atlas-ma-5", name: "XLR-89 and XLR-105", names: ["XLR-89", "XLR-105"], propellant: { value: "RP-1 / LOX", source: "wikipedia-atlas-lv-3b", date: "2026-12-23", note: "The infobox: RP-1 and LOX, for the boosters and for the sustainer." }, flame: "kerosene" },
+  { id: "rd-0109", name: "RD-0109", names: ["RD-0109"], propellant: { value: "LOX / RP-1", source: "wikipedia-vostok-k", date: "2026-12-23", note: "The infobox: LOX and RP-1, for every stage." }, flame: "kerosene" },
   { id: "lm-descent", name: "Lunar module descent engine", names: ["LM descent engine"], propellant: { value: "Aerozine 50 fuel / nitrogen tetroxide oxidizer", source: "wikipedia-lunar-module", date: "2026-11-03", note: "Aerozine 50 and nitrogen tetroxide." }, flame: "hypergolic" },
 ];
 

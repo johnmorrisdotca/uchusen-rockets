@@ -189,6 +189,64 @@ function escapeTower(part: Part): void {
   for (const az of [0, 180]) part.pipe("bell", [polar(0.28, top - 1.95, az), polar(0.4, top - 2.05, az)], 0.05, "#5a5a5d", 8, 0.08);
 }
 
+/** Saturn IB's first stage with the ribbed interstage that stays on it: eight tanks round a ninth, eight fins and eight engines. The heights are from the stations in NASA's flight manual, in metres above station 0. */
+function clusterStage(part: Part): void {
+  const [foot, tail, tanks, beam, joint, top] = [1.9, 5.2, 5.85, 23.45, 24.443, 30.145];
+  const [tailR, ring, small] = [3.474, 2.372, 0.889];
+  const eight = [0, 45, 90, 135, 180, 225, 270, 315];
+  // the tail: a ribbed skirt, black between every other pair of fins
+  const dark = columns(BLACK, WHITE, [22.5, 112.5, 202.5, 292.5], HALF);
+  part.turn("white", { profile: [[tailR, foot], [tailR, tail], [2.9, tanks + 0.1]], segs: 48, cuts: edges([22.5, 112.5, 202.5, 292.5], HALF), rows: [2.9], colour: (az, y) => (y < tail && y > 2.9 ? (dark as (az: number) => string)(az) : y > tail ? GREY : WHITE) });
+  part.ribs("white", tailR, foot + 0.05, tailR, 2.85, 64, 0.05, WHITE);
+  part.seam(tailR, 2.9, LINE, 0.06, { segs: 48 });
+  part.turn("soot", { profile: [[0.001, foot + 0.3], [tailR * 0.98, foot + 0.25], [tailR * 0.98, foot]], colour: "#4b4c4e", segs: 32 });
+  // the tanks: a wide one in the middle and eight round it
+  part.turn("white", { profile: [[1.334, tanks], [1.334, beam]], segs: 20, colour: shade(WHITE, 0.8) });
+  for (const [i, az] of eight.entries()) {
+    const [x, , z] = polar(ring, 0, az + 22.5);
+    const oxygen = i % 2 === 0;
+    part.turn("white", { at: [x, z], profile: [[0.3, tanks - 0.35], [0.66, tanks - 0.15], [small, tanks + 0.35], [small, beam]], segs: 22, step: 6, rows: oxygen ? [8.2] : [8.2, 21.2], colour: (_, y) => (!oxygen && (y < 8.2 || y > 21.2) ? shade(WHITE, 0.94) : WHITE) });
+    for (const y of oxygen ? [9.5, 14.2, 18.9] : [8.2, 12.6, 17, 21.2]) part.turn("white", { at: [x, z], profile: [[small + 0.008, y - 0.03], [small + 0.008, y + 0.03]], segs: 22, colour: LINE });
+  }
+  for (const az of [0, 180]) part.beam("white", polar(3.2, 7, az), polar(3.2, beam - 0.6, az), 0.42, 0.16, polar(1, 0, az + 90), shade(WHITE, 0.95));
+  // the spider beam's ring, and the interstage over it
+  part.turn("white", { profile: [[1, beam - 0.02], [R3, beam], [R3, top]], segs: 60, rows: [joint], colour: (_, y) => (y < joint ? shade(WHITE, 0.94) : WHITE) });
+  part.ribs("white", R3, joint + 0.1, R3, top - 0.12, 72, 0.05, WHITE);
+  for (const y of [joint, top - 0.06]) part.band("white", R3, y - 0.06, y + 0.06, 0.07, shade(WHITE, 0.92), { segs: 60 });
+  for (const az of CORNERS) part.tunnel("white", R3, joint + 0.5, R3, joint + 3, az, 0.42, 0.36, WHITE, 0.7);
+  part.turn("soot", { profile: [[R3 * 0.98, top], [R3 * 0.98, joint], [0.001, joint - 0.05]], colour: "#6d6e6e", segs: 36 });
+  // eight swept fins
+  for (const az of eight) part.fin("white", az, [[tailR - 0.05, 3], [6.05, 1.75], [6.2, 1.8], [6.2, 2.6], [tailR + 1.05, 5.1], [tailR - 0.05, 6.4]], 0.34, WHITE, 0.35);
+  // four engines still in the middle, four turning outside
+  for (const [r, start] of [[0.813, 0], [2.413, 45]] as const)
+    for (const quarter of FACES) {
+      const [x, , z] = polar(r, 0, start + quarter);
+      part.engine({ at: [x, z], y: r > 1 ? 0 : 0.35, exit: 0.579, length: 2.188, segs: 16, hoops: 1, colour: "#6b6862", pump: false });
+    }
+}
+
+/** Saturn IB's S-IVB: the Saturn V's third stage without the flare, its engine hanging clear below the joint. */
+function shortStage(part: Part): void {
+  const [joint, height] = [5.6, 12.092];
+  const [aft, fore, top] = [joint + 2.35, joint + height - 3.1, joint + height];
+  part.turn("white", { profile: [[R3, joint], [R3, top]], segs: 60, rows: [joint + 0.6, aft, fore, top - 1.3], step: 4, colour: (_, y) => ((y > joint + 0.6 && y < aft) || y > top - 1.3 ? BLACK : WHITE) });
+  part.ribs("white", R3, joint + 0.1, R3, joint + 0.55, 72, 0.05, WHITE);
+  part.ribs("white", R3, joint + 0.65, R3, aft - 0.1, 72, 0.05, BLACK);
+  part.ribs("white", R3, fore + 0.1, R3, top - 1.35, 72, 0.05, WHITE);
+  part.ribs("white", R3, top - 1.25, R3, top - 0.1, 72, 0.05, BLACK);
+  for (const y of [aft, aft + 3, fore]) part.seam(R3, y, shade(WHITE, 0.86), 0.045, { segs: 60 });
+  part.tunnel("white", R3, aft - 1.6, R3, fore + 1.6, 22, 0.45, 0.2, shade(WHITE, 0.96));
+  part.tunnel("white", R3, joint + 0.2, R3, aft + 1.4, 200, 0.8, 0.42, WHITE, 0.9);
+  crown(part, R3, top);
+  for (const az of [90, 270]) {
+    part.tunnel("white", R3, joint + 0.2, R3, aft + 0.5, az, 1.05, 0.62, WHITE, 0.8);
+    for (const [dy, turn] of [[-0.55, 0], [0, -22], [0, 22]] as const) part.pipe("bell", [polar(R3 + 0.5, joint + 1.1 + dy, az + turn * 0.4), polar(R3 + 0.6, joint + 1.1 + dy * 1.3, az + turn * 0.62)], 0.06, "#54555a", 8, 0.11);
+  }
+  // the hull's open foot, the tank's dome and the cone that carries the engine
+  part.turn("soot", { profile: [[1.05, 2.9], [1.9, joint + 0.9], [R3 * 0.98, joint + 1], [R3 * 0.98, joint]], colour: "#8c8e8c", segs: 36 });
+  part.engine({ at: [0, 0], y: 0, exit: 1.036, length: 3.383, hoops: 2, colour: "#5b5c60", inside: "#2e2d2e", pump: false });
+}
+
 const changes = "Made by this package's own code. No model was used. Its paint and small parts are judged from NASA's photographs, and no flag or lettering is drawn.";
 export const SATURN: readonly Detail[] = [
   { file: "saturn-v-first-stage", title: "S-IC, first stage, Saturn V", changes, make: firstStage },
@@ -198,4 +256,6 @@ export const SATURN: readonly Detail[] = [
   { file: "saturn-v-service-module", title: "Apollo service module", changes, make: serviceModule },
   { file: "saturn-v-capsule", title: "Apollo command module", changes, make: capsule },
   { file: "saturn-v-escape-tower", title: "Launch escape tower and its cover", changes, make: escapeTower },
+  { file: "saturn-ib-first-stage", title: "S-IB, first stage with the interstage, Saturn IB", changes, make: clusterStage },
+  { file: "saturn-ib-second-stage", title: "S-IVB, second stage, Saturn IB", changes, make: shortStage },
 ];

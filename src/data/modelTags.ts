@@ -9,7 +9,7 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   "launch-vehicle": [
     "starship", "falcon-9", "falcon-heavy", "falcon-1", "saturn-v", "sls", "new-glenn", "electron",
     "vulcan-centaur", "ariane-5", "ariane-6", "atlas-v", "delta-iv-heavy", "h3", "long-march-5",
-    "n1", "titan-ii-glv", "soyuz", "jupiter-c", "mercury-redstone",
+    "n1", "titan-ii-glv", "soyuz", "jupiter-c", "mercury-redstone", "saturn-ib", "new-shepard", "atlas-lv-3b", "vostok-k",
   ],
   booster: ["grasshopper"],
   spacecraft: [
