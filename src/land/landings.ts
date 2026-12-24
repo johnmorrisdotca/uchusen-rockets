@@ -80,7 +80,7 @@ export interface Landing {
   wind: Vec3;
   /** What is known of the real landing, metres a second, metres, degrees and kilograms. Empty where nothing is. */
   real: Partial<Record<Measure, Figure>>;
-  /** How long the real landing burn took, seconds: calculated, not recorded. */
+  /** How long the real landing burn took, seconds: calculated, not recorded. 0 where nothing tells it: then nothing is said of it. */
   burn: number;
 }
 
