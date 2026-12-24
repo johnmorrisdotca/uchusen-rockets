@@ -7,11 +7,12 @@ import { craftAt, emptyState, type FlightPath } from "../src/flightpath/index.ts
 import { between, type CameraName, type Reader, type Shot, UNMOVED } from "../src/replay/cameras.ts";
 import { endOf, flightAt, flyers, hurryAt, type Timeline, timelineOf, trackOf, watched } from "../src/replay/clock.ts";
 import type { UchusenReplay } from "../src/replay/element.ts";
+import { frameAt } from "../src/replay/place.ts";
 import { HELD } from "../src/replay/pose.ts";
 import type { LaunchTower } from "../src/replay/site.ts";
 import type { Sky } from "../src/replay/sky.ts";
 import { drawOf, loadRocket, type Rocket } from "../src/replay/vehicles.ts";
-import type { ReplayView, ViewOptions } from "../src/replay/view.ts";
+import type { ByHand, ReplayView, ViewOptions } from "../src/replay/view.ts";
 import { WORDS } from "../src/replay/words.ts";
 import { WORLD } from "../src/replay/world.ts";
 import { type PageCanvas, type PageNode, page, Reflections, Renderer, renderers, until } from "./stage.ts";
@@ -416,6 +417,41 @@ describe("the pads", () => {
 });
 
 describe("the cameras", () => {
+  test("what is left of a craft is drawn only in the picture that shows that craft, and neither picture cuts the other's craft anew", async () => {
+    const { view, inside, line, path, renderer } = await stage("falcon-9-starlink-2019");
+    const { remains } = view as unknown as { remains: Record<string, { group: Group; pieces: unknown[] }> };
+    const t = path.parted + 20;
+    const hand = (craft: Craft, broken: boolean): ByHand => {
+      const state = craftAt(path, craft, t, emptyState());
+      const home = frameAt(state.latitude, state.longitude, state.height);
+      const chunk = (from: number, to: number) => ({ from, to, mid: (from + to) / 2, at: [0, from, 0] as const, turn: [0, 0, 0, 1] as const });
+      const lost = { home, t: 1, tall: 40, radius: 2, chunks: [chunk(0, 20), chunk(20, 40)], bursts: [{ kind: "fire" as const, at: [0, 0, 0] as const, t: 0, wide: 30, lasts: 3 }], fire: null, scar: null };
+      return { state, pose: { finsOut: 0, fins: 0, legs: 0 }, shot: null, arms: 0, dust: null, legs: null, lost: broken ? lost : null };
+    };
+    const draw = (broken: string[]) => {
+      const [main, small] = ["booster", "ship"].map((follow) => ({ follow, camera: "chase" as const, reader: UNMOVED, hand: hand(follow, broken.includes(follow)) }));
+      view.draw(line("booster"), t, 1, main!, 1_000 * ++moments, { looking: small!, box: { x: 10, y: 10, width: 200, height: 120 } });
+      const shown = (craft: Craft, picture: { drawn: { node: Object3D }[] }) => {
+        let has = false;
+        remains[craft]?.group.traverse((node) => (has ||= picture.drawn.some((one) => one.node === node)));
+        return has;
+      };
+      const [, big, , little] = renderer.pictures;
+      return ["booster", "ship"].map((craft) => [shown(craft, big as never), shown(craft, little as never)]);
+    };
+    draw([]);
+    await until(() => (draw([]), Boolean(remains.booster && remains.ship)), "the shapes of both wrecks");
+    assert.deepEqual(draw([]), [[false, false], [false, false]], "both are whole");
+    assert.deepEqual(draw(["booster"]), [[true, false], [false, false]], "the large picture has the lost one");
+    assert.deepEqual(draw(["ship"]), [[false, false], [false, true]], "the small one has it");
+    assert.deepEqual(draw(["booster", "ship"]), [[true, false], [false, true]], "both are lost");
+    const cut = [remains.booster!.pieces, remains.ship!.pieces];
+    assert.equal(inside.parts.ship.group.visible, false, "in pieces");
+    assert.deepEqual(draw([]), [[false, false], [false, false]], "whole again");
+    draw(["ship"]);
+    assert.ok(remains.booster!.pieces === cut[0] && remains.ship!.pieces === cut[1], "cut once");
+  });
+
   test("the map shows the Earth and the ways, with no craft too small to see, and the others have no lines across the sky", async () => {
     const { at, renderer, inside } = await stage("starship-flight-16");
     const lines = () => inside.ways.map((one) => one.mesh).filter((mesh) => renderer.pictures[0]!.drawn.some(({ node }) => node === mesh)).length;

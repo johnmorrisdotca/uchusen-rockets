@@ -679,7 +679,7 @@ describe("the pictures", () => {
     const { land } = seen;
     const renderer = renderers.at(-1)!;
     const { parts } = (land as unknown as { view: { parts: { booster: { group: { visible: boolean } } } } }).view;
-    const remains = () => (land as unknown as { view: { remains: { group: { visible: boolean } } | null } }).view.remains;
+    const remains = () => (land as unknown as { view: { remains: Record<string, { group: { visible: boolean } }> } }).view.remains.booster;
     await until(() => page.frame() + Number(Boolean(remains())) && remains(), "the shapes of a wreck");
     let [most, held] = [0, [0, 0, 0]];
     for (let i = 0; i < 20; i++) {
