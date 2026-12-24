@@ -1,5 +1,5 @@
 // Makes the shipped pictures: dist/assets/<rocket>-<variant>[-<show>][.<look>].svg and .glb for each, parts/<id>.* for each small part, and copies the licensed models to models/. The same input always gives the
-// same bytes. Limits are held here: a mesh a phone can load, a drawing a page can carry.
+// same bytes; drawings and meshes are written smaller than the library gives them (slim-svg.ts, slim-glb.ts), drawing the same. Limits are held here: a mesh a phone can load, a drawing a page can carry.
 //
 //   node scripts/make-assets.ts [--out <dir>]
 import { copyFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -10,6 +10,8 @@ import { build, buildPart } from "../src/build/index.ts";
 import { PART_ENTRIES, SWAP_STAND_INS } from "../src/model/registry.ts";
 import { DEFAULT_LOOK, LOOK_NAMES, type LookName } from "../src/looks.ts";
 import { ROCKETS } from "../src/rockets.ts";
+import { slimGlb } from "./slim-glb.ts";
+import { slimSvg } from "./slim-svg.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -28,12 +30,14 @@ mkdirSync(join(out, "models"), { recursive: true });
 
 const lookSuffix = (look: LookName) => (look === DEFAULT_LOOK ? "" : `.${look}`);
 
-function writeMesh(path: string, bytes: Uint8Array, limit = MESH_LIMIT): void {
+async function writeMesh(path: string, built: Uint8Array, limit = MESH_LIMIT): Promise<void> {
+  const bytes = await slimGlb(built);
   if (bytes.byteLength > limit) throw new Error(`${path} is ${bytes.byteLength} bytes, over ${limit}`);
   writeFileSync(path, bytes);
 }
 
-function writeDrawing(path: string, svg: string, limit = DRAWING_LIMIT): void {
+function writeDrawing(path: string, drawn: string, limit = DRAWING_LIMIT): void {
+  const svg = slimSvg(drawn);
   if (svg.length > limit) throw new Error(`${path} is ${svg.length} bytes, over ${limit}`);
   writeFileSync(path, svg);
 }
@@ -47,7 +51,7 @@ for (const rocket of Object.values(ROCKETS)) {
     // the fictional fleet's meshes are built in code at run time: their .glb would be tens of megabytes, so only their drawings ship
     const mesh = variant.status !== "fictional";
     if (mesh) {
-      writeMesh(join(out, `${stem}.glb`), built.glb().bytes);
+      await writeMesh(join(out, `${stem}.glb`), built.glb().bytes);
       meshes++;
     }
     for (const show of built.shows) {
@@ -59,7 +63,7 @@ for (const rocket of Object.values(ROCKETS)) {
     }
     if (mesh && built.parts.length > 1)
       for (const part of built.parts) {
-        writeMesh(join(out, `${stem}-${part.slot}.glb`), buildPart(part.record.id).glb().bytes, rocket.id.startsWith("fleet-") ? FLEET_PART_LIMIT : MESH_LIMIT);
+        await writeMesh(join(out, `${stem}-${part.slot}.glb`), buildPart(part.record.id).glb().bytes, rocket.id.startsWith("fleet-") ? FLEET_PART_LIMIT : MESH_LIMIT);
         meshes++;
       }
   }
@@ -67,7 +71,7 @@ for (const rocket of Object.values(ROCKETS)) {
 for (const { record } of PART_ENTRIES) {
   if (record.trueTo.length || SWAP_STAND_INS.has(record.id)) continue;
   const part = buildPart(record.id);
-  writeMesh(join(out, "parts", `${record.id}.glb`), part.glb().bytes, record.rocket.startsWith("fleet-") ? FLEET_PART_LIMIT : MESH_LIMIT);
+  await writeMesh(join(out, "parts", `${record.id}.glb`), part.glb().bytes, record.rocket.startsWith("fleet-") ? FLEET_PART_LIMIT : MESH_LIMIT);
   meshes++;
   for (const look of LOOK_NAMES) {
     writeDrawing(join(out, "parts", `${record.id}${lookSuffix(look)}.svg`), part.svg({ look }));
