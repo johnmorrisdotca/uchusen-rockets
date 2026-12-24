@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-24
+
 - Added eighteen rockets, each in line, thick-line and painted looks and with stages that part: Saturn IB with Apollo, New Shepard (flying and landed), Atlas LV-3B with Mercury, Vostok-K, Proton-M, Energia, Long March 2F, Long March 3B, H-IIA, H-IIB, Delta II, LVM3, PSLV-XL, Vega-C, Antares 230, Firefly Alpha, Pegasus XL and Neutron. Neutron is drawn as announced; it has not flown. The Soyuz-FG that carried crews is there too. ロケットを18種類追加しました。どれも、線画、太い線、塗装の見た目があり、段ごとに切り離せます。アポロを載せたサターンIB、New Shepard（飛行中と着陸後）、マーキュリー宇宙船を載せたアトラス LV-3B、ボストークK、プロトンM、エネルギア、長征2号F、長征3号B、H-IIA、H-IIB、デルタII、LVM3、PSLV-XL、Vega-C、Antares 230、Firefly Alpha、Pegasus XL、Neutron です。Neutron はまだ飛んでいないため、発表された姿で描いています。飛行士を運んだソユーズFG も追加しました。
 - Added nine ships that carry people or cargo: Orion with its European service module, Starliner, Soyuz MS, Progress MS, Cygnus, HTV (Kounotori), HTV-X, ATV and Dream Chaser, which has not flown yet. 人や荷物を運ぶ宇宙船を9種類追加しました。欧州サービスモジュールを付けたオリオン、スターライナー、ソユーズMS、プログレスMS、シグナス、こうのとり（HTV）、HTV-X、ATV と、まだ飛んでいないドリームチェイサーです。
 - Added five makers to the catalogue: Boeing, Northrop Grumman, Firefly Aerospace, Sierra Space and India. 一覧のメーカーに、ボーイング、ノースロップ・グラマン、Firefly Aerospace、シエラ・スペース、インドを追加しました。
