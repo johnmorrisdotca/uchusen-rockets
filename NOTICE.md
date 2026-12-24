@@ -202,7 +202,7 @@ The pictures in `models/ground/` (`dist/assets/ground/` in the package) are made
 
 | Pictures | Source | Credit |
 |---|---|---|
-| `starbase-site.webp`, `cape-site.webp`: 6 km each way | USGS, The National Map, USGS Imagery Only, https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer: aerial photographs of the National Agriculture Imagery Program, a US Government work in the public domain | USDA, USGS The National Map: Orthoimagery |
+| `starbase-site.webp`, `cape-site.webp`: 8.5 km each way | USGS, The National Map, USGS Imagery Only, https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer: aerial photographs of the National Agriculture Imagery Program, a US Government work in the public domain | USDA, USGS The National Map: Orthoimagery |
 | `starbase-coast.webp`, `cape-coast.webp`: 60 km each way | NASA Global Imagery Browse Services, layer Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual, 2000-12-01, https://gibs.earthdata.nasa.gov/ | Imagery from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS); Landsat data from the USGS |
 | `starbase-region.webp`, `cape-region.webp`: 600 km each way | NASA Global Imagery Browse Services, layer BlueMarble_NextGeneration | NASA Earth Observatory, Blue Marble: Next Generation, through GIBS |
 

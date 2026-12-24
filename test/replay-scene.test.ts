@@ -7,7 +7,7 @@ import { craftAt, emptyState } from "../src/flightpath/index.ts";
 import { AIR_KM, airTable, darkness, hazeBetween, TABLE_ANGLES, TABLE_HEIGHTS, throughAir } from "../src/replay/air.ts";
 import { drawn, drop, moves, painted, turnParts, Wardrobe } from "../src/replay/craft.ts";
 import { Cloud, EntryGlow, Plume, Wisps } from "../src/replay/effects.ts";
-import { FROM_TOWER_1, NEAR_REACH, padMap, siteOf } from "../src/replay/ground.ts";
+import { FROM_TOWER_1, NEAR_REACH, padMap, SITE_REACH, siteOf } from "../src/replay/ground.ts";
 import { poseAt } from "../src/replay/pose.ts";
 import { droneShip, LaunchTower, ON_DECK, stand, tanks } from "../src/replay/site.ts";
 import { Sky, wrapEarth } from "../src/replay/sky.ts";
@@ -513,12 +513,15 @@ describe("the ground", () => {
   const named = (texture: Texture, name: string) => strokes(texture).filter(([one]) => one === name);
 
   test("a pad is found in the photographs of its own coast", async () => {
-    for (const [id, name] of [["starship-flight-5", "starbase"], ["starship-flight-16", "starbase"], ["falcon-9-starlink-2019", "cape"]] as const) {
+    for (const [id, name] of [["starship-flight-5", "starbase"], ["starship-flight-16", "starbase"], ["falcon-9-starlink-2019", "cape"], ["falcon-heavy-arabsat-6a", "cape"]] as const) {
       const { stack } = (await loadFlightPath(id)).tracks;
       const site = siteOf(stack.latitude[0]!, stack.longitude[0]!);
       assert.equal(site.name, name);
-      assert.ok(Math.hypot(...site.at) < 1_000, `${id} is ${site.at} from the middle of its photograph`);
+      // the map of the pad is cut out of the photograph, so all of it must be on it
+      assert.ok(Math.max(...site.at.map(Math.abs)) + NEAR_REACH < SITE_REACH, `${id} is ${site.at} from the middle of its photograph`);
     }
+    // and the pads on land that a booster comes back to
+    for (const [latitude, longitude] of [[28.48583, -80.54444], [28.4878, -80.54668]] as const) assert.ok(Math.max(...siteOf(latitude, longitude).at.map(Math.abs)) < 0.84 * SITE_REACH);
     const [east, south] = siteOf(25.9961 - 0.01, -97.1544 + 0.01).at;
     near(east, 1_000, 5);
     near(south, 1_108, 1);
@@ -531,7 +534,7 @@ describe("the ground", () => {
     assert.ok(named(plain, "fillRect").length > 5);
     assert.equal(named(over, "fillRect").length, 0, "the flats would cover the photograph");
     const [, , x, y, wide, tall] = named(over, "drawImage")[0]!;
-    assert.deepEqual([x, y, wide, tall], [-6_000 - site.at[0], -6_000 - site.at[1], 12_000, 12_000]);
+    assert.deepEqual([x, y, wide, tall], [-SITE_REACH - site.at[0], -SITE_REACH - site.at[1], 2 * SITE_REACH, 2 * SITE_REACH]);
     // both towers stand on hard ground, and the sheet reaches as far as the shader takes it to
     for (const map of [plain, over]) assert.deepEqual(named(map, "arc").map(([, x_, z]) => [x_, z]).slice(-2), [[0, 0], [...FROM_TOWER_1]]);
     assert.deepEqual(named(plain, "setTransform")[0]!.slice(1), [1024 / 2 / NEAR_REACH, 0, 0, 1024 / 2 / NEAR_REACH, 512, 512]);

@@ -1,4 +1,4 @@
-// Makes the pictures of the ground the flight view shows from the air: for each launch site three square sheets, one inside the other, 6, 60 and 600 km from the pad to each side. Writes models/ground/<site>-<sheet>.webp.
+// Makes the pictures of the ground the flight view shows from the air: for each launch site three square sheets, one inside the other, 8.5, 60 and 600 km from their middle to each side. Writes models/ground/<site>-<sheet>.webp.
 // The land is photographs in the public domain: USGS The National Map (USDA aerial photographs) close by, NASA's Landsat WELD for the coast, NASA's Blue Marble for the region. The open sea in them has clouds, gaps and seams, so it is painted, lighter towards the shore.
 //   node scripts/make-ground.ts <folder for the source files>
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -13,11 +13,11 @@ mkdirSync(folder, { recursive: true });
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "models", "ground");
 mkdirSync(out, { recursive: true });
 
-/** The middle of the sheets, latitude and longitude, and from how far east of it on there is only sea, as a part of each sheet's reach. */
-const SITES = { starbase: { at: [25.9961, -97.1544], sea: [0.45, 0.6, 2] }, cape: { at: [28.562, -80.5772], sea: [2, 0.75, 2] } } as const;
+/** The middle of the sheets, latitude and longitude, at the Cape between the launch pads and the landing pads, and from how far east of it on there is only sea, as a part of each sheet's reach. */
+const SITES = { starbase: { at: [25.9961, -97.1544], sea: [0.32, 0.6, 2] }, cape: { at: [28.547, -80.5772], sea: [2, 0.75, 2] } } as const;
 /** Reach in metres, dots along a side, and how hard it is pressed. */
 const SHEETS = [
-  { name: "site", reach: 6_000, size: 1024, quality: 0.52 },
+  { name: "site", reach: 8_500, size: 1536, quality: 0.52 },
   { name: "coast", reach: 60_000, size: 1024, quality: 0.5 },
   { name: "region", reach: 600_000, size: 1024, quality: 0.5 },
 ] as const;
@@ -27,7 +27,8 @@ type Box = readonly [number, number, number, number];
 const nasa = (layer: string, time = "") => ([w, s, e, n]: Box) =>
   `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&SRS=EPSG:4326&FORMAT=image/jpeg&WIDTH=${SOURCE}&HEIGHT=${SOURCE}&BBOX=${w},${s},${e},${n}&LAYERS=${layer}&STYLES=${time}`;
 const LINKS = {
-  site: ([w, s, e, n]: Box) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=${w},${s},${e},${n}&bboxSR=4326&imageSR=4326&size=${SOURCE},${SOURCE}&format=jpg&f=image`,
+  // this one widens a box that has not the picture's own shape
+  site: ([w, s, e, n]: Box) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=${w},${s},${e},${n}&bboxSR=4326&imageSR=4326&size=${1.5 * SOURCE},${Math.round((1.5 * SOURCE * (n - s)) / (e - w))}&format=jpg&f=image`,
   coast: nasa("Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual", "&TIME=2000-12-01"),
   region: nasa("BlueMarble_NextGeneration"),
 };

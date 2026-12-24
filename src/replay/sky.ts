@@ -1,7 +1,7 @@
 // Everything far away, in one look at each pixel: the Earth with its land, sea, cloud and night lights, the air that scatters the Sun's light, the Sun itself. The same shader makes the picture and the reflections on the hull. Distances are kilometres; the eye's height comes in from double-precision numbers, so the horizon is steady from two metres up to a few Earths away.
 import { BufferGeometry, ClampToEdgeWrapping, DataTexture, DataUtils, Float32BufferAttribute, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix3, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SRGBColorSpace, type Texture, Vector2, Vector3, Vector4 } from "three";
 import { AIR_KM, airTable, EARTH_KM, MIE, MIE_KM, RAYLEIGH, RAYLEIGH_KM, TABLE_ANGLES, TABLE_HEIGHTS } from "./air.ts";
-import { NEAR_REACH } from "./ground.ts";
+import { NEAR_REACH, SITE_REACH } from "./ground.ts";
 
 /** Half the drone ship's length and width where the water meets it, metres. */
 const HULL = [42.4, 15.25] as const;
@@ -151,7 +151,7 @@ vec3 land(vec3 on, vec3 up, vec3 way, float far, out float wet, out float cloud)
       float seen = one.w * uGround.x;
       one = sheet(uCoast, p, 6e4, 0.12, dmx, dmy);
       colour = mix(colour, one.rgb, one.w * uGround.x);
-      one = sheet(uSite, p, 6e3, 0.1, dmx, dmy);
+      one = sheet(uSite, p, ${SITE_REACH.toFixed(1)}, 0.08, dmx, dmy);
       colour = mix(colour, one.rgb, one.w * uGround.x);
       // water is the only thing in them that is bluer than it is red
       wet = mix(wet, smoothstep(0.0, 0.05, colour.b - colour.r), seen);
