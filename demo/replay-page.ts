@@ -60,7 +60,7 @@ function speak(): void {
   // the tower's camera is the drone ship's where a stage lands on one
   choices.camera.options = ["chase", "ground", "tower", "board", "map"].map((value) => ({ value, ...both(`rpCamera_${value === "tower" && one.rocket !== "starship" ? "deck" : value}`) }));
   choices.camera.value = replay.camera;
-  choices.hull.options = replay.hullCameras.map(({ id, name, basis }) => ({ value: id, label: `${LENS_MARKS[basis]} ${name.en}`, labelJa: `${LENS_MARKS[basis]} ${name.ja}` }));
+  hulls();
   find("hull-key").textContent = `${lensText("known", language)}${language === "ja" ? "　" : "  "}${lensText("chosen", language)}`;
   // the launch site's own day
   const day = replay.liftoff ? word(language, `rpDay_${one.rocket}`).replace("{day}", new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: ZONES[one.rocket] ?? "UTC" }).format(new Date(replay.liftoff))) : "";
@@ -82,6 +82,11 @@ function speak(): void {
   );
   fly();
   list();
+}
+
+/** The cameras on the hull of the craft that is followed. */
+function hulls(): void {
+  choices.hull.options = replay.hullCameras.map(({ id, name, basis }) => ({ value: id, label: `${LENS_MARKS[basis]} ${name.en}`, labelJa: `${LENS_MARKS[basis]} ${name.ja}` }));
 }
 
 /** A grid of the flights, each with its number and, under it, how its ship ended; another rocket's flight has a row to itself. */
@@ -218,6 +223,7 @@ function turn({ reason = "", final, ...numbers }: ViewDetail): void {
 }
 
 let shown = "";
+let aboard = "";
 replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => {
   const state = event.detail;
   if (!state.ready) return;
@@ -232,12 +238,17 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
   const turned = JSON.stringify(view) !== JSON.stringify(state.view);
   view = state.view;
   if (turned && !hears) tell();
-  // a camera on the fairing goes with it
-  const now = `${state.flight} ${state.follow} ${replay.hullCameras.length}`;
-  if (now !== shown) {
-    shown = now;
+  if (state.flight !== shown) {
+    shown = state.flight;
     speak();
   }
+  // a camera on the fairing goes with it
+  const now = `${state.follow} ${replay.hullCameras.length}`;
+  if (now !== aboard) {
+    aboard = now;
+    hulls();
+  }
+  choices.follow.value = state.follow;
   mark();
   choices.camera.hidden = find("view-bar").hidden = state.flat;
   choices.camera.value = state.camera;
