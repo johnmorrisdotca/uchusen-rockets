@@ -308,7 +308,7 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   surveyor: { id: "surveyor", name: "Surveyor", status: "built", ...MADE_BY.surveyor, variants: SURVEYOR_VARIANTS, defaultVariant: "surveyor" },
   "luna-9": { id: "luna-9", name: "Luna 9", status: "built", ...MADE_BY["luna-9"], variants: LUNA_9_VARIANTS, defaultVariant: "luna-9" },
   "lunokhod-1": { id: "lunokhod-1", name: "Lunokhod 1", status: "built", ...MADE_BY["lunokhod-1"], variants: LUNOKHOD_1_VARIANTS, defaultVariant: "lunokhod-1" },
-  "change-5": { id: "change-5", name: "Chang'e 5 嫦娥五号", status: "built", ...MADE_BY["change-5"], variants: CHANGE_5_VARIANTS, defaultVariant: "change-5" },
+  "change-5": { id: "change-5", name: "Chang'e 5 嫦娥5号", status: "built", ...MADE_BY["change-5"], variants: CHANGE_5_VARIANTS, defaultVariant: "change-5" },
   vikram: { id: "vikram", name: "Vikram, Chandrayaan-3", status: "built", ...MADE_BY.vikram, variants: VIKRAM_VARIANTS, defaultVariant: "vikram" },
   slim: { id: "slim", name: "SLIM", status: "built", ...MADE_BY.slim, variants: SLIM_VARIANTS, defaultVariant: "slim" },
   "blue-moon-mark-1": { id: "blue-moon-mark-1", name: "Blue Moon Mark 1", status: "built", ...MADE_BY["blue-moon-mark-1"], variants: BLUE_MOON_MARK_1_VARIANTS, defaultVariant: "blue-moon-mark-1" },

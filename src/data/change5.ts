@@ -14,7 +14,7 @@ const LIKE = "The figure for Chang'e 3. eoPortal says that Chang'e 5's lander is
 export const CHANGE_5: Variant = {
   id: "change-5",
   rocket: "change-5",
-  name: "Chang'e 5 嫦娥五号",
+  name: "Chang'e 5 嫦娥5号",
   status: "flown",
   firstWord: "Launched",
   firstFlight: { value: "2020-11-23", source: N, note: "At 20:30 UT on a Long March 5 from Wenchang; it was 24 November in China." },
