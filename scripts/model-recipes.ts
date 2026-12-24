@@ -3,6 +3,9 @@
 
 import type { Material } from "@gltf-transform/core";
 import type { Piece as MadePiece } from "../src/model/pieces.ts";
+import { deg } from "../src/framing.ts";
+import { POSE_LIMITS } from "../src/pose.ts";
+import type { Hinge } from "./hinges.ts";
 import { payloadSlot, STARSHIP_DRAWS, ventedRing } from "../src/model/starship.ts";
 import { lightningRod, padGround, TOWER_X } from "../src/model/tower.ts";
 
@@ -25,6 +28,10 @@ export interface MaterialSpecEntry {
   base: [number, number, number];
   metal: number;
   rough: number;
+}
+export interface Mover extends Hinge {
+  /** The source's nodes that make it. */
+  nodes: readonly string[];
 }
 export interface ModelRecipe {
   id: string;
@@ -55,6 +62,8 @@ export interface ModelRecipe {
   skins?: Record<string, string>;
   /** Pieces this package makes in code that join a part, by the part's id. */
   made?: Record<string, () => readonly MadePiece[]>;
+  /** Shapes that turn, each about its own hinge. */
+  moves?: readonly Mover[];
   /** Materials that stand this many metres out from the axis, so the skin under them, simplified apart from them, never shows through. */
   proud?: Record<string, number>;
   /** The file's own record, where this package words it otherwise. */
@@ -154,6 +163,51 @@ function block2Skin(material: string, [x, y, z]: number[]): string | null {
   if (material === "soot") return y > 23.7 && y < 24.3 ? "steel" : "tile";
   return material === "tile-plain" ? "tile" : material;
 }
+/** A pair of flaps: where each hinge begins and ends on the +X side, in metres in the middle of the flap's thickness, how far the flap leans back from straight out, and the nodes of the +X flap and the -X one. */
+interface FlapPair {
+  group: string;
+  low: readonly [number, number, number];
+  high: readonly [number, number, number];
+  back: number;
+  nodes: readonly [readonly string[], readonly string[]];
+}
+const HINGE_R = 0.31;
+const FLAPS_MOST = POSE_LIMITS.flaps;
+const objects = (...numbers: number[]): string[] => numbers.map((n) => `Object_${n}`);
+const raised = (hinge: FlapPair, up: number): FlapPair => ({ ...hinge, low: [hinge.low[0], hinge.low[1] + up, hinge.low[2]], high: [hinge.high[0], hinge.high[1] + up, hinge.high[2]] });
+const flapMoves = (hinges: readonly FlapPair[]): Mover[] =>
+  hinges.flatMap(({ group, low, high, nodes }) =>
+    ([1, -1] as const).map((side, i) => {
+      const along = [0, 1, 2].map((k) => high[k] - low[k]);
+      const long = Math.hypot(...along);
+      return { group, id: `${group}~${i}`, nodes: nodes[i], pivot: [side * low[0], low[1], low[2]] as const, axis: [along[0] / long, (side * along[1]) / long, (side * along[2]) / long] as const, range: [0, FLAPS_MOST] as const };
+    }),
+  );
+/** What stands in the gap when a flap folds away from the hull: a round root along its hinge, tiled where the flap's tiles are and a little way round towards the hull, so no steel shows beside it. */
+const flapRoots = (hinges: readonly FlapPair[]): MadePiece[] =>
+  hinges.flatMap(({ low, high, back }) =>
+    [1, -1].flatMap((side) => {
+      const lean = [(side * (high[0] - low[0])) / (high[1] - low[1]), (high[2] - low[2]) / (high[1] - low[1])] as const;
+      const middle = deg(side * back);
+      return (["tile", "steel"] as const).map((material, half): MadePiece => {
+        const tiled = deg(230);
+        const from = middle + (side > 0 ? [Math.PI / 2 - tiled, Math.PI / 2] : [-Math.PI / 2, tiled - Math.PI / 2])[half];
+        return { kind: "lathe", material, segs: 20, at: [side * low[0] - lean[0] * low[1], low[2] - lean[1] * low[1]], lean, arc: () => [from, from + (half ? 2 * Math.PI - tiled : tiled)], profile: [[0.001, low[1]], [HINGE_R, low[1]], [HINGE_R, high[1]], [0.001, high[1]]] };
+      });
+    }),
+  );
+const S24_LONGER = 50.3 - (S24_NOSE - S24_SHIP_BASE) * S24_ACROSS;
+const S24_HINGES: readonly FlapPair[] = [
+  { group: "aft-flaps", low: [5, 0.12, 0.04], high: [5, 11.97, 0.04], back: 0, nodes: [objects(20, 22), objects(26, 27)] },
+  raised({ group: "forward-flaps", low: [4.94, 34.25, 0.05], high: [3.442, 41, 0.05], back: 0, nodes: [objects(32, 33), objects(36, 37)] }, S24_LONGER),
+];
+const B3_AFT: FlapPair = { group: "aft-flaps", low: [5, 0.12, 0.05], high: [5, 11.95, 0.05], back: 0, nodes: [objects(20, 22), objects(24, 26)] };
+const B3_FORE: FlapPair = { group: "forward-flaps", low: [4.49, 42.33, -1.03], high: [2.9, 47.9, -1.01], back: 33, nodes: [objects(31, 32), objects(35, 36)] };
+/** Grid fins turn on their shafts, straight out from the hull: each fin's middle, and its node, in the order this package's own fins have. */
+const finMoves = (fins: readonly (readonly [node: number, x: number, z: number])[], y: number): Mover[] =>
+  fins.map(([node, x, z], i) => ({ group: "grid-fins", id: `grid-fins~${i}`, nodes: objects(node), pivot: [x, y, z], axis: [x / Math.hypot(x, z), 0, z / Math.hypot(x, z)], range: [-POSE_LIMITS.fins, POSE_LIMITS.fins] }));
+const S24_FINS = finMoves([[173, 5.2, 3.05], [170, 5.2, -2.93], [167, -5.2, -2.93], [164, -5.2, 3.05]], 68.06);
+const b3Fins = (y: number): Mover[] => finMoves([[122, 0, 6.73], [119, 6.65, 0], [125, -6.65, 0]], y);
 const STEEL: MaterialSpecEntry = { base: [0.56, 0.57, 0.58], metal: 0.96, rough: 1 };
 
 const B3_MATERIALS: Record<string, string | null> = {
@@ -231,13 +285,14 @@ const middleOf = (corners: number[][]): number[] => [0, 1, 2].map((k) => (corner
 const lattice = (corners: number[][]): string | null => (corners.every(isPin) ? null : corners.every(isColumn) ? "hull-grey" : "fin");
 const mainSegments = Array.from({ length: 7 }, (_, i) => ({ id: "tower", place: towerPlace(LT_BASE + i * LT_MAIN) }));
 const topSegment = [{ id: "tower", place: towerPlace(LT_BASE + 7 * LT_MAIN) }];
+const LT_ARMS_Y = 125;
 /** The arm that feeds the Ship: hinged beside a side column, and made a fifth shorter, so its plate meets the Ship where this package stands it. */
 const QD = { scale: 0.79 * LT, tip: [175, -122, 54], hinge: [1.1, 9.4], reach: [23.2, 100.2, 0] } as const;
-const feedArm: RecipePart["place"] = (p) => {
-  const turn = Math.atan2(QD.reach[2] - QD.hinge[1], QD.reach[0] - QD.hinge[0]) - Math.atan2(-QD.tip[1], QD.tip[0]);
+const feedArm = (clear: number): RecipePart["place"] => (p) => {
+  const turn = (clear * Math.PI) / 180 + Math.atan2(QD.reach[2] - QD.hinge[1], QD.reach[0] - QD.hinge[0]) - Math.atan2(-QD.tip[1], QD.tip[0]);
   const [along, across] = [p[0] * QD.scale, -p[1] * QD.scale];
-  p[1] = QD.reach[1] + (p[2] - QD.tip[2]) * QD.scale;
-  p[0] = QD.hinge[0] + along * Math.cos(turn) - across * Math.sin(turn);
+  p[1] = QD.reach[1] - LT_ARMS_Y + (p[2] - QD.tip[2]) * QD.scale;
+  p[0] = TOWER_X + QD.hinge[0] + along * Math.cos(turn) - across * Math.sin(turn);
   p[2] = QD.hinge[1] + along * Math.sin(turn) + across * Math.cos(turn);
 };
 // the arms: their part's own height 0 stands 3.15 m under the rails' tops, and x is measured from the vehicle
@@ -261,7 +316,8 @@ const chopstick =
     p[0] = TOWER_X + 86.5 * LT + along * Math.cos(a) - across * Math.sin(a);
     p[2] = side * (4 * LT + along * Math.sin(a) + across * Math.cos(a));
   };
-const LT_ARMS = [["arms-open", 14], ["arms-closed", 0]] as const;
+/** Each file: how far the arms stand open, and how far the feeding arm is swung clear of a booster coming in. */
+const LT_ARMS = [["arms-open", 14, 0], ["arms-closed", 0, 98]] as const;
 const PAD_LIFT = 0.5;
 const padPlace: RecipePart["place"] = (p) => {
   const [x, y, z] = p;
@@ -292,7 +348,7 @@ export const MODEL_RECIPES: ModelRecipe[] = [
       { file: `${LT_FOLDER}Launch tower/MainSegmentTop.stl`, material: lattice, places: mainSegments },
       { file: `${LT_FOLDER}Launch tower/TopSegmentBottom.stl`, material: lattice, places: topSegment },
       { file: `${LT_FOLDER}Launch tower/TopSegmentTop.stl`, material: lattice, places: topSegment },
-      { file: `${LT_FOLDER}QD Arm/QD Arm.stl`, material: () => "hull-grey-dark", places: [{ id: "tower", place: feedArm }] },
+      { file: `${LT_FOLDER}QD Arm/QD Arm.stl`, material: () => "hull-grey-dark", places: LT_ARMS.map(([id, , clear]) => ({ id, place: feedArm(clear) })) },
       { file: `${LT_FOLDER}Chopsticks/CarriageBottom.stl`, material: () => "dark", places: LT_ARMS.map(([id]) => ({ id, place: carriage(0) })) },
       { file: `${LT_FOLDER}Chopsticks/CarriageTop.stl`, material: () => "dark", places: LT_ARMS.map(([id]) => ({ id, place: carriage(150) })) },
       { file: `${LT_FOLDER}Chopsticks/Chopstick.stl`, material: () => "dark", places: LT_ARMS.flatMap(([id, open]) => [{ id, place: chopstick(1, open), mirrored: true }, { id, place: chopstick(-1, open) }]) },
@@ -308,7 +364,7 @@ export const MODEL_RECIPES: ModelRecipe[] = [
   {
     id: "starship-v3",
     file: "starship-block-3-clarence365/spacex_starship_block_3.glb",
-    changes: "reduced, logos and serial number removed, rescaled to sourced sizes, separated into booster and ship, unseen interior removed, materials merged",
+    changes: "reduced, logos and serial number removed, rescaled to sourced sizes, separated into booster and ship, unseen interior removed, materials merged; its flaps and grid fins made parts of their own that turn, with a round root along each flap's hinge added in code",
     materials: B3_MATERIALS,
     materialSpec: PAINT,
     textures: {
@@ -316,7 +372,9 @@ export const MODEL_RECIPES: ModelRecipe[] = [
       tile: { from: "Heatshield_Tiles", maps: ["base", "metalRough"], size: 512 },
     },
     partAt: (y) => (y < B3_INTERFACE ? B3_PARTS.booster : B3_PARTS.ship),
-    proud: { tile: 0.025, "tile-plain": 0.025 },
+    moves: [...flapMoves([B3_AFT, B3_FORE]), ...b3Fins(65.66)],
+    made: { ship: () => flapRoots([B3_AFT, B3_FORE]) },
+    proud: { tile: 0.025, "tile-plain": 0.025, soot: 0.012 },
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.04, error: 0.03 }, bell: { ratio: 0.05, error: 0.02 }, dark: { ratio: 0.3, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
       ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.08, error: 0.01 }, "*": { ratio: 0.6, error: 0.02 } },
@@ -325,7 +383,7 @@ export const MODEL_RECIPES: ModelRecipe[] = [
   {
     id: "starship-v1-flight1",
     file: "starship-ship-24-booster-7-clarence365/spacex_starship_ship_24__booster_7_v4 (1).glb",
-    changes: "reduced, logo, serial number and engine decals removed, rescaled to sourced sizes, separated into booster and ship, unseen interior removed, materials merged",
+    changes: "reduced, logo, serial number and engine decals removed, rescaled to sourced sizes, separated into booster and ship, unseen interior removed, materials merged; its flaps and grid fins made parts of their own that turn, with a round root along each flap's hinge added in code",
     materials: s24Material,
     materialSpec: PAINT,
     textures: {
@@ -333,6 +391,8 @@ export const MODEL_RECIPES: ModelRecipe[] = [
       tile: { from: "Heatshield_Tiles", maps: ["base", "metalRough"], size: 512 },
     },
     partAt: (y, node) => s24Booster(y, node) ?? S24_PARTS.ship,
+    moves: [...flapMoves(S24_HINGES), ...S24_FINS],
+    made: { ship: () => flapRoots(S24_HINGES) },
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.03, error: 0.03 }, bell: { ratio: 0.03, error: 0.02 }, "engine-pale": { ratio: 0.08, error: 0.02 }, dark: { ratio: 0.08, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
       ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.06, error: 0.01 }, dark: { ratio: 0.2, error: 0.02 }, "*": { ratio: 0.6, error: 0.02 } },
@@ -341,11 +401,12 @@ export const MODEL_RECIPES: ModelRecipe[] = [
   {
     id: "starship-v1",
     file: "starship-ship-24-booster-7-clarence365/spacex_starship_ship_24__booster_7_v4 (1).glb",
-    changes: "Booster 7 without its ship, with the vented hot-staging ring that later Block 1 boosters flew added in code, chines shortened after photographs, reduced, serial number and engine decals removed, rescaled to sourced sizes, materials merged",
+    changes: "Booster 7 without its ship, with the vented hot-staging ring that later Block 1 boosters flew added in code, chines shortened after photographs, reduced, serial number and engine decals removed, rescaled to sourced sizes, materials merged; its grid fins made parts of their own that turn",
     materials: s24Material,
     skins: STARSHIP_SKINS,
     materialSpec: PAINT,
     partAt: s24Booster,
+    moves: S24_FINS,
     made: { booster: () => ventedRing(STARSHIP_DRAWS.v1) },
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.02, error: 0.04 }, bell: { ratio: 0.022, error: 0.03 }, "engine-pale": { ratio: 0.05, error: 0.03 }, dark: { ratio: 0.08, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
@@ -355,7 +416,7 @@ export const MODEL_RECIPES: ModelRecipe[] = [
     id: "starship-v2",
     file: "starship-block-3-clarence365/spacex_starship_block_3.glb",
     extras: { engines: "Spacex Starship Ship 24 & Booster 7 V4 by clarence365 (CC-BY-4.0): https://sketchfab.com/3d-models/spacex-starship-ship-24-booster-7-v4-97875d14b63e4b9ca9ed425ef4253306" },
-    changes: "the Block 3 ship made into a Block 2 ship: docking cones, dark payload bay panels and lower nose band taken off, the payload slot added in code, its engines replaced by those of the same maker's Ship 24; reduced, logos and serial number removed, rescaled to sourced sizes, unseen interior removed, materials merged",
+    changes: "the Block 3 ship made into a Block 2 ship: docking cones, dark payload bay panels and lower nose band taken off, the payload slot added in code, its engines replaced by those of the same maker's Ship 24; reduced, logos and serial number removed, rescaled to sourced sizes, unseen interior removed, materials merged; its flaps made parts of their own that turn, with a round root along each flap's hinge added in code",
     materials: (name) => B3_MATERIALS[name],
     skins: STARSHIP_SKINS,
     materialSpec: { ...PAINT, tile: PAINT["tile-plain"] },
@@ -369,7 +430,8 @@ export const MODEL_RECIPES: ModelRecipe[] = [
       },
     ],
     // and steel over the windows into its payload bay
-    made: { ship: () => [...payloadSlot(STARSHIP_DRAWS.v2), { kind: "lathe", material: "steel", segs: 96, arc: () => [2.7, 3.58], profile: [[4.5, 38.9], [4.5, 39.6], [4.42, 41.1]] }] },
+    moves: flapMoves([B3_AFT, B3_FORE]),
+    made: { ship: () => [...flapRoots([B3_AFT, B3_FORE]), ...payloadSlot(STARSHIP_DRAWS.v2), { kind: "lathe", material: "steel", segs: 96, arc: () => [2.7, 3.58], profile: [[4.5, 38.9], [4.5, 39.6], [4.42, 41.1]] }] },
     proud: { tile: 0.025 },
     budgets: {
       ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.05, error: 0.01 }, "engine-pale": { ratio: 0.05, error: 0.02 }, dark: { ratio: 0.2, error: 0.02 }, "*": { ratio: 0.6, error: 0.02 } },
@@ -378,7 +440,7 @@ export const MODEL_RECIPES: ModelRecipe[] = [
   {
     id: "starship-v4",
     file: "starship-block-3-clarence365/spacex_starship_block_3.glb",
-    changes: "Block 3 lengthened to Block 4's announced heights: all the added length is in plain hull between its fittings, and its three vacuum engines are repeated to the six announced; reduced, logos, wordmark and serial number removed, rescaled, separated into booster and ship, unseen interior removed, materials merged",
+    changes: "Block 3 lengthened to Block 4's announced heights: all the added length is in plain hull between its fittings, and its three vacuum engines are repeated to the six announced; reduced, logos, wordmark and serial number removed, rescaled, separated into booster and ship, unseen interior removed, materials merged; its flaps and grid fins made parts of their own that turn, with a round root along each flap's hinge added in code",
     materials: b4Material,
     skins: STARSHIP_SKINS,
     materialSpec: { ...PAINT, tile: PAINT["tile-plain"] },
@@ -386,6 +448,8 @@ export const MODEL_RECIPES: ModelRecipe[] = [
     // the ship's plain black faces are tiles, but for the band under its nose
     split: (material, [, y]) => (material === "soot" && y > B3_INTERFACE && (y < 23.7 || y > 24.3) ? "tile" : material),
     also: [{ file: "starship-block-3-clarence365/spacex_starship_block_3.glb", materials: b4Material, partAt: (_y, node) => (numbered(node) >= 47 && numbered(node) <= 78 ? B4_PARTS.moreVacuum : null) }],
+    moves: [...flapMoves([B3_AFT, raised(B3_FORE, 8.9)]), ...b3Fins(74.36)],
+    made: { ship: () => flapRoots([B3_AFT, raised(B3_FORE, 8.9)]) },
     proud: { tile: 0.025 },
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.034, error: 0.03 }, bell: { ratio: 0.042, error: 0.02 }, dark: { ratio: 0.3, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },

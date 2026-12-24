@@ -1,5 +1,5 @@
 // Turning a group of pieces about a pivot: for the drawing, which draws the pieces again where a flight has turned them (the 3D view turns a node instead). Pure: no three.js and no DOM.
-import type { Frame, Move, Piece, Vec3 } from "./pieces.ts";
+import { type Frame, type Move, moveGroups, type Piece, type Vec3 } from "./pieces.ts";
 
 const unit = (v: Vec3): Vec3 => {
   const length = Math.hypot(...v) || 1;
@@ -36,8 +36,16 @@ function turnedPiece(piece: Piece, move: Move | undefined, degrees: number): Pie
   return { ...piece, move: undefined, paths: piece.paths.map((path) => path.map((p) => turnedPoint(p, move.pivot, move.axis, degrees))) };
 }
 
+/** How far one group turns: about its axis, and round its shaft. What is asked for that group alone (`legs~1`) goes before what is asked for all of its name. Undefined where nothing is asked. */
+export function turnOf(group: Pick<Move, "name" | "range" | "shaft"> & { id: string }, angles: Readonly<Record<string, number>>): { angle?: number; round?: number } {
+  const angle = angles[group.id] ?? angles[group.name];
+  const round = group.shaft ? (angles[`${group.id}/turn`] ?? angles[`${group.name}/turn`]) : undefined;
+  return { angle: angle === undefined || !group.range ? angle : Math.min(group.range[1], Math.max(group.range[0], angle)), round };
+}
+
 /**
- * The pieces with each moving group turned by the angle its name has in `angles` (degrees, 0 where it has none). A turned piece no longer carries its `move`: it is drawn where it stands. A body of revolution cannot turn, and is left as it is.
+ * The pieces with each moving group turned by the angle its name has in `angles` (degrees, 0 where it has none, and no further than the group's `range`). `legs~1` names one group alone, and `grid-fins/turn` turns fins that also fold round their own shafts.
+ * A turned piece no longer carries its `move`: it is drawn where it stands. A body of revolution cannot turn, and is left as it is.
  *
  * @param pieces The pieces of a part.
  * @param angles Degrees by the name of a moving group, such as `grid-fins`.
@@ -52,13 +60,20 @@ function turnedPiece(piece: Piece, move: Move | undefined, degrees: number): Pie
  * ```
  */
 export function moved(pieces: readonly Piece[], angles: Readonly<Record<string, number>>): readonly Piece[] {
-  if (!pieces.some((piece) => piece.move && angles[piece.move.name])) return pieces;
+  const turns = new Map<Piece, { angle?: number; round?: number }>();
+  for (const group of moveGroups(pieces)) {
+    const turn = turnOf(group, angles);
+    if (turn.angle || turn.round) for (const piece of group.pieces) turns.set(piece, turn);
+  }
+  if (turns.size === 0) return pieces;
   const parents = new Map<string, Move>();
   for (const piece of pieces) if (piece.move && !piece.move.parent) parents.set(piece.move.name, piece.move);
   return pieces.map((piece) => {
     const move = piece.move;
     if (!move) return piece;
-    const turned = turnedPiece(piece, move, angles[move.name] ?? 0);
+    const { angle = 0, round = 0 } = turns.get(piece) ?? {};
+    const steered = round && move.shaft ? turnedPiece(piece, { ...move, axis: move.shaft }, round) : piece;
+    const turned = turnedPiece(steered, move, angle);
     return move.parent ? turnedPiece(turned, parents.get(move.parent), angles[move.parent] ?? 0) : turned;
   });
 }

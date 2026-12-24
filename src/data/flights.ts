@@ -1,5 +1,6 @@
 // Flights as their pages give them: when each thing happened and how many engines burned. A time or a count names its page, or is blank. How the picture moves between them (the separation, the flip, the ground falling away) is a picture, never a measurement, and the demo and the docs say so.
 import { blank, type Figure } from "./types.ts";
+import { LEG_STAND, LEGS_DOWN } from "./falcon.ts";
 import type { SourceId } from "./sources.ts";
 
 /**
@@ -20,6 +21,8 @@ export interface PartPose {
   pitch?: number;
   /** Its base stands on the ground. */
   rest?: boolean;
+  /** Metres its legs hold its base over the ground, when it rests. */
+  stand?: number;
   /** It has left the picture. */
   gone?: boolean;
   /** Degrees each moving group of the part (`grid-fins`, `legs`, `forward-flaps`, `aft-flaps`) is turned from where it is drawn at rest. A picture, not a measurement. */
@@ -463,12 +466,12 @@ const MOVES_OF: Readonly<Record<string, readonly (keyof typeof MOVE_SOURCES)[]>>
 /**
  * What turns in each flight. Falcon 9's grid fins stay folded on the way up and open for the return, and its legs open in the landing burn, before touchdown (Falcon 9 first-stage landing tests).
  * Super Heavy's grid fins make small course changes after the boostback. The Ship's return is steered by four flaps, two aft and two forward. How far a group turns,
- * and the moment inside a phase, are a picture. A painted model that is one shell has nothing here to turn: nothing is cut to fake a move.
+ * and the moment inside a phase, are a picture. A painted model turns only what it has as a part of its own.
  */
 const ARTICULATIONS: Readonly<Record<string, Readonly<Record<string, Steps>>>> = {
-  "falcon-9-starlink-2019": { "first-stage": [["ignition", { "grid-fins": 85, legs: 0 }], ["entry-burn", { "grid-fins": 0, legs: 0 }], ["landing-burn", { "grid-fins": 0, legs: 60 }]] },
-  "falcon-9-crs-16": { "first-stage": [["ignition", { "grid-fins": 85, legs: 0 }], ["entry-burn", { "grid-fins": 0, legs: 0 }], ["landing-burn", { "grid-fins": 0, legs: 60 }]] },
-  "falcon-heavy-test-flight": { "side-left": [["side-start", { legs: 0 }], ["side-burn", { legs: 60 }]], "side-right": [["side-start", { legs: 0 }], ["side-burn", { legs: 60 }]] },
+  "falcon-9-starlink-2019": { "first-stage": [["ignition", { "grid-fins": 85, legs: 0 }], ["entry-burn", { "grid-fins": 0, legs: 0 }], ["landing-burn", { "grid-fins": 0, legs: LEGS_DOWN }]] },
+  "falcon-9-crs-16": { "first-stage": [["ignition", { "grid-fins": 85, legs: 0 }], ["entry-burn", { "grid-fins": 0, legs: 0 }], ["landing-burn", { "grid-fins": 0, legs: LEGS_DOWN }]] },
+  "falcon-heavy-test-flight": { "side-left": [["side-start", { legs: 0 }], ["side-burn", { legs: LEGS_DOWN }]], "side-right": [["side-start", { legs: 0 }], ["side-burn", { legs: LEGS_DOWN }]] },
   "starship-flight-5": {
     booster: [["boostback-end", { "grid-fins": 10 }], ["booster-landing", { "grid-fins": -10 }], ["booster-three", { "grid-fins": 6 }], ["booster-down", { "grid-fins": 0 }]],
     ship: [["entry", { "forward-flaps": 8, "aft-flaps": 8 }], ["flip", { "forward-flaps": 60, "aft-flaps": 20 }]],
@@ -500,7 +503,7 @@ function articulated(flight: Flight): Flight {
         for (const [id, at] of steps) {
           if (flight.phases.findIndex((one) => one.id === id) <= flight.phases.indexOf(phase)) angles = at;
         }
-        pose[slot] = { ...(pose[slot] ?? {}), moves: angles };
+        pose[slot] = { ...(pose[slot] ?? {}), ...(pose[slot]?.rest && angles.legs ? { stand: LEG_STAND } : {}), moves: angles };
       }
       return { ...phase, pose };
     }),

@@ -4,6 +4,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "vitest";
 import { LOOK_NAMES, MATERIALS, MODEL_CREDITS, type ModelCredit, PART_ENTRIES, ROCKETS, VIEW_NAMES } from "../src/index.ts";
+import { cornersOf } from "../scripts/hinges.ts";
+import { modelIo } from "../scripts/pack-models.ts";
 import { build, buildPart } from "../src/build/index.ts";
 
 const BRANDS = /spacex|nasa\b|logo|wordmark|boring company|tesla|musk/i;
@@ -61,7 +63,8 @@ test("a painted model carries no logo: only our materials, only the images chose
   }
 });
 
-test("each painted model is under 8 MB and to its sourced size", () => {
+test("each painted model is under 8 MB and to its sourced size", async () => {
+  const io = await modelIo();
   const sized: Record<string, [number, number]> = {
     "starship-v2-ship.glb": [52.1, 9],
     "starship-v4-booster.glb": [81, 9],
@@ -71,10 +74,10 @@ test("each painted model is under 8 MB and to its sourced size", () => {
     "starship-v1-booster.glb": [71, 9],
     "starship-v1-flight1-booster.glb": [69, 9],
     "starship-v1-flight1-ship.glb": [50.3, 9],
-    "launch-tower-arms-closed.glb": [24.91, 19.35],
-    "launch-tower-arms-open.glb": [24.91, 33.59],
+    "launch-tower-arms-closed.glb": [38.84, 42.69],
+    "launch-tower-arms-open.glb": [38.84, 34.45],
     "launch-tower-mount.glb": [23.71, 64],
-    "launch-tower-tower.glb": [149.35, 26.55],
+    "launch-tower-tower.glb": [149.35, 17.78],
     "starship-2019-ship.glb": [50, Number.NaN],
     "falcon-9-block-5-first-stage.glb": [47.7, 3.7],
     // from the engine's mount to the payload's: the nozzle under it is this package's own
@@ -183,9 +186,16 @@ test("each painted model is under 8 MB and to its sourced size", () => {
   for (const name of modelFiles) {
     assert.ok(statSync(join("models", name)).size < 8 * 1024 * 1024, name);
     const bytes = new Uint8Array(readFileSync(join("models", name)));
-    const json = JSON.parse(glbJson(bytes)) as { nodes: { translation?: number[]; scale?: number[]; mesh?: number; name?: string }[]; meshes: { primitives: { attributes: { POSITION: number } }[] }[]; accessors: { min: number[]; max: number[]; normalized?: boolean; componentType: number }[] };
+    const json = JSON.parse(glbJson(bytes)) as { nodes: { translation?: number[]; scale?: number[]; mesh?: number; skin?: number; name?: string }[]; meshes: { primitives: { attributes: { POSITION: number } }[] }[]; accessors: { min: number[]; max: number[]; normalized?: boolean; componentType: number }[] };
     const node = json.nodes.find((n) => n.mesh !== undefined);
     assert.ok(node);
+    if (node.skin !== undefined) {
+      // corners that follow a hinge stand where it puts them
+      const ys = cornersOf(await io.readBinary(bytes)).filter((_, i) => i % 3 === 1);
+      const [low, high] = ys.reduce(([a, b], y) => [Math.min(a, y), Math.max(b, y)], [Infinity, -Infinity]);
+      assert.ok(Math.abs(high - low - sized[name][0]) / sized[name][0] < 0.012, `${name}: ${high - low} against ${sized[name][0]}`);
+      continue;
+    }
     const scale = node.scale?.[1] ?? 1;
     const lift = node.translation?.[1] ?? 0;
     // packed positions: a value's real height is the raw number, over 32767 when normalized, by the node's matrix

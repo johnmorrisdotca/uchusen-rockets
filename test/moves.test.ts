@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "vitest";
 
+import { modelIo } from "../scripts/pack-models.ts";
 import { build } from "../src/build/index.ts";
+import { LEG_STAND, LEGS_DOWN } from "../src/data/falcon.ts";
 import { FLIGHTS } from "../src/data/flights.ts";
 import { frameAt, phasePosition } from "../src/flight.ts";
 import { moved, movingGroupsOf, turnedVector } from "../src/model/moves.ts";
+import { anglesOf, POSE_LIMITS } from "../src/pose.ts";
 import { type Piece, meshOf, moveGroups } from "../src/model/pieces.ts";
 
 const part = (rocket: string, variant: string, slot: string) => {
@@ -112,7 +116,73 @@ test("a flight carries what turns in each phase, mixes it between phases, and sa
   const pose = (id: string) => falcon.phases[phasePosition(falcon, id) ?? 0].pose["first-stage"]?.moves;
   assert.deepEqual(pose("liftoff"), { "grid-fins": 85, legs: 0 });
   assert.deepEqual(pose("entry-burn"), { "grid-fins": 0, legs: 0 });
-  assert.deepEqual(pose("landing"), { "grid-fins": 0, legs: 60 });
+  assert.deepEqual(pose("landing"), { "grid-fins": 0, legs: LEGS_DOWN });
+  assert.equal(falcon.phases[phasePosition(falcon, "landing") ?? 0].pose["first-stage"]?.stand, LEG_STAND);
   // a flight that moves nothing says so
   assert.equal(FLIGHTS.find((one) => one.id === "starship-flight-1")?.moves, undefined);
+});
+
+test("a pose is turned into angles for the groups a part has, and only those it names", () => {
+  const groups = (rocket: string, variant: string, slot: string) => moveGroups(part(rocket, variant, slot).pieces);
+  const ship = groups("starship", "v3", "ship");
+  assert.deepEqual(anglesOf(null, "ship", ship), {});
+  assert.deepEqual(anglesOf({ legs: 1, fins: 10 }, "ship", ship), {}, "a ship has neither");
+  assert.deepEqual(anglesOf({ flaps: { fore: 30, aft: [10, 20] } }, "ship", ship), { "forward-flaps~0": 30, "forward-flaps~1": 30, "aft-flaps~0": 10, "aft-flaps~1": 20 });
+  assert.deepEqual(anglesOf({ flaps: { fore: 30 }, parts: { ship: { flaps: { aft: 5 } } } }, "ship", ship), { "forward-flaps~0": 30, "forward-flaps~1": 30, "aft-flaps~0": 5, "aft-flaps~1": 5 });
+  assert.deepEqual(anglesOf({ fins: [5, -90], finsOut: 0 }, "booster", groups("starship", "v3", "booster")), { "grid-fins~0": 5, "grid-fins~1": -POSE_LIMITS.fins }, "its fins steer and do not fold, and the third is not named");
+  const falcon = anglesOf({ fins: 12, finsOut: 1, legs: 2 }, "first-stage", groups("falcon-9", "block-5", "first-stage"));
+  assert.equal(falcon["grid-fins~3"], 0);
+  assert.equal(falcon["grid-fins~3/turn"], 12);
+  assert.equal(falcon["legs~2"], LEGS_DOWN, "no further than down");
+});
+
+test("one group alone turns by its id, no further than its range, and a folding fin steers round its own shaft too", () => {
+  const pieces = part("starship", "v3", "ship").pieces;
+  const flapOf = (list: readonly Piece[], n: number) => list[pieces.indexOf(moveGroups(pieces).filter((one) => one.name === "aft-flaps")[n].pieces[0])];
+  const one = moved(pieces, { "aft-flaps~0": 500 });
+  assert.equal(flapOf(one, 1), flapOf(pieces, 1), "the other flap stays");
+  assert.deepEqual(flapOf(one, 0), flapOf(moved(pieces, { "aft-flaps": POSE_LIMITS.flaps }), 0), "500 degrees is the limit");
+  const [turned] = moved([flapOf(pieces, 0)], { "aft-flaps": 40 });
+  assert.ok(turned.kind === "plate" && turned.frame.u[2] < -0.6, "it folds away from the tiles");
+  const stage = part("falcon-9", "block-5", "first-stage").pieces;
+  assert.notEqual(moved(stage, { "grid-fins/turn": 10 }), stage);
+  assert.equal(moved(stage, { "legs/turn": 10 }), stage, "a leg has no shaft");
+});
+
+test("a flap's hinge runs along its root on the hull, whichever block it is", () => {
+  for (const variant of ["v1", "v2", "v3", "v4"])
+    for (const group of moveGroups(part("starship", variant, "ship").pieces)) {
+      const r = Math.hypot(group.pivot[0], group.pivot[2]);
+      assert.ok(r > 3 && r <= 4.6, `${variant} ${group.id}: ${r}`);
+      assert.ok(Math.abs(group.axis[1]) > 0.8, `${variant} ${group.id}`);
+    }
+});
+
+test("a painted model turns the same groups about the same hinges, in the same order, and its hull shares their draws", async () => {
+  const io = await modelIo();
+  let walked = 0;
+  for (const [rocket, variant] of [["starship", "v1-flight1"], ["starship", "v1"], ["starship", "v2"], ["starship", "v3"], ["starship", "v4"], ["falcon-9", "v1.1"], ["falcon-9", "ft"], ["falcon-9", "block-5"], ["falcon-heavy", "falcon-heavy"]] as const)
+    for (const one of build({ rocket, variant }).parts) {
+      const file = one.record.painted?.file;
+      const groups = moveGroups(one.pieces);
+      if (!file || groups.length === 0) continue;
+      walked++;
+      const root = (await io.readBinary(new Uint8Array(readFileSync(`models/${file}`)))).getRoot();
+      assert.equal(root.listNodes().filter((node) => node.getMesh()).length, 1, `${file}: one mesh`);
+      for (const group of groups) {
+        const node = root.listNodes().find((each) => each.getExtras().id === group.id);
+        assert.ok(node, `${file}: ${group.id}`);
+        const { axis, range, group: name } = node.getExtras() as { axis: number[]; range: number[]; group: string };
+        assert.equal(name, group.name);
+        assert.ok(range[1] > 0 && Math.abs(Math.hypot(...axis) - 1) < 1e-3, `${file}: ${group.id}`);
+        const [at, own] = [node.getTranslation(), group.pivot];
+        const azimuth = (p: readonly number[]) => Math.atan2(p[0], p[2]);
+        const apart = Math.abs(azimuth(at) - azimuth(own));
+        assert.ok(Math.min(apart, 2 * Math.PI - apart) < 0.45, `${file}: ${group.id} stands on the same side`);
+        if (name !== "grid-fins" || rocket === "falcon-9") assert.ok(Math.abs(at[1] - own[1]) < 3, `${file}: ${group.id} hinges as high: ${at[1]}, ${own[1]}`);
+        // folding goes the same way: a flap or a leg swings the same side out
+        if (name !== "grid-fins") assert.ok(axis[0] * group.axis[0] + axis[1] * group.axis[1] + axis[2] * group.axis[2] > 0.85, `${file}: ${group.id} turns the same way`);
+      }
+    }
+  assert.equal(walked, 16);
 });

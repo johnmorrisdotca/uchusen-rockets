@@ -8,6 +8,8 @@ import { bellsOf, enginesWanted, pickBells } from "./engines.ts";
 import { lightMode } from "./model/fleet/lights.ts";
 import { thrusterMode } from "./thrusters.ts";
 import { parseSun } from "./sun.ts";
+import { moveGroups } from "./model/pieces.ts";
+import { anglesOf, type RocketPose } from "./pose.ts";
 import { idleStopSeconds } from "./element/idleStop.ts";
 import { motionsOf, motionSpeed, motionWanted } from "./model/fleet/motion.ts";
 import { engineChart } from "./draw/plume.ts";
@@ -328,9 +330,21 @@ export class UchusenRocket extends HTMLBase {
   }
 
   private pivotWanted: { at: readonly [number, number, number] | null; label: string } | null = null;
+  private poseNow: RocketPose | null = null;
   private pathsWanted: boolean | null = null;
   private whenWanted: number | null = null;
   private groupsWanted: SkyShown | null = null;
+
+  /** How the ship's moving parts stand: flaps, grid fins and legs. It goes before what a flight does with them, and a part the ship does not have is passed over. Null lets them go. */
+  get pose(): RocketPose | null {
+    return this.poseNow;
+  }
+
+  set pose(value: RocketPose | null | undefined) {
+    this.poseNow = value ?? null;
+    this.viewer?.setPose(this.poseNow);
+    this.redraw();
+  }
 
   /** Moves the camera's pivot onto a body in the scene, or back to the craft when `at` is null. */
   setPivot(at: readonly [number, number, number] | null, label = "craft"): void {
@@ -788,13 +802,19 @@ export class UchusenRocket extends HTMLBase {
     const label = this.getAttribute("label") ?? this.builtNow.report.label;
     const lit = flying ? (media("(prefers-reduced-motion: reduce)") ? false : flying.burns) : this.engineLights();
     // the angles the 3D view has now, to 5 degrees: the drawing changes a few times a phase, not once a frame
-    const moves = flying ? Object.fromEntries(Object.entries(flying.poses).flatMap(([slot, pose]) => { const turned = Object.entries(pose.moves).map(([name, angle]) => [name, Math.round(angle / 5) * 5] as const).filter(([, angle]) => angle !== 0); return turned.length ? [[slot, Object.fromEntries(turned)]] : []; })) : undefined;
+    const moves: Record<string, Record<string, number>> = {};
+    if (flying || this.poseNow)
+      for (const { slot, pieces } of this.builtNow.parts) {
+        const angles = { ...flying?.poses[slot]?.moves, ...(this.poseNow ? anglesOf(this.poseNow, slot, moveGroups(pieces)) : {}) };
+        const turned = Object.entries(angles).map(([name, angle]) => [name, Math.round(angle / 5) * 5] as const).filter(([name, angle]) => angle !== 0 || name.includes("~"));
+        if (turned.length) moves[slot] = Object.fromEntries(turned);
+      }
     const part = this.getAttribute("part") ?? "";
-    const key = `${this.key}|${look}|${show}|${from.az.toFixed(2)}|${from.el.toFixed(2)}|${label}|${flying ? flying.index : ""}|${JSON.stringify(lit)}|${JSON.stringify(moves ?? {})}|${part}`;
+    const key = `${this.key}|${look}|${show}|${from.az.toFixed(2)}|${from.el.toFixed(2)}|${label}|${flying ? flying.index : ""}|${JSON.stringify(lit)}|${JSON.stringify(moves)}|${part}`;
     let node = this.drawing.firstElementChild;
     if (key !== this.drawn.key || !node) {
       const template = document.createElement("template");
-      template.innerHTML = this.builtNow.svg({ look, show, view: from, engines: lit, ...(moves ? { moves } : {}), ...(part ? { part } : {}) });
+      template.innerHTML = this.builtNow.svg({ look, show, view: from, engines: lit, moves, ...(part ? { part } : {}) });
       node = template.content.firstElementChild;
       if (!node) return;
       node.setAttribute("aria-label", label);
@@ -1191,6 +1211,7 @@ export class UchusenRocket extends HTMLBase {
       made.setOrbit(this.getAttribute("world") === "earth");
       made.setWorldTurn(Number(this.getAttribute("world-turn")));
       if (this.pivotWanted) made.setPivot(this.pivotWanted.at, this.pivotWanted.label);
+      if (this.poseNow) made.setPose(this.poseNow);
       if (this.pathsWanted !== null) made.setPaths(this.pathsWanted);
       if (this.whenWanted !== null) made.setWhen(this.whenWanted);
       if (this.groupsWanted) made.setGroups(this.groupsWanted);

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "vitest";
+import { cornersOf } from "../scripts/hinges.ts";
 import { modelIo } from "../scripts/pack-models.ts";
 import { build } from "../src/build/index.ts";
 import { ROCKETS } from "../src/rockets.ts";
@@ -49,20 +50,7 @@ test("the default frame holds every painted model whole, for every variant, in e
     const known = cache.get(file);
     if (known) return known;
     const doc = await io.readBinary(new Uint8Array(readFileSync(`models/${file}`)));
-    const out: number[] = [];
-    const point: number[] = [0, 0, 0];
-    for (const node of doc.getRoot().listNodes()) {
-      const matrix = node.getWorldMatrix();
-      for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
-        const positions = primitive.getAttribute("POSITION");
-        if (!positions) continue;
-        for (let i = 0; i < positions.getCount(); i++) {
-          const [x, y, z] = positions.getElement(i, point);
-          for (let c = 0; c < 3; c++) out.push(matrix[c] * x + matrix[4 + c] * y + matrix[8 + c] * z + matrix[12 + c]);
-        }
-      }
-    }
-    const all = new Float32Array(out);
+    const all = new Float32Array(cornersOf(doc));
     cache.set(file, all);
     return all;
   };

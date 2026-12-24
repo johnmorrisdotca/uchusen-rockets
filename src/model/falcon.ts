@@ -1,6 +1,6 @@
 // Falcon 9, Falcon Heavy, Dragon and Grasshopper from tables of numbers. Heights and diameters are the sourced figures where there are any. How a part is drawn is not a published figure: Block 5, Dragon 2, Dragon 1, Falcon Heavy
 // and Grasshopper take their proportions from their licensed models at the sourced sizes (see NOTICE.md), and the older Falcons from the sourced totals and the documented differences.
-import { MVAC_EXIT_DIAMETER } from "../data/falcon.ts";
+import { LEGS_DOWN, MVAC_EXIT_DIAMETER } from "../data/falcon.ts";
 import { deg } from "../framing.ts";
 import type { MaterialName } from "./materials.ts";
 import { type Lathe, type Piece, pointOf, radial, strut, type Vec3 } from "./pieces.ts";
@@ -79,7 +79,7 @@ function firstStage(d: FirstStageDraw, withTop: boolean): Piece[] {
   if (d.legs)
     for (const az of [45, 135, 225, 315]) {
       const frame = radial(deg(az));
-      pieces.push({ kind: "plate", material: trim, frame, outline: [[r - 0.05, 0.8], [r + 0.5, 0.8], [r + 0.55, 3], [r + 0.15, 10.5], [r - 0.05, 11]], thickness: 1.2, move: { name: "legs", pivot: pointOf(frame, r + 0.2, 0.8), axis: frame.w } });
+      pieces.push({ kind: "plate", material: trim, frame, outline: [[r - 0.05, 0.8], [r + 0.5, 0.8], [r + 0.55, 3], [r + 0.15, 10.5], [r - 0.05, 11]], thickness: 1.2, move: { name: "legs", pivot: pointOf(frame, r + 0.2, 0.8), axis: frame.w, range: [0, LEGS_DOWN] } });
     }
   if (d.fins) for (const az of [45, 135, 225, 315]) pieces.push(...gridFin(az, tank + 0.1, r, r + 1.4, 1.5, 0.3, false, { name: "grid-fins", about: "tangent" }));
   return pieces;

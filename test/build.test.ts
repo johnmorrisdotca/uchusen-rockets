@@ -84,11 +84,11 @@ test("grid fins: four on Blocks 1 and 2, three on Block 3 at 90, 90 and 180 degr
 
 test("every flap wears its tiles on the windward side", () => {
   const tiled = (pieces: readonly Piece[], id: string) => {
-    const flaps = pieces.filter((piece): piece is Plate => piece.kind === "plate" && piece.top === "tile-plain");
+    const flaps = pieces.filter((piece): piece is Plate => piece.kind === "plate" && piece.top === "tile-hex");
     assert.ok(flaps.length > 0, id);
     for (const one of flaps) {
       assert.ok(one.frame.w[2] > 0.9, `${id}: the tiled face looks to ${one.frame.w}`);
-      const tiles = meshOf([{ ...one, move: undefined }]).faces.get("tile-plain");
+      const tiles = meshOf([{ ...one, move: undefined }]).faces.get("tile-hex");
       assert.ok(tiles?.normals.every((n, i) => i % 3 !== 2 || n > 0.9), id);
       // and a triangle's own winding agrees with its normal
       const [a, b, c] = (tiles?.indices ?? []).slice(0, 3).map((i) => tiles?.positions.slice(i * 3, i * 3 + 3) ?? []);

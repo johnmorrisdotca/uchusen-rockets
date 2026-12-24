@@ -11,6 +11,7 @@ import { dedup, prune, quantize } from "@gltf-transform/functions";
 import type { V3 } from "./drone/math.ts";
 import { readGlb, type Tri } from "./drone/sources.ts";
 import { band, barrels, bolts, door, flown, hoop, PAINTS, together, WHITE } from "./falcon/coats.ts";
+import { follow, type Hinge, hinged, type Strut } from "./hinges.ts";
 import { apart, type HullPainter, hullNoise, hullU, hullV, lay, type Layout, type Paint, paintPictures, patchAt } from "./falcon/picture.ts";
 import { packModel } from "./pack-models.ts";
 import { bar, type Chunk, fromTris, lathe, packed, painted, reduced, reducedFlat, Shade, turned } from "./falcon/shape.ts";
@@ -73,7 +74,6 @@ const LEG_BODY: Cut = { node: /^Landing Leg \d_/, material: /Black/, paint: "car
 const LEG_INSIDE: Cut = { node: /^Landing Leg \d_/, material: /White/, paint: "white-inside", ratio: 1, error: 0 };
 const LEG_FITTINGS: readonly Cut[] = [
   { node: /^Landing Leg Hydraulic Holder/, paint: "black", ratio: 0.6, error: 0.01 },
-  { node: /^Landing Leg Hydraulic [1-4]\./, paint: "dark", ratio: 0.5, error: 0.01 },
   { node: /^Landing Leg \d Hydraulic Attachment/, paint: "steel", ratio: 0.3, error: 0.01 },
 ];
 const LEG_ROOTS: readonly Cut[] = [
@@ -125,14 +125,25 @@ interface Model {
   changes: string;
   /** The hull is no body of revolution: its shade goes on its corners instead of into the picture. */
   uneven?: boolean;
+  turns?: readonly Turning[];
   /** Whose model it came from; left out, Stanley Creative's. */
   extras?: Record<string, string>;
+}
+
+/** Shapes that turn, and the hinge they follow. */
+interface Turning {
+  hinge: Hinge | Strut;
+  chunks: Chunk[];
 }
 
 const EXTRAS = SOURCE.doc.getRoot().getAsset().extras as Record<string, string>;
 
 async function write(model: Model): Promise<void> {
-  const { chunks } = model;
+  const turns = model.turns ?? [];
+  const bodies = turns.filter((one) => "id" in one.hinge);
+  /** What stands in the part's own metres as it is drawn: a telescope is in its own. */
+  const chunks = [...model.chunks, ...bodies.flatMap((one) => one.chunks)];
+  const all = [...model.chunks, ...turns.flatMap((one) => one.chunks)];
   let y0 = Infinity;
   let y1 = -Infinity;
   for (const one of chunks) for (let i = 1; i < one.positions.length; i += 3) {
@@ -140,9 +151,15 @@ async function write(model: Model): Promise<void> {
     y1 = Math.max(y1, one.positions[i]);
   }
   if (process.env.FALCON_PARTS) for (const one of chunks) console.log(`  ${one.paint.padEnd(14)} ${String(one.indices.length / 3).padStart(6)} triangles ${String(one.positions.length / 3).padStart(6)} corners`);
-  const paints = [...new Set(chunks.filter((one) => !one.hull).map((one) => one.paint))].sort();
+  const paints = [...new Set(all.filter((one) => !one.hull).map((one) => one.paint))].sort();
   const layout: Layout = { width: model.size[0], hull: model.size[1], height: model.size[2], y0, y1, paints: paints.length ? paints : ["white"] };
-  const shade = new Shade(chunks, 1.1);
+  // what folds away leaves half its shade behind on the hull, and takes half the hull's with it: neither place is wrong when it is open
+  const whole = new Shade(chunks, 1.1);
+  const apiece = (own: Shade): Pick<Shade, "at"> => (turns.length ? { at: (point, normal) => (whole.at(point, normal) + own.at(point, normal)) / 2 } : whole);
+  const shade = apiece(turns.length ? new Shade(model.chunks, 1.1) : whole);
+  const shades = new Map(bodies.flatMap((one) => { const own = apiece(new Shade(one.chunks, 1.1)); return one.chunks.map((each) => [each, own] as const); }));
+  const bones = new Map(turns.flatMap((one, i) => one.chunks.map((each) => [each, i + 1] as const)));
+  const followed: number[] = [];
   const soften = (open: number) => 0.34 + 0.66 * Math.min(1, open * 1.06) ** 0.9;
 
   // the hull's own shade goes into its picture, worked out on a coarse grid and read smoothly between
@@ -203,10 +220,12 @@ async function write(model: Model): Promise<void> {
   const uvs: number[] = [];
   const colours: number[] = [];
   const indices: number[] = [];
-  for (const one of chunks) {
+  for (const one of all) {
     const open: number[] = [];
+    const bone = bones.get(one) ?? 0;
+    const lit = bone ? shades.get(one) : shade;
     if (!one.hull || model.uneven)
-      for (let i = 0; i < one.positions.length; i += 3) open.push(soften(shade.at(one.positions.slice(i, i + 3), one.normals.slice(i, i + 3))));
+      for (let i = 0; i < one.positions.length; i += 3) open.push(lit ? soften(lit.at(one.positions.slice(i, i + 3), one.normals.slice(i, i + 3))) : 1);
     const seen = new Map<string, number>();
     for (let t = 0; t < one.indices.length; t += 3) {
       const ids = one.indices.slice(t, t + 3);
@@ -222,6 +241,7 @@ async function write(model: Model): Promise<void> {
         if (at === undefined) {
           at = positions.length / 3;
           seen.set(key, at);
+          followed.push(bone);
           positions.push(...one.positions.slice(v * 3, v * 3 + 3));
           normals.push(...one.normals.slice(v * 3, v * 3 + 3));
           if (one.hull) {
@@ -255,7 +275,12 @@ async function write(model: Model): Promise<void> {
     .setAttribute("COLOR_0", doc.createAccessor().setType("VEC3").setNormalized(true).setArray(Uint8Array.from(colours, (v) => Math.round(Math.min(1, v) * 255))).setBuffer(buffer))
     .setIndices(doc.createAccessor().setType("SCALAR").setArray(count < 65536 ? new Uint16Array(indices) : new Uint32Array(indices)).setBuffer(buffer));
   const mesh = doc.createMesh(model.part).addPrimitive(primitive);
-  doc.createScene(model.part).addChild(doc.createNode(model.part).setMesh(mesh));
+  const node = doc.createNode(model.part).setMesh(mesh);
+  const scene = doc.createScene(model.part).addChild(node);
+  if (turns.length) {
+    hinged(doc, node, scene, turns.map((one) => one.hinge));
+    follow(doc, primitive, followed);
+  }
   doc.getRoot().getAsset().extras = { ...(model.extras ?? EXTRAS), changes: model.changes, part: model.part };
   doc.getRoot().getAsset().generator = "uchusen-rockets";
   await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ quantizePosition: 16, quantizeNormal: 8, quantizeTexcoord: 14, pattern: /^(POSITION|NORMAL|TEXCOORD_0)$/ }));
@@ -265,6 +290,7 @@ async function write(model: Model): Promise<void> {
 }
 
 const models: (() => Model)[] = [];
+const TURNS = "; its legs and grid fins made parts that turn, the legs' telescopes made by this package";
 
 const CHANGES = "reduced; the wordmark, logos, flags and mission marks removed with the pictures that carried them; rescaled to sourced sizes; its materials made into one new picture drawn by this package, with contact shade";
 
@@ -282,8 +308,42 @@ const RING: readonly (readonly [number, number])[] = Array.from({ length: 8 }, (
 const coarser = (list: readonly Cut[]): Cut[] => list.map((one) => (one.ratio === 1 ? one : { ...one, ratio: one.ratio * 0.55, error: one.error * 1.8 }));
 const nineEngines = (engines = ENGINES): Chunk[] => [...cut(engines, inFirst), bellInside(0, 0, 0.03), ...RING.map(([x, z]) => bellInside(x, z, 0.13))];
 
-const LEG_PARTS: readonly Cut[] = [LEG_BODY, LEG_INSIDE, ...LEG_FITTINGS];
-const legsFolded = (): Chunk[] => cut(LEG_PARTS, inFirst);
+/** How far a leg swings down, and where: its hinge, the telescope's holder on the hull and the point near its foot the telescope holds, as [out, up] when the leg is down. */
+const LEG_OPEN = 113.5;
+const LEG_HINGE = [1.98, 1.75] as const;
+const LEG_HOLDER = [1.98, 5.75] as const;
+const LEG_HELD = [9.55, -1.3] as const;
+const LEG_AT: Readonly<Record<number, number>> = { 1: 315, 2: 45, 3: 135, 4: 225 };
+/** The telescope as a shape one metre long, up its own Y: each length thinner than the last. */
+const telescope = (): Chunk[] => ([["black", 0, 0.3, 0.34], ["dark", 0.28, 0.55, 0.27], ["metal", 0.53, 0.8, 0.2], ["metal", 0.78, 1, 0.14]] as const).map(([paint, from, to, wide]) => bar(paint, [0, from, 0], [0, to, 0], wide, wide, [1, 0, 0]));
+/** The four legs, folded, each with its telescope under it. */
+const legsFolded = (parts: readonly Cut[], paint = (chunks: Chunk[]) => chunks): Turning[] =>
+  LEGS.flatMap((azimuth, i): Turning[] => {
+    const leg = Object.keys(LEG_AT).find((one) => LEG_AT[Number(one)] === azimuth);
+    const a = rad(azimuth);
+    const side: V3 = [Math.cos(a), 0, -Math.sin(a)];
+    const on = ([r, y]: readonly [number, number]): V3 => [r * Math.sin(a), y, r * Math.cos(a)];
+    const own = parts.map((one) => ({ ...one, node: new RegExp(one.node.source.replace("\\d", String(leg))) }));
+    // where the leg holds its telescope while it is folded
+    const held = turned({ ...bar("dark", [0, 0, 0], [0, 1, 0], 1, 1, [1, 0, 0]), positions: on(LEG_HELD), normals: [0, 1, 0], indices: [] }, -LEG_OPEN, side, on(LEG_HINGE)).positions as unknown as V3;
+    const id = `legs~${i}`;
+    return [{ hinge: { group: "legs", id, pivot: on(LEG_HINGE), axis: side, range: [0, LEG_OPEN] }, chunks: paint(cut(own, inFirst)) }, { hinge: { strut: id, pivot: on(LEG_HOLDER), tip: held }, chunks: telescope() }];
+  });
+/** Grid fins that hang folded from a hinge at [out, up]: they swing out, and steer round the shaft that is straight down while they are folded. */
+const finsFolded = (hinge: readonly [number, number], of: (azimuth: number) => Chunk[]): Turning[] =>
+  LEGS.map((azimuth, i) => {
+    const a = rad(azimuth);
+    return { hinge: { group: "grid-fins", id: `grid-fins~${i}`, pivot: [hinge[0] * Math.sin(a), hinge[1], hinge[0] * Math.cos(a)], axis: [Math.cos(a), 0, -Math.sin(a)], range: [0, 90], rest: 90, shaft: [0, -1, 0] }, chunks: of(azimuth) };
+  });
+/** The source's own fins, the one at an azimuth. */
+const finAt = (parts: readonly Cut[], up = 0) => (azimuth: number): Chunk[] => {
+  const a = rad(azimuth);
+  const here = (test: (node: string, material: string) => boolean) => take(test).filter((tri) => tri.p[0][0] * Math.sin(a) + tri.p[0][2] * Math.cos(a) > 0.75 * Math.hypot(tri.p[0][0], tri.p[0][2]));
+  return moved(cut(parts, inFirst, here), [0, up, 0]);
+};
+const FIN_HINGE = [2.02, 41.42] as const;
+const [FINS, FIN_MOUNTS] = [TITANIUM_FINS.filter((one) => one.node.source.startsWith("^Grid Fins_")), TITANIUM_FINS.filter((one) => !one.node.source.startsWith("^Grid Fins_"))];
+const LEG_PARTS: readonly Cut[] = [LEG_BODY, LEG_INSIDE, LEG_FITTINGS[1]];
 
 const block5Hull = together(
   barrels(OCTAWEB_TOP, TANK_TOP, 1.72, R),
@@ -301,10 +361,11 @@ const block5Hull = together(
 models.push(() => ({
   file: "falcon-9-block-5-first-stage.glb",
   part: "first-stage",
-  chunks: [...skin(OCTAWEB_TOP, 47.7), ...cut([...OCTAWEB, ...LEG_ROOTS, ...RACEWAYS, ...INTERSTAGE, ...TITANIUM_FINS], inFirst), ...nineEngines(), ...legsFolded()],
+  chunks: [...skin(OCTAWEB_TOP, 47.7), ...cut([...OCTAWEB, ...LEG_ROOTS, LEG_FITTINGS[0], ...RACEWAYS, ...INTERSTAGE, ...FIN_MOUNTS], inFirst), ...nineEngines()],
+  turns: [...legsFolded(LEG_PARTS), ...finsFolded(FIN_HINGE, finAt(FINS))],
   hull: block5Hull,
   size: [1024, 800, 2048],
-  changes: CHANGES,
+  changes: `${CHANGES}${TURNS}`,
 }));
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -383,11 +444,12 @@ const heavyHull = (top: number): HullPainter => together(
   barrels(CORE_RING, top, 1.95, R),
 );
 const heavyCore = (): Chunk[] => [
-  ...cut(coarser([...OCTAWEB, ...LEG_ROOTS, ...LEG_PARTS]), inFirst),
+  ...cut(coarser([...OCTAWEB, ...LEG_ROOTS, LEG_FITTINGS[0]]), inFirst),
   ...cut(RACEWAYS, inFirst),
   ...nineEngines(coarser(ENGINES)),
-  ...moved(cut(coarser(TITANIUM_FINS.filter((one) => one.paint !== "white")), inFirst), [0, HEAVY_FINS, 0]),
+  ...moved(cut(coarser(FIN_MOUNTS.filter((one) => one.paint !== "white")), inFirst), [0, HEAVY_FINS, 0]),
 ];
+const heavyTurns = (): Turning[] => [...legsFolded(coarser(LEG_PARTS)), ...finsFolded([FIN_HINGE[0], FIN_HINGE[1] + HEAVY_FINS], finAt(coarser(FINS), HEAVY_FINS))];
 /** What holds a booster to the core: a pair of thrust struts at the foot, a pair of links under the cones. */
 const heavyStruts = (): Chunk[] => [-1, 1].flatMap((x) => [-1, 1].flatMap((z) => [
   bar("black", [x * 1.62, 1.75, z * 0.78], [x * 1.98, 1.75, z * 0.78], 0.42, 0.42, [0, 1, 0]),
@@ -406,11 +468,12 @@ models.push(() => ({
     ...moved(cut([{ node: /^Second Stage Raceways/, paint: "white", ratio: 0.6, error: 0.01, flat: true }], placer(TOP_OF_FIRST, (FH_FAIRING - 47.7) / (FAIRING_BASE - TOP_OF_FIRST))), [0, 47.7, 0]),
     ...fairingAt(FH_FAIRING),
   ],
+  turns: heavyTurns(),
   hull: together((a, y, spot) => {
     if (y < FH_FAIRING) heavyHull(FH_FAIRING)(a, y, spot);
   }, hoop(47.7, 0.045, [110, 111, 113], 0.7), bolts(47.85, 60, R, 0.028, 0.45), fairingHull(FH_FAIRING, 13.1, 2.6)),
   size: [1024, 800, 2048],
-  changes: `${CHANGES}; its interstage made white and its fins, links and struts set as Falcon Heavy carries them`,
+  changes: `${CHANGES}${TURNS}; its interstage made white and its fins, links and struts set as Falcon Heavy carries them`,
 }));
 const CONE = Array.from({ length: 13 }, (_, i) => {
   const t = Math.sin((Math.PI / 2) * (i / 12));
@@ -420,11 +483,12 @@ models.push(() => ({
   file: "falcon-heavy-falcon-heavy-side.glb",
   part: "side",
   chunks: [lathe("white", [[R, OCTAWEB_TOP], ...CONE], SEGS, { hull: true }), ...heavyCore()],
+  turns: heavyTurns(),
   hull: together((a, y, spot) => {
     if (y < CORE_RING + 0.1) heavyHull(CORE_RING)(a, y, spot);
   }, hoop(CORE_RING + 1.6, 0.02, [150, 151, 153], 0.5)),
   size: [1024, 800, 2048],
-  changes: `${CHANGES}; its interstage replaced by a nose cone made by this package`,
+  changes: `${CHANGES}${TURNS}; its interstage replaced by a nose cone made by this package`,
 }));
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -481,18 +545,20 @@ const earlyRaceways = (tank: number): Chunk[] => whitened(cut(RACEWAYS, placer(0
 models.push(() => ({
   file: "falcon-9-ft-first-stage.glb",
   part: "first-stage",
-  chunks: [...skin(OCTAWEB_TOP, 47.7), ...earlyOctaweb(), ...cut(EARLY_ROOTS, inFirst), ...nineEngines(), ...whitened(legsFolded()), ...earlyRaceways(41.2), ...earlyInterstage(47.7), ...LEGS.flatMap((a) => latticeFin(a, 41.9))],
+  chunks: [...skin(OCTAWEB_TOP, 47.7), ...earlyOctaweb(), ...cut(EARLY_ROOTS, inFirst), ...whitened(cut([LEG_FITTINGS[0]], inFirst)), ...nineEngines(), ...earlyRaceways(41.2), ...earlyInterstage(47.7), ...LEGS.flatMap((a) => latticeFin(a, 41.9).slice(-3))],
+  turns: [...legsFolded(LEG_PARTS, whitened), ...finsFolded([2.1, 41.77], (a) => latticeFin(a, 41.9).slice(0, -3))],
   hull: earlyHull(41.2, 47.7, TANK_LINE),
   size: [1024, 800, 2048],
-  changes: `${CHANGES}${EARLY_LEGS}; its grid fins replaced by the smaller aluminium ones, made by this package`,
+  changes: `${CHANGES}${TURNS}${EARLY_LEGS}; its grid fins replaced by the smaller aluminium ones, made by this package`,
 }));
 models.push(() => ({
   file: "falcon-9-v1.1-first-stage.glb",
   part: "first-stage",
-  chunks: [...skin(OCTAWEB_TOP, 46), ...earlyOctaweb(), ...cut(EARLY_ROOTS, inFirst), ...nineEngines(), ...whitened(legsFolded()), ...earlyRaceways(41.2), ...earlyInterstage(46)],
+  chunks: [...skin(OCTAWEB_TOP, 46), ...earlyOctaweb(), ...cut(EARLY_ROOTS, inFirst), ...whitened(cut([LEG_FITTINGS[0]], inFirst)), ...nineEngines(), ...earlyRaceways(41.2), ...earlyInterstage(46)],
+  turns: legsFolded(LEG_PARTS, whitened),
   hull: earlyHull(41.2, 46, TANK_LINE),
   size: [1024, 800, 2048],
-  changes: `${CHANGES}${EARLY_LEGS}; its grid fins left out`,
+  changes: `${CHANGES}; its legs made parts that turn, their telescopes made by this package${EARLY_LEGS}; its grid fins left out`,
 }));
 
 const V10_TOP = 44.5;
@@ -539,7 +605,6 @@ models.push(() => ({
 // A Block 5 first stage that has flown and landed: sooted, its legs down. Its feet stand on y = 0, so its engines clear the deck by LIFT
 
 const LIFT = 2;
-const LEG_AT: Readonly<Record<number, number>> = { 1: 315, 2: 45, 3: 135, 4: 225 };
 const legDown = (leg: number): Chunk[] => {
   const a = rad(LEG_AT[leg]);
   const [s, c] = [Math.sin(a), Math.cos(a)];

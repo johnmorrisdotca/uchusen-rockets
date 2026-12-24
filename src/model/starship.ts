@@ -2,6 +2,7 @@
 // figure: no source gives a flap's size or a fin's reach. Block 3's come from measuring Clarence365's model after it was scaled to the sourced sizes (CC BY 4.0, see NOTICE.md); Blocks 1 and 2 keep their
 // own documented differences (four fins, flap angles, engine shielding) with sizes judged from photographs.
 import { deg } from "../framing.ts";
+import { POSE_LIMITS } from "../pose.ts";
 import { flat, type Frame, type Lathe, type Move, type Piece, type Plate, pointOf, radial, radiusAt, strut, type Vec3 } from "./pieces.ts";
 
 export interface FlapDraw {
@@ -270,6 +271,9 @@ function clip(a: readonly [number, number], b: readonly [number, number], outlin
   ];
 }
 
+/** Degrees from standing out to lying along the hull, for a fin that folds. */
+const FIN_FOLD = 85;
+
 /** A grid fin held out flat: a frame and a lattice, u outwards and v along the circle. With `turn`, every piece of it is one moving group, hinged at its root: round the fin's own axis out from the hull (`radial`, how it steers) or across it (`tangent`, how it folds in). */
 export function gridFin(azDeg: number, y: number, rootRadius: number, reach: number, width: number, thick: number, octagon: boolean, turn?: { name: string; about: "radial" | "tangent" }): Piece[] {
   const frame = flat(deg(azDeg), y);
@@ -331,14 +335,14 @@ export function gridFin(azDeg: number, y: number, rootRadius: number, reach: num
   // where it meets the hull
   pieces.push(strut("fin", pointOf(frame, rootRadius - 0.1, 0, 0), pointOf(frame, r0 + 0.05, 0, 0), 1, 0.7, { only: "mesh" }));
   if (turn) {
-    const move: Move = { name: turn.name, pivot: pointOf(frame, r0, 0, 0), axis: turn.about === "radial" ? frame.u : frame.v };
+    const move: Move = { name: turn.name, pivot: pointOf(frame, r0, 0, 0), ...(turn.about === "radial" ? { axis: frame.u, range: [-POSE_LIMITS.fins, POSE_LIMITS.fins] } : { axis: frame.v, range: [0, FIN_FOLD], shaft: frame.u }) };
     return pieces.map((piece) => ({ ...piece, move }));
   }
   return pieces;
 }
 
-/** A flap's plate, tiled on its windward face. `outline` is [radius, height]. */
-export function flap(draw: FlapDraw, side: 1 | -1, name?: string): Plate {
+/** A flap's plate, tiled on its windward face. `outline` is [radius, height]. With `hinge` it folds back towards the steel side about the line where its root meets the hull, `surface` giving the hull's radius at a height. */
+export function flap(draw: FlapDraw, side: 1 | -1, hinge?: { name: string; surface: (y: number) => number }): Plate {
   const az = deg(draw.az) * side;
   const frame = radial(az);
   // w must look windward, so the +w face takes the tiles
@@ -351,8 +355,14 @@ export function flap(draw: FlapDraw, side: 1 | -1, name?: string): Plate {
     const seam = clip([Math.min(...reach) - 1, y], [Math.max(...reach) + 1, y], draw.outline);
     if (seam) ribs.push(seam);
   }
-  const hinge: Move | undefined = name ? { name, pivot: pointOf(frame, Math.min(...reach), 0, 0), axis: [0, side, 0] } : undefined;
-  return { kind: "plate", material: "steel", top: "tile-plain", frame: windward, outline: draw.outline, thickness: draw.thickness, ribs, ...(hinge ? { move: hinge } : {}) };
+  const plate: Plate = { kind: "plate", material: "steel", top: "tile-hex", frame: windward, outline: draw.outline, thickness: draw.thickness, ribs };
+  if (!hinge) return plate;
+  // the root is the edge nearest the axis
+  const edges = draw.outline.map((p, i) => [p, draw.outline[(i + 1) % draw.outline.length]] as const).filter(([p, q]) => Math.abs(p[1] - q[1]) > 2);
+  const [root] = edges.sort((a, b) => a[0][0] + a[1][0] - b[0][0] - b[1][0]);
+  const [low, high] = [root[0][1], root[1][1]].sort((a, b) => a - b).map((y) => pointOf(frame, hinge.surface(y), y, 0));
+  const long = Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]);
+  return { ...plate, move: { name: hinge.name, pivot: low, axis: [(side * (high[0] - low[0])) / long, (side * (high[1] - low[1])) / long, (side * (high[2] - low[2])) / long], range: [0, POSE_LIMITS.flaps] } };
 }
 
 /** A flap's root fairing above it. */
@@ -569,8 +579,8 @@ export function shipPieces(d: StarshipDraw): Piece[] {
   pieces.push(...engineRings(d.shipEngines, 0.2));
   const surface = (y: number) => radiusAt(profile, y);
   for (const side of [1, -1] as const) {
-    pieces.push(flap(d.aft, side, "aft-flaps"));
-    pieces.push(flap(d.forward, side, "forward-flaps"));
+    pieces.push(flap(d.aft, side, { name: "aft-flaps", surface }));
+    pieces.push(flap(d.forward, side, { name: "forward-flaps", surface }));
     const aftTop = Math.max(...d.aft.outline.map(([, y]) => y));
     pieces.push(fairing(d.aft.az * side, aftTop - 1, aftTop + 2.8, surface, 0.8));
     const fwdBottom = Math.min(...d.forward.outline.map(([, y]) => y));

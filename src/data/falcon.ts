@@ -19,6 +19,10 @@ const FAIRING = m(13.1, API, { note: "SpaceX-API's Falcon 9 row, which gives one
 /** How wide the second stage's vacuum engine is at the end of its nozzle extension. */
 export const MVAC_EXIT_DIAMETER = m(3.3, "wikipedia-merlin", { note: "The vacuum Merlin 1D's diameter in the infobox (0.92 m at sea level). The same article says the first Merlin Vacuum's niobium nozzle was 9 ft (about 2.7 m) long, and that a shorter extension flew from the Transporter-7 mission." });
 
+/** Degrees a leg swings from the hull to the ground, and the metres its foot then stands below the stage's own base. Judged from photographs of landed stages. */
+export const LEGS_DOWN = 106;
+export const LEG_STAND = 2;
+
 export const FALCON_9_VARIANTS: readonly Variant[] = [
   {
     id: "v1.0",
