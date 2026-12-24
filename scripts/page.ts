@@ -22,7 +22,7 @@ const TITLES = {
   "journey.html": ["Uchusen Rockets 宇宙船: journey mode", "Fly a real rocket or a ship of the SPX fleet from the Earth to the Moon or a planet: launch windows from real positions, the burns, the flip and live figures during the trip."],
   "replay.html": ["Uchusen Rockets 宇宙船: watch a real flight", "Pick a real Starship flight and watch it from launch, around the Earth and back to landing, with the height, speed and engines at every second."],
   "land.html": ["Uchusen Rockets 宇宙船: land it yourself", "Fly the last part of a real landing by hand, in the browser, and get a score: a Falcon 9 down onto its drone ship, or Super Heavy or Starship into the arms of the launch tower."],
-  "launch.html": ["Uchusen Rockets 宇宙船: launch it yourself", "Fly a Falcon 9 from its pad to orbit by hand, in the browser: lean it over, look after the power, drop the empty stage, and get a score."],
+  "launch.html": ["Uchusen Rockets 宇宙船: launch it yourself", "Fly a Falcon 9 from its pad to orbit by hand, in the browser: lean it over, set the power, drop the empty stage, and get a score."],
   "poster.html": ["Uchusen Rockets 宇宙船: Rockets of the World", "Every built craft at one true scale, with the SPX ships in their own row. Zoom in or print it."],
   "beam.html": ["Uchusen Rockets 宇宙船: tractor beam", "A soft cone from a drone to the part it carries, in the painted look, the line look, and as a dotted line when motion is reduced."],
   "swarm.html": ["Uchusen Rockets 宇宙船: drone swarm", "Boxes represent the drones. They fly outside the hull and move in on the final leg, at the busiest moment of the build."],

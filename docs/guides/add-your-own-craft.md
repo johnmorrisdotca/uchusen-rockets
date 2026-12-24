@@ -60,7 +60,7 @@ Add the craft before the page loads the element. Then name it in the `rocket` at
 
 ## Parts that swing out and turn
 
-Parts stack from the bottom and part along one axis, as a rocket's stages do. When yours move in another way, give each part `stands`: where it stands `together` and `apart`, and how it is turned, in degrees about x, y and z. The element moves it from one to the other. `null` hides the part in that state.
+Parts stack from the bottom and separate along one axis, as a rocket's stages do. When yours move in another way, give each part `stands`: where it stands `together` and `apart`, and how it is turned, in degrees about x, y and z. The element moves it from one to the other. `null` hides the part in that state.
 
 ## Put a rocket at a place you choose
 
@@ -77,7 +77,7 @@ Add its slots and its parts to a variant of your craft.
 
 ## Materials and sources
 
-A part can use every material of this package by name. Your own materials and your own sources have names that start with `guest-`. A material can have a `skin`, such as rings and dirt, and a `paint` with shader code of its own for the painted view.
+A part can use every material of this package by name. Your own materials and your own sources have names that start with `guest-`. A material can have a `skin`, such as rings and dirt, and a `paint` with its own shader code for the painted view.
 
 An id of a rocket in this package is refused, so your craft can never replace a real one.
 

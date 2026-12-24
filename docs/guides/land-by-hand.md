@@ -15,7 +15,7 @@ description: Put a landing on a page that the reader flies, choose the ship and 
 </script>
 ```
 
-The 3D view needs `three`. It loads when the element is on screen. In a browser without WebGL the landing is flown on two flat pictures, from the side and from above, with the same controls and the same score.
+The 3D view needs `three`. It loads when the element is on screen. In a browser without WebGL the reader flies the landing on two flat pictures, from the side and from above, with the same controls and the same score.
 
 | `landing` | What lands | Where |
 | --- | --- | --- |
@@ -40,20 +40,20 @@ The 3D view needs `three`. It loads when the element is on screen. In a browser 
 | Steer: push the rocket left, right, away or nearer | arrow keys | the round stick |
 | Engine power | W for more, S for less | the lever |
 | Flip: stand the ship up (`starship`) | F | the Flip button |
-| Pause and go on | P | |
+| Pause and continue | P | |
 | Start again | R | |
 
-Each control does the same thing at every moment, with every assist and in every landing. Each step up on the lever makes the engine stronger by the same part. The keys work when the picture has the focus, which `play()` gives it.
+Each control does the same thing at every moment, with every assist and in every landing. Each step up on the lever raises the power by the same percentage. The keys work when the picture has the focus, which `play()` gives it.
 
-- **Lands here** (over a tower: **Comes down here**) marks where the rocket comes down if nobody steers any more, it stands upright (a ship that lies flat: flips in time) and it brakes in time.
+- **Lands here** (over a tower: **Comes down here**) marks where the rocket comes down if nobody steers any more. It assumes that the rocket stands upright (or, for a ship that lies flat, flips in time) and that it brakes in time.
 - **Needed to stop**, beside the lever, shows how much power would bring the rocket down in time if the engine burned from now on. At the top it is almost too late.
-- The line at the top says the most urgent thing: "Too fast", "Flip now", "Too far left", "More power". It also says "Low on propellant" while there is still time. That is when less than 1.2 times what the rest of the way down needs is left, as the package calculates it.
+- The line at the top says the most urgent thing: "Too fast", "Flip now", "Too far left", "More power". It also says "Low on propellant" while there is still time. It appears when the propellant left is less than 1.2 times what the package calculates for the rest of the way down.
 
 While the rocket falls fast with a weak engine, the air pushes harder than the engine does, and a rocket that leans left moves right. The steering allows for that: left is always left, and the rocket leans whichever way takes it there.
 
 ## Choose the ship
 
-`falcon-9` lands on one of four ships. Each has its own deck, with other things at its ends.
+`falcon-9` lands on one of four ships. Each has its own deck, with different equipment at its ends.
 
 | `ship` | Ship | Free deck |
 | --- | --- | --- |
@@ -62,20 +62,20 @@ While the rocket falls fast with a weak engine, the air pushes harder than the e
 | `asog` | A Shortfall of Gravitas | 60 m long, 44 m wide, narrower towards its ends |
 | `jrti-2015` | the first Just Read the Instructions, of 2015 | 72 m long, 45 m wide, narrow at its ends |
 
-The real stage of this landing came down on Of Course I Still Love You. The ship of 2015 was used for two tries with an earlier Falcon 9, and neither stage stayed standing.
+The real stage of this landing came down on Of Course I Still Love You. The ship of 2015 was used for two landing attempts with an earlier Falcon 9, and neither stage stayed upright.
 
 ## Choose the assist
 
 | `assist` | The computer | The reader |
 | --- | --- | --- |
-| `both` | holds the rocket upright and gives the power | steers |
-| `upright` | holds the rocket upright | steers and gives the power |
-| `power` | gives the power | steers and brings the rocket upright |
+| `both` | holds the rocket upright and sets the power | steers |
+| `upright` | holds the rocket upright | steers and sets the power |
+| `power` | sets the power | steers and brings the rocket upright |
 | `none` | does nothing | does everything |
 
 `starship` falls lying flat. `both` and `upright` hold it flat, and only `both` also starts the flip. With the other three the reader does.
 
-Near a tower, and near Jacklyn, `both` and `upright` also take the sideways speed off, so the rocket comes to a stop over the place to land. With `power` and `none` that is the reader's.
+Near a tower, and near Jacklyn, `both` and `upright` also remove the sideways speed, so the rocket comes to a stop over the landing place. With `power` and `none` the reader does that.
 
 The computer only adds. With `upright` it pulls the rocket back towards upright. With `power` the engine runs at the lever's power or at the computer's, whichever is higher. The score names the assist, and the best score is kept for each ship and each assist.
 
@@ -90,7 +90,7 @@ The computer only adds. With `upright` it pulls the rocket back towards upright.
 
 The points fall evenly between the two. A rocket is lost if it is faster than 6 m/s (`falcon-9` and `new-glenn`) or 4 m/s (the other two), or leans more than 10° or 5°, or stands with a foot over the edge of the deck: tilt and propellant then count for nothing. A rocket that misses the deck or the arms, or hits an arm, the tower or the equipment at the end of a deck, gets 0.
 
-A rocket whose propellant runs out before the end, and that is then lost, is told as "Lost: it ran out of propellant". If the engine goes out just above the deck and the rocket still comes down slowly enough, it has landed.
+A rocket whose propellant runs out before the end, and that is then lost, is reported as "Lost: it ran out of propellant". If the engine goes out just above the deck and the rocket still comes down slowly enough, it has landed.
 
 The best score stays in the reader's browser. Where the browser refuses to store it, it lasts until the page closes.
 
@@ -101,7 +101,7 @@ The picture goes on from the state the rocket came down in: its speed, its lean,
 | How it is lost | What happens |
 | --- | --- |
 | Too fast | the legs fold, the hull breaks on the deck, or falls through the arms, and burns |
-| Leaning too far | it falls over the way it leaned, and burns once it lies |
+| Leaning too far | it falls over the way it leaned, and burns once it is lying down |
 | A foot over the edge of the deck | it tips off the deck into the sea |
 | On the walls or the equipment at the end of a deck | it topples off them, or breaks there |
 | Beside the deck or the arms | it falls into the sea, or on the ground |
@@ -109,7 +109,7 @@ The picture goes on from the state the rocket came down in: its speed, its lean,
 
 The fire burns on, and its mark stays on the deck or the ground until the next try. Without propellant there is only a small fire. A reader who prefers less motion sees one still picture of the end.
 
-Then comes a short look back. It says when the last moment to save the rocket was, and which one thing would have done it: the power, the steering or the flip. The package calculates this by flying the same landing again from earlier and earlier steps, with the computer at that one control and everything else as the reader did it. If the engine was lit much too early or too late, it says that too.
+Then a short look back says when the last moment to save the rocket was, and which single action would have saved it: the power, the steering or the flip. The package calculates this by flying the same landing again from earlier and earlier steps, with the computer at that one control and everything else as the reader did it. If the engine was lit much too early or too late, it says that too.
 
 **Try again from here** starts 3 seconds before that moment. A score made that way is marked, and never becomes the best score.
 
@@ -140,7 +140,7 @@ It starts on the calculated path of the real flight of 11 November 2019, 40 seco
 
 It starts on the calculated path of the fifth Starship flight, on 13 October 2024, 40 seconds before the first catch, with that path's height, speed and tilt.
 
-The booster comes down between the two arms until its catch pins, near its top, rest on their rails. Height is counted from the pins to the rails. The computer closes the arms over the last 16 m, round a booster that is between them. They push a booster that is a little to one side to their middle, and the score counts the distance it had without that push.
+The booster comes down between the two arms until its catch pins, near its top, rest on their rails. Height is counted from the pins to the rails. The computer closes the arms over the last 16 m, around a booster that is between them. They push a booster that is a little to one side to their middle, and the score counts the distance it had without that push.
 
 The lever's full power is that of the 13 engines that landed the real booster. The computer chooses how many of them burn: the picture shows 3 or 13.
 
@@ -214,7 +214,7 @@ The flight moves in steps of 1/60 of a second. The same steering at the same ste
 
 ## Control it from a script
 
-`play()`, `pause()` and `restart()` control the landing. `playing` and `score` tell how it stands. The element dispatches `uchusen-land` when a landing is ready, starts, pauses or is over, not on every frame.
+`play()`, `pause()` and `restart()` control the landing. `playing` and `score` give its current state. The element dispatches `uchusen-land` when a landing is ready, starts, pauses or is over, not on every frame.
 
 ```ts no-run
 import type { LandState, UchusenLand } from "@johnmorrisdotca/uchusen-rockets/land";
@@ -233,4 +233,4 @@ The element has no Start button of its own, so put one on the page that calls `p
 
 ## Performance
 
-The element draws up to 60 frames a second, and 30 if the screen cannot keep up. It draws nothing before the start, while it is paused, off screen or in a hidden tab, or some seconds after the score has come. It pauses by itself when it leaves the screen or the tab is hidden.
+The element draws up to 60 frames a second, and 30 if the screen cannot keep up. It draws nothing before the start, while it is paused, off screen or in a hidden tab, or a few seconds after the score appears. It pauses by itself when it leaves the screen or the tab is hidden.

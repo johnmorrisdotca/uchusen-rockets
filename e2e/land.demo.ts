@@ -123,12 +123,12 @@ test("the help is chosen with the family's buttons, starts it again and stays in
   await expect.poll(() => read(page, (node) => node.playing)).toBe(true);
   await button(page, "assist").getByText("Upright", { exact: true }).click();
   await expect.poll(() => read(page, (node) => `${node.assist} ${node.playing}`)).toBe("upright false");
-  await expect(button(page, "helps")).toContainText("You steer and give the power");
+  await expect(button(page, "helps")).toContainText("You steer and set the power");
   await expect(page).toHaveURL(/assist=upright/);
   await page.reload();
   await ready(page);
   expect(await read(page, (node) => node.assist)).toBe("upright");
-  await expect(button(page, "helps")).toContainText("You steer and give the power");
+  await expect(button(page, "helps")).toContainText("You steer and set the power");
   // W gives power, and the lever says so
   await button(page, "go").click();
   await page.keyboard.down("w");
