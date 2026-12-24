@@ -60,7 +60,7 @@ const HULLS: readonly { rocket: string; id: string; paint: readonly string[]; up
   { rocket: "recovery-ship", id: "megan", paint: ["hull-black", "house-white"], upTo: [9, 2], past: [0.05, 1.7], why: "the net round the helicopter deck" },
   { rocket: "recovery-ship", id: "ms-tree", paint: ["hull-ink", "ship-blue"], upTo: [9, 9], past: [13, 55], why: "the arms and the net" },
   { rocket: "recovery-ship", id: "ms-chief", paint: ["hull-ink", "ship-blue"], upTo: [9, 9], past: [13, 55], why: "the arms and the net" },
-  { rocket: "recovery-ship", id: "youll-thank-me-later", paint: ["hull-ink", "ship-red"], upTo: [7.5, 7.5], past: [0.7, 0.1], why: "the fenders at her stern and the lamp at her bow" },
+  { rocket: "recovery-ship", id: "youll-thank-me-later", paint: ["hull-ink", "ship-red"], upTo: [7.5, 7.5], past: [0.9, 0.1], why: "the fenders at her stern and the lamp at her bow" },
   { rocket: "china-recovery-ship", id: "linghangzhe", paint: ["ship-red", "ship-blue", "hull-orange-red"], upTo: [8.8, 8.8], past: [2.9, 0.9], why: "the towing frames and the arm's carriage" },
   { rocket: "china-recovery-ship", id: "xingji-guihang", paint: ["ship-red", "house-white"], upTo: [6.5, 2], past: [0.2, 0.3], why: "the fenders" },
 ];

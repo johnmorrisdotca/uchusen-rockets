@@ -364,7 +364,7 @@ On the `soyuz-2` the fairing's length is what the whole leaves, here a plain one
 
 ## Drone ships, recovery ships and landing zones
 
-Each drone ship and pad is drawn with a Falcon 9 Block 5 first stage standing on it, legs out, as its own part (New Glenn's on Jacklyn): `show="deck"` or `show="pad"` leaves it out.
+Each drone ship and pad is drawn with a Falcon 9 Block 5 first stage standing on it, legs out, as its own part (New Glenn's on Jacklyn, Neutron on Return On Investment): `show="deck"` or `show="pad"` leaves it out.
 
 | Variant | Size | In service |
 | --- | --- | --- |
@@ -372,9 +372,12 @@ Each drone ship and pad is drawn with a Falcon 9 Block 5 first stage standing on
 | `droneship` `jrti` Just Read the Instructions | Deck 46 m wide, its sides straight. Thrusters in drums, dark generator houses two containers high | 2016-01-17, first use |
 | `droneship` `asog` A Shortfall of Gravitas | Deck 40 m wide by its source's estimate; about 44 m in photographs, and drawn so. All its equipment under one black housing | 2021-07-09, first sea trials |
 | `droneship` `jacklyn` Jacklyn | 115.9 by 45.72 m and 6.706 m deep. White and blue houses at both ends, a wall at the bow against the waves | 2025-11-13, first landing |
+| `droneship` `roi` Return On Investment | 121.92 by 32 m. Black, with a house from side to side at the stern and two low shields at the bow; drawn from the maker's own picture, since no photograph of the finished ship was found | Not yet; still being built in December 2026 |
 | `recovery-ship` `bob` Bob, `doug` Doug | 85 by 18 m. Twins that tow the drone ships and lift fairings from the sea; Bob's crane is laid towards the bow, Doug's towards the stern | 2021 |
 | `recovery-ship` `shannon` Shannon | 49.85 by 10.97 m. A lifting frame at the stern, a deck for a helicopter, and a Dragon capsule aboard | 2018, with SpaceX |
 | `recovery-ship` `megan` Megan | 52 by 11 m. Shannon's twin | 2016, with SpaceX; retired in 2025 |
+| `recovery-ship` `ms-tree` Ms. Tree, `ms-chief` Ms. Chief | 62.5 by 10.4 m. Twins that caught falling fairing halves in a net held up by four arms | 2017 and 2019, with SpaceX; both left in 2021 |
+| `recovery-ship` `youll-thank-me-later` You'll Thank Me Later | 79.25 by 21.95 m. A barge without engines, under a white arched cover, for Starship and Super Heavy lying down | 2025-12-30, first seen at work |
 | `china-recovery-ship` `linghangzhe` Linghangzhe | 144 by 50 m. A tall frame over the deck, with wires that catch a stage by its hooks; the frame's height is judged from photographs | 2026-07-10, first catch |
 | `china-recovery-ship` `xingji-guihang` Xingji Guihang | 100 by 42 m and 6.5 m deep. A clear deck between two walls | 2025, delivered |
 | `landing-zone` `lz-1` Cape Canaveral | 85.95 m across. Painted dark, with a white ring at its edge and a yellow one inside | 2015-12-22, first landing; retired in 2025 |

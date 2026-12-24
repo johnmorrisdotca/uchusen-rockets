@@ -122,7 +122,7 @@ function house(): Piece[] {
 const tyre = (x: number, y: number, s: number, r: number): Piece[] => {
   const round = (by: number): Point[] => Array.from({ length: 16 }, (_, i) => [by * Math.cos((i / 8) * Math.PI), by * Math.sin((i / 8) * Math.PI)]);
   const frame: Frame = { o: [x, y, s * (HALF + 0.17)], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] };
-  return [{ kind: "plate", material: "hull-black", frame, outline: round(r), thickness: 0.34, plain: true }, { kind: "plate", material: "hull-ink", frame, outline: round(r * 0.45), thickness: 0.36, plain: true, only: "mesh" }];
+  return [{ kind: "plate", material: "hull-black", frame, outline: round(r), thickness: 0.34, plain: true }, { kind: "plate", material: "hull-navy", frame, outline: round(r * 0.45), thickness: 0.36, plain: true, only: "mesh" }];
 };
 
 export function netShip(id: "ms-tree" | "ms-chief"): Piece[] {

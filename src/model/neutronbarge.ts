@@ -1,4 +1,4 @@
-// Return On Investment, Neutron's landing barge, as it was announced: no photograph of the finished ship was found. The hull's length is the maker's figure and its width and depth are the barge's own from before; the rest is measured from the maker's one picture against that hull.
+// Return On Investment, Neutron's landing barge, as it was announced: no photograph of the finished ship was found. The hull's length is the maker's figure and its width is the barge's own from before; its depth and the rest are measured from the maker's one picture against that hull.
 // No name, mark or logo is drawn, on the deck either. The middle of the landing ring is the part's axis, and +x is the bow.
 import { beam, lattice, railing } from "./droneship.ts";
 import { cyl, pipe, revolve, shifted, slab, span } from "./fleet/solids.ts";

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Added Return On Investment, the landing barge being built for Neutron, with Neutron standing on its deck. It is drawn from the maker's own picture. ニュートロンの着陸用の船 Return On Investment を追加しました。まだ建造中なので、メーカーの画像をもとに描いています。甲板には、ニュートロンが立っています。
+- Added Ms. Tree and Ms. Chief, the ships that caught falling fairing halves in a large net. 落ちてくるフェアリングを大きな網で受け止めた船、Ms. Tree と Ms. Chief を追加しました。
+- Added You'll Thank Me Later, the covered barge that takes Starship and Super Heavy from Texas to Florida. スターシップとスーパーヘビーをテキサスからフロリダへ運ぶ、屋根付きの船 You'll Thank Me Later を追加しました。
+- The note on each ship now says where its name comes from. 船の説明に、名前の由来を加えました。
+
 ## [0.48.0] - 2026-12-24
 
 - Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。
