@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { type Built, build } from "../src/build/index.ts";
+import { DECKS, FEET, type LandingDeck } from "../src/data/decks.ts";
 import { LOOK_NAMES, ROCKETS, variantOf } from "../src/index.ts";
 import { CHINA_RECOVERY_SHIP_BUILDS, DRONESHIP_BUILDS, LANDING_ZONE_BUILDS, RECOVERY_SHIP_BUILDS } from "../src/model/landing.ts";
 import { meshOf, type Piece, type Plate } from "../src/model/pieces.ts";
@@ -164,10 +165,43 @@ describe("where a stage comes down", () => {
       }
     });
 
-  test("Xingji Guihang has room between its walls for a stage", () => {
-    const faces = facesOf(craft("china-recovery-ship", "xingji-guihang"), "deck");
-    const walls = faces.filter(({ corners }) => corners.some(([, y]) => y > 6.8));
-    assert.ok(Math.min(...walls.map((face) => clearOf(face, 0, 0))) > 15);
+  for (const [id, { clear, deck, draught, ends, hull, long, middle, stage, wide }] of Object.entries<LandingDeck>(DECKS))
+    test(`${id}'s deck is free as far as a landing by hand is told`, () => {
+      const rocket = variantOf("droneship", id) ? "droneship" : "china-recovery-ship";
+      const built = craft(rocket, id);
+      const top = DRONESHIP_BUILDS.find(({ variant }) => variant === id)?.parts[0]?.height ?? variantOf(rocket, id)!.facts.sizes!["Hull depth"]!.value!;
+      assert.ok(Math.abs(top - deck - (draught.value ?? 0)) < (draught.value === null ? 3.5 : 0.001), "the height over the sea is what the water leaves of the hull");
+      const faces = facesOf(built, "deck").map(({ material, corners }) => ({ material, corners: corners.map(([x, y, z]) => [x - middle, y, z] as const) as unknown as Face["corners"] }));
+      assert.ok(long.source && wide.source, "its length and its width have a source");
+      const risen = faces.filter(({ corners }) => corners.some(([, y]) => y > top + 0.5));
+      const floor = faces.filter(({ corners }) => corners.every(([, y]) => Math.abs(y - top) < 0.15));
+      for (const side of [1, -1])
+        clear.forEach(([to, last], i) => {
+          const [from, first] = clear[i - 1] ?? [to, 0];
+          for (let k = 0; k <= 12; k++) {
+            const [x, half] = [from + ((to - from) * k) / 12, first + ((last - first) * k) / 12];
+            for (const z of [0.25, 0.5, 0.75, 0.98].map((part) => side * part * half)) {
+              const inside = Math.min(clear.at(-1)![0] - 0.3, Math.max(clear[0]![0] + 0.3, x));
+              assert.ok(!risen.some((face) => clearOf(face, inside, z) < 0.05), `something stands at ${inside}, ${z}`);
+              assert.ok(floor.some((face) => clearOf(face, inside, z) < 0.05), `there is no deck at ${inside}, ${z}`);
+            }
+          }
+        });
+      const [stern, bow] = [clear[0]![0], clear.at(-1)![0]];
+      const highest = (from: number, to: number) => Math.max(...risen.filter(({ corners }) => Math.min(...corners.map(([x]) => x)) <= to && Math.max(...corners.map(([x]) => x)) >= from && corners.some(([, , z]) => Math.abs(z) < 14)).flatMap(({ corners }) => corners.map(([, y]) => y))) - top;
+      assert.ok(Math.abs(highest(stern - 3, stern) - ends[0]) < 0.2 && Math.abs(highest(bow, bow + 3) - ends[1]) < 0.2, `${highest(stern - 3, stern)} and ${highest(bow, bow + 3)} m high at the ends`);
+      // Tianju's bow goes on over the deck, 2 m further out
+      const under = faces.filter(({ material, corners }) => HULLS.find((one) => one.id === id)!.paint.includes(material) && corners.every(([, y]) => y <= top)).flatMap(({ corners }) => corners);
+      assert.ok(Math.abs(Math.min(...under.map(([x]) => x)) - hull[0]) < 0.7 && Math.abs(Math.max(...under.map(([x]) => x)) - hull[1]) < 2, `the hull goes from ${Math.min(...under.map(([x]) => x))} to ${Math.max(...under.map(([x]) => x))}`);
+      if (stage) assert.ok(clear.every(([, half]) => half > FEET[stage].foot), "its feet fit between the sides");
+    });
+
+  test("the stage that stands on a deck has the feet that a landing by hand is told", () => {
+    for (const [id, { stage }] of Object.entries<LandingDeck>(DECKS)) {
+      if (!stage || !variantOf("droneship", id)!.slots.includes("landed")) continue;
+      const reach = Math.max(...facesOf(craft("droneship", id), "landed").flatMap(({ corners }) => corners.map(([x, y, z]) => (y < 1 ? Math.hypot(x, z) : 0))));
+      assert.ok(reach > FEET[stage].foot && reach < FEET[stage].foot + 1, `${id}'s feet reach ${reach} m`);
+    }
   });
 
   test("a Dragon stands on the stern of the ship that lifts it aboard, and touches nothing", () => {
