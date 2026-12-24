@@ -4,7 +4,7 @@ import { blank } from "../data/types.ts";
 import { moved, nose, road, slab, tube } from "./kit.ts";
 import type { Piece } from "./pieces.ts";
 import type { StackBuild, StackPart } from "./stacks.ts";
-import { mount, tower, TOWER_X } from "./tower.ts";
+import { feedingArm, mount, tower, TOWER_X } from "./tower.ts";
 
 // tower 1 is the origin. Each row: x, z, wide, deep, turn in degrees, as measured
 const TOWER_2: readonly [number, number] = [-333, -101];
@@ -51,7 +51,7 @@ function ground(span: Span): Piece[] {
 }
 
 /** The tower and its mount as they stand at one place. */
-const pad = (x: number, z: number): Piece[] => moved([...tower(), ...mount()], x - TOWER_X * Math.cos((TOWER_TURN * Math.PI) / 180), z + TOWER_X * Math.sin((TOWER_TURN * Math.PI) / 180), TOWER_TURN);
+const pad = (x: number, z: number): Piece[] => moved([...tower(), ...feedingArm(), ...mount()], x - TOWER_X * Math.cos((TOWER_TURN * Math.PI) / 180), z + TOWER_X * Math.sin((TOWER_TURN * Math.PI) / 180), TOWER_TURN);
 
 function tankFarm(): Piece[] {
   const out: Piece[] = [slab("concrete", FARM.x, FARM.z, FARM.wide, FARM.deep, FARM.turn, 0, 0.3)];

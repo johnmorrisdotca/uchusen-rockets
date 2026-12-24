@@ -292,6 +292,7 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
     if (!buckets.has(material)) buckets.set(material, newBucket());
     return buckets.get(material) as Bucket;
   };
+  const turning = new Map((recipe.moves ?? []).flatMap((move) => move.nodes.map((node) => [node, move] as const)));
   let inTris = 0;
   const dropped = new Map<string, number>();
   for (const { node, source } of nodes) {
@@ -324,6 +325,8 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
       }
       let part = source.partAt(sum / pos.getCount(), node.getName());
       if (!part) continue;
+      const move = source === recipe ? turning.get(node.getName()) : undefined;
+      if (move) part = { id: `${part.id}|${move.id}`, place: part.place };
       if (source.split) {
         // one source material shared by two of ours: each triangle goes where its place and its facing say
         for (const [name, triangles] of splitTriangles(prim, node, material, source.split)) if (name !== null) take(putInto(part, name), prim, node, part.place, Boolean(recipe.textures?.[name]), triangles);
@@ -379,7 +382,8 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
       }
   }
 
-  for (const [partId, buckets] of parts) {
+  for (const [partId, whole] of parts) {
+    if (partId.includes("|")) continue;
     const out = new Document();
     const buffer = out.createBuffer();
     const scene = out.createScene(partId);
@@ -391,8 +395,19 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
     const budget = recipe.budgets[partId] ?? {};
     const lo = [1e9, 1e9, 1e9];
     const hi = [-1e9, -1e9, -1e9];
-    const made: ReadonlyMap<string, Bucket> = meshOf(recipe.made?.[partId]?.() ?? []).faces;
-    for (const name of new Set([...buckets.keys(), ...made.keys()])) {
+    const wholeMade: ReadonlyMap<string, Bucket> = meshOf(recipe.made?.[partId]?.() ?? []).faces;
+    const materials = new Map<string, GMaterial>();
+    const holders = [{ mesh, buckets: whole, made: wholeMade, pivot: [0, 0, 0] }];
+    for (const { id, group, pivot, axis, range } of recipe.moves ?? []) {
+      const buckets = parts.get(`${partId}|${id}`);
+      if (!buckets) continue;
+      // a node at the hinge that the scene turns, and the packed mesh under it
+      const node = out.createNode(id).setTranslation([pivot[0], pivot[1], pivot[2]]).setExtras({ id, group, axis: [...axis], range: [...range] });
+      const own = out.createMesh(id);
+      scene.addChild(node.addChild(out.createNode(`${id}-mesh`).setMesh(own)));
+      holders.push({ mesh: own, buckets, made: new Map(), pivot: [...pivot] });
+    }
+    for (const { mesh, buckets, made, pivot } of holders) for (const name of new Set([...buckets.keys(), ...made.keys()])) {
       const { ratio, error } = budget[name] ?? budget["*"] ?? { ratio: 0.2, error: 0.02 };
       const r = joined(reduce(buckets.get(name) ?? newBucket(), ratio, error, recipe.lockBorder, recipe.holdPicture), made.get(name));
       if (r.indices.length === 0) continue;
@@ -407,12 +422,15 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
         for (let c = 0; c < 3; c++) {
           lo[c] = Math.min(lo[c], r.positions[i + c]);
           hi[c] = Math.max(hi[c], r.positions[i + c]);
+          r.positions[i + c] -= pivot[c];
         }
       const spec = recipe.materialSpec[name];
-      const material: GMaterial = out.createMaterial(recipe.skins?.[name] ?? name).setBaseColorFactor([...spec.base, 1]).setMetallicFactor(spec.metal).setRoughnessFactor(spec.rough);
+      const known = materials.get(name);
+      const material: GMaterial = known ?? out.createMaterial(recipe.skins?.[name] ?? name).setBaseColorFactor([...spec.base, 1]).setMetallicFactor(spec.metal).setRoughnessFactor(spec.rough);
+      materials.set(name, material);
       material.setDoubleSided(true);
       const tex = recipe.textures?.[name];
-      if (tex) {
+      if (tex && !known) {
         patchesReady = tex.patches ? await prepare(doc, tex.from, tex.size, tex.patches) : patchesReady;
         const source = doc.getRoot().listMaterials().find((m) => m.getName() === tex.from);
         if (!source) throw new Error(`${recipe.id}: no material ${tex.from}`);

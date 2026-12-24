@@ -48,11 +48,14 @@ export function tower(): Piece[] {
       if (s < SECTIONS) out.push(beam("fin", [x0, y, z0], [x1, y + step, z1], 0.34));
     }
   }
-  // the lightning rod, and the arm that fuels the Ship
   out.push(lightningRod());
-  out.push(beam("dark", [HALF, SHIP_ARM_Y, HALF], [HALF + 15, SHIP_ARM_Y, 3], 1.1));
-  out.push(beam("dark", [HALF, SHIP_ARM_Y, -HALF], [HALF + 15, SHIP_ARM_Y, 3], 0.8));
   return out;
+}
+
+/** The arm that feeds the Ship, from the tower's own middle: out to the Ship, or swung clear of a booster coming in. */
+export function feedingArm(clear = false): Piece[] {
+  const tip: Vec3 = clear ? [HALF + 4, SHIP_ARM_Y, HALF + 15] : [HALF + 15, SHIP_ARM_Y, 3];
+  return [beam("dark", [HALF, SHIP_ARM_Y, HALF], tip, 1.1), beam("dark", clear ? [-HALF, SHIP_ARM_Y, HALF] : [HALF, SHIP_ARM_Y, -HALF], tip, 0.8)];
 }
 
 export function mount(): Piece[] {
@@ -85,7 +88,8 @@ function arms(z: number): Piece[] {
     out.push(beam("engine-metal", [root[0] + 3, 3, root[2]], [end - 1, 3, side * z], 0.5, 0.3));
     out.push(beam("fin-dark", [ARM_FROM, 0.2, side * HALF], [(ARM_FROM + end) / 2, 0.6, side * ((HALF + z) / 2)], 0.5));
   }
-  return out;
+  // the Ship's feeding arm hangs lower on the same side of the tower, and is out of the way when the arms close on a booster
+  return [...out, ...moved(feedingArm(z === CLOSED_Z), TOWER_X, 0).map((piece): Piece => (piece.kind === "plate" ? { ...piece, frame: { ...piece.frame, o: [piece.frame.o[0], piece.frame.o[1] - CATCH_Y, piece.frame.o[2]] } } : piece))];
 }
 
 const NONE = blank("No source read here gives it.");
@@ -96,7 +100,7 @@ const v3 = STARSHIP_DRAWS.v3;
 const facingAway = (pieces: readonly Piece[]): Piece[] => {
   const quarter = ([x, y, z]: Vec3): Vec3 => [z, y, -x];
   return moved(pieces, 0, 0, 90).map((piece) => {
-    const move = piece.move ? { move: { ...piece.move, pivot: quarter(piece.move.pivot), axis: quarter(piece.move.axis) } } : {};
+    const move = piece.move ? { move: { ...piece.move, pivot: quarter(piece.move.pivot), axis: quarter(piece.move.axis), ...(piece.move.shaft ? { shaft: quarter(piece.move.shaft) } : {}) } } : {};
     if (piece.kind !== "lathe" || !piece.arc) return { ...piece, ...move };
     const arc = piece.arc;
     return { ...piece, ...move, arc: (y: number) => [arc(y)[0] + Math.PI / 2, arc(y)[1] + Math.PI / 2] as const };
