@@ -75,7 +75,7 @@ const clamp = (x: number, low: number, high: number): number => Math.min(high, M
 /** Height above sea level: the ground bends away under a straight line. */
 const heightOf = (field: Field, p: Vec3): number => p[1] + (p[0] * p[0] + p[2] * p[2]) / (2 * field.radius);
 /** Drag of a body falling engines first, by Mach number. Its fall below Mach 3 is read off how Super Heavy slowed. */
-const DRAG = [[0, 0.8], [0.8, 0.9], [1, 1.05], [1.5, 1.1], [2, 1.17], [3, 1.38]] as const;
+const DRAG = [[0, 0.8], [0.8, 0.9], [1, 1.05], [1.5, 1.1], [2, 1.17], [3, 1.38], [3.6, 1.5], [6, 1.4], [25, 1.3]] as const;
 function dragOf(mach: number): number {
   for (let i = 1; i < DRAG.length; i++) {
     const [[a, low], [b, high]] = [DRAG[i - 1]!, DRAG[i]!];
@@ -85,7 +85,7 @@ function dragOf(mach: number): number {
 }
 
 /** What the air does to a craft at a height and a speed, as three areas times the push of the air, newtons: along it, and across it with the sine of the angle and with its square. */
-function airOn({ landing }: Field, height: number, speed: number): { along: number; side: number; flat: number } {
+export function airOn({ landing }: Pick<Field, "landing">, height: number, speed: number): { along: number; side: number; flat: number } {
   const air = standardAtmosphere(Math.max(0, height))!;
   const { base, side, flank, drag } = landing.body;
   const q = 0.5 * air.density * speed * speed;

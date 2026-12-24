@@ -11,14 +11,14 @@ import { openView } from "../replay/open.ts";
 import { add, ease, type Frame, frameAt, mix, outOf, turned } from "../replay/place.ts";
 import type { Rocket } from "../replay/vehicles.ts";
 import type { ByHand, ReplayView } from "../replay/view.ts";
-import type { Lost } from "../replay/wreck.ts";
 import { enough, type Log, type Look, lookBack, lookText } from "./back.ts";
 import { bestOf, keepBest } from "./best.ts";
 import { onPicture, shotOf, sidesFrom, VIEWS } from "./camera.ts";
-import { scarOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
+import { remainsOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
 import { type Advice, adviceAt, countsFor, type Loss, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
 import { type Landing, type LandingId, landingOf, leastOf, placeOf, powerAt, shipsOf, wayTo } from "./landings.ts";
+import { markOn, pin } from "./marks.ts";
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, type Touch, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
 import { CSS } from "./styles.ts";
@@ -375,23 +375,7 @@ export class UchusenLand extends Base {
     const stage = make("div", "stage");
     stage.tabIndex = 0;
     stage.setAttribute("role", "application");
-    const mark = (name: string, ...ways: readonly (readonly [string, string])[]): HTMLElement => {
-      const node = make("div", `over mark ${name}`, stage);
-      node.setAttribute("aria-hidden", "true");
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("viewBox", "-22 -22 44 44");
-      for (const [className, d] of ways) {
-        const way = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        way.setAttribute("class", className);
-        way.setAttribute("d", d);
-        svg.append(way);
-      }
-      node.append(svg);
-      make("span", "", node);
-      return node;
-    };
-    const deck = mark("deck", ["", "M-19-9v-10h10M9-19h10v10M19 9v10h-10M-9 19h-10v-10"]);
-    const lands = mark("lands", ["no", "M-11-11L-4-4M11-11L4-4M-11 11L-4 4M11 11L4 4"], ["ok", "M-10 0L-3 8L11-9"]);
+    const [deck, lands] = [markOn(stage, "deck"), markOn(stage, "lands")];
     const read = make("dl", "over read", stage);
     const row = (className = "") => [make("dt", "", read), make("dd", className, read)] as const;
     const numbers = { height: row("big"), down: row("big"), aside: row(), tilt: row(), left: row() };
@@ -699,21 +683,8 @@ export class UchusenLand extends Base {
     if ("show" in view) this.scene(view, width, height, now);
     else {
       nodes.deck.hidden = nodes.lands.hidden = true;
-      view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, field: this.field!, length: this.rocket![this.field!.landing.craft].height, language: this.language, lost: this.wreck && this.remains(this.wreck).lost });
+      view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, field: this.field!, length: this.rocket![this.field!.landing.craft].height, language: this.language, lost: this.wreck && remainsOf(this.wreck, this.field!, this.since).lost });
     }
-  }
-
-  /** What is left of a lost craft, where that is and how it is turned, and the middle of it all. In pieces it has no place of its own any more: then that is their middle. */
-  private remains(wreck: Wreck): { lost: Lost; at: Vec3; turn: Field["stood"]; middle: Vec3 } {
-    const { chunks, bursts, fire, tall, radius } = wreck;
-    const { landing: { stands }, home, along, pivot } = this.field!;
-    const [whole, more] = chunks as [Wreck["chunks"][number], Wreck["chunks"][number]?];
-    // a part of the hull that was crushed is in none of them
-    const long = chunks.reduce((sum, { from, to }) => sum + to - from, 0);
-    const middle = chunks.reduce<Vec3>((sum, { at, turn, from, to, mid }) => add(sum, add(at, turned(turn, [0, 1, 0]), (from + to) / 2 - mid), (to - from) / long), [0, 0, 0]);
-    const scar = scarOf(wreck);
-    const deck = stands.kind === "deck" ? { along, hull: stands.hull, clear: stands.clear } : null;
-    return { lost: { home, t: this.since, tall, radius, chunks, bursts, fire, scar: scar && { ...scar, deck } }, at: more ? middle : add(whole.at, turned(whole.turn, [0, 1, 0]), pivot - whole.mid), turn: whole.turn, middle };
   }
 
   /** The 3D picture and the two marks on it. */
@@ -724,7 +695,7 @@ export class UchusenLand extends Base {
     const [all, few] = landing.burning;
     const { position: flown, lean, lie } = this.now();
     const gap = Math.max(0, clearance(field!, { ...fly!, position: flown, lean, lie }));
-    const left = wreck && this.remains(wreck);
+    const left = wreck && remainsOf(wreck, field!, this.since);
     const [position, turn] = left ? [left.at, left.turn] : [flown, turnOf(field!, { lean, lie })];
     const nose = left ? turned(turn, [0, 1, 0]) : noseOf(field!, { lean, lie });
     const [latitude, longitude, high] = metresToPlace(outOf(home, position));
@@ -756,8 +727,8 @@ export class UchusenLand extends Base {
     view.resize(width, height);
     view.draw(this.line!, this.state.t, 1, { follow: landing.craft, camera: "chase", reader: UNMOVED, hand }, now);
     const deck = stands.kind === "tower" ? stands.rails : stands.deck;
-    this.pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180 && !result);
-    this.pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
+    pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180 && !result);
+    pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
   }
 
   /** The camera on a craft that is lost. It goes on looking as it did, turns from the place to land to where the craft is and then to its fire, and stands farther off for a large one. */
@@ -783,15 +754,6 @@ export class UchusenLand extends Base {
     const fold = ease(1.45, 0.5, lie);
     const pair = (rest: number, dip: number) => [mix(rest + dip - rolls, POSE_LIMITS.flaps, fold), mix(rest + dip + rolls, POSE_LIMITS.flaps, fold)] as const;
     return { flaps: { fore: pair(38, dips), aft: pair(30, -dips) } };
-  }
-
-  /** Puts a mark on the picture, or at its edge where the place itself is outside it. */
-  private pin(node: HTMLElement, { x, y, ahead }: ReturnType<typeof onPicture>, width: number, height: number, shown: boolean): void {
-    node.hidden = !shown || !ahead;
-    if (node.hidden) return;
-    const [left, top] = [Math.min(width - 24, Math.max(24, x * width)), Math.min(height - 24, Math.max(24, y * height))];
-    node.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
-    node.classList.toggle("low", top > height - 48);
   }
 
   /** The numbers and words of this moment, the stick and the lever. */

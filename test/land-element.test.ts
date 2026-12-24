@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { DECKS, FEET } from "../src/data/decks.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
-import type { Wreck } from "../src/land/crash.ts";
+import { remainsOf, type Wreck } from "../src/land/crash.ts";
 import type { LandState, UchusenLand } from "../src/land/element.ts";
 import { type Fly, needed } from "../src/land/fly.ts";
 import type { Sides } from "../src/land/judge.ts";
@@ -11,7 +11,6 @@ import { type Deck, landingOf, shipsOf } from "../src/land/landings.ts";
 import { type Field, tiltOf } from "../src/land/places.ts";
 import { loadWay } from "../src/land/way.ts";
 import { paceText, WORDS } from "../src/land/words.ts";
-import type { Vec3 } from "../src/physics/vector.ts";
 import { type PageCanvas, type PageNode, page, Reflections, Renderer, renderers, until } from "./stage.ts";
 
 const made = vi.hoisted(() => ({}) as { Renderer: unknown; Reflections: unknown });
@@ -710,7 +709,7 @@ describe("the pictures", () => {
     const { land } = seen;
     const renderer = renderers.at(-1)!;
     const { parts } = (land as unknown as { view: { parts: { booster: { group: { visible: boolean } } } } }).view;
-    const remains = () => (land as unknown as { view: { remains: { group: { visible: boolean } } | null } }).view.remains;
+    const remains = () => (land as unknown as { view: { remains: Record<string, { group: { visible: boolean } }> } }).view.remains.booster;
     await until(() => page.frame() + Number(Boolean(remains())) && remains(), "the shapes of a wreck");
     let [most, held] = [0, [0, 0, 0]];
     for (let i = 0; i < 20; i++) {
@@ -804,9 +803,9 @@ describe("the pictures", () => {
     inside.fly = { ...inside.fly!, position: [600, 130, 300], velocity: [0, -110, 0], lean: [0, 0] };
     run(1.5);
     assert.match(numbers()["Below the arms"] ?? "", /^[1-9]\d m$/, "it lies on the ground, not at the arms");
-    const { wreck } = land as unknown as { wreck: Wreck };
+    const { wreck, field } = land as unknown as { wreck: Wreck; field: Field };
     assert.ok(wreck.chunks.length > 1 && wreck.chunks.reduce((sum, { from, to }) => sum + to - from, 0) < wreck.tall * 0.95, `in ${wreck.chunks.length} pieces, and shorter`);
-    const { middle } = (land as unknown as { remains: (wreck: Wreck) => { middle: Vec3 } }).remains(wreck);
+    const { middle } = remainsOf(wreck, field, 0);
     assert.ok(wreck.chunks.some(({ at }) => Math.hypot(...at.map((x, i) => x - middle[i]!)) < 30), `${middle}`);
   }, 60_000);
 

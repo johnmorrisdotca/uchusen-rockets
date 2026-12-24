@@ -146,8 +146,9 @@ export class ReplayView {
   /** Starbase's steel, made when a flight from there is first shown. */
   private tower: LaunchTower | null = null;
   private flood: Floodlight | null = null;
-  /** What is left of a craft that a reader has lost. It comes with the first landing flown by hand. */
-  private remains: Remains | null = null;
+  /** What is left of each craft that a reader has flown, once it is lost. It comes with the first craft flown by hand. */
+  private remains: Record<string, Remains> = {};
+  private Remains: typeof Remains | null = null;
   private asked = false;
   private twin: Group | null = null;
   private tanks: Group | null = null;
@@ -547,7 +548,7 @@ export class ReplayView {
     if (!path || this.gone) return;
     for (const [craft, state] of Object.entries(this.states)) craftAt(path, craft, t, state);
     renderer.info.reset();
-    if (looking.hand && !this.asked) void this.ready();
+    if ((looking.hand ?? small?.looking.hand) && !this.asked) void this.ready();
     this.picture(path, line, t, rate, looking, now, { x: 0, y: 0, ...this.size }, true);
     if (small) {
       // the shadows were cast round the main picture's craft: the small one is lit without them, and nothing is cast again
@@ -567,9 +568,7 @@ export class ReplayView {
     this.asked = true;
     const { Remains } = await import("./wreck.ts");
     if (this.gone) return;
-    const { uSun, uSky, uToSun } = this.cloud.mesh.material.uniforms as Record<"uSun" | "uSky" | "uToSun", { value: Color | Vector3 }>;
-    this.remains = new Remains({ uSun, uSky, uToSun });
-    this.near.add(this.remains.group);
+    this.Remains = Remains;
     this.options.changed();
   }
 
@@ -698,7 +697,7 @@ export class ReplayView {
     this.reflect(main, here, sun, sunHere[1], state.height, now);
 
     this.stand(path, here, t, states, light, dark, looking);
-    this.burn(here, states, shot.eye, land, dark, hand);
+    this.burn(here, states, shot.eye, land, dark, looking);
     if (main) this.mark(path, follow, states, here, t, height);
     this.focal[main ? 0 : 1] = height / 2 / half;
 
@@ -766,6 +765,8 @@ export class ReplayView {
   /** Stands the craft, the tower, the flames and the glow where they are at this moment. */
   private stand(path: FlightPath, here: Frame, t: number, states: Record<string, CraftState>, light: readonly [number, number, number], dark: number, { follow, hand }: Looking): void {
     this.wardrobe.loss.uLeft.value = 1;
+    // each picture shows only what its own craft has left
+    for (const { group } of Object.values(this.remains)) group.visible = false;
     const seconds = Math.abs(t) % 5_000;
     const turnHere = new Matrix4();
     // the flames share a few settings: what the followed craft needs is set last
@@ -796,7 +797,7 @@ export class ReplayView {
       turnHere.set(a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1);
       part.group.quaternion.setFromRotationMatrix(turnHere).multiply(new Quaternion(...state.turn));
       turnParts(part.movers, own?.pose ?? poseAt(path, craft, state, part.draw.folding));
-      if (own) this.wreck(own, part, here);
+      if (own) this.wreck(own, craft, part, here);
       const burning = state.engines;
       const floor = -state.height + (state.base < 3_000 && t > path.parted ? (this.lands.find((one) => one.craft === craft)?.deck ?? 0) : 0);
       const lit = pickBells(part.draw.bells, burning);
@@ -849,15 +850,21 @@ export class ReplayView {
   }
 
   /** What is left of a craft flown by hand: its legs as they fold, and once it is in pieces those in its place. */
-  private wreck({ legs, lost }: ByHand, part: Part, here: Frame): void {
+  private wreck({ legs, lost }: ByHand, craft: string, part: Part, here: Frame): void {
     if (legs)
       for (const mover of part.movers.filter(({ name }) => name === "legs")) {
         const { x, z } = mover.node.position;
         // from its foot at the height of the hull's lower end to standing is that part of a leg's whole turn
         turnParts([mover], { legs: 1 - 0.18 * (1 - legs[Math.round((Math.atan2(x, z) / RAD / 360) * legs.length + legs.length - 0.5) % legs.length]!) });
       }
-    const { remains, renderer } = this;
-    if (!remains) return;
+    const { renderer } = this;
+    if (!this.Remains) return;
+    if (!this.remains[craft]) {
+      const { uSun, uSky, uToSun } = this.cloud.mesh.material.uniforms as Record<"uSun" | "uSky" | "uToSun", { value: Color | Vector3 }>;
+      this.remains[craft] = new this.Remains({ uSun, uSky, uToSun });
+      this.near.add(this.remains[craft].group);
+    }
+    const remains = this.remains[craft];
     // not for the shape that stands in until the model's file is here: its materials would be let go while the browser still works on them
     if ((!part.waits || lost) && remains.dress(part.shape, this.wardrobe)) renderer.compile(remains.group, this.camera, this.near);
     if (!lost) remains.hide();
@@ -868,10 +875,10 @@ export class ReplayView {
   }
 
   /** The light that engines burning close to the ground throw on the hull, the tower and the sea, or the fire of a craft that is lost. By day the Sun is far brighter. */
-  private burn(here: Frame, states: Record<string, CraftState>, eye: Vec3, land: Frame, dark: number, hand: ByHand | null): void {
-    const fire = hand?.lost && this.remains?.light;
+  private burn(here: Frame, states: Record<string, CraftState>, eye: Vec3, land: Frame, dark: number, { follow, hand }: Looking): void {
+    const fire = hand?.lost && this.remains[follow]?.light;
     if (fire) {
-      const at = outOf(hand.lost!.home, fire.at);
+      const at = outOf(hand!.lost!.home, fire.at);
       const strong = fire.strong * fire.wide * mix(1, 2.5, dark);
       this.blaze.position.set(...into(here, at));
       this.blaze.intensity = strong;
@@ -981,7 +988,7 @@ export class ReplayView {
     this.gone = true;
     this.clear();
     this.flood?.dispose();
-    this.remains?.dispose();
+    for (const one of Object.values(this.remains)) one.dispose();
     this.tower?.dispose();
     if (this.tanks) drop(this.tanks, this.wardrobe);
     this.water.geometry.dispose();
