@@ -59,7 +59,7 @@ const ASSIST_WORDS: Readonly<Record<Assist, WordKey>> = { both: "both", upright:
  */
 export interface LandState {
   landing: string;
-  /** The ship that it lands on, or null at a tower. */
+  /** The ship that it lands on, or null at a tower and on the Moon. */
   ship: string | null;
   assist: Assist;
   phase: "loading" | "ready" | "flying" | "paused" | "over";
@@ -232,7 +232,7 @@ export class UchusenLand extends Base {
     return landingOf(this.getAttribute("landing")).id as LandingId;
   }
 
-  /** The ship it lands on, or null at a tower. */
+  /** The ship it lands on, or null at a tower and on the Moon. */
   get ship(): ShipId | null {
     const ships = shipsOf(this.landing);
     return ships.find((one) => one === this.getAttribute("ship")) ?? ships[0] ?? null;

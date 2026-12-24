@@ -218,6 +218,24 @@ test("New Glenn has one ship, so there is no choice of ships and no flight to wa
   await expect(button(page, "watch")).toBeVisible();
 });
 
+test("Apollo 11 lands on the Moon: no choice of ships, its own words, and points for being near Eagle's place", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.clock.install();
+  await page.goto(URL);
+  await ready(page);
+  await button(page, "landing").getByText("Apollo 11", { exact: true }).click();
+  await expect.poll(() => read(page, (node) => `${node.landing} ${node.ship}`)).toBe("apollo-11 null");
+  await expect(button(page, "ship")).toBeHidden();
+  await expect(button(page, "watch")).toBeHidden();
+  await expect(button(page, "goal")).toContainText("West Crater");
+  await expect(page).toHaveURL(/landing=apollo-11/);
+  await ready(page);
+  await button(page, "go").click();
+  await expect.poll(() => read(page, (node) => node.playing)).toBe(true);
+  await steered(page);
+  expect(await read(page, (node) => node.score)).toBeGreaterThan(80);
+});
+
 test("a ship lies flat until the reader stands it up with F, and only a ship has that button", async ({ page }) => {
   await page.addInitScript(NO_WEBGL);
   await page.clock.install();
