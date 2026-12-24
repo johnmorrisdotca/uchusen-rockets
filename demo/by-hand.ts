@@ -21,9 +21,11 @@ export interface FlightPage {
   defaults: Readonly<Record<string, string>>;
   /** Paragraphs whose words follow a choice: the paragraph's id, and that choice. */
   follow: Readonly<Record<string, string>>;
+  /** Choices that are there only while another one has a value: the choice, and that other one with its value. */
+  only?: Readonly<Record<string, readonly [name: string, value: string]>>;
 }
 
-export function flightPage({ id, words, guide, choices, defaults, follow }: FlightPage): void {
+export function flightPage({ id, words, guide, choices, defaults, follow, only = {} }: FlightPage): void {
   const flight = get<Flight>(id);
   const names = Object.keys(choices);
   const address = createAddressState({ defaults: { ...defaults } });
@@ -45,6 +47,10 @@ export function flightPage({ id, words, guide, choices, defaults, follow }: Flig
       const buttons = get<ChoiceButtonsElement>(name);
       buttons.lang = language;
       buttons.words = { group: word(`_${name}`) };
+      // the flight can change a choice too
+      buttons.value = now(name);
+      const [other, value] = only[name] ?? [];
+      buttons.hidden = other !== undefined && now(other) !== value;
     }
     for (const [node, name] of Object.entries(follow)) get(node).textContent = word(`${node[0]!.toUpperCase()}${node.slice(1)}_${now(name)}`);
     go.textContent = word(flight.playing ? "ldPause" : "ldStart");

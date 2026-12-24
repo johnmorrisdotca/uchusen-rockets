@@ -1,3 +1,12 @@
-/* What a whole mission changes on the launch's page: it has no cameras to choose, so its clock has a line of its own. */
+/* What a whole mission changes on the launch's page: where it starts and who flies what come first, and there are no cameras to choose, so its clock has a line of its own. */
+.lh.ms #start:has(+ [hidden]) { grid-column: 1 / -1; }
 .lh.ms #speed { grid-column: 1 / -1; }
 .lh.ms #hints { grid-column: span 3; }
+/* one line more of choices than the launch has, all on a phone's first screen */
+@media (max-width: 900px) {
+  .lh.ms .ld-stage { height: clamp(300px, 100svh - 33.1rem, 60svh); }
+  .ms .lh-choices { gap: 0.4rem; }
+}
+@media (max-width: 960px) and (max-height: 500px) {
+  .lh.ms .ld-stage { height: 94svh; }
+}

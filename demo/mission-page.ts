@@ -1,5 +1,5 @@
-// The page of a whole mission by hand: what the computer helps with, how fast the clock runs, and the hints.
-import { SPEEDS } from "../src/mission/element.ts";
+// The page of a whole mission by hand: where it starts, which stage the reader flies, what the computer helps with, how fast the clock runs, and the hints.
+import { SPEEDS, STARTS } from "../src/mission/element.ts";
 import { setReplayAssets } from "../src/mission/index.ts";
 import { flightPage } from "./by-hand.ts";
 
@@ -8,7 +8,8 @@ flightPage({
   id: "mission",
   words: "ms",
   guide: "fly-a-mission",
-  choices: { assist: ["both", "upright", "power", "none"], speed: SPEEDS.map(String), slow: ["on", "off"], hints: ["on", "off"] },
-  defaults: { assist: "both", speed: "4", slow: "on", hints: "on" },
+  choices: { start: STARTS, craft: ["first", "second"], assist: ["both", "upright", "power", "none"], speed: SPEEDS.map(String), slow: ["on", "off"], hints: ["on", "off"] },
+  defaults: { start: "pad", craft: "first", assist: "both", speed: "4", slow: "on", hints: "on" },
   follow: { helps: "assist" },
+  only: { craft: ["start", "pad"] },
 });
