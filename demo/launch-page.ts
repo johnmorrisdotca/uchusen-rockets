@@ -40,7 +40,8 @@ if (yours !== null && Object.values(ROCKETS).includes(yours)) yours = null;
 const show = (tab: string): void => {
   shown = tab;
   node("choices").hidden = node("helps").hidden = tab !== "settings";
-  node("rocket-tab").hidden = tab !== "rocket";
+  // what the figures rest on belongs to the rocket
+  node("rocket-tab").hidden = node("basis").hidden = tab !== "rocket";
 };
 const tabs = row("show", "tabs", (value) => {
   show(value);
@@ -84,7 +85,8 @@ function speak(language: Language): void {
   const own = build !== null;
   node("goal").textContent = say(language, own ? "lhGoalOwn" : "lhGoal", { name: plan?.label ?? "" });
   node("basis").textContent = say(language, own ? "lhBasisOwn" : "lhBasis");
-  node("goal").hidden = node("basis").hidden = own && !plan;
+  node("goal").hidden = own && !plan;
+  node("basis").hidden = shown !== "rocket" || (own && !plan);
   node<HTMLButtonElement>("go").disabled = node<HTMLButtonElement>("again").disabled = document.body.dataset.phase === "refused";
   loads.hidden = !own || !plan;
   node("plan").hidden = !plan;
