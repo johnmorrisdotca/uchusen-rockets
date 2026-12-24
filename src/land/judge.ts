@@ -66,13 +66,16 @@ export interface Score {
   touch: Touch;
 }
 
-/** The score of a landing. A craft that is lost gets nothing for standing straight or for saving propellant, and nothing at all if it missed the place or struck the tower. */
+/** Whether something counts in the score: for a craft that is lost not how straight it stood or what propellant it saved, and nothing at all if it missed the place or struck the tower. */
+export const countsFor = (key: (typeof MEASURES)[number], loss: Loss | null): boolean => !loss || (loss !== "missed" && loss !== "struck" && key !== "tilt" && key !== "left");
+
+/** The score of a landing. */
 export function scoreOf(touch: Touch, { limits, points: counts }: Landing): Score {
   const { on, speed, tilt, left } = touch;
   const loss = on === "sea" || on === "ground" ? "missed" : on === "struck" ? "struck" : speed > limits.speed ? "too-fast" : tilt > limits.tilt ? "tipped" : on === "edge" ? "edge" : null;
   const points = { speed: 0, distance: 0, tilt: 0, left: 0 };
   for (const key of MEASURES) {
-    if (loss === "missed" || loss === "struck" || (loss && (key === "tilt" || key === "left"))) continue;
+    if (!countsFor(key, loss)) continue;
     const { most, best, none } = counts[key];
     points[key] = Math.round(most * Math.min(1, Math.max(0, (touch[key] - none) / (best - none))));
   }

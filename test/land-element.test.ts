@@ -6,7 +6,7 @@ import type { LandState, UchusenLand } from "../src/land/element.ts";
 import { type Fly, needed } from "../src/land/fly.ts";
 import type { Sides } from "../src/land/judge.ts";
 import { type Field, tiltOf } from "../src/land/places.ts";
-import { WORDS } from "../src/land/words.ts";
+import { paceText, WORDS } from "../src/land/words.ts";
 import { type PageCanvas, type PageNode, page, Reflections, Renderer, renderers, until } from "./stage.ts";
 
 const made = vi.hoisted(() => ({}) as { Renderer: unknown; Reflections: unknown });
@@ -190,7 +190,8 @@ describe("a landing on the page", () => {
     assert.equal(seen.inside.fly!.touch!.on, "sea");
     assert.equal(land.score, 0);
     run(3);
-    assert.ok(part("score").textContent.includes(WORDS.en.missed));
+    const text = part("score").textContent;
+    assert.ok(text.includes(WORDS.en.missed) && text.includes(WORDS.en.nothing) && !text.includes(" / 40"), text);
     const best = told.at(-1)!.best!;
     assert.ok(best >= 75, "the best of this page's earlier landing stays");
     assert.ok(part("score").textContent.includes(`Best with this assist: ${best}`));
@@ -659,6 +660,7 @@ describe("the pictures", () => {
       tooFast(seen);
       run(3, 1000 / 20);
       assert.deepEqual([parts.booster.group.visible, remains()!.group.visible], [false, true], "in pieces");
+      assert.ok(seen.part("stick").hidden && seen.part("lever").hidden, "nothing is left to steer");
       most = Math.max(most, land.cost.calls);
       const now = [renderer.held.shapes.size, renderer.held.materials.size, renderer.held.textures.size];
       if (i) assert.deepEqual(now, held, `crash ${i + 1}`);
@@ -700,6 +702,21 @@ describe("the pictures", () => {
     assert.equal(seen.inside.fly!.touch!.on, "deck");
   }, 60_000);
 
+  test("a craft that comes down far from the place to land stays in the picture", async () => {
+    page.webgl = true;
+    const seen = await open();
+    const { land, inside } = seen;
+    land.play();
+    inside.fly = { ...inside.fly!, position: [600, 40, 300], velocity: [0, -20, 0], lean: [0, 0] };
+    const { marks } = (land as unknown as { view: { marks: { craft: string; x: number; y: number }[] } }).view;
+    for (let i = 0; i < 100 && land.score === null; i++) {
+      page.frame();
+      const { x, y } = marks.find((one) => one.craft === "booster")!;
+      assert.ok(x > 0.1 && x < 0.9 && y > 0.05 && y < 0.95, `${x}, ${y}`);
+    }
+    assert.equal(inside.fly!.touch!.on, "sea");
+  }, 60_000);
+
   test("on a phone the craft keeps clear of the score", async () => {
     page.webgl = true;
     const seen = await open({}, [390, 455]);
@@ -727,7 +744,7 @@ describe("the look back after a loss", () => {
     assert.ok(part("score").textContent.includes(WORDS.en.look), part("score").textContent);
     await until(() => inside.look !== undefined, "the look back");
     const text = part("score").textContent;
-    for (const words of [/It could still be saved \d+(\.\d)? s before the end, [\d,]+ m above the deck\./, /From there, steering (left|right|towards you|away from you) would have saved it\./, /This starts 3 s before that moment\./]) assert.match(text, words);
+    for (const words of [/The last moment to save it was \d+(\.\d)? s before the end, [\d,]+ m above the deck\./, /From there, steering (left|right|towards you|away from you) would have saved it\./, /This starts 3 s before that moment\./]) assert.match(text, words);
     const { n } = inside.look!;
     const was = inside.log.flies[n - 180]!;
     inBack(seen, "button")[0]!.dispatchEvent(new Event("click"));
@@ -774,7 +791,12 @@ describe("the look back after a loss", () => {
     run(6);
     assert.ok(part("score").textContent.includes(WORDS.en.dry), part("score").textContent);
     await until(() => inBack(seen, "button")[0], "the look back");
-    assert.match(part("score").textContent, /The engine was lit [\d.]+ s too early\./);
+    const text = part("score").textContent;
+    assert.match(text, /The engine was lit [\d.]+ s too early\./);
+    assert.ok(text.includes(WORDS.en.only) && text.includes("0 / 40") && !text.includes("/ 20"), text);
+    // the numbers stay as it touched down
+    const { down, side } = seen.inside.fly!.touch!;
+    assert.deepEqual([seen.numbers()["Falling at"], seen.numbers().Sideways], [paceText(down, "en"), paceText(side, "en")]);
   }, 30_000);
 
   test("with less motion there is one picture of how it ended, and the score is there at once", async () => {

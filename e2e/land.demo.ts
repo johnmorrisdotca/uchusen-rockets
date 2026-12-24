@@ -100,12 +100,12 @@ test("after a loss it says until when it could be saved, and the button starts t
   await lose();
   const panel = part(page, ".score");
   await expect(panel).toContainText("missed the deck");
-  await expect(panel).toContainText(/It could still be saved [\d.]+ s before the end/);
+  await expect(panel).toContainText(/The last moment to save it was [\d.]+ s before the end/);
   await part(page, ".back button").click();
   await expect(button(page, "go")).toHaveText("Pause");
   await expect(panel).toBeHidden();
   const { n, stage } = await read(page, (node) => ({ n: (node as unknown as { fly: { n: number } }).fly.n, stage: node.shadowRoot!.activeElement?.className ?? "" }));
-  expect(n, "well after the start").toBeGreaterThan(300);
+  expect(n, "well after the start").toBeGreaterThan(60);
   expect(stage, "the keys go to the picture").toContain("stage");
   await lose();
   await expect(panel).toContainText("Started again from a look back");

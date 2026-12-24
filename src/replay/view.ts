@@ -84,6 +84,8 @@ interface Part {
   /** The craft, moved down so that the tracked point is where it should be. */
   body: Group;
   shape: Group;
+  /** A model file is still to come for it. */
+  waits: boolean;
   movers: Mover[];
   flames: PartPlumes;
   plume: Plume;
@@ -354,13 +356,14 @@ export class ReplayView {
         body.add(...shells.halves);
         for (const half of shells.halves) this.shadows(half);
       }
-      const part: Part = { draw, group, body, shape, movers, flames, plume, shells, pivot, spans: [], sides, spots: spotsOf(path, craft, sides, endOf(path, craft)) };
+      const part: Part = { draw, group, body, shape, waits: Boolean(draw.file), movers, flames, plume, shells, pivot, spans: [], sides, spots: spotsOf(path, craft, sides, endOf(path, craft)) };
       this.parts[craft] = part;
       this.states[craft] = emptyState();
       this.shadows(shape);
       if (draw.file)
         void painted(`${this.options.assets}models/${draw.file}`, this.wardrobe, draw.tiled).then(
           (model) => {
+            part.waits = false;
             if (this.gone || turn !== this.loading || (draw.folding && !moves(model, part))) return drop(model.group, this.wardrobe);
             drop(part.shape, this.wardrobe);
             part.shape = model.group;
@@ -369,7 +372,9 @@ export class ReplayView {
             this.shadows(model.group);
             this.options.changed();
           },
-          () => undefined,
+          () => {
+            part.waits = false;
+          },
         );
     }
     for (const [craft, part] of Object.entries(this.parts)) part.spans = this.spansOf(path, craft);
@@ -815,7 +820,8 @@ export class ReplayView {
       }
     const { remains, renderer } = this;
     if (!remains) return;
-    if (remains.dress(part.shape, this.wardrobe)) renderer.compile(remains.group, this.camera, this.near);
+    // not for the shape that stands in until the model's file is here: its materials would be let go while the browser still works on them
+    if ((!part.waits || lost) && remains.dress(part.shape, this.wardrobe)) renderer.compile(remains.group, this.camera, this.near);
     if (!lost) remains.hide();
     else {
       set(remains.group, here, lost.home);

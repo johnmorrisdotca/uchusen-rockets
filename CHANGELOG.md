@@ -2,9 +2,9 @@
 
 ## [Unreleased]
 
-- A landing that you lose now ends the way it was flown: the rocket breaks up on the deck, falls over, tips into the sea or hits the tower, with a fire as large as the propellant left. Running out of propellant is its own way to lose, with a warning in time. 自分で操縦した着陸に失敗すると、そのときの速さや傾きのとおりの結末になります。ロケットは、甲板で壊れたり、倒れたり、海へ落ちたり、タワーにぶつかったりします。火の大きさは、残った推進剤で変わります。推進剤がなくなって失敗することもあり、その前に知らせます。
-- After a lost landing, a look back says until when it could still be saved and what would have done it, and a button starts there again. 着陸に失敗したあと、いつまでなら間に合ったかと、何をすれば助かったかを振り返りで伝えます。ボタンを押すと、その少し前からもう一度始められます。
-- In the flight view the small picture no longer covers the followed craft when you make it larger: the craft moves to the free part. 飛行の画面で、小さい画面を大きくしても、大きい画面の機体が隠れなくなりました。機体は、空いている側に移ります。
+- A landing that you lose now ends the way it was flown: the rocket breaks up on the deck, falls over, tips into the sea or hits the tower, with a fire as large as the propellant left. Running out of propellant is its own way to lose, with a warning in time. 自分で操縦した着陸に失敗すると、そのときの速さや傾きに合わせた終わり方になります。ロケットは、甲板で壊れたり、倒れたり、海へ落ちたり、タワーにぶつかったりします。火の大きさは、残った推進剤で変わります。推進剤がなくなって失敗することもあり、その前に知らせます。
+- After a lost landing, a look back says when the last moment to save it was and what would have done it, and a button starts there again. 着陸に失敗したあと、助かる最後のチャンスがいつだったかと、何をすれば助かったかを振り返りで伝えます。ボタンを押すと、その少し前からもう一度始められます。
+- In the flight view the small picture no longer covers the followed craft when you make it larger: the craft moves to the free part. 飛行の画面で、小さい画面を大きくしても、大きい画面で追いかけている機体が隠れなくなりました。機体は、空いている側に移ります。
 
 ## [0.48.0] - 2026-12-24
 

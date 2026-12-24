@@ -17,7 +17,7 @@ import { bestOf, keepBest } from "./best.ts";
 import { onPicture, shotOf, sidesFrom, VIEWS } from "./camera.ts";
 import { scarOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
-import { type Advice, adviceAt, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
+import { type Advice, adviceAt, countsFor, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
 import { type Landing, type LandingId, landingOf, leastOf, powerAt, wayTo } from "./landings.ts";
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
@@ -726,11 +726,13 @@ export class UchusenLand extends Base {
 
   /** The camera on a craft that is lost. It goes on looking as it did, turns from the place to land to where the craft is and then to its fire, and stands farther off for a large one. */
   private wreckage(whole: Vec3, position: Vec3, view: (typeof VIEWS)["deck" | "tower" | "ship"], from: Omit<Parameters<typeof shotOf>[0], "at" | "nose" | "view">): Shot {
-    const fire = this.wreck!.bursts.find(({ kind }) => kind === "fire");
-    const burns = fire ? ease(fire.t, fire.t + 1.5, this.since) : 0;
-    const middle = fire ? add(whole, add(fire.at, whole, -1), 0.75 * burns) : whole;
+    let [middle, wide] = [whole, 1];
+    for (const fire of this.wreck!.bursts.filter(({ kind }) => kind === "fire")) {
+      const burns = ease(fire.t, fire.t + 1.5, this.since);
+      middle = add(middle, add(fire.at, middle, -1), 0.75 * burns);
+      wide = Math.max(wide, mix(1, fire.wide / (48 * view.far), burns));
+    }
     const [x, y, z] = add(middle, [0, 1, 0], from.pivot - from.length / 2);
-    const wide = fire ? mix(1, Math.max(1, fire.wide / (48 * view.far)), burns) : 1;
     const away = 1 - ease(0, 2.5, this.since);
     const { eye, look, ...rest } = shotOf({ ...from, at: [x * away, y, z * away], nose: [0, 1, 0], view: { ...view, low: Math.min(view.low, middle[1] * 0.4, middle[1] - 12), far: view.far * wide } });
     const off = add([x, y, z], position, -1);
@@ -763,12 +765,14 @@ export class UchusenLand extends Base {
     const set = (node: HTMLElement, text: string) => {
       if (node.textContent !== text) node.textContent = text;
     };
-    const [u, climb, v] = result ? ([0, 0, 0] as const) : fly.velocity;
+    // of a craft that is lost they stay as it touched down
+    const last = result?.loss ? result.touch : null;
+    const [u, climb, v] = last ? [last.side, -last.down, 0] : result ? [0, 0, 0] : fly.velocity;
     set(nodes.numbers.height[1], metresText(Math.max(0, clearance(field, fly)), language));
     set(nodes.numbers.down[0], this.say(climb > 0.3 ? "up" : "down"));
     set(nodes.numbers.down[1], paceText(Math.abs(climb), language));
     set(nodes.numbers.aside[1], paceText(Math.hypot(u, v), language));
-    set(nodes.numbers.tilt[1], degreesText(result ? 0 : tiltOf(field, fly), language));
+    set(nodes.numbers.tilt[1], degreesText(last ? last.tilt : result ? 0 : tiltOf(field, fly), language));
     const left = leftIn(field.landing, fly);
     set(nodes.numbers.left[1], kiloText(left, language));
     nodes.numbers.left[1].classList.toggle("low", left < 1_000 || this.spares < SPARE);
@@ -790,8 +794,8 @@ export class UchusenLand extends Base {
     nodes.need.style.bottom = `${(onLever(wanted(field, fly)) * 100).toFixed(1)}%`;
     const { flip } = field.landing;
     nodes.need.hidden = result !== null || (fly.lie > STANDS && !fly.flips);
-    nodes.stick.hidden = nodes.lever.hidden = !nodes.score.hidden;
-    nodes.flip.hidden = !flip || !nodes.score.hidden;
+    nodes.stick.hidden = nodes.lever.hidden = Boolean(result?.loss) || !nodes.score.hidden;
+    nodes.flip.hidden = !flip || nodes.stick.hidden;
     nodes.flip.classList.toggle("now", line !== false && line?.say === "flip");
     nodes.flip.classList.toggle("done", fly.flips);
     set(nodes.lever.firstElementChild as HTMLElement, `${say(language, "power")} ${powerText(result ? 0 : fly.power, language)}`);
@@ -800,7 +804,7 @@ export class UchusenLand extends Base {
   /** The score, and how each thing counted. */
   private tally(): void {
     const { language, nodes, assist } = this;
-    const { points, result, total, touch } = this.result!;
+    const { loss, points, result, total, touch } = this.result!;
     const landing: Landing = landingOf(this.landing);
     const known = MEASURES.some((key) => landing.real[key]);
     const table = document.createElement("table");
@@ -818,7 +822,7 @@ export class UchusenLand extends Base {
       cell("td", measureText(key, touch[key], language), null, row);
       const real = landing.real[key]?.value;
       if (known) cell("td", real === undefined || real === null ? "" : measureText(key, real, language), null, row);
-      cell("td", `${points[key]} / ${landing.points[key].most}`, null, row);
+      cell("td", countsFor(key, loss) ? `${points[key]} / ${landing.points[key].most}` : "–", null, row);
     }
     const best = bestOf(landing.id, assist);
     const how = [say(language, "assist", { name: say(language, ASSIST_WORDS[assist]) }), ...(this.retried ? [say(language, "retried")] : best ? [this.record ? say(language, "first") : say(language, "best", { n: best })] : [])];
@@ -829,6 +833,7 @@ export class UchusenLand extends Base {
       make("p", how.join(language === "ja" ? "　" : ". "), "how"),
       ...(this.wreck ? [this.back(result === "dry")] : []),
       table,
+      ...(loss ? [make("p", this.say(countsFor("speed", loss) ? "only" : "nothing"), "note")] : []),
       make("p", `${known ? "" : `${this.say("unknown")} `}${this.say("burn", { n: Math.round(touch.burned), m: landing.burn })}`, "note"),
     );
     nodes.score.hidden = false;

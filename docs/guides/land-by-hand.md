@@ -93,7 +93,7 @@ The picture goes on from the state the rocket came down in: its speed, its lean,
 
 The fire burns on, and its mark stays on the deck or the ground until the next try. Without propellant there is only a small fire. A reader who prefers less motion sees one still picture of the end.
 
-Then comes a short look back. It says until when the rocket could still be saved, and which one thing would have done it: the power, the steering or the flip. The package calculates this by flying the same landing again from earlier and earlier steps, with the computer at that one control and everything else as the reader did it. If the engine was lit much too early or too late, it says that too.
+Then comes a short look back. It says when the last moment to save the rocket was, and which one thing would have done it: the power, the steering or the flip. The package calculates this by flying the same landing again from earlier and earlier steps, with the computer at that one control and everything else as the reader did it. If the engine was lit much too early or too late, it says that too.
 
 **Try again from here** starts 3 seconds before that moment. A score made that way is marked, and never becomes the best score.
 

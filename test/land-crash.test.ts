@@ -253,7 +253,7 @@ describe("the look back", () => {
     assert.ok(one.look.power > 0.2 && one.look.sooner! < -1, JSON.stringify(one.look));
     assert.equal(saved(one, one.look.n), true, "from there it can be saved");
     assert.equal(saved(one, one.look.n + 60), false, "and a second later it cannot");
-    assert.match(words(one), /^It could still be saved [\d.]+ s before the end, [\d,]+ m above the deck\. More power from there would have saved it\. The engine was lit [\d.]+ s too late\.$/);
+    assert.match(words(one), /^The last moment to save it was [\d.]+ s before the end, [\d,]+ m above the deck\. More power from there would have saved it\. The engine was lit [\d.]+ s too late\.$/);
     assert.ok(one.pieces > 200, "in small pieces of work");
   }, 30_000);
 
@@ -293,6 +293,6 @@ describe("the look back", () => {
     assert.equal(text({ by: "power", power: -1, sooner: 0.4 }), "Less power from there would have saved it.");
     assert.equal(text({ by: "power", power: 1, sooner: -3, over: 1_234 }, true), "More power from there would have saved it. It used 1,230 kg more propellant than the computer needs.");
     assert.equal(text({ by: "all" }), "From there it needed the flip, the right power and the right steering together.");
-    assert.deepEqual(lookText(field, log, null, true, sidesFrom(0), "ja"), ["間に合う瞬間は見つかりませんでした。"]);
+    assert.deepEqual(lookText(field, log, null, true, sidesFrom(0), "ja"), ["助かるチャンスは見つかりませんでした。"]);
   });
 });
