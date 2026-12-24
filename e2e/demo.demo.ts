@@ -574,7 +574,8 @@ test("the builder offers parts from every rocket, labels a mix as what it is, an
   await expect(report).not.toContainText("Custom build");
   await expect(report).toContainText("Falcon 9 Block 5");
   const seconds = await pick(1).locator("option").evaluateAll((nodes) => nodes.map((node) => (node as HTMLOptionElement).value));
-  expect(seconds.every((id) => id.includes("second-stage"))).toBe(true);
+  // a second stage, or a capsule straight on the booster, which is New Shepard's shape
+  expect(seconds.filter((id) => !id.endsWith("-second-stage") && !id.endsWith("-capsule"))).toEqual([]);
   // the third row is a fairing or a Dragon, and a Dragon brings its own row
   const tops = await pick(2).locator("option").evaluateAll((nodes) => nodes.map((node) => (node as HTMLOptionElement).value));
   expect(tops).toContain("falcon-9-block-5-fairing");
@@ -773,7 +774,7 @@ test("the Space Shuttle's painted Discovery is the Smithsonian's scan, credited 
     await expect(page.locator(`[data-testid="rocket-${id}"]`)).toBeVisible();
   }
   await press(page, "rocket-droneship");
-  await expect(page.locator('[data-testid="facts"]')).toContainText("Deck length");
+  await expect(page.locator('[data-testid="facts"]')).toContainText("Hull length");
   await expect(page.locator('[data-testid="facts"]')).toContainText("In service");
   await press(page, "rocket-starbase");
   await expect(page.locator('[data-testid="facts"]')).toContainText("Tower 1 to tower 2");
@@ -1535,16 +1536,16 @@ test("a maker first, then only that maker's rockets, kept in the address; a host
   await expect(page.locator('[data-testid="maker-nasa"]')).toHaveAttribute("aria-pressed", "true");
   // sites are a step of their own, not among the rockets
   await press(page, "maker-sites");
-  await expect(rockets).toHaveCount(4);
+  await expect(rockets).toHaveCount(Object.values(ROCKETS).filter((one) => one.maker === "sites").length);
   await expect(page.locator('[data-testid="rocket-starbase"]')).toBeVisible();
   await expect(page.locator('[data-testid="rocket-saturn-v"]')).toBeHidden();
   // one rocket is one answer, and it is chosen for the reader
-  await press(page, "maker-blue-origin");
-  await expect(hero(page)).toHaveAttribute("rocket", "new-glenn");
-  await expect(page.locator('[data-testid="rocket-new-glenn"]')).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => new globalThis.URL(page.url()).searchParams.get("rocket")).toBe("new-glenn");
+  await press(page, "maker-firefly");
+  await expect(hero(page)).toHaveAttribute("rocket", "firefly-alpha");
+  await expect(page.locator('[data-testid="rocket-firefly-alpha"]')).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => new globalThis.URL(page.url()).searchParams.get("rocket")).toBe("firefly-alpha");
   // the facts say whose it is, and a site has no such row
-  await expect(page.locator('[data-row="Made by"]')).toContainText("Blue Origin");
+  await expect(page.locator('[data-row="Made by"]')).toContainText("Firefly");
   await press(page, "rocket-starbase");
   await expect(page.locator('[data-row="Made by"]')).toHaveCount(0);
   await page.goto(`${URL}?rocket=__proto__&maker=constructor&variant=%22%3E%3Cscript%3E`);
