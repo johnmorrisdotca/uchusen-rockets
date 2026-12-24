@@ -560,7 +560,7 @@ export class UchusenLand extends Base {
     // on a small picture the numbers are across the top. The score comes over the lower part of a narrow one, and over the right of any other
     const small = width <= 640 || height <= 400;
     const scored = ease(SCORE_AT - 0.6, SCORE_AT + 0.6, this.since);
-    const covered = [small ? 80 / height : 0, width <= 480 ? mix(0.04, 0.58, scored) : small ? 0.04 : 0] as const;
+    const covered = [(small ? 80 : 56) / height, width <= 480 ? mix(0.04, 0.58, scored) : small ? 0.04 : 0] as const;
     const aside = width <= 480 ? 0 : (scored * Math.min(430, width * 0.6)) / (2 * width);
     const shot = shotOf({ at: position, nose, gap, length: this.rocket![landing.craft].height, pivot, side: this.side, aspect, covered, aside });
     const time = fly!.n + this.since / STEP;

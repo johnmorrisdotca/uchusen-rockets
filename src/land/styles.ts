@@ -67,6 +67,7 @@ export const CSS = `
   .stick .knob { width: 54px; height: 54px; margin: -27px; }
   .lever { width: 64px; height: 168px; right: 10px; bottom: 10px; }
   .mark.lands span { transform: translateX(-85%); }
+  .mark.lands.good span { display: none; }
   .lever .need { display: flex; align-items: center; width: 5.6em; height: 28px; margin-bottom: -14px; font-size: 11px; line-height: 14px; white-space: normal; text-align: right; background: rgb(6 10 18 / .6); border-radius: 5px; }
   .hint { display: none; }
   .score { width: min(340px, 58%); top: auto; bottom: 10px; right: 10px; transform: none; padding: 10px 14px; font-size: 12.5px; }
