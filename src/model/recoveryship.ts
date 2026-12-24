@@ -31,9 +31,17 @@ export interface Hull {
   tail?: number;
   /** The paint at the bottom, and how high it goes. */
   boot?: readonly [MaterialName, number];
+  /** The most that half the hull's width may be at a place along the ship, for a stern that is drawn in. */
+  quarter?: (x: number) => number;
 }
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+/** The height of a broken line at a place along the ship. */
+export const along = (line: readonly Point[], x: number): number => {
+  const i = line.findIndex(([a]) => a >= x);
+  if (i <= 0) return line[i < 0 ? line.length - 1 : 0][1];
+  return mix(line[i - 1][1], line[i][1], (x - line[i - 1][0]) / (line[i][0] - line[i - 1][0]));
+};
 
 /** Where the bow's edge is at a height, and half the hull's width at a place along the ship and a height. `fore` is the tip of the bow and `high` its top. */
 export function bow(h: Pick<Hull, "length" | "beam" | "round" | "rake" | "bluff">, fore: number, high: number): { stem: (y: number) => number; wide: (x: number, y: number) => number } {
@@ -63,12 +71,30 @@ export function skins(outline: readonly Point[], thickness: number): { face: (ma
 }
 export const over = ([x, y, z]: Vec3): Vec3 => [x, y, -z];
 
+/** A band along both sides of a ship: its lower and its upper edge on the starboard side, from the stern to the bow, and how far it stands out. */
+export function strip(material: MaterialName, line: readonly (readonly [Vec3, Vec3])[], out: number): Piece[] {
+  const { face, pieces } = skins(line.map(([low]): Point => [low[0], low[1]]), 2 * Math.max(...line.map(([low]) => low[2])));
+  const rings = line.map(([low, high], i) => {
+    const [a, b] = [line[Math.max(0, i - 1)][0], line[Math.min(line.length - 1, i + 1)][0]];
+    const l = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    const at = ([x, y, z]: Vec3, by: number): Vec3 => [x + ((a[2] - b[2]) / l) * by, y, z + ((b[0] - a[0]) / l) * by];
+    return [at(low, -0.1), at(low, out), at(high, out), at(high, -0.1)];
+  });
+  const both = (a: Vec3, b: Vec3, c: Vec3, d: Vec3) => { face(material, a, b, c, d); face(material, over(d), over(c), over(b), over(a)); };
+  for (let i = 0; i + 1 < rings.length; i++) for (let k = 0; k < 4; k++) both(rings[i][k], rings[i + 1][k], rings[i + 1][(k + 1) % 4], rings[i][(k + 1) % 4]);
+  const [first, last] = [rings[0], rings[rings.length - 1]];
+  both(first[0], first[1], first[2], first[3]);
+  both(last[3], last[2], last[1], last[0]);
+  return pieces();
+}
+
 /** A ship's hull as one skin: from the keel up the side, over the bulwark and across the deck. The bow is fine at the water and full at the rail. */
 export function hull(h: Hull): Piece[] {
   const [aft, fore] = [-h.length / 2, h.length / 2];
   const high = h.top(fore);
   const [under, upper] = h.paint ?? ["hull-navy", "house-white"];
-  const { stem, wide } = bow(h, fore, high);
+  const { stem, wide: full } = bow(h, fore, high);
+  const wide = (x: number, y: number) => Math.min(full(x, y), h.quarter?.(x) ?? h.beam);
   const even = Array.from({ length: 7 }, (_, i) => aft + ((h.round - h.length * 0.1 - aft) * i) / 6);
   const front = Array.from({ length: 18 }, (_, i) => mix(h.round - h.length * 0.1, fore, Math.sin(((i + 1) / 18) * (Math.PI / 2))));
   const stations = [...even, ...front, ...h.breaks].sort((a, b) => a - b);
