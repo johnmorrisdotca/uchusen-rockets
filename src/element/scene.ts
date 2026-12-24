@@ -3506,7 +3506,8 @@ export class RocketViewer {
     this.lens();
     this.syncSizes();
     const onHome = this.homeAngle === null && oldShot && Math.abs(current.az - oldShot.angle.az) < 0.001 && Math.abs(current.el - oldShot.angle.el) < 0.001;
-    if (this.built && !this.pose) this.applyFraming(this.framingFor(onHome ? null : current));
+    // a close look keeps its place when only the size of the frame changes
+    if (this.built && !this.pose && !this.focusing) this.applyFraming(this.framingFor(onHome ? null : current));
     this.wake();
   }
 
