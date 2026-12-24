@@ -23,10 +23,11 @@ The 3D view needs `three`. It loads when the element is on screen. In a browser 
 | `super-heavy` | Super Heavy, the booster of Starship | in the arms of its launch tower |
 | `starship` | Starship itself, which falls lying flat and flips | in the arms of its launch tower |
 | `new-glenn` | the first stage of a New Glenn | on the barge Jacklyn |
+| `apollo-11` | Apollo 11's Lunar Module | on the Moon, near the place where Eagle stands |
 
 | Attribute | Values | Default |
 | --- | --- | --- |
-| `landing` | `falcon-9`, `super-heavy`, `starship`, `new-glenn` | `falcon-9` |
+| `landing` | `falcon-9`, `super-heavy`, `starship`, `new-glenn`, `apollo-11` | `falcon-9` |
 | `ship` | `ocisly`, `jrti`, `asog`, `jrti-2015` (with `falcon-9`) | `ocisly` |
 | `assist` | `both`, `upright`, `power`, `none` | `both` |
 | `lang` | `en`, `ja` | the page's language |
@@ -75,7 +76,7 @@ The real stage of this landing came down on Of Course I Still Love You. The ship
 
 `starship` falls lying flat. `both` and `upright` hold it flat, and only `both` also starts the flip. With the other three the reader does.
 
-Near a tower, and near Jacklyn, `both` and `upright` also remove the sideways speed, so the rocket comes to a stop over the landing place. With `power` and `none` the reader does that.
+Near a tower, near Jacklyn and over the Moon, `both` and `upright` also remove the sideways speed, so the rocket comes to a stop over the landing place (over the Moon: wherever it is then). With `power` and `none` the reader does that.
 
 The computer only adds. With `upright` it pulls the rocket back towards upright. With `power` the engine runs at the lever's power or at the computer's, whichever is higher. The score names the assist, and the best score is kept for each ship and each assist.
 
@@ -87,6 +88,8 @@ The computer only adds. With `upright` it pulls the rocket back towards upright.
 | Distance from the centre of the deck, or of the catch pins from the middle of the arms | 25 | 1 m, 26 m (`new-glenn`: 30 m) | 0.5 m, 8 m |
 | Tilt | 20 | 0.5°, 10° | 0.5°, 5° |
 | Propellant left | 15 | 5,000 kg, 0 kg | 16,000 kg (`starship`: 15,000 kg), 0 kg |
+
+[The Apollo 11 landing](#the-apollo-11-landing) has its own points and limits.
 
 The points fall evenly between the two. A rocket is lost if it is faster than 6 m/s (`falcon-9` and `new-glenn`) or 4 m/s (the other two), or leans more than 10° or 5°, or stands with a foot over the edge of the deck: tilt and propellant then count for nothing. A rocket that misses the deck or the arms, or hits an arm, the tower or the equipment at the end of a deck, gets 0.
 
@@ -204,11 +207,74 @@ One engine lands the stage, as it did the real one. With an empty stage its leas
 | The legs, and how they fold | measured from photographs, as this package draws the stage |
 | How fast the stage turns, how fast the engine answers, the limits and the points | no source: this package's own choice |
 
+## The Apollo 11 landing
+
+You fly the Lunar Module over the Moon from the place where its commander took over from the computer, 125 m up, to the ground. The picture has a black sky, and long shadows from the Sun 10.65° over the horizon, as on that morning. The Earth stood almost 60° up, over the top of the picture.
+
+What the crew flew, and what you fly:
+
+| | The real landing | Here |
+| --- | --- | --- |
+| Tilt, and with it the way over the ground | the commander, by hand; the computer held the tilt that he left | the stick |
+| How fast it comes down | the commander set it with a switch, in small steps | follows from the power |
+| Engine power | the computer | the lever, or the computer with `both` and `power` |
+
+The engine could not run between 65% and 92.5% of its full power, because that wore it out. A lever between the two gives the nearer one.
+
+With no steering at all, `both` and `upright` take off the sideways speed, and the craft comes down about 350 m short of Eagle's place, by West Crater and its blocks. The real one would have done much the same: NASA's report says that flying by hand took Eagle about 1,100 feet (335 m) farther than the automatic landing would have.
+
+**Eagle's place** marks where the real craft stands. The distance in the score is counted from there. The line at the top says "Blocks or a slope there: fly on" when the craft would come down on ground that is not safe.
+
+| How it is lost | Limit |
+| --- | --- |
+| Too fast | more than 3.05 m/s downwards |
+| Still moving sideways | more than 1.22 m/s, and less than that when it comes down faster than 2.1 m/s |
+| Leaning too far, or on a slope | more than 12° |
+| On a block | one higher than 0.61 m under the craft or a foot |
+
+| What | Points | All, none |
+| --- | --- | --- |
+| Speed at the end | 40 | 0.9 m/s, 3.05 m/s |
+| Distance from Eagle's place | 25 | 10 m, 300 m |
+| Tilt | 20 | 5°, 12° |
+| Propellant left | 15 | 200 kg, 0 kg |
+
+The score shows the real landing beside yours: 0.8 m/s, 4.5° and about 200 kg.
+
+With no air, nothing burns on after a crash and nothing slows the pieces that fly off. The dust that the engine blows away is gone soon after it stops.
+
+### What is measured and what is made up
+
+| Part of the ground | Basis |
+| --- | --- |
+| Its shape | measured from orbit, by the camera and the laser of NASA's Lunar Reconnaissance Orbiter: a height every 2 m near the landing, every 8 m around that and every 240 m to the horizon |
+| How bright it is | measured from orbit: a mosaic of pictures taken with the Sun high |
+| West Crater, its place and its size | read off those heights |
+| Craters smaller than the measured heights can show, stones, and the grain of the ground | made up by this package, the same each time |
+| The blocks around West Crater | how wide they are and how far out they lie: Apollo 11 Mission Report. Where each one lies is made up |
+
+The craft lands on the ground and the blocks that you see: the picture and the score use the same ones.
+
+| Figure | Basis |
+| --- | --- |
+| Where Eagle stands: 0.67416° north, 23.47314° east | Lunar Reconnaissance Orbiter Camera team, 2016 |
+| Start: 125 m up, 17.5 m/s forwards, 3 m/s down | NASA TN D-6846, figures 23 to 25 |
+| Start: 813 m from Eagle's place | worked out from the speeds on the way down |
+| The Moon's pull: 1.62 m/s² | worked out from its mass and its radius |
+| Engine: 46.7 kN at its full power, 10% at the least, none between 65% and 92.5% | NASA TN D-7143 |
+| Mass without propellant that can be used: 7,127 kg | worked out from the Apollo 11 Mission Report: the mass on the Moon, less 50 seconds of hovering |
+| Mass at the start: 7,890 kg | worked out: that mass, what the real landing burned by these figures, and what it had left |
+| The fastest it can come down and slide, the slope and the blocks that its legs can take | NASA TN D-6850: what the legs were made for |
+| The Sun and the Earth in the sky | Apollo Lunar Surface Journal |
+| The middle of its mass, how fast it turns, how it falls over and breaks, the dust, and the points | no source: this package's own choice |
+
+The Lunar Module is NASA's own 3D model, in the public domain, without its flag and its country's name.
+
 ## In every landing
 
 The air's hold on a rocket at an angle is adapted from Starship-Simulator (MIT). There is no wind.
 
-No record of the real landings' speed, place or tilt at the end was found, so the score shows none beside the reader's.
+No record of the speed, the place or the tilt at the end was found for the four landings on Earth, so their score shows none beside the reader's.
 
 The flight moves in steps of 1/60 of a second. The same steering at the same steps always gives the same landing, on a slow screen and on a fast one.
 
@@ -227,7 +293,7 @@ land.addEventListener("uchusen-land", (event) => {
 land.play();
 ```
 
-`ship` is the ship's id, and null at a tower. `retried` is true for a landing that was started again from a look back. `retry()` does what **Try again from here** does.
+`ship` is the ship's id, and null at a tower and on the Moon. `retried` is true for a landing that was started again from a look back. `retry()` does what **Try again from here** does.
 
 The element has no Start button of its own, so put one on the page that calls `play()`.
 
