@@ -1,5 +1,6 @@
 // What is taken from each of NASA's models, and how: where each part begins, how its triangles reach this package's convention, which marks are painted out and which materials are left out. Scales come from the sourced sizes.
 // Every mark was found by looking: at the file's pictures, then at the result from every side. These models are NASA's; no logo, insignia, flag or lettering is shipped.
+import type { Finish } from "./detail/kit.ts";
 import { placer } from "./model-recipes.ts";
 import { starlinkPlaces } from "./starlink-wings.ts";
 import { SPECK_FLOOR } from "./trim-specks.ts";
@@ -64,6 +65,10 @@ export interface NasaRecipe {
   patches?: Readonly<Record<string, readonly Patch[]>>;
   /** A material's plain colour in place of its own or its picture, in linear values. */
   colours?: Readonly<Record<string, readonly [number, number, number]>>;
+  /** For a model of plain colours: the finish and the colour ("#rrggbb") each material takes. The part then has no picture, only a draw for each finish, so its foil and paint wear the skins of src/element/surface.ts. Every material needs one. */
+  finishes?: Readonly<Record<string, readonly [Finish, string]>>;
+  /** Sorts a source's one material into several, by the triangle's middle in the file's own space, its node and the piece it is part of: the name to use in place of the material's own. */
+  sort?: (material: string, centre: readonly number[], node: string, piece: PieceBox) => string;
   /** A material's picture at this share of its size. */
   pictureScale?: Readonly<Record<string, number>>;
   /** The largest picture a part may have, in pixels on a side. */
@@ -336,7 +341,7 @@ const CASSINI: NasaPart = { id: "craft", triangles: 6_000, error: 0.06, place: p
 
 // Galileo. Its longest side is 232.1289 of the file's units: scaled to the sourced 11 m magnetometer boom.
 const GALILEO_SCALE = 11 / 232.1289;
-const GALILEO: NasaPart = { id: "craft", triangles: 5_000, error: 0.05, place: placer([0, -45.4269, 0], GALILEO_SCALE, GALILEO_SCALE, 0) };
+const GALILEO: NasaPart = { id: "craft", triangles: 13_000, error: 0.004, place: placer([0, -45.4269, 0], GALILEO_SCALE, GALILEO_SCALE, 0) };
 
 // Pioneer. The high-gain antenna is already 2.74 of the file's units across, the sourced diameter, so the scale is 1.
 const PIONEER: NasaPart = { id: "craft", triangles: 4_000, error: 0.02, place: placer([0, -6.7781, 0], 1, 1, 0) };
@@ -640,13 +645,12 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     files: [`${FOLDER}/galileo.glb`],
     title: "Galileo",
     source: "https://science.nasa.gov/3d-resources/galileo/",
-    changes: "reduced from 13,414 triangles; rescaled so its longest side is the sourced 11 m magnetometer boom; plain colours kept. It carried no mark to remove.",
+    changes: "reduced from 13,414 triangles; rescaled so its longest side is the sourced 11 m magnetometer boom; the flat plate across the high-gain antenna's mouth left out; its violet and orange working colours changed to the black and gold blankets of NASA's photographs. It carried no mark to remove.",
     parts: [GALILEO],
-    partOf: () => GALILEO,
+    partOf: (_centre, _material, node) => (node === "IndexedF46" ? null : GALILEO),
+    finishes: { "bus:black": ["dark-foil", "#1d1c1e"], "rtga_top:gold_fo": ["kapton", "#a8762c"], "nozzles:silver": ["engine-metal", "#9a9ca0"], "ribs:gold_mesh": ["gold-foil", "#8f6a3a"] },
     looseWeld: true,
     freeBorders: true,
-    atlas: 128,
-    quality: 0.62,
   },
   {
     id: "pioneer",

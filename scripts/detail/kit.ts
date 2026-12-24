@@ -8,7 +8,7 @@ export type V3 = readonly [number, number, number];
 export type Paint = string | ((az: number, y: number) => string);
 
 /** Each finish: how metal and how rough, and the material's name in src/model/materials.ts, which the 3D view reads, where it is not the finish's own. */
-const FINISH: Readonly<Record<string, readonly [number, number, string?]>> = {
+export const FINISH: Readonly<Record<string, readonly [number, number, string?]>> = {
   white: [0, 0.5],
   foam: [0, 0.8],
   soot: [0.2, 0.85],
@@ -20,8 +20,12 @@ const FINISH: Readonly<Record<string, readonly [number, number, string?]>> = {
   satin: [1, 0.36, "engine-pale"],
   blasted: [0.7, 0.52, "engine-metal"],
   crystal: [0.9, 0.1, "glass"],
+  kapton: [0.9, 0.32],
+  foil: [1, 0.3],
+  "dark-foil": [0.35, 0.42, "kapton"],
+  solar: [0.4, 0.22],
 };
-export type Finish = "white" | "foam" | "soot" | "steel" | "bell" | "engine-metal" | "gold-foil" | "polished" | "satin" | "blasted" | "crystal";
+export type Finish = "white" | "foam" | "soot" | "steel" | "bell" | "engine-metal" | "gold-foil" | "polished" | "satin" | "blasted" | "crystal" | "kapton" | "foil" | "dark-foil" | "solar";
 
 const RAD = Math.PI / 180;
 /** `a` moved `by` times along `d`. */
@@ -35,7 +39,7 @@ const unit = (a: V3): V3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 const mixed = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const linear = (hex: string): V3 => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2) as unknown as V3;
+export const linear = (hex: string): V3 => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2) as unknown as V3;
 /** A colour made lighter (above 1) or darker (below 1). */
 export const shade = (hex: string, by: number) => `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * by))).toString(16).padStart(2, "0")).join("")}`;
 /** A steady number from 0 to 1 for a cell, so a part is the same each time it is made. */

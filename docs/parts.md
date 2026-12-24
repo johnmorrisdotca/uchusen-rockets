@@ -98,7 +98,7 @@ buildPart("raptor-vacuum").record.kind; // "engine"
 | Nancy Grace Roman Space Telescope | This package's plain shapes, measured from NASA's model at the sourced mirror | NASA's model, scaled so the primary mirror is 2.4 m: 21,975 triangles and 116 KB |
 | Parker Solar Probe | This package's plain shape, from the sourced height, body and heat shield | NASA's model, its pictures left out, scaled so the heat shield is 2.4 m, with the loose pieces under 7 cm left out: 3,366 triangles and 59 KB |
 | Cassini | This package's plain shape, from the sourced height and antenna | NASA's model, its pictures left out, scaled so the antenna is 4 m: 5,968 triangles and 99 KB |
-| Galileo | This package's plain shape, from the sourced height and magnetometer boom | NASA's model, scaled so its longest side is the 11 m boom: 4,857 triangles and 70 KB |
+| Galileo | This package's plain shape, from the sourced height and magnetometer boom | NASA's model, scaled so its longest side is the 11 m boom, in the black and gold blankets of NASA's photographs, its high-gain antenna only partly open as it stayed in flight: 12,417 triangles, 4 draws and 79 KB |
 | Pioneer | This package's plain shape, from the sourced antenna and magnetometer boom | NASA's model, its pictures left out, the antenna already 2.74 m: 3,992 triangles and 74 KB |
 | New Horizons | This package's plain shape, from the sourced body and antenna | NASA's model, its pictures left out, scaled so the antenna is 2.1 m: 5,999 triangles and 92 KB |
 | Europa Clipper | This package's plain shape, from the sourced span and antenna | NASA VTAD's model, its pictures left out, scaled so the arrays span about 30 m: 14,942 triangles and 223 KB |
