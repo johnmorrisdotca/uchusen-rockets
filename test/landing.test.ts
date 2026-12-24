@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { type Built, build } from "../src/build/index.ts";
+import { DECKS, FEET, type LandingDeck } from "../src/data/decks.ts";
 import { LOOK_NAMES, ROCKETS, variantOf } from "../src/index.ts";
 import { CHINA_RECOVERY_SHIP_BUILDS, DRONESHIP_BUILDS, LANDING_ZONE_BUILDS, RECOVERY_SHIP_BUILDS } from "../src/model/landing.ts";
 import { meshOf, type Piece, type Plate } from "../src/model/pieces.ts";
@@ -52,13 +53,21 @@ const HULLS: readonly { rocket: string; id: string; paint: readonly string[]; up
   { rocket: "droneship", id: "ocisly", paint: ["hull-barge"], upTo: [6.02, 0.001], past: [0.5, 15.6], why: "the deck's wings, 46 m across" },
   { rocket: "droneship", id: "jrti", paint: ["hull-barge"], upTo: [6.02, 0.001], past: [0.5, 15.6], why: "the deck's wings, 46 m across" },
   { rocket: "droneship", id: "asog", paint: ["hull-barge"], upTo: [6.02, 0.001], past: [0.5, 14], why: "the deck's wings" },
+  { rocket: "droneship", id: "jrti-2015", paint: ["hull-barge"], upTo: [6.02, 0.001], past: [0.5, 21.4], why: "the deck's wings and the frames at their sides, 52 m across" },
   { rocket: "droneship", id: "jacklyn", paint: ["hull-black"], upTo: [6.706, 2], past: [1.3, 0.4], why: "the fender round her" },
+  { rocket: "droneship", id: "roi", paint: ["hull-charcoal", "ship-red"], upTo: [7.62, 7.62], past: [0.5, 0.5], why: "nothing" },
   { rocket: "recovery-ship", id: "bob", paint: ["hull-navy", "house-white"], upTo: [40, 2], past: [0.05, 0.45], why: "the rubbing strake" },
   { rocket: "recovery-ship", id: "doug", paint: ["hull-navy", "house-white"], upTo: [40, 2], past: [0.05, 0.45], why: "the rubbing strake" },
   { rocket: "recovery-ship", id: "shannon", paint: ["hull-black", "house-white"], upTo: [9, 2], past: [0.05, 1.7], why: "the net round the helicopter deck" },
   { rocket: "recovery-ship", id: "megan", paint: ["hull-black", "house-white"], upTo: [9, 2], past: [0.05, 1.7], why: "the net round the helicopter deck" },
+  { rocket: "recovery-ship", id: "ms-tree", paint: ["hull-ink", "ship-blue"], upTo: [9, 9], past: [13, 55], why: "the arms and the net" },
+  { rocket: "recovery-ship", id: "ms-chief", paint: ["hull-ink", "ship-blue"], upTo: [9, 9], past: [13, 55], why: "the arms and the net" },
+  { rocket: "recovery-ship", id: "youll-thank-me-later", paint: ["hull-ink", "ship-red"], upTo: [7.5, 7.5], past: [0.9, 0.1], why: "the fenders at her stern and the lamp at her bow" },
+  { rocket: "recovery-ship", id: "liberty-star", paint: ["hull-indigo", "house-white"], upTo: [10.1, 4], past: [0.2, 0.3], why: "the edge of the deck" },
+  { rocket: "recovery-ship", id: "freedom-star", paint: ["hull-indigo", "house-white"], upTo: [10.1, 4], past: [0.2, 0.3], why: "the edge of the deck" },
   { rocket: "china-recovery-ship", id: "linghangzhe", paint: ["ship-red", "ship-blue", "hull-orange-red"], upTo: [8.8, 8.8], past: [2.9, 0.9], why: "the towing frames and the arm's carriage" },
   { rocket: "china-recovery-ship", id: "xingji-guihang", paint: ["ship-red", "house-white"], upTo: [6.5, 2], past: [0.2, 0.3], why: "the fenders" },
+  { rocket: "china-recovery-ship", id: "tianju", paint: ["ship-red", "house-white", "hull-indigo"], upTo: [9.6, 5], past: [1.5, 14.5], why: "the anchors' covers, the deck and the walkways from the bridge" },
 ];
 
 describe("the hulls", () => {
@@ -85,6 +94,12 @@ describe("the hulls", () => {
       const floor = facesOf(craft(rocket, id), "deck").filter(({ material }) => material === deck).flatMap(({ corners }) => corners.map(([, y]) => y));
       assert.ok(floor.length && Math.max(...floor) >= depth && Math.max(...floor) < depth + 0.15, `${id}'s deck is at ${Math.max(...floor)} m, over a hull ${depth} m deep`);
     }
+  });
+
+  test("Tianju's landing deck is as wide as its source says, at the hull's sourced depth", () => {
+    const sizes = variantOf("china-recovery-ship", "tianju")!.facts.sizes!;
+    const floor = facesOf(craft("china-recovery-ship", "tianju"), "deck").filter(({ material, corners }) => material === "deck-plum" && corners.every(([, y]) => Math.abs(y - sizes["Hull depth"]!.value!) < 0.001));
+    assert.ok(Math.abs(span(floor, 2) - sizes["Deck width"]!.value!) < 0.1, `its deck is ${span(floor, 2)} m wide`);
   });
 
   test("twins share a hull, and only what their notes name sets them apart", () => {
@@ -130,7 +145,7 @@ describe("closed shapes", () => {
 });
 
 describe("where a stage comes down", () => {
-  for (const { rocket, id } of ALL.filter(({ rocket }) => rocket === "droneship" || rocket === "landing-zone"))
+  for (const { rocket, id } of ALL.filter(({ rocket, id }) => variantOf(rocket, id)!.slots.includes("landed")))
     test(`${id} holds the stage up and keeps clear of it`, () => {
       const built = craft(rocket, id);
       const slot = rocket === "droneship" ? "deck" : "pad";
@@ -150,10 +165,43 @@ describe("where a stage comes down", () => {
       }
     });
 
-  test("Xingji Guihang has room between its walls for a stage", () => {
-    const faces = facesOf(craft("china-recovery-ship", "xingji-guihang"), "deck");
-    const walls = faces.filter(({ corners }) => corners.some(([, y]) => y > 6.8));
-    assert.ok(Math.min(...walls.map((face) => clearOf(face, 0, 0))) > 15);
+  for (const [id, { clear, deck, draught, ends, hull, long, middle, stage, wide }] of Object.entries<LandingDeck>(DECKS))
+    test(`${id}'s deck is free as far as a landing by hand is told`, () => {
+      const rocket = variantOf("droneship", id) ? "droneship" : "china-recovery-ship";
+      const built = craft(rocket, id);
+      const top = DRONESHIP_BUILDS.find(({ variant }) => variant === id)?.parts[0]?.height ?? variantOf(rocket, id)!.facts.sizes!["Hull depth"]!.value!;
+      assert.ok(Math.abs(top - deck - (draught.value ?? 0)) < (draught.value === null ? 3.5 : 0.001), "the height over the sea is what the water leaves of the hull");
+      const faces = facesOf(built, "deck").map(({ material, corners }) => ({ material, corners: corners.map(([x, y, z]) => [x - middle, y, z] as const) as unknown as Face["corners"] }));
+      assert.ok(long.source && wide.source, "its length and its width have a source");
+      const risen = faces.filter(({ corners }) => corners.some(([, y]) => y > top + 0.5));
+      const floor = faces.filter(({ corners }) => corners.every(([, y]) => Math.abs(y - top) < 0.15));
+      for (const side of [1, -1])
+        clear.forEach(([to, last], i) => {
+          const [from, first] = clear[i - 1] ?? [to, 0];
+          for (let k = 0; k <= 12; k++) {
+            const [x, half] = [from + ((to - from) * k) / 12, first + ((last - first) * k) / 12];
+            for (const z of [0.25, 0.5, 0.75, 0.98].map((part) => side * part * half)) {
+              const inside = Math.min(clear.at(-1)![0] - 0.3, Math.max(clear[0]![0] + 0.3, x));
+              assert.ok(!risen.some((face) => clearOf(face, inside, z) < 0.05), `something stands at ${inside}, ${z}`);
+              assert.ok(floor.some((face) => clearOf(face, inside, z) < 0.05), `there is no deck at ${inside}, ${z}`);
+            }
+          }
+        });
+      const [stern, bow] = [clear[0]![0], clear.at(-1)![0]];
+      const highest = (from: number, to: number) => Math.max(...risen.filter(({ corners }) => Math.min(...corners.map(([x]) => x)) <= to && Math.max(...corners.map(([x]) => x)) >= from && corners.some(([, , z]) => Math.abs(z) < 14)).flatMap(({ corners }) => corners.map(([, y]) => y))) - top;
+      assert.ok(Math.abs(highest(stern - 3, stern) - ends[0]) < 0.2 && Math.abs(highest(bow, bow + 3) - ends[1]) < 0.2, `${highest(stern - 3, stern)} and ${highest(bow, bow + 3)} m high at the ends`);
+      // Tianju's bow goes on over the deck, 2 m further out
+      const under = faces.filter(({ material, corners }) => HULLS.find((one) => one.id === id)!.paint.includes(material) && corners.every(([, y]) => y <= top)).flatMap(({ corners }) => corners);
+      assert.ok(Math.abs(Math.min(...under.map(([x]) => x)) - hull[0]) < 0.7 && Math.abs(Math.max(...under.map(([x]) => x)) - hull[1]) < 2, `the hull goes from ${Math.min(...under.map(([x]) => x))} to ${Math.max(...under.map(([x]) => x))}`);
+      if (stage) assert.ok(clear.every(([, half]) => half > FEET[stage].foot), "its feet fit between the sides");
+    });
+
+  test("the stage that stands on a deck has the feet that a landing by hand is told", () => {
+    for (const [id, { stage }] of Object.entries<LandingDeck>(DECKS)) {
+      if (!stage || !variantOf("droneship", id)!.slots.includes("landed")) continue;
+      const reach = Math.max(...facesOf(craft("droneship", id), "landed").flatMap(({ corners }) => corners.map(([x, y, z]) => (y < 1 ? Math.hypot(x, z) : 0))));
+      assert.ok(reach > FEET[stage].foot && reach < FEET[stage].foot + 1, `${id}'s feet reach ${reach} m`);
+    }
   });
 
   test("a Dragon stands on the stern of the ship that lifts it aboard, and touches nothing", () => {

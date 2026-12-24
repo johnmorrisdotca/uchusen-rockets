@@ -1,5 +1,5 @@
 // Neutron in detail, as it was announced: the dark hull that widens through its middle, four small wings, four long strakes with the folded legs on them, nine engines and the slim second stage that hangs inside, judged from the maker's picture of July 2023. No flag, no lettering, no emblem.
-import { CANARD, hullAt, NEUTRON_OUTLINE, NEUTRON_SIDES, HULL as OUTLINE } from "../../src/model/neutron.ts";
+import { CANARD, hullAt, NEUTRON_LANDED, NEUTRON_OUTLINE, NEUTRON_SIDES, HULL as OUTLINE } from "../../src/model/neutron.ts";
 import { cover } from "./h2.ts";
 import { type Part, polar, shade, type V3 } from "./kit.ts";
 import { bell, type Detail, ridge } from "./paint.ts";
@@ -8,6 +8,7 @@ const HULL = "#3b3a42";
 const PALE = "#6a6872";
 const LEG = "#232327";
 const BELL = "#4d4845";
+const FIRST = 36.1;
 
 /** A long narrow strake: 0.45 m wide where it begins and 0.9 m at its end, and further out the lower it goes. */
 function strake(part: Part, az: number): void {
@@ -25,8 +26,8 @@ function strake(part: Part, az: number): void {
   part.flat("white", [foot(rows[0], -1), at(rows[0], -1), at(rows[0], 1), foot(rows[0], 1)], shade(HULL, 0.8), [0, -1, 0]);
 }
 
-function first(part: Part): void {
-  const top = 36.1;
+function first(part: Part, folded = true): void {
+  const top = FIRST;
   const R = hullAt(0);
   part.turn("white", { profile: OUTLINE, segs: 56, rows: [2, 32.4], colour: (_, y) => (y < 2 ? shade(HULL, 0.7) : HULL) });
   for (const y of [0.95, 2, 10, 17, 26.5, 32.4, top - 0.06]) ridge(part, hullAt(y), y, 0.06, 0.03, y > 30 ? PALE : shade(HULL, 1.25), 40);
@@ -43,8 +44,10 @@ function first(part: Part): void {
     // the leg folded up on its strake, with its foot at the bottom
     const side = polar(1, 0, az + 90);
     part.fin("white", az, [[3.3, 1.3], [4.36, 1.3], [4.2, 5.2], [3.3, 5.2]], 0.5, shade(HULL, 0.85), 0.8);
-    part.beam("white", polar(4.46, 1.5, az), polar(4.05, 12.4, az), 0.5, 0.16, side, LEG, 0.6);
-    part.beam("white", polar(4.48, 1.2, az), polar(4.46, 2.2, az), 0.9, 0.26, side, "#8a8890", 0.8);
+    if (folded) {
+      part.beam("white", polar(4.46, 1.5, az), polar(4.05, 12.4, az), 0.5, 0.16, side, LEG, 0.6);
+      part.beam("white", polar(4.48, 1.2, az), polar(4.46, 2.2, az), 0.9, 0.26, side, "#8a8890", 0.8);
+    }
     part.fin("white", az, CANARD, 0.42, shade(HULL, 0.85), 0.4);
     part.boxes("white", hullAt(35.6), 35.6, [az + 45], 0.7, 0.4, 0.12, LEG);
   }
@@ -64,9 +67,29 @@ function fairing(part: Part): void {
   cover(part, NEUTRON_OUTLINE, [0.08, 0.3, 3.6], HULL, 52);
 }
 
+/** The first stage on its four legs, as the maker's pictures of it standing and landing show them: a broad arm from the hull's foot and a strut from the strake that meet at the foot, and the slot in the strake that they came out of. The fairing is closed again. */
+function landed(part: Part): void {
+  fairing(part);
+  part.lift(FIRST);
+  first(part, false);
+  part.lift(NEUTRON_LANDED.lift);
+  const { foot, lift } = NEUTRON_LANDED;
+  for (const az of NEUTRON_SIDES) {
+    const side = polar(1, 0, az + 90);
+    const end = polar(foot, 0.2, az);
+    part.beam("white", polar(3.42, lift + 1, az), end, 1.7, 0.24, side, LEG, 0.36);
+    part.beam("white", polar(3.36, lift + 1.02, az), polar(3.52, lift + 0.94, az), 1.72, 0.3, side, "#a02a26");
+    part.beam("white", polar(4.35, lift + 4.2, az), polar(foot - 0.25, 0.5, az), 0.5, 0.36, side, LEG, 0.7);
+    part.beam("white", polar(4.3, lift + 4.7, az), polar(3.98, lift + 12.6, az), 0.3, 0.12, side, "#17171a", 0.6);
+    part.beam("white", polar(foot - 0.75, 0.86, az), polar(foot - 0.2, 0.42, az), 0.22, 0.12, side, "#d8d8d4");
+    part.beam("white", polar(foot - 0.35, 0.1, az), polar(foot + 0.3, 0.1, az), 0.7, 0.2, side, shade(LEG, 1.4));
+  }
+}
+
 const changes = "Made by this package's own code. No model was used. Its shape between the sourced sizes, its paint and small parts are judged from the maker's picture of July 2023, and no flag, lettering or emblem is drawn.";
 export const NEUTRON: readonly Detail[] = [
   { file: "neutron-first-stage", title: "First stage, Neutron", changes, make: first },
+  { file: "neutron-landed", title: "First stage and fairing, Neutron, landed", changes, make: landed },
   { file: "neutron-second-stage", title: "Second stage, Neutron", changes, make: second },
   { file: "neutron-fairing", title: "Fairing, Neutron", changes, make: fairing },
 ];

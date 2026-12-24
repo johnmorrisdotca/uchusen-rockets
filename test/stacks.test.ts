@@ -107,7 +107,7 @@ test("each rocket's parts add up to its sourced whole, and its engines are the s
 
 test("a landing stands on each ship and pad, and only the sourced sizes carry a source", () => {
   const ocisly = variantOf("droneship", "ocisly");
-  for (const id of ["ocisly", "jrti", "asog"]) {
+  for (const id of ["ocisly", "jrti", "asog", "jrti-2015"]) {
     const sizes = variantOf("droneship", id)?.facts.sizes;
     assert.equal(sizes?.["Hull length"].value, 91.44, id);
     const box = build({ rocket: "droneship", variant: id }).boundsOf("deck");
