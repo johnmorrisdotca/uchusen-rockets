@@ -47,7 +47,11 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const { scene } = await loader.loadAsync("/static/uchusen-assets/models/starship-v3-ship.glb");
 ```
 
+The pictures inside them are WebP (`EXT_texture_webp`). three.js reads them with nothing extra; a program that cannot read WebP cannot open a model that has pictures.
+
 The decoder uses WebAssembly. A page with a content security policy has to allow it with `script-src 'wasm-unsafe-eval'`. For a program that cannot read packed files, write an unpacked copy with `npx @gltf-transform/cli copy starship-v3-ship.glb plain.glb`. All other `.glb` files here, and those `build` makes, are not packed.
+
+The shipped `.glb` and `.svg` files draw the same as what `build` gives and are written smaller: vertices that are alike are stored once, unused gradients are left out and paths are written shorter. So their bytes are not the same as `build`'s.
 
 ## Make your own
 

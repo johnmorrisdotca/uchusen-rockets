@@ -47,7 +47,11 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const { scene } = await loader.loadAsync("/static/uchusen-assets/models/starship-v3-ship.glb");
 ```
 
+中の画像は WebP（`EXT_texture_webp`）です。three.js は、追加の設定なしで読み込めます。WebP を読めないソフトでは、画像のあるモデルは開けません。
+
 デコーダーは WebAssembly を使います。コンテンツセキュリティポリシーのあるページでは、`script-src 'wasm-unsafe-eval'` で許可してください。圧縮したファイルを読めないソフトで使うときは、`npx @gltf-transform/cli copy starship-v3-ship.glb plain.glb` で圧縮していないファイルを作れます。ここにあるほかの `.glb` と、`build` で作る `.glb` は圧縮していません。
+
+配布している `.glb` と `.svg` は、`build` の結果と同じ絵になり、ファイルは小さくしてあります。同じ頂点は一つにまとめ、使わないグラデーションは省き、パスは短く書いています。そのため、`build` のバイト列とは一致しません。
 
 ## 自分で作る
 

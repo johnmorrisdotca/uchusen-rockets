@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The package is much smaller to download: drawings and the ready `.glb` files are written shorter and look the same. パッケージのダウンロードがかなり小さくなりました。線画と、あらかじめ用意した `.glb` ファイルを短く書き出していて、見た目は同じです。
+- The pictures inside painted models are now WebP (`EXT_texture_webp`). three.js reads them with nothing extra; a program that cannot read WebP cannot open a model that has pictures. 塗装モデルの中の画像を WebP（`EXT_texture_webp`）にしました。three.js は追加の設定なしで読み込めます。WebP を読めないソフトでは、画像のあるモデルは開けません。
+
 ## [0.47.0] - 2026-12-24
 
 - Added eighteen rockets, each in line, thick-line and painted looks and with stages that part: Saturn IB with Apollo, New Shepard (flying and landed), Atlas LV-3B with Mercury, Vostok-K, Proton-M, Energia, Long March 2F, Long March 3B, H-IIA, H-IIB, Delta II, LVM3, PSLV-XL, Vega-C, Antares 230, Firefly Alpha, Pegasus XL and Neutron. Neutron is drawn as announced; it has not flown. The Soyuz-FG that carried crews is there too. ロケットを18種類追加しました。どれも、線画、太い線、塗装の見た目があり、段ごとに切り離せます。アポロを載せたサターンIB、New Shepard（飛行中と着陸後）、マーキュリー宇宙船を載せたアトラス LV-3B、ボストークK、プロトンM、エネルギア、長征2号F、長征3号B、H-IIA、H-IIB、デルタII、LVM3、PSLV-XL、Vega-C、Antares 230、Firefly Alpha、Pegasus XL、Neutron です。Neutron はまだ飛んでいないため、発表された姿で描いています。飛行士を運んだソユーズFG も追加しました。
