@@ -311,7 +311,7 @@ export class UchusenLand extends Base {
       return node;
     };
     const deck = mark("deck", ["", "M-19-9v-10h10M9-19h10v10M19 9v10h-10M-9 19h-10v-10"]);
-    const lands = mark("lands", ["no", "M-9-9L9 9M9-9L-9 9"], ["ok", "M-10 0L-3 8L11-9"]);
+    const lands = mark("lands", ["no", "M-11-11L-4-4M11-11L4-4M-11 11L-4 4M11 11L4 4"], ["ok", "M-10 0L-3 8L11-9"]);
     const read = make("dl", "over read", stage);
     const row = (className = "") => [make("dt", "", read), make("dd", className, read)] as const;
     const numbers = { height: row("big"), down: row("big"), aside: row(), tilt: row(), left: row() };

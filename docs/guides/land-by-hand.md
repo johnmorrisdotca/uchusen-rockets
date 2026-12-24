@@ -100,6 +100,8 @@ The booster comes down between the two arms until its catch pins, near its top, 
 
 The lever's full power is that of the 13 engines that landed the real booster. The computer chooses how many of them burn: the picture shows 3 or 13.
 
+The Sun was only just rising at the real catch. So that you can see the arms and the gap between them from the start, the picture is brighter than that morning was, the arms are drawn in a lighter colour and each carries a row of lamps.
+
 | Figure | Basis |
 | --- | --- |
 | Gravity, the turning of the Earth, the air at each height | [Flight physics](flight-physics.md) |
@@ -109,6 +111,7 @@ The lever's full power is that of the 13 engines that landed the real booster. T
 | Mass at the start: 340,000 kg | no source: what the real burn takes by these figures, and about 17,000 kg more |
 | The size of the arms and the height of their rails | no source: as this package draws the tower, judged from photographs |
 | How far the arms open, when they close and how hard they can be hit | no source: this package's own choice |
+| How bright the picture is, the colour of the arms and their lamps | no source: this package's own choice |
 | How fast the booster turns, how fast the engines answer, the limits and the points | no source: this package's own choice |
 
 ## The Starship flip

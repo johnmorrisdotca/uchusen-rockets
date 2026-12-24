@@ -12,6 +12,7 @@ import { between, broadside, type CameraName, chase, drawnBack, fromTower, groun
 import { endOf, type Timeline, trackOf } from "./clock.ts";
 import { drawn, drop, type Mover, moves, painted, turnParts, Wardrobe } from "./craft.ts";
 import { Cloud, EntryGlow, Plume, Wisps } from "./effects.ts";
+import { Floodlight } from "./floodlight.ts";
 import { FROM_TOWER_1, padMap, siteOf, wrapGround } from "./ground.ts";
 import { add, ease, type Frame, frameAt, heightOf, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
 import { armsAt, glowAt, HELD, poseAt, pressureAt } from "./pose.ts";
@@ -115,6 +116,7 @@ export class ReplayView {
   private site = new Group();
   /** Starbase's steel, made when a flight from there is first shown. */
   private tower: LaunchTower | null = null;
+  private flood: Floodlight | null = null;
   private twin: Group | null = null;
   private tanks: Group | null = null;
   /** What another rocket leaves from, and the ship it lands on. */
@@ -484,7 +486,7 @@ export class ReplayView {
     this.camera.aspect = aspect;
     const away = sizeOf(shot.eye);
     this.camera.near = Math.min(4, Math.max(0.3, away * 0.004));
-    this.camera.far = Math.max(6_000, away * 1.5 + 2_000);
+    this.camera.far = Math.max(hand ? 12_000 : 6_000, away * 1.5 + 2_000);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
 
@@ -565,7 +567,9 @@ export class ReplayView {
     }
     this.sun.target.position.set(0, state.height < 400 ? -state.height * 0.4 : 0, 0);
     this.sun.position.add(this.sun.target.position);
-    this.renderer.toneMappingExposure = mix(1.9, 0.92, Math.min(1, lit * 1.6));
+    const exposure = mix(1.9, 0.92, Math.min(1, lit * 1.6));
+    // a landing by hand in the dark is drawn brighter, so that the reader sees the place to land and the ground round it
+    const lifted = hand ? ease(0, 0.3, dark) : 0;
     const toCraft = unit(add([0, 0, 0], shot.eye, -1));
     const eyeUp = turnInto(here, unit(eye));
     const wayUp = toCraft[0] * eyeUp[0] + toCraft[1] * eyeUp[1] + toCraft[2] * eyeUp[2];
@@ -581,7 +585,9 @@ export class ReplayView {
 
     this.renderer.info.reset();
     this.renderer.clear();
+    this.renderer.toneMappingExposure = exposure * (1 + 3.6 * lifted);
     this.renderer.render(this.far, this.farCamera);
+    this.renderer.toneMappingExposure = exposure * (1 + 1.4 * lifted);
     if (away < 3e6) {
       this.renderer.clearDepth();
       this.renderer.render(this.near, this.camera);
@@ -692,6 +698,10 @@ export class ReplayView {
     if (this.tower) {
       this.tower.group.rotation.y = this.padTurn;
       this.tower.set(hand?.arms ?? armsAt(path, t), this.rails);
+      if (hand) {
+        this.flood ??= new Floodlight(this.tower, this.rails);
+        this.flood.set(ease(0, 0.3, dark));
+      }
     }
     if (this.afloat) {
       this.afloat.visible = true;
@@ -815,6 +825,7 @@ export class ReplayView {
   dispose(): void {
     this.gone = true;
     this.clear();
+    this.flood?.dispose();
     this.tower?.dispose();
     if (this.tanks) drop(this.tanks, this.wardrobe);
     this.water.geometry.dispose();

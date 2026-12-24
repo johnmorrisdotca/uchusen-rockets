@@ -1,6 +1,6 @@
 // The landings that end in the arms of a launch tower: the arms that are judged are the arms that are drawn, they close on what is between them, and a craft that is brought to them slowly is held.
 import { strict as assert } from "node:assert";
-import { Raycaster, Vector3 } from "three";
+import { type Light, Mesh, Points, Raycaster, Vector3 } from "three";
 import { beforeAll, describe, test } from "vitest";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, type FlightPath } from "../src/flightpath/index.ts";
@@ -11,6 +11,7 @@ import { LANDINGS, leastOf, powerAt, wayTo } from "../src/land/landings.ts";
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, noseOf, onDeck, onShip, restOf, roomAt, split, tiltOf } from "../src/land/places.ts";
 import { WORDS } from "../src/land/words.ts";
 import { Wardrobe } from "../src/replay/craft.ts";
+import { Floodlight } from "../src/replay/floodlight.ts";
 import { LaunchTower } from "../src/replay/site.ts";
 
 type Pair = readonly [number, number];
@@ -79,6 +80,45 @@ describe("the arms of the tower", () => {
     tower.set(1, stands.rails);
     const front = new Raycaster(new Vector3(0, 60, 5.9), new Vector3(-1, 0, 0)).intersectObject(tower.group, true).map((hit) => hit.point.x);
     near(Math.max(...front), -wall[0], 0.7, "the tower's face");
+  });
+
+  test("in the dark each arm carries a row of lamps, wherever it swings, and by day there are none", () => {
+    const tower = new LaunchTower(new Wardrobe(4, false));
+    const flood = new Floodlight(tower, stands.rails);
+    const parts = <T>(kind: (node: unknown) => node is T): T[] => {
+      const found: T[] = [];
+      tower.group.traverse((node) => {
+        if (kind(node)) found.push(node);
+      });
+      return found;
+    };
+    const rows = () => parts((node): node is Points => node instanceof Points && node.visible);
+    const steel = () => new Set(parts((node): node is Mesh => node instanceof Mesh && !node.matrixAutoUpdate).map((arm) => arm.material));
+    const lit = () => parts((node): node is Light => (node as Light).isLight && (node as Light).visible && (node as Light).intensity > 0);
+    flood.set(0);
+    const own = steel();
+    assert.deepEqual([rows().length, lit().length], [0, 0]);
+    for (const closed of [1, 0]) {
+      tower.set(closed, stands.rails);
+      flood.set(1);
+      tower.group.updateMatrixWorld(true);
+      const sides = rows().map((row) => {
+        const at = row.geometry.getAttribute("position");
+        const lamps = Array.from({ length: at.count }, (_, i) => new Vector3().fromBufferAttribute(at, i).applyMatrix4(row.matrixWorld));
+        for (const lamp of lamps) {
+          const under = new Raycaster(lamp, new Vector3(0, -1, 0)).intersectObject(tower.group, true).find((hit) => hit.object instanceof Mesh)!;
+          assert.ok(under.distance < 3 && under.object.matrixAutoUpdate === false, `a lamp ${under.distance} m over the arm`);
+        }
+        return Math.sign(lamps.at(-1)!.z);
+      });
+      assert.deepEqual(sides.toSorted(), [-1, 1]);
+      assert.equal(lit().length, 2);
+      assert.ok(![...steel()].some((one) => own.has(one)), "the steel shows");
+    }
+    flood.set(0);
+    assert.deepEqual([rows().length, lit().length, steel()], [0, 0, own]);
+    flood.dispose();
+    assert.equal(parts((node): node is Points => node instanceof Points).length, 0);
   });
 
   test("they close while the pins come down the last metres, and only on what is between them", () => {

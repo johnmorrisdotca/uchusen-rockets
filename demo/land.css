@@ -9,15 +9,14 @@ body.land main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
 .ld-links { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
 .ld-go .chip { flex: 1 1 0; min-height: 48px; font-weight: 650; }
 .ld kazoku-choice-buttons {
-  /* two by two, not three and one */
-  max-width: 347px;
   --kazoku-ink: var(--ink);
   --kazoku-surface: var(--surface);
   --kazoku-line: var(--rule);
   --kazoku-accent: var(--felt);
 }
+/* two by two, not three and one */
+.ld #assist::part(button) { flex-basis: 34%; }
 /* three landings in one row, on a phone of 375 dots too */
-.ld #landing { max-width: none; }
 .ld #landing::part(button) { flex-basis: 5.5rem; padding-inline: 4px; }
 @media (max-width: 389px) { .ld #landing { width: calc(100% + 8px); margin-inline: -4px; } }
 @media (max-width: 900px) {
@@ -36,6 +35,5 @@ body.land main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
 @media (max-width: 960px) and (max-height: 500px) {
   /* a phone on its side: the picture fills the height, and the buttons stand beside it */
   .ld { grid-template-columns: minmax(0, 1fr) 15rem; }
-  .ld kazoku-choice-buttons::part(button) { flex-basis: 5.5rem; padding-inline: 4px; }
   .ld-stage { height: 94svh; min-height: 260px; }
 }
