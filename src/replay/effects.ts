@@ -404,7 +404,7 @@ void main() {
   float flow = rough(vec2(vAt.x * 0.13, vAt.y * 1.6 + vBack * 4.5 - uTime * 3.5));
   // it thins out all along its length, and towards the nose and the tail, so that it ends nowhere in a line
   float rim = smoothstep(0.0, 0.34, vAt.x / uTall) * smoothstep(1.0, 0.72, vAt.x / uTall);
-  float wake = smoothstep(0.02, 0.3, vBack) * pow(1.0 - vBack, 3.0) * (0.35 + 1.0 * flow * flow) * pow(vFace, 1.6) * rim * mix(1.9, 0.9, uGlow);
+  float wake = smoothstep(0.0, 0.1, vBack) * mix(0.42, 1.0, smoothstep(0.04, 0.4, vBack)) * pow(1.0 - vBack, 3.0) * (0.42 + 0.7 * flow * flow) * pow(vFace, 1.6) * rim * mix(1.9, 0.9, uGlow);
   vec3 hot = mix(vec3(1.0, 0.24, 0.06), vec3(1.0, 0.6, 0.28), clamp(uGlow * shock * 1.2, 0.0, 1.0));
   vec3 cool = mix(vec3(1.0, 0.36, 0.14), vec3(0.8, 0.3, 0.36), smoothstep(0.1, 0.7, vBack));
   // far out it is only a haze, thickest where one looks straight through it
