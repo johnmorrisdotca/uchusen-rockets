@@ -56,7 +56,7 @@ export type MissionAssist = "both" | "upright" | "power" | "none";
 const HELP: Readonly<Record<MissionAssist, Help>> = { both: { upright: true, power: true }, upright: { upright: true, power: false }, power: { upright: false, power: true }, none: { upright: false, power: false } };
 
 /** Where a flight may begin: on the pad, or where the stages part, for the way home alone. */
-export const STARTS = ["pad", "parting"] as const;
+export const STARTS = ["pad", "separation"] as const;
 
 /** How many times faster than real the clock may run. */
 export const SPEEDS = [1, 2, 4, 8] as const;
@@ -82,7 +82,7 @@ export interface MissionState {
   phase: "loading" | "ready" | "flying" | "paused" | "over";
   /** How the first stage ended: `landed`, or how it was lost. Null until then. */
   first: Home["end"];
-  /** How the second stage ended: `orbit`, or how it was lost, with the first stage where that had not left it. Null until then, and where the flight begins at the parting. */
+  /** How the second stage ended: `orbit`, or how it was lost, with the first stage where that had not left it. Null until then, and where the flight begins at stage separation. */
   second: Rising["end"];
   /** Out of 100, once it is over. */
   score: number | null;
@@ -111,7 +111,7 @@ const set = (node: Element, text: string): void => {
  *
  * Attributes:
  *
- * - `start`: `pad` (the default), or `parting` for the way home alone: the second stage then goes its real way in the small picture.
+ * - `start`: `pad` (the default), or `separation` for the way home alone: the second stage then goes its real way in the small picture.
  * - `craft`: the stage that the reader flies once the two have parted: `first` (the default) or `second`. A swap changes it.
  * - `assist`: `both` (the default), `upright`, `power` or `none`.
  * - `speed`: how many times faster than real it flies: `1`, `2`, `4` (the default) or `8`.
@@ -214,7 +214,7 @@ export class UchusenMission extends Base {
 
   /** Where the flight begins. */
   get start(): (typeof STARTS)[number] {
-    return this.getAttribute("start") === "parting" ? "parting" : "pad";
+    return this.getAttribute("start") === "separation" ? "separation" : "pad";
   }
 
   /** The stage that the reader flies once the two have parted. */
@@ -344,7 +344,7 @@ export class UchusenMission extends Base {
     this.total = null;
     this.gone = { first: { since: 0, wreck: null, broken: null }, second: { since: 0, wreck: null, broken: null } };
     this.spare = this.since = 0;
-    // on the pad the engines are to be lit, and at the parting they are out
+    // on the pad the engines are to be lit, and at stage separation they are out
     this.lever = this.launch ? 1 : 0;
     const { base, path, launch, live } = this;
     if (base && path) {
@@ -522,7 +522,7 @@ export class UchusenMission extends Base {
   /** The words that stay, in the element's language. */
   private name(): void {
     const { nodes, language } = this;
-    const alone = this.start === "parting";
+    const alone = this.start === "separation";
     const other = this.craft === "first" ? "second" : "first";
     nodes.stage.setAttribute("aria-label", this.words(alone ? "game-home" : "game"));
     set(nodes.hint, this.words(alone ? "keys-home" : "keys"));
@@ -556,7 +556,7 @@ export class UchusenMission extends Base {
     }
   }
 
-  /** The flight for the start that was chosen: from the parting on the real path, or a rocket on its pad that keeps something back for its first stage. */
+  /** The flight for the start that was chosen: from stage separation on the real path, or a rocket on its pad that keeps something back for its first stage. */
   private prepare(): void {
     const { path } = this;
     if (!path) return;

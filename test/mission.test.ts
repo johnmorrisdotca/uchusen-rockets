@@ -1,4 +1,4 @@
-// The first stage's whole way home in one clock: the computer can fly it from the parting to the deck, and can take it over from a reader at any moment from which it can still be saved.
+// The first stage's whole way home in one clock: the computer can fly it from stage separation to the deck, and can take it over from a reader at any moment from which it can still be saved.
 import { strict as assert } from "node:assert";
 import { beforeAll, describe, test } from "vitest";
 import { type Fly, leftIn, noseOf, STEP, timeOf, type Way, wayOf } from "../src/entry/fly.ts";
@@ -39,7 +39,7 @@ const seconds = (home: Home): number => timeOf(way, home.fall) + (home.land?.n ?
 const spare = (fly: Fly): number => leftIn(way, fly);
 
 describe("the whole way home", () => {
-  test("the computer flies it from the parting to the deck, as long as the real one took", () => {
+  test("the computer flies it from stage separation to the deck, as long as the real one took", () => {
     const home = flown(homeOf(way, path), null);
     assert.equal(home.end, "landed");
     assert.ok(home.land!.touch!.distance < 5);

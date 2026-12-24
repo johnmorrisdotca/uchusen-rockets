@@ -60,5 +60,5 @@ export function pilot(way: Way, fly: Fly): Input {
   const steer = heightOf(fly) < 45_000 && fly.power === 0 ? (miss.map((one) => clamp(-one / most, -1, 1)) as unknown as Pair) : ([0, 0] as const);
   return { steer, power: powerAt(way, fly, miss, strain), turn: timeOf(way, fly) - way.parted > WAITS };
 }
-/** Seconds after the parting that it begins to turn. */
+/** Seconds after stage separation that it begins to turn. */
 const WAITS = 4;

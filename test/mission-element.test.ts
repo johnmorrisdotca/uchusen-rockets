@@ -1,4 +1,4 @@
-// <uchusen-mission> on a page: from the parting of the stages to the score or the loss, its keys, stick, lever and button, its help, clock and hints, its words, its two pictures, and when it asks for frames.
+// <uchusen-mission> on a page: from stage separation to the score or the loss, its keys, stick, lever and button, its help, clock and hints, its words, its two pictures, and when it asks for frames.
 import { strict as assert } from "node:assert";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { WORDS as FALL } from "../src/entry/words.ts";
@@ -44,7 +44,7 @@ async function open(attributes: Record<string, string> = {}) {
   const node = mission as unknown as PageNode;
   const told: MissionState[] = [];
   mission.addEventListener("uchusen-mission", (event) => told.push((event as CustomEvent<MissionState>).detail));
-  for (const [name, value] of Object.entries({ start: "parting", ...attributes })) mission.setAttribute(name, value);
+  for (const [name, value] of Object.entries({ start: "separation", ...attributes })) mission.setAttribute(name, value);
   page.body.append(node);
   const part = (...names: string[]) => node.shadowRoot!.all(...names)[0]!;
   Object.assign(part("stage"), { clientWidth: 1000, clientHeight: 560 });
@@ -116,7 +116,7 @@ describe("a mission on the page", () => {
   test("waits where the stages part and draws nothing until it is started", async () => {
     const { mission, told, part, numbers } = await open();
     assert.deepEqual([mission.assist, mission.speed, mission.slow, mission.hints, mission.language, mission.playing, mission.score], ["both", 4, "on", "on", "en", false, null]);
-    assert.deepEqual(told.at(-1), { start: "parting", craft: "first", assist: "both", phase: "ready", first: null, second: null, score: null, best: null });
+    assert.deepEqual(told.at(-1), { start: "separation", craft: "first", assist: "both", phase: "ready", first: null, second: null, score: null, best: null });
     assert.equal(part("said").textContent, say("en", "ready"));
     assert.equal(part("advice").textContent, "");
     assert.equal(part("hint").textContent, WORDS.en["keys-home"]);
@@ -136,7 +136,7 @@ describe("a mission on the page", () => {
     fly(seen, () => !said.add(part("advice").textContent), steers(seen));
     for (const words of ["say-turns", "say-wait", "say-ready", "say-burn", "say-good"] as const) assert.ok(said.has(FALL.en[words]), `${FALL.en[words]} is not in ${[...said].join("; ")}`);
     assert.ok(mission.score! >= 90, `${mission.score}`);
-    assert.deepEqual(told.at(-1), { start: "parting", craft: "first", assist: "both", phase: "over", first: "landed", second: null, score: mission.score, best: mission.score });
+    assert.deepEqual(told.at(-1), { start: "separation", craft: "first", assist: "both", phase: "over", first: "landed", second: null, score: mission.score, best: mission.score });
     assert.equal(part("score").hidden, true);
     run(2);
     const text = part("score").textContent;
@@ -485,7 +485,7 @@ describe("a whole mission", () => {
     run(3);
     assert.equal(part("score").hidden, false);
     assert.deepEqual([...new Set(renderer.wrong)], [], "numbers that are none");
-    mission.setAttribute("start", "parting");
+    mission.setAttribute("start", "separation");
     run(0.5);
     assert.deepEqual([mission.craft, part("swap").hidden, inside.flight.up], ["first", true, null]);
     page.body.replaceChildren();
