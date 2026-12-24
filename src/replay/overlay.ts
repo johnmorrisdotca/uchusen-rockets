@@ -1,4 +1,5 @@
 // What stands over the picture of a flight and can be pressed: a name tag for each craft, the frame of the small picture with its own few controls, the button that centres the view, and the offer to go on with another craft. It draws no picture itself: it says where the small one goes.
+import type { HullCamera } from "../data/hullCameras.ts";
 import { craftAt, craftOf, emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
 import { CAMERAS, type CameraName } from "./cameras.ts";
@@ -7,7 +8,7 @@ import { bindHands, type Hands, ZOOM_STEP, zoomBy } from "./hands.ts";
 import { type Box, clearOf, colourOf, edgeAt, type Mark } from "./marks.ts";
 import { HELD } from "./pose.ts";
 import { readingAt } from "./read.ts";
-import { type Language, lengthText, nameOf, say, speedText, timeText } from "./words.ts";
+import { type Language, LENS_MARKS, lengthText, lensText, nameOf, say, speedText, timeText } from "./words.ts";
 
 /** What the reader can ask for here. */
 export interface Asks {
@@ -20,8 +21,10 @@ export interface Asks {
   goOn: (craft: string) => void;
   /** Turns, moves and zooms the small picture. */
   hands: Hands;
-  /** Chooses the small picture's camera, size and side. */
-  camera: (camera: CameraName) => void;
+  /** The cameras on a craft's hull now. */
+  hulls: (craft: string) => readonly HullCamera[];
+  /** Chooses the small picture's camera, one on the hull as `board:` and its id, and its size and side. */
+  camera: (camera: string) => void;
   size: (size: InsetSize) => void;
   side: (side: "left" | "right") => void;
 }
@@ -57,6 +60,10 @@ export interface Moment {
   moved: boolean;
   secondMoved: boolean;
   secondCamera: CameraName;
+  /** The large picture is from a camera on its craft's hull. */
+  aboard: boolean;
+  /** The camera on the hull that the small picture is from, if it is from one. */
+  secondHull: HullCamera | null;
   size: InsetSize;
   side: "left" | "right";
 }
@@ -69,7 +76,7 @@ export const goneAt = (path: FlightPath, craft: string): number => endOf(path, c
 const GAP = 10;
 /** Dots kept free over the small picture for its controls. */
 const TOOLS = 52;
-/** Dots kept free at the top right for the words on what the numbers rest on. */
+/** Dots kept free at the top right, at the least, for the words on what the numbers rest on. */
 const BASIS = 56;
 /** So many dots long a craft is seen for what it is, and needs no mark. */
 const LARGE = 30;
@@ -85,7 +92,7 @@ export class Overlay {
   top = 0;
   private stage: HTMLElement;
   private asks: Asks;
-  private nodes: { tags: HTMLElement; stack: HTMLElement; inset: HTMLElement; swap: HTMLElement; name: HTMLElement; numbers: HTMLElement; tools: HTMLElement; back: HTMLElement; out: HTMLElement; in: HTMLElement; camera: HTMLSelectElement; size: HTMLElement; side: HTMLElement; row: HTMLElement; fold: HTMLElement; centre: HTMLElement; offer: HTMLElement };
+  private nodes: { tags: HTMLElement; stack: HTMLElement; inset: HTMLElement; swap: HTMLElement; name: HTMLElement; lens: HTMLElement; numbers: HTMLElement; tools: HTMLElement; back: HTMLElement; out: HTMLElement; in: HTMLElement; camera: HTMLSelectElement; size: HTMLElement; side: HTMLElement; row: HTMLElement; fold: HTMLElement; centre: HTMLElement; offer: HTMLElement };
   private tags = new Map<string, HTMLElement>();
   private path: FlightPath | null = null;
   private language: Language = "en";
@@ -112,6 +119,7 @@ export class Overlay {
     inset.tabIndex = 0;
     const name = this.make("b", "", inset);
     const numbers = this.make("span", "", inset);
+    const lens = this.make("small", "", inset);
     const swap = this.button("swap", inset, () => this.asks.swap());
     this.icon("swap", swap);
     const { hands } = asks;
@@ -124,7 +132,7 @@ export class Overlay {
     };
     const [out, into] = [zoom("out", 1 / ZOOM_STEP), zoom("in", ZOOM_STEP)];
     const camera = this.make("select", "", tools) as HTMLSelectElement;
-    camera.addEventListener("change", () => this.asks.camera(camera.value as CameraName));
+    camera.addEventListener("change", () => this.asks.camera(camera.value));
     // a second press can come before the next picture has told of the first
     const size = this.button("size", tools, () => {
       this.size = SIZES[(SIZES.indexOf(this.size) + 1) % SIZES.length]!;
@@ -147,7 +155,7 @@ export class Overlay {
     for (const node of [stack, inset, row, fold, centre, offer]) node.hidden = true;
     for (const node of [inset, row]) node.setAttribute("role", "group");
     tags.setAttribute("role", "group");
-    this.nodes = { tags, stack, inset, swap, name, numbers, tools, back, out, in: into, camera, size, side, row, fold, centre, offer };
+    this.nodes = { tags, stack, inset, swap, name, lens, numbers, tools, back, out, in: into, camera, size, side, row, fold, centre, offer };
     // a press beside the small picture puts its controls away
     stage.addEventListener("pointerdown", () => {
       const held = (stage.getRootNode() as ShadowRoot).activeElement as HTMLElement | null;
@@ -202,16 +210,7 @@ export class Overlay {
     nodes.out.setAttribute("aria-label", say(language, "zoomOut"));
     nodes.in.setAttribute("aria-label", say(language, "zoomIn"));
     nodes.camera.setAttribute("aria-label", say(language, "camera"));
-    // the tower's camera is the drone ship's where a stage lands on one
-    const deck = path.crafts.some(({ ending }) => ending === "landed");
-    nodes.camera.replaceChildren(
-      ...CAMERAS.map((camera) => {
-        const one = document.createElement("option");
-        one.value = camera;
-        one.textContent = say(language, `camera_${camera === "tower" && deck ? "deck" : camera}`);
-        return one;
-      }),
-    );
+    nodes.camera.removeAttribute("data-for");
     nodes.row.setAttribute("aria-label", say(language, "small"));
     const ids = flyers(path);
     this.tags = new Map(
@@ -230,6 +229,27 @@ export class Overlay {
     nodes.tags.replaceChildren(nodes.stack, ...this.tags.values());
   }
 
+  /** The cameras that the small picture can have: those on its craft's hull are together under one name. */
+  private cameras(craft: string): void {
+    const { language, nodes, path } = this;
+    const hulls = this.asks.hulls(craft);
+    const key = [craft, ...hulls.map(({ id }) => id)].join();
+    if (nodes.camera.getAttribute("data-for") === key) return;
+    nodes.camera.setAttribute("data-for", key);
+    const option = (value: string, text: string): HTMLOptionElement => Object.assign(document.createElement("option"), { value, textContent: text });
+    // the tower's camera is the drone ship's where a stage lands on one
+    const deck = path!.crafts.some(({ ending }) => ending === "landed");
+    nodes.camera.replaceChildren(
+      ...CAMERAS.map((camera) => {
+        const name = say(language, `camera_${camera === "tower" && deck ? "deck" : camera}`);
+        if (camera !== "board" || !hulls.length) return option(camera, name);
+        const group = Object.assign(document.createElement("optgroup"), { label: name });
+        group.append(...hulls.map((one) => option(`board:${one.id}`, `${LENS_MARKS[one.basis]} ${one.name[language]}`)));
+        return group;
+      }),
+    );
+  }
+
   /** Lays the small picture out, before the pictures are drawn. */
   lay({ width, height, second, live, open, size, side }: Pick<Moment, "width" | "height" | "second" | "live" | "open" | "size" | "side">): void {
     const { nodes } = this;
@@ -238,14 +258,18 @@ export class Overlay {
     // as large as it can be beside the followed craft, or under it where the screen is narrow, with room for its controls: under the numbers, or on a wide screen's right side only under the line that says what they rest on
     const read = this.stage.querySelector<HTMLElement>(".read");
     this.top = read ? read.offsetTop + read.offsetHeight : 0;
-    const free = side === "right" && width >= 560 ? BASIS : this.top;
+    const how = this.stage.querySelector<HTMLElement>(".how");
+    const basis = Math.max(BASIS, how ? how.offsetTop + how.offsetHeight + 6 : 0);
+    const free = side === "right" ? (width >= 560 ? basis : Math.max(basis, this.top)) : this.top;
     const under = height - free - TOOLS - GAP - row;
     const large = Math.max(small, Math.min(Math.max(width / 2 - 24, Math.min(width - 2 * GAP, (height / 2 - 30 - GAP - row) / 0.75)), under / 0.75));
     const wide = Math.round(size === "large" ? large : size === "medium" ? (small + large) / 2 : small);
     const tall = Math.round(wide * 0.75);
     const box: Box = { x: side === "left" ? GAP : width - GAP - wide, y: height - GAP - row - tall, width: wide, height: tall };
+    // above the small picture and its controls, or beside it where the words at the top need that room
+    const beside = box.y - TOOLS - (nodes.offer.offsetHeight || 44) < free && width - wide >= 340;
     this.box = second && open ? box : null;
-    const key = JSON.stringify([box, second, open, live, size, side, this.language]);
+    const key = JSON.stringify([box, beside, second, open, live, size, side, this.language]);
     if (key === this.told) return;
     this.told = key;
     this.measured = Number.NEGATIVE_INFINITY;
@@ -259,7 +283,7 @@ export class Overlay {
     nodes.fold.hidden = !live.length;
     Object.assign(nodes.fold.style, { right: `${width - box.x - box.width}px`, top: `${box.y}px` });
     Object.assign(nodes.centre.style, { [far]: `${GAP}px`, [near]: "auto" });
-    Object.assign(nodes.offer.style, { [near]: `${GAP}px`, [far]: "auto", bottom: `${GAP + row + tall + TOOLS}px`, alignItems: side === "left" ? "flex-start" : "flex-end" });
+    Object.assign(nodes.offer.style, { [near]: `${beside ? 2 * GAP + wide : GAP}px`, [far]: "auto", bottom: `${GAP + row + (beside ? 0 : tall + TOOLS)}px`, alignItems: side === "left" ? "flex-start" : "flex-end" });
     nodes.size.hidden = large - small < 20;
     nodes.size.setAttribute("aria-label", say(this.language, `size_${size}`));
     this.icon(side === "left" ? "right" : "left", nodes.side);
@@ -295,11 +319,15 @@ export class Overlay {
   /** Puts the tags where their craft are, once the pictures are drawn. */
   place(moment: Moment, now: number): void {
     const { nodes, path, language } = this;
-    const { t, width, height, marks, follow, second, live, moved, secondMoved, secondCamera } = moment;
+    const { t, width, height, marks, follow, second, live, moved, secondMoved, secondCamera, aboard, secondHull } = moment;
     if (!path) return;
     this.last = moment;
     nodes.back.hidden = !secondMoved;
-    if (nodes.camera.value !== secondCamera) nodes.camera.value = secondCamera;
+    if (second) this.cameras(second);
+    const camera = secondHull ? `board:${secondHull.id}` : secondCamera;
+    if (nodes.camera.value !== camera) nodes.camera.value = camera;
+    const lens = secondHull ? `${secondHull.name[language]}\n${lensText(secondHull.basis, language)}` : "";
+    if (nodes.lens.textContent !== lens) nodes.lens.textContent = lens;
     if (second && this.box) {
       const { phase } = craftAt(path, second, t, this.state);
       const { height: high, speed } = readingAt(path, second, t, this.state);
@@ -340,14 +368,14 @@ export class Overlay {
     if (said) said.style.bottom = beside && !(moved && width < 560) ? "" : `${height - (this.box?.y ?? height - 44) + (this.box && this.busy ? TOOLS : 8)}px`;
 
     const own = marks.find((one) => one.craft === follow);
-    nodes.stack.hidden = alone || !own?.seen || !(own.lost || own.tall < LARGE);
+    nodes.stack.hidden = alone || aboard || !own?.seen || !(own.lost || own.tall < LARGE);
     nodes.stack.classList.toggle("lost", Boolean(own?.lost));
     if (own && !nodes.stack.hidden) nodes.stack.style.transform = `translate(${(own.x * width).toFixed(1)}px, ${(own.y * height).toFixed(1)}px) translateY(-50%)`;
 
     const placed: Box[] = [...this.taken, ...(this.box ? [this.box] : [])];
     for (const [id, tag] of this.tags) {
       const mark = marks.find((one) => one.craft === id);
-      tag.hidden = !mark || t < craftOf(path, id)!.parted! || t > goneAt(path, id);
+      tag.hidden = !mark || t < craftOf(path, id)!.parted! || t > goneAt(path, id) || (aboard && id === follow);
       if (!mark || tag.hidden) continue;
       this.tag(tag, mark, id === follow, placed, width, height);
     }

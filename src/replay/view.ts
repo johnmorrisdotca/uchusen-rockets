@@ -14,6 +14,7 @@ import { drawn, drop, type Mover, moves, painted, turnParts, Wardrobe } from "./
 import { Cloud, EntryGlow, Plume, Wisps } from "./effects.ts";
 import { Floodlight } from "./floodlight.ts";
 import { FROM_TOWER_1, padMap, siteOf, wrapGround } from "./ground.ts";
+import { hullAt, leaving, SHELLS, shedAt } from "./hull.ts";
 import { type Aside, awayFrom, type Box, colourOf, type Mark } from "./marks.ts";
 import { add, ease, type Frame, frameAt, heightOf, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
 import { armsAt, glowAt, HELD, poseAt, pressureAt } from "./pose.ts";
@@ -40,6 +41,8 @@ export interface ViewOptions {
 export interface Looking {
   follow: string;
   camera: CameraName;
+  /** Which of the cameras on the hull, on board. The default is the craft's first. */
+  hull?: string | null;
   reader: Reader;
   /** The reader asked for the tower while the craft was already high: the tower's camera is kept, else it is the ground's for as long as the craft is out of the tower's reach. */
   kept?: boolean;
@@ -350,8 +353,7 @@ export class ReplayView {
       group.add(body);
       this.near.add(group);
       const sides = sidesOf(path, craft);
-      const shed = draw.sheds && path.events.find(({ id }) => id === draw.sheds!.event);
-      const shells = draw.sheds ? { at: shed?.t ?? Number.POSITIVE_INFINITY, halves: draw.sheds.pieces.map((pieces) => drawn(pieces, this.wardrobe, false).group) } : null;
+      const shells = draw.sheds ? { at: shedAt(path, draw), halves: draw.sheds.pieces.map((pieces) => drawn(pieces, this.wardrobe, false).group) } : null;
       if (shells) {
         body.add(...shells.halves);
         for (const half of shells.halves) this.shadows(half);
@@ -495,11 +497,12 @@ export class ReplayView {
     if (camera === "map") return moved(map(path, follow, line, here, state.t, aspect), reader, here);
     const away = sizeOf(into(here, this.pad.at));
     const behind = () => chase(subject, sideAt(sides, state.t), away < 3_000 && this.rocket?.pad === "tower" ? 172 : 0, aspect);
-    if (camera === "board") {
+    const hull = camera === "board" && hullAt(path, draw, state.t, looking.hull ?? null);
+    if (hull) {
       const { yaw, tilt } = reader;
-      const hull = moved(onBoard({ ...subject, length: draw.height, middle: draw.height / 2 - pivot }, draw.board[0], draw.board[1]), { ...reader, yaw: 0, tilt: 0 }, here);
+      const own = moved(onBoard(state, pivot, hull), { ...reader, yaw: 0, tilt: 0 }, here);
       // to go round the craft the camera has to leave the hull
-      return yaw || tilt ? between(hull, moved(behind(), reader, here), ease(0, 15, Math.hypot(yaw, tilt))) : hull;
+      return yaw || tilt ? between(own, moved(behind(), reader, here), ease(0, 15, Math.hypot(yaw, tilt))) : own;
     }
     const end = endOf(path, follow);
     const near = camera === "ground" ? ground(spots, here, subject, Math.max(ease(38, 16, state.t), ease(end - 13, end - 7, state.t) * ease(6_000, 3_000, state.height))) : camera === "tower" ? fromTower(this.towerEye, spots, here, subject, this.afloat !== null) : behind();
@@ -568,7 +571,8 @@ export class ReplayView {
     this.camera.fov = shot.fov;
     this.camera.aspect = aspect;
     const away = sizeOf(shot.eye);
-    this.camera.near = Math.min(4, Math.max(0.3, away * 0.004));
+    // on the hull, the hull itself is a hand's breadth away
+    this.camera.near = looking.camera === "board" && !looking.reader.yaw && !looking.reader.tilt ? 0.1 : Math.min(4, Math.max(0.3, away * 0.004));
     // as far as the furthest craft that is drawn
     const furthest = Math.max(...Object.values(states).map((one) => sizeOf(into(here, frameAt(one.latitude, one.longitude, one.height).at))).filter((far) => far < 40_000));
     this.camera.far = Math.max(hand ? 12_000 : 6_000, away * 1.5 + 2_000, away + furthest + 200);
@@ -770,11 +774,11 @@ export class ReplayView {
       part.plume.set(Math.max(0, ...lit.map((bell) => Math.hypot(bell.x, bell.z) + bell.exit)), pressureAt(state.base), seconds, floor, track?.ending === "splashdown" ? 14 : 2);
       part.plume.mesh.position.y = Math.min(...part.draw.bells.map((bell) => bell.y), 0) + 0.2;
       for (const [i, half] of (part.shells?.halves ?? []).entries()) {
-        // pushed apart sideways, and left behind as the engine goes on pushing the craft
-        const [s, side] = [Math.max(0, t - part.shells!.at), i ? -1 : 1];
-        half.visible = s < 30;
-        half.position.set(0, -4 * s * s, side * 1.8 * s);
-        half.rotation.x = side * 0.12 * s;
+        const s = Math.max(0, t - part.shells!.at);
+        const { y, z, turn } = leaving(s, i ? -1 : 1);
+        half.visible = s < SHELLS;
+        half.position.set(0, y, z);
+        half.rotation.x = turn;
       }
       if (burning > 0) {
         this.kit.setBurning(burning);

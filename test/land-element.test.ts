@@ -749,10 +749,11 @@ describe("the pictures", () => {
 
   test("the camera looks at the pieces, however far from the place to land they are and however much of the hull is crushed", async () => {
     page.webgl = true;
-    const { land, inside } = await open({ landing: "super-heavy" });
+    const { land, inside, numbers } = await open({ landing: "super-heavy" });
     land.play();
     inside.fly = { ...inside.fly!, position: [600, 130, 300], velocity: [0, -110, 0], lean: [0, 0] };
     run(1.5);
+    assert.match(numbers()["Below the arms"] ?? "", /^[1-9]\d m$/, "it lies on the ground, not at the arms");
     const { wreck } = land as unknown as { wreck: Wreck };
     assert.ok(wreck.chunks.length > 1 && wreck.chunks.reduce((sum, { from, to }) => sum + to - from, 0) < wreck.tall * 0.95, `in ${wreck.chunks.length} pieces, and shorter`);
     const { middle } = (land as unknown as { remains: (wreck: Wreck) => { middle: Vec3 } }).remains(wreck);

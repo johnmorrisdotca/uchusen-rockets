@@ -17,6 +17,7 @@ import { NET_SHIPS, netShip } from "./netship.ts";
 import { newGlennLanded, NEW_GLENN_FIRST, NEW_GLENN_FOOT, NEW_GLENN_LIFT } from "./newglenn.ts";
 import { shifted } from "./fleet/solids.ts";
 import { TIANJU, tianju } from "./tianju.ts";
+import { HARVEY_STONE, harveyStone } from "./towships.ts";
 import type { Frame, Piece, Plate } from "./pieces.ts";
 import type { StackBuild, StackPart } from "./stacks.ts";
 
@@ -103,6 +104,7 @@ export const RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [
   ...(["ms-tree", "ms-chief"] as const).map((variant): StackBuild => ({ rocket: "recovery-ship", variant, drawnFrom: HELPER_FROM, parts: [shipPart(NET_SHIPS.top, NET_SHIPS.length, () => netShip(variant))] })),
   { rocket: "recovery-ship", variant: "youll-thank-me-later", drawnFrom: HELPER_FROM, parts: [shipPart(COVERED_BARGE.top, COVERED_BARGE.length, coveredBarge)] },
   ...([["liberty-star", "laid"], ["freedom-star", "raised"]] as const).map(([variant, crane]): StackBuild => ({ rocket: "recovery-ship", variant, drawnFrom: `${HELPER_FROM} What stands where is from NASA's deck plans.`, parts: [shipPart(BOOSTER_SHIPS.top, BOOSTER_SHIPS.length, () => boosterShip(crane))] })),
+  { rocket: "recovery-ship", variant: "harvey-stone", drawnFrom: `${HELPER_FROM} What stands where is from its designer's drawing.`, parts: [shipPart(HARVEY_STONE.top, HARVEY_STONE.length, harveyStone)] },
 ];
 
 export const CHINA_RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [

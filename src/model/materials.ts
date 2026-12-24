@@ -73,6 +73,7 @@ export const MATERIALS = {
   "deck-plum": { color: "#74585e", metal: 0.05, rough: 0.8, fill: "white" },
   "deck-charcoal": { color: "#17181a", metal: 0.05, rough: 0.8, fill: "dark" },
   "hull-charcoal": { color: "#111214", metal: 0.05, rough: 0.6, fill: "dark" },
+  "deck-sky": { color: "#1f70aa", metal: 0.05, rough: 0.6, fill: "metal" },
   "roof-blue": { color: "#2a6cab", metal: 0.05, rough: 0.5, fill: "metal" },
   "hull-indigo": { color: "#18244a", metal: 0.1, rough: 0.55, fill: "dark" },
   "hull-ink": { color: "#141d36", metal: 0.1, rough: 0.55, fill: "dark" },

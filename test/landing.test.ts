@@ -65,6 +65,7 @@ const HULLS: readonly { rocket: string; id: string; paint: readonly string[]; up
   { rocket: "recovery-ship", id: "youll-thank-me-later", paint: ["hull-ink", "ship-red"], upTo: [7.5, 7.5], past: [0.9, 0.1], why: "the fenders at her stern and the lamp at her bow" },
   { rocket: "recovery-ship", id: "liberty-star", paint: ["hull-indigo", "house-white"], upTo: [10.1, 4], past: [0.2, 0.3], why: "the edge of the deck" },
   { rocket: "recovery-ship", id: "freedom-star", paint: ["hull-indigo", "house-white"], upTo: [10.1, 4], past: [0.2, 0.3], why: "the edge of the deck" },
+  { rocket: "recovery-ship", id: "harvey-stone", paint: ["hull-indigo", "ship-blue"], upTo: [12.3, 7], past: [1.8, 1], why: "the fenders" },
   { rocket: "china-recovery-ship", id: "linghangzhe", paint: ["ship-red", "ship-blue", "hull-orange-red"], upTo: [8.8, 8.8], past: [2.9, 0.9], why: "the towing frames and the arm's carriage" },
   { rocket: "china-recovery-ship", id: "xingji-guihang", paint: ["ship-red", "house-white"], upTo: [6.5, 2], past: [0.2, 0.3], why: "the fenders" },
   { rocket: "china-recovery-ship", id: "tianju", paint: ["ship-red", "house-white", "hull-indigo"], upTo: [9.6, 5], past: [1.5, 14.5], why: "the anchors' covers, the deck and the walkways from the bridge" },

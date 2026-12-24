@@ -2,6 +2,7 @@
 import { strict as assert } from "node:assert";
 import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
+import { hullCameras } from "../src/data/hullCameras.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { openFlight, type PackedFlight, type PackedTrack, STEPS } from "../src/flightpath/decode.ts";
 import { craftAt, type FlightPath } from "../src/flightpath/index.ts";
@@ -10,6 +11,7 @@ import { moved, type Reader, UNMOVED } from "../src/replay/cameras.ts";
 import { coastsOf, endOf, flyers, hurryAt, RUN_OUT, timelineOf } from "../src/replay/clock.ts";
 import type { ReplayState, UchusenReplay } from "../src/replay/element.ts";
 import { bindHands } from "../src/replay/hands.ts";
+import { SHELLS } from "../src/replay/hull.ts";
 import { type Box, clearOf, craftUnder, edgeAt, type Mark } from "../src/replay/marks.ts";
 import { goneAt } from "../src/replay/overlay.ts";
 import { frameAt, into } from "../src/replay/place.ts";
@@ -380,7 +382,7 @@ describe("the element", () => {
   });
 
   test("swaps the two at the same moment, with their cameras, in one drawing surface", async () => {
-    const { replay, part, told, at } = await element({ flight: "starship-flight-16", camera: "ground", "second-camera": "board" });
+    const { replay, part, told, at } = await element({ flight: "starship-flight-16", camera: "ground", "second-camera": "board:chine" });
     at(200);
     const count = renderers.length;
     replay.seek(201);
@@ -389,6 +391,7 @@ describe("the element", () => {
     told.length = 0;
     press(part("swap"));
     assert.deepEqual([replay.follow, replay.second, replay.camera, replay.secondCamera, replay.time], ["booster", "ship", "board", "ground", 201]);
+    assert.deepEqual([replay.getAttribute("camera"), told[0]!.hullCamera, told[0]!.secondHullCamera], ["board:chine", "chine", null], "the same one on its hull");
     assert.equal(told.length, 1, "told once");
     page.frame();
     press(part("swap"));
@@ -471,7 +474,9 @@ describe("the element", () => {
     const { replay, part, told, at } = await element({ flight: "starship-flight-16", camera: "tower" });
     at(200);
     const select = part("tools").children.find((one) => one.tagName === "select")!;
-    assert.deepEqual(select.children.map((one) => one.textContent), ["Chase", "Ground", "Tower", "On board", "Map"]);
+    const hulls = hullCameras("starship", "v3").filter(({ slot }) => slot === "booster");
+    assert.deepEqual(select.children.map((one) => (one as unknown as HTMLOptGroupElement).label ?? one.textContent), ["Chase", "Ground", "Tower", "On board", "Map"]);
+    assert.deepEqual(select.children[3]!.children.map((one) => [(one as unknown as HTMLOptionElement).value, one.textContent]), hulls.map(({ id, name, basis }) => [`board:${id}`, `${basis === "known" ? "●" : "○"} ${name.en}`]));
     assert.equal((select as unknown as HTMLSelectElement).value, "chase");
     replay.look({ yaw: 20 }, "small");
     Object.assign(select, { value: "ground" });
@@ -597,10 +602,47 @@ describe("the element", () => {
     assert.deepEqual(told.at(-1)!.secondView, UNMOVED);
   });
 
+  test("on board, each picture is from a camera on its own craft's hull, and says which and whether its place is known", async () => {
+    const { replay, part, root, told, tag, at } = await element({ flight: "starship-flight-11", camera: "board" });
+    at(200);
+    assert.deepEqual([tag("ship").hidden, tag("booster").hidden], [true, false], "a craft seen from its own hull needs no mark");
+    const lens = root.all("lens")[0]!;
+    const ship = hullCameras("starship", "v2").filter(({ slot }) => slot === "ship");
+    assert.deepEqual([replay.hullCameras, told.at(-1)!.hullCamera, lens.hidden], [ship, ship[0]!.id, false], "the first, if none is asked for");
+    assert.deepEqual(lens.children.map((one) => one.textContent), [ship[0]!.name.en, `● ${WORDS.en.lens_known}`, ship[0]!.fact!.en]);
+    const chosen = ship.find(({ basis }) => basis === "chosen")!;
+    replay.setAttribute("camera", `board:${chosen.id}`);
+    page.frame();
+    assert.deepEqual(lens.children.map((one) => one.textContent), [chosen.name.en, `○ ${WORDS.en.lens_chosen}`, WORDS.en.lensOurs]);
+    const select = part("tools").children.find((one) => one.tagName === "select")!;
+    Object.assign(select, { value: "board:grid-fin" });
+    select.dispatchEvent(new Event("change"));
+    page.frame();
+    assert.deepEqual([replay.secondCamera, told.at(-1)!.secondHullCamera, (select as unknown as HTMLSelectElement).value], ["board", "grid-fin", "board:grid-fin"]);
+    assert.equal(part("inset").children[2]!.textContent, `Grid fin, looking down\n● ${WORDS.en.lens_known}`);
+    // the other craft has other cameras
+    replay.setAttribute("follow", "booster");
+    page.frame();
+    assert.deepEqual([replay.hullCameras.map(({ slot }) => slot).every((slot) => slot === "booster"), told.at(-1)!.hullCamera], [true, "grid-fin"]);
+    replay.setAttribute("camera", "chase");
+    page.frame();
+    assert.deepEqual([lens.hidden, told.at(-1)!.hullCamera, tag("booster").hidden], [true, null, false]);
+  });
+
+  test("a camera on the fairing is gone with it", async () => {
+    const { replay, told, at } = await element({ flight: "falcon-9-starlink-2019", camera: "board:fairing-down" });
+    const { t } = replay.events.find(({ id }) => id === "fairing")!;
+    at(t + 5);
+    assert.equal(told.at(-1)!.hullCamera, "fairing-down");
+    const count = replay.hullCameras.length;
+    at(t + SHELLS + 1);
+    assert.deepEqual([told.at(-1)!.hullCamera, replay.hullCameras.length], ["second-stage-engine", count - 1]);
+  });
+
   test("a rocket that lands on a ship has the ship's camera", async () => {
     const { part, at } = await element({ flight: "falcon-9-starlink-2019", lang: "ja" });
     at(300);
-    assert.deepEqual(part("tools").children.find((one) => one.tagName === "select")!.children.map((one) => one.textContent), ["追いかける", "地上から", "ドローン船から", "機体から", "地図"]);
+    assert.deepEqual(part("tools").children.find((one) => one.tagName === "select")!.children.map((one) => (one as unknown as HTMLOptGroupElement).label ?? one.textContent), ["追いかける", "地上から", "ドローン船から", "機体から", "地図"]);
   });
 
   test("follows a craft whose tag or hull is pressed, and puts the last one into the small picture", async () => {
@@ -649,6 +691,12 @@ describe("the element", () => {
     assert.equal(replay.playing, false);
     near(replay.time, end + RUN_OUT, 0.01);
     assert.deepEqual(part("offer").children.map((one) => one.textContent), ["Go on with: Ship"]);
+    const place = () => ["right", "bottom"].map((side) => (part("offer").style as unknown as Record<string, string>)[side]);
+    assert.deepEqual(place(), ["10px", "242px"], "over the small picture and its controls");
+    Object.assign(part("how"), { offsetTop: 14, offsetHeight: 160 });
+    replay.setAttribute("speed", "2");
+    page.frame();
+    assert.deepEqual(place(), ["260px", "10px"], "beside it, where the words on the camera need that room");
     const { time } = replay;
     press(part("offer").children[0]!);
     assert.deepEqual([replay.follow, replay.playing, replay.time], ["ship", true, time]);
