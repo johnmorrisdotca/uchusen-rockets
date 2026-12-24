@@ -11,7 +11,7 @@ import { blank, type Figure } from "./types.ts";
  * console.log(MAKERS.spacex, Object.keys(MAKERS).length);
  * ```
  */
-export const MAKERS = { spacex: "SpaceX", nasa: "NASA", "blue-origin": "Blue Origin", "rocket-lab": "Rocket Lab", ula: "United Launch Alliance", "northrop-grumman": "Northrop Grumman", firefly: "Firefly Aerospace", europe: "Europe", japan: "Japan", russia: "Russia", "us-army": "US Army", "us-navy": "US Navy", ussr: "USSR", china: "China", india: "India", fleet: "SPX", sites: "Sites" } as const;
+export const MAKERS = { spacex: "SpaceX", nasa: "NASA", "blue-origin": "Blue Origin", "rocket-lab": "Rocket Lab", ula: "United Launch Alliance", "northrop-grumman": "Northrop Grumman", firefly: "Firefly Aerospace", boeing: "Boeing", sierra: "Sierra Space", europe: "Europe", japan: "Japan", russia: "Russia", "us-army": "US Army", "us-navy": "US Navy", ussr: "USSR", china: "China", india: "India", fleet: "SPX", sites: "Sites" } as const;
 /**
  * The id of a group in `MAKERS`.
  *
@@ -103,6 +103,15 @@ export const MADE_BY: Readonly<Record<string, MadeBy>> = {
   skylab: { maker: "nasa", madeBy: { value: "NASA", source: "nasa-nssdca-skylab", note: "NASA's catalogue page names NASA's Office of Manned Space Flight as the funding agency. The contractors are not recorded here." } },
   mir: { maker: "ussr", madeBy: { value: "USSR", source: "nasa-sp-4225", note: "NASA SP-4225 records the 1986 launch and, writing in 1995, calls the station the centre of the Russian manned space program. It names no design bureau for the base block." } },
   "tiangong-1": { maker: "china", madeBy: { value: "CASTC", source: "space40-2011-053a", note: "The catalogue names China Aerospace Science and Technology Corp. and the China Research Institute of Space Technology as the manufacturers, and the China Manned Space Flight Engineering Office as an operator." } },
+  orion: { maker: "nasa", madeBy: { value: "NASA; its crew module built by Lockheed Martin, its service module supplied by ESA and built by Airbus", source: "nasa-orion-guide" } },
+  starliner: { maker: "boeing", madeBy: { value: "Boeing", source: "boeing-starliner-notebook" } },
+  "soyuz-ms": { maker: "russia", madeBy: { value: "RSC Energia, for Roscosmos", source: "nasa-iss-guide-2015" } },
+  "progress-ms": { maker: "russia", madeBy: { value: "RSC Energia, for Roscosmos", source: "nasa-iss-guide-2015" } },
+  htv: { maker: "japan", madeBy: { value: "JAXA", source: "jaxa-htv1-press-kit" } },
+  "htv-x": { maker: "japan", madeBy: { value: "Mitsubishi Heavy Industries (the cabin) and Mitsubishi Electric (the service module), for JAXA", source: "jaxa-htv-x1-briefing" } },
+  atv: { maker: "europe", madeBy: { value: "European industry, for ESA", source: "esa-atv-jules-verne" } },
+  cygnus: { maker: "northrop-grumman", madeBy: { value: "Northrop Grumman; its cargo module built by Thales Alenia Space", source: "northrop-cygnus-fact-sheet" } },
+  "dream-chaser": { maker: "sierra", madeBy: { value: "Sierra Space", source: "nasa-dream-chaser" } },
   "sputnik-1": { maker: "ussr", madeBy: { value: "USSR", source: "nasa-history-sputnik-chronology", note: "NASA's chronology lists Sputnik 1 as a launch of the USSR. It names no design bureau." } },
   "fleet-ship-01": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
   "fleet-atc": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },

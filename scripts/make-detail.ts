@@ -7,6 +7,8 @@ import process from "node:process";
 import { Part } from "./detail/kit.ts";
 import type { Detail } from "./detail/paint.ts";
 import { ARIANE } from "./detail/ariane.ts";
+import { CAPSULES } from "./detail/capsules.ts";
+import { CARGO } from "./detail/cargo.ts";
 import { DELTA } from "./detail/delta.ts";
 import { EARLY } from "./detail/early.ts";
 import { ELECTRON } from "./detail/electron.ts";
@@ -18,6 +20,7 @@ import { SATURN } from "./detail/saturn.ts";
 import { SATELLITES } from "./detail/satellites.ts";
 import { SLS } from "./detail/sls.ts";
 import { SOYUZ } from "./detail/soyuz.ts";
+import { SPACEPLANES } from "./detail/spaceplanes.ts";
 import { ATLAS, VULCAN } from "./detail/ula.ts";
 import { VOSTOK } from "./detail/vostok.ts";
 import { PROTON } from "./detail/proton.ts";
@@ -35,7 +38,7 @@ import { PSLV } from "./detail/pslv.ts";
 import { ENERGIA } from "./detail/energia.ts";
 import { NEW_SHEPARD } from "./detail/newshepard.ts";
 
-const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3, ...ATLAS, ...VULCAN, ...ELECTRON, ...LONG_MARCH, ...SATELLITES, ...EARLY, ...VOSTOK, ...NEW_SHEPARD, ...PROTON, ...LONG_MARCH_2F, ...H2, ...DELTA_II, ...LVM3, ...PSLV, ...ENERGIA, ...VEGA_C, ...ANTARES, ...FIREFLY_ALPHA, ...PEGASUS, ...NEUTRON, ...LONG_MARCH_3B];
+const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3, ...ATLAS, ...VULCAN, ...ELECTRON, ...LONG_MARCH, ...SATELLITES, ...EARLY, ...VOSTOK, ...NEW_SHEPARD, ...PROTON, ...LONG_MARCH_2F, ...H2, ...DELTA_II, ...LVM3, ...PSLV, ...ENERGIA, ...VEGA_C, ...ANTARES, ...FIREFLY_ALPHA, ...PEGASUS, ...NEUTRON, ...LONG_MARCH_3B, ...CAPSULES, ...CARGO, ...SPACEPLANES];
 const only = process.argv[2] ?? "";
 let [triangles, bytes] = [0, 0];
 for (const detail of DETAILS) {
