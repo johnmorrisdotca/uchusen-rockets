@@ -43,6 +43,8 @@ export interface Rocket {
   mate: number;
   /** What it stands on before it leaves: Starbase's tower and mount, or a plain stand. */
   pad: "tower" | "stand";
+  /** How many times as wide as a Falcon 9's the stand has to be. */
+  wide?: number;
   /** What a stage lands on at sea. */
   lands?: LandingShip;
   /** The pads on land that its craft come down on, by their ids, and how high each stands over the ground. */

@@ -2,7 +2,7 @@
 title: Fly a mission by hand
 section: how-to
 order: 7
-description: Put a whole mission on a page. The reader flies one stage of a rocket and the computer flies the other. Choose what the computer helps with, and see how the score is worked out.
+description: Put a whole mission on a page. The reader flies one stage of a rocket and the computer flies the other. Choose what the computer helps with, and see how the score is calculated.
 ---
 
 `<uchusen-mission>` lets a reader fly a whole Falcon 9 mission: the launch, the first stage back down onto its drone ship and the second stage into orbit. The reader flies one of the two stages, and the computer flies the other in the small picture. One score out of 100 covers both.

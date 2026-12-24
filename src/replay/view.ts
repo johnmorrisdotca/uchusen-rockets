@@ -310,7 +310,7 @@ export class ReplayView {
       this.tanks.position.set(this.second ? -FROM_TOWER_1[0] : 0, 0, this.second ? -FROM_TOWER_1[1] : 0);
     }
     if (!starbase) {
-      this.mount = stand(wardrobe, craftAt(path, "stack", 0).base);
+      this.mount = stand(wardrobe, craftAt(path, "stack", 0).base, rocket.wide);
       this.site.add(this.mount);
       this.shadows(this.mount);
     }

@@ -17,6 +17,8 @@ import type { EmbedPanelElement } from "@johnmorrisdotca/kazoku-ui/embed-panel/e
 import { hasLaunchStack, isSpacecraft } from "./craftKind.ts";
 import { isListed } from "./listed.ts";
 import { fleetSize, isFleetVariant, keyOf } from "./sizes.ts";
+import { descriptionOf } from "../src/attrs.ts";
+import type { Description } from "../src/fit.ts";
 import { FLEET_KIT_ROCKETS } from "../src/data/fleet.ts";
 import { KINDS, LABELS, packageKind, panelCode, pictureOf, SIZES, type Kind } from "./embed-code.ts";
 import type { ViewControlsElement } from "@johnmorrisdotca/kazoku-ui/view-controls/element";
@@ -1189,7 +1191,19 @@ renderCompare();
 // ------------------------------------------------------------- builder
 const builderRocket = byId<UchusenRocket>("builder-rocket");
 const builderRows = byId("builder-rows");
-let builderPicks: string[] = [];
+// the launch page leads back here with the rocket that it flew
+const sent = new URLSearchParams(location.search).get("build");
+let builderPicks: string[] = sent ? check(descriptionOf({ build: sent })).parts.map(({ part }) => part.id) : [];
+/** The button that flies it, or why it cannot be flown. */
+async function renderFly(description: Description) {
+  const [{ builtOf }, { say: launchWord }] = await Promise.all([import("../src/launch/own.ts"), import("../src/launch/words.ts")]);
+  const built = builtOf(description);
+  const grounded = "why" in built;
+  byId<HTMLAnchorElement>("builder-fly").href = `launch.html?${new URLSearchParams({ build: JSON.stringify(description) })}`;
+  byId("builder-fly").hidden = grounded;
+  byId("builder-grounded").hidden = !grounded;
+  byId("builder-grounded").textContent = grounded ? launchWord(japanese() ? "ja" : "en", `no-${built.why}`, { p: built.part ?? "" }) : "";
+}
 function renderBuilder() {
   const { rows, description, report } = builderState(builderPicks);
   // what the builder chose is what stands: a later change starts from here
@@ -1224,6 +1238,7 @@ function renderBuilder() {
   box.textContent = say("builderReport", { label: report.label, height: report.size?.height.toFixed(1) ?? "" });
   byId("builder-code").textContent = `build(${JSON.stringify(description)})`;
   builderRocket.description = description;
+  void renderFly(description);
 }
 renderBuilder();
 

@@ -2,11 +2,11 @@
 // A painted rocket's credit is generated from the parts that show, and every painted form carries it.
 import { build } from "./build/index.ts";
 import { creditLine } from "./data/credits.ts";
-import { check, type Description } from "./fit.ts";
+import { check } from "./fit.ts";
 import { cleanView } from "./framing.ts";
 import { cleanShow, showsOf } from "./layout.ts";
 import { cleanLook, DEFAULT_LOOK } from "./looks.ts";
-import { attributesFromOptions, rocketToParams, type RocketOptions } from "./attrs.ts";
+import { attributesFromOptions, descriptionOf, rocketToParams, type RocketOptions } from "./attrs.ts";
 
 /**
  * The six ways `embedCode` writes a rocket for another page: `element`, `iframe`, `module`, `svg`, `data` and `link`.
@@ -91,24 +91,6 @@ const IMPORT_MAP = `<script type="importmap">\n  { "imports": { "three": "${THRE
 const esc = (value: string): string => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const EMPTY_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 640" width="480" height="640" role="img"></svg>`;
-
-function descriptionOf(options: RocketOptions): Description {
-  if (options.build) {
-    try {
-      const parsed = JSON.parse(options.build) as Partial<Description>;
-      if (parsed && typeof parsed === "object" && typeof parsed.rocket === "string") {
-        return {
-          rocket: parsed.rocket,
-          ...(typeof parsed.variant === "string" ? { variant: parsed.variant } : {}),
-          ...(parsed.parts && typeof parsed.parts === "object" ? { parts: parsed.parts } : {}),
-        };
-      }
-    } catch {
-      // a build that is not JSON falls through to the named rocket
-    }
-  }
-  return { rocket: options.rocket ?? "starship", ...(options.variant ? { variant: options.variant } : {}) };
-}
 
 /**
  * What an embed asks of the page around it, in words: a line for the demo to show.

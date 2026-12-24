@@ -8,11 +8,33 @@
 /* as wide as their words ask for */
 .lh #camera::part(button) { flex: 1 1 auto; padding-inline: 1px; }
 @media (max-width: 900px) {
-  .lh .ld-stage { height: clamp(300px, 100svh - 29.2rem, 60svh); }
+  .lh .ld-stage { height: clamp(300px, 100svh - 32.2rem, 60svh); }
 }
 @media (max-width: 960px) and (max-height: 500px) {
   .lh .ld-stage { height: 94svh; }
   .lh #speed, .lh #camera { grid-column: 1 / -1; }
   .lh #hints { grid-column: span 3; }
   .lh .ld-side, .lh-choices { gap: 0.35rem; }
+}
+/* the rocket: which one, what it carries, and what decides its flight */
+.lh-rocket { display: grid; gap: 0.5rem; }
+.lh-rocket[hidden], .lh-choices[hidden] { display: none; }
+#rockets { display: grid; gap: 0.5rem; }
+.lh #rocket::part(button), .lh #load::part(button) { flex: 1 1 auto; padding-inline: 4px; }
+.lh-plan { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.7rem; margin: 0; font-size: 0.9rem; }
+.lh-plan[hidden] { display: none; }
+.lh-plan dt { color: var(--muted); }
+.lh-plan dd { margin: 0; font-weight: 650; }
+.lh-plan dd.bad { color: #c2410c; }
+:root[data-theme="dark"] .lh-plan dd.bad { color: #ffb08a; }
+.lh-bar { position: relative; display: flex; height: 18px; margin: 3px 0; border-radius: 5px; background: var(--rule); }
+.lh-bar i { overflow: hidden; background: #2563a8; color: #fff; font: 600 11px/18px system-ui, sans-serif; text-align: center; }
+.lh-bar i:nth-of-type(even) { background: #3f7f5c; }
+.lh-bar i:first-of-type { border-radius: 5px 0 0 5px; }
+.lh-bar b { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; background: var(--ink); }
+.lh .lh-says { font-size: 0.82rem; }
+.lh-says.bad { font-weight: 650; }
+@media (max-width: 900px) {
+  .lh .ld-side { gap: 0.45rem; }
+  .lh #rocket::part(button) { font-size: 0.78rem; padding-inline: 2px; }
 }

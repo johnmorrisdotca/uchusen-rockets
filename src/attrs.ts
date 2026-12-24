@@ -1,4 +1,5 @@
 // A rocket's options as text: the attributes of `<uchusen-rocket>` and the query of `embed.html` are the same words, read by one function and written by another.
+import type { Description } from "./fit.ts";
 
 /**
  * The attributes of `<uchusen-rocket>` that choose what is drawn, in the order the demo writes them. The `embed.html` query uses the same words.
@@ -127,4 +128,23 @@ export function rocketToParams(options: RocketOptions): URLSearchParams {
  */
 export function rocketFromParams(params: URLSearchParams): RocketOptions {
   return optionsFromAttributes((name) => params.get(name));
+}
+
+/** The rocket that these options describe: the one from parts, if that can be read, or else the named one. Nothing here is trusted. */
+export function descriptionOf(options: RocketOptions): Description {
+  if (options.build) {
+    try {
+      const parsed = JSON.parse(options.build) as Partial<Description>;
+      if (parsed && typeof parsed === "object" && typeof parsed.rocket === "string") {
+        return {
+          rocket: parsed.rocket,
+          ...(typeof parsed.variant === "string" ? { variant: parsed.variant } : {}),
+          ...(parsed.parts && typeof parsed.parts === "object" ? { parts: parsed.parts } : {}),
+        };
+      }
+    } catch {
+      // a build that is not JSON falls through to the named rocket
+    }
+  }
+  return { rocket: options.rocket ?? "starship", ...(options.variant ? { variant: options.variant } : {}) };
 }

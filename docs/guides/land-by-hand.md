@@ -209,28 +209,28 @@ One engine lands the stage, as it did the real one. With an empty stage its leas
 
 ## The Apollo 11 landing
 
-You fly the Lunar Module over the Moon from the place where its commander took over from the computer, 125 m up, to the ground. The picture has a black sky, and long shadows from the Sun 10.65° over the horizon, as on that morning. The Earth stood almost 60° up, over the top of the picture.
+You fly the Lunar Module over the Moon from the place where its commander took over from the computer, 125 m up, to the ground. The picture has a black sky, and long shadows from the Sun 10.65° above the horizon, as on that morning. The Earth stood almost 60° up, above the top edge of the picture.
 
 What the crew flew, and what you fly:
 
 | | The real landing | Here |
 | --- | --- | --- |
-| Tilt, and with it the way over the ground | the commander, by hand; the computer held the tilt that he left | the stick |
-| How fast it comes down | the commander set it with a switch, in small steps | follows from the power |
+| Tilt, which moves it across the ground | the commander, by hand; the computer held the tilt he had set | the stick |
+| Rate of descent | the commander set it with a switch, in small steps | depends on the power |
 | Engine power | the computer | the lever, or the computer with `both` and `power` |
 
-The engine could not run between 65% and 92.5% of its full power, because that wore it out. A lever between the two gives the nearer one.
+The engine could not run between 65% and 92.5% of its full power, because that range wore it out. If the lever is set between the two, the engine uses the nearer one.
 
-With no steering at all, `both` and `upright` take off the sideways speed, and the craft comes down about 350 m short of Eagle's place, by West Crater and its blocks. The real one would have done much the same: NASA's report says that flying by hand took Eagle about 1,100 feet (335 m) farther than the automatic landing would have.
+With no steering at all, `both` and `upright` remove the sideways speed, and the craft comes down about 350 m short of Eagle's place, near West Crater and its blocks. The real one would have done much the same: NASA's report says that flying by hand took Eagle about 1,100 feet (335 m) farther than the automatic landing would have.
 
 **Eagle's place** marks where the real craft stands. The distance in the score is counted from there. The line at the top says "Blocks or a slope there: fly on" when the craft would come down on ground that is not safe.
 
 | How it is lost | Limit |
 | --- | --- |
 | Too fast | more than 3.05 m/s downwards |
-| Still moving sideways | more than 1.22 m/s, and less than that when it comes down faster than 2.1 m/s |
+| Still moving sideways | more than 1.22 m/s; the limit is lower when it comes down faster than 2.1 m/s |
 | Leaning too far, or on a slope | more than 12° |
-| On a block | one higher than 0.61 m under the craft or a foot |
+| On a block | a block higher than 0.61 m under the craft or one of its feet |
 
 | What | Points | All, none |
 | --- | --- | --- |
@@ -241,32 +241,32 @@ With no steering at all, `both` and `upright` take off the sideways speed, and t
 
 The score shows the real landing beside yours: 0.8 m/s, 4.5° and about 200 kg.
 
-With no air, nothing burns on after a crash and nothing slows the pieces that fly off. The dust that the engine blows away is gone soon after it stops.
+With no air, nothing burns on after a crash and nothing slows the pieces that fly off. The dust that the engine blows up is gone soon after the engine stops.
 
 ### What is measured and what is made up
 
 | Part of the ground | Basis |
 | --- | --- |
 | Its shape | measured from orbit, by the camera and the laser of NASA's Lunar Reconnaissance Orbiter: a height every 2 m near the landing, every 8 m around that and every 240 m to the horizon |
-| How bright it is | measured from orbit: a mosaic of pictures taken with the Sun high |
-| West Crater, its place and its size | read off those heights |
+| How bright it is | measured from orbit: a mosaic of pictures taken when the Sun was high |
+| West Crater, its place and its size | taken from those heights |
 | Craters smaller than the measured heights can show, stones, and the grain of the ground | made up by this package, the same each time |
-| The blocks around West Crater | how wide they are and how far out they lie: Apollo 11 Mission Report. Where each one lies is made up |
+| The blocks around West Crater | their size and distance from the crater: Apollo 11 Mission Report. The position of each one is made up |
 
-The craft lands on the ground and the blocks that you see: the picture and the score use the same ones.
+The picture and the score use the same ground and the same blocks, so what you see is what you land on.
 
 | Figure | Basis |
 | --- | --- |
 | Where Eagle stands: 0.67416° north, 23.47314° east | Lunar Reconnaissance Orbiter Camera team, 2016 |
 | Start: 125 m up, 17.5 m/s forwards, 3 m/s down | NASA TN D-6846, figures 23 to 25 |
-| Start: 813 m from Eagle's place | worked out from the speeds on the way down |
-| The Moon's pull: 1.62 m/s² | worked out from its mass and its radius |
-| Engine: 46.7 kN at its full power, 10% at the least, none between 65% and 92.5% | NASA TN D-7143 |
-| Mass without propellant that can be used: 7,127 kg | worked out from the Apollo 11 Mission Report: the mass on the Moon, less 50 seconds of hovering |
-| Mass at the start: 7,890 kg | worked out: that mass, what the real landing burned by these figures, and what it had left |
-| The fastest it can come down and slide, the slope and the blocks that its legs can take | NASA TN D-6850: what the legs were made for |
+| Start: 813 m from Eagle's place | calculated from the speeds on the way down |
+| The Moon's gravity: 1.62 m/s² | calculated from its mass and its radius |
+| Engine: 46.7 kN at its full power, at least 10%, none between 65% and 92.5% | NASA TN D-7143 |
+| Mass without usable propellant: 7,127 kg | calculated from the Apollo 11 Mission Report: the mass after landing, less the propellant for 50 seconds of hovering |
+| Mass at the start: 7,890 kg | calculated: that mass, plus the propellant the real landing used by these figures, plus what it had left |
+| The fastest it can come down and slide, the slope and the blocks that its legs can take | NASA TN D-6850: what the legs were designed for |
 | The Sun and the Earth in the sky | Apollo Lunar Surface Journal |
-| The middle of its mass, how fast it turns, how it falls over and breaks, the dust, and the points | no source: this package's own choice |
+| Its centre of mass, how fast it turns, how it falls over and breaks, the dust, and the points | no source: this package's own choice |
 
 The Lunar Module is NASA's own 3D model, in the public domain, without its flag and its country's name.
 

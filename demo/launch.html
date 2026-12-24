@@ -15,12 +15,18 @@
         <div class="ld-side">
           <h1 data-say="lhTitle">Launch it yourself</h1>
           <div class="chips ld-go" role="group" aria-label="Flight" data-say-label="ldGo" id="hands"></div>
+          <div id="tabs"></div>
           <div class="lh-choices" id="choices"></div>
           <p id="helps" data-testid="helps" aria-live="polite"></p>
-          <p data-testid="goal" data-say="lhGoal">Fly a Falcon 9 with 60 satellites to orbit. Keep the white needle on the yellow mark, drop the first stage when it is empty, and stop the engine once the lowest point of the path is over 150 km.</p>
+          <div class="lh-rocket" id="rocket-tab">
+            <div id="rockets"></div>
+            <dl class="lh-plan" id="plan" data-testid="plan"></dl>
+            <p class="lh-says" id="says" data-testid="says" role="status"></p>
+          </div>
+          <p id="goal" data-testid="goal" data-say="lhGoal">Fly a Falcon 9 with 60 satellites to orbit. Keep the white needle on the yellow mark, drop the first stage when it is empty, and stop the engine once the lowest point of the path is over 150 km.</p>
           <p class="ld-note" data-say="lhCounts">Points, only in orbit: lowest point 30, round orbit 30, propellant left 25, greatest air load 15.</p>
-          <p class="ld-note" data-say="lhBasis">The masses and engines are published figures. The drag, the turning speed and the limits at which it breaks are this package's own choice. There is no wind.</p>
-          <p class="ld-links"><a href="replay.html?flight=falcon-9-starlink-2019" data-say="ldWatch">Watch the real flight</a> <a href="land.html" data-say="ldTitle">Land it yourself</a> <a href="short.html" data-say="smTitle">Short missions</a> <a id="guide" href="docs/guides/launch-by-hand.html" data-say="ldGuide">How to fly it, and the score</a></p>
+          <p class="ld-note" id="basis" data-say="lhBasis">The masses and engines are published figures. The drag, the turning speed and the limits at which it breaks are this package's own choice. There is no wind.</p>
+          <p class="ld-links"><a href="replay.html?flight=falcon-9-starlink-2019" data-say="ldWatch">Watch the real flight</a> <a href="land.html" data-say="ldTitle">Land it yourself</a> <a href="short.html" data-say="smTitle">Short missions</a> <a id="guide" href="docs/guides/launch-by-hand.html" data-say="ldGuide">How to fly it, and the score</a> <a id="parts" data-testid="parts" href="index.html#builder" data-say="lhParts">Change the parts</a></p>
         </div>
       </section>
       <!--frame:credits-->

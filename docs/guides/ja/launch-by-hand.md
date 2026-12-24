@@ -24,6 +24,7 @@ description: 閲覧者が発射台から軌道まで自分で操縦する打ち�
 | `slow` | `on`、`off`。操作が必要になる少し前に、1倍に戻すかどうか | `on` |
 | `hints` | `on`、`off`。次にすることを1行で表示するかどうか | `on` |
 | `camera` | `chase`、`ground`、`board` | `chase` |
+| `build`、`payload` | 部品から組み立てたロケットと、その積み荷。[自分で組み立てたロケットを飛ばす](fly-your-own-rocket.md)を見てください | ファルコン9 |
 | `lang` | `en`、`ja` | ページの言語 |
 | `assets` | フォルダーのURL | パッケージの `assets` フォルダー |
 | `earth-texture` | フォルダーのURL | 陸と海を1色ずつで表示 |
@@ -124,6 +125,6 @@ launch.addEventListener("uchusen-launch", (event) => {
 });
 ```
 
-`end` は、軌道に乗ったときは `orbit`、失敗したときは `fell`、`broke`、`dry`、`back` のどれかです。
+`end` は、軌道に乗ったときは `orbit`、失敗したときは `fell`、`broke`、`dry`、`back` のどれかです。部品から組み立てたロケットでは、重すぎて発射台から離れないときの `heavy` もあります。
 
 画面の外に出たときや、タブが隠れたときは一時停止します。止まっている間は何も描きません。動きを減らす設定にしている人には、失敗の様子を1枚の絵で見せます。

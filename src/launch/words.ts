@@ -49,6 +49,7 @@ export const WORDS = {
     "end-dry": "Lost: out of propellant before orbit",
     "end-broke": "Lost: it broke up in the air",
     "end-back": "Lost: it came down again",
+    "end-heavy": "Too heavy: it never left the pad",
     "why-bent": "It turned across the air while the air was still thick, and that bent it until it broke. Try leaning a little at a time until about 40 km up.",
     "why-pushed": "It went too fast too low, and the air pushed harder than it can stand. Try less power between 5 and 15 km up.",
     "why-steep": "It went up too much and not fast enough along the Earth. Up alone, everything falls back. Try leaning over sooner.",
@@ -58,6 +59,19 @@ export const WORDS = {
     "why-slow": "The engines ran at less than full power for a long time, and holding a rocket up costs propellant. Try full power, but for the thickest air.",
     "why-stopped": "The engine stopped before it was fast enough to stay up. Try leaving it on until the lowest point is over 150 km.",
     "why-weak": "There was not enough power to hold it up. Try leaving the lever at the top until it is well clear of the pad.",
+    "say-drop-n": "Drop stage {n} now",
+    "say-coast-n": "Wait: stage {n} ignites soon",
+    "say-first-n": "On course. Next: drop stage {n} once it is empty",
+    "why-kept-n": "Stage {n} was empty and was never dropped, so the next engine could not ignite. Drop it as soon as it is empty.",
+    "why-short-n": "A stage was dropped with propellant still in it. Wait until it is empty.",
+    "why-heavy": "The engines' thrust is less than the rocket's weight. Try a lighter payload, a stronger first stage, or side boosters.",
+    "why-wild": "Its first stage cannot reduce its thrust, so it went too fast while the air was still thick. Try a first stage whose engines can be throttled down.",
+    "why-small": "All its stages together do not add enough speed to reach orbit. Try a lighter payload or bigger stages.",
+    "why-feeble": "Its last stage has too little thrust: it fell back before it was fast enough. Try a lighter payload or a stronger last stage.",
+    "no-fit": "These parts do not fit together, so they cannot be flown.",
+    "no-figures": "This rocket cannot be flown yet. No published figures were found for this part: {p}.",
+    "no-shape": "This rocket cannot be flown yet: this package cannot separate its stages.",
+    "no-single": "This rocket cannot be flown here: it has one stage, and was not made to reach orbit.",
     reached: "Along the Earth it got to {n}% of the speed of an orbit. It got {m} up.",
     of: "{n} of 100",
     best: "Best with this assist: {n}",
@@ -121,6 +135,7 @@ export const WORDS = {
     "end-dry": "失敗：軌道に乗る前に推進剤がなくなりました",
     "end-broke": "失敗：空中で壊れました",
     "end-back": "失敗：また落ちてきました",
+    "end-heavy": "重すぎます：発射台から離れませんでした",
     "why-bent": "空気がまだ濃い所で横を向いたため、機体が曲がって壊れました。高さ40 kmくらいまでは、少しずつ傾けてみてください。",
     "why-pushed": "低い所で速くなりすぎて、空気の力にたえられませんでした。高さ5～15 kmでは出力を下げてみてください。",
     "why-steep": "上に行きすぎて、横の速さが足りませんでした。上に行くだけでは必ず落ちてきます。もっと早く傾けてみてください。",
@@ -130,6 +145,19 @@ export const WORDS = {
     "why-slow": "長い間、出力を下げたままでした。機体を支えるだけでも推進剤は減ります。空気がいちばん濃い所のほかは、出力を最大にしてみてください。",
     "why-stopped": "落ちずに回れる速さになる前に、エンジンが止まりました。いちばん低い所が150 kmを超えるまで、つけたままにしてみてください。",
     "why-weak": "機体を支える出力が足りませんでした。発射台から十分に離れるまで、レバーをいちばん上にしておいてください。",
+    "say-drop-n": "今、第{n}段を切りはなして",
+    "say-coast-n": "そのまま待って：まもなく第{n}段に点火",
+    "say-first-n": "順調です。次は、空になったら第{n}段を切りはなします",
+    "why-kept-n": "空になった第{n}段を切りはなさなかったため、次の段のエンジンがつきませんでした。空になったらすぐに切りはなしてください。",
+    "why-short-n": "推進剤が残っているうちに段を切りはなしました。空になるまで待ってみてください。",
+    "why-heavy": "エンジンの力が、機体の重さより小さいためです。積み荷を軽くするか、力の強い第1段にするか、サイドブースターを付けてみてください。",
+    "why-wild": "第1段の出力を下げられないため、空気の濃い所で速くなりすぎました。出力を下げられる第1段にしてみてください。",
+    "why-small": "全部の段を合わせても、軌道に必要な速さになりません。積み荷を軽くするか、もっと大きな段にしてみてください。",
+    "why-feeble": "最後の段の力が弱く、必要な速さになる前に落ちました。積み荷を軽くするか、もっと力の強い段にしてみてください。",
+    "no-fit": "部品どうしが合わないため、飛ばせません。",
+    "no-figures": "このロケットはまだ飛ばせません。公表された数値が見つからない部品：{p}",
+    "no-shape": "このロケットはまだ飛ばせません。このパッケージでは、段ごとに切りはなせない形のためです。",
+    "no-single": "このロケットはここでは飛ばせません。1段だけで、軌道に乗るためのものではないからです。",
     reached: "横の速さは、軌道に必要な速さの{n}%まで出て、高さは{m}に届きました。",
     of: "100点中{n}点",
     best: "この補助での最高点：{n}",
@@ -153,8 +181,10 @@ export const WORDS = {
 export type WordKey = keyof (typeof WORDS)["en"];
 
 export const say = (language: Language, key: WordKey, put: Readonly<Record<string, string | number>> = {}): string => WORDS[language][key].replace(/\{(\w)\}|\{name\}/g, (all, name: string | undefined) => String(put[name ?? "name"] ?? all));
-export const adviceOf = (advice: Advice, language: Language): string => say(language, `say-${advice}`);
-export const reasonText = (reason: Reason, language: Language): string => say(language, `why-${reason}`);
+/** Some words name the stage: a rocket from parts can have more than two, and gives the number of the one that pushes or waits to. */
+const staged = (key: WordKey, language: Language, n?: number): string => (n && `${key}-n` in WORDS.en ? say(language, `${key}-n` as WordKey, { n }) : say(language, key));
+export const adviceOf = (advice: Advice, language: Language, stage?: number): string => staged(`say-${advice}`, language, stage);
+export const reasonText = (reason: Reason, language: Language, stage?: number): string => staged(`why-${reason}`, language, stage);
 export const partText = (part: number): string => `${Math.round(part * 100)}%`;
 /** A height that may be under the ground or endless. */
 export const pointText = (m: number, language: Language): string => (m < 0 ? say(language, "under") : !Number.isFinite(m) ? "∞" : m < 1_000 ? metresText(m, language) : `${Math.round(m / 1000).toLocaleString(language)} km`);

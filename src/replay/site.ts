@@ -121,19 +121,19 @@ export function tanks(wardrobe: Wardrobe): Group {
 }
 
 /** A plain round pad for a rocket that does not leave from Starbase: a concrete pad burnt by the engines in an apron of gravel, and a ring on six legs with the flames let out under it. It is not a model of a real pad. `top` is where the engines' end is. */
-export function stand(wardrobe: Wardrobe, top: number): Group {
+export function stand(wardrobe: Wardrobe, top: number, wide = 1): Group {
   const ring = top - 0.5;
   const pieces: Piece[] = [
     { kind: "lathe", material: "pad-concrete", profile: [[43, -0.6], [43, 0.2], [42.8, 0.3], [0, 0.3]], segs: 96 },
     { kind: "lathe", material: "gravel", profile: [[62, -0.6], [61, 0.06], [43, 0.1]], segs: 96 },
     // the cone that turns the flames outwards
-    { kind: "lathe", material: "dark", profile: [[2.9, 0.3], [0, ring * 0.45]], segs: 48 },
-    { kind: "lathe", material: "steel", profile: [[2.35, ring - 0.9], [4.3, ring - 0.9], [4.3, ring], [2.35, ring], [2.35, ring - 0.9]], segs: 48 },
+    { kind: "lathe", material: "dark", profile: [[2.9 * wide, 0.3], [0, ring * 0.45]], segs: 48 },
+    { kind: "lathe", material: "steel", profile: [[2.35 * wide, ring - 0.9], [2.35 * wide + 1.95, ring - 0.9], [2.35 * wide + 1.95, ring], [2.35 * wide, ring], [2.35 * wide, ring - 0.9]], segs: 48 },
   ];
   for (let k = 0; k < 6; k++) {
     const turn = ((k + 0.5) / 6) * 2 * Math.PI;
     const at = (away: number): [number, number] => [Math.sin(turn) * away, Math.cos(turn) * away];
-    pieces.push({ kind: "lathe", material: "pad-concrete", profile: [[0.62, 0.3], [0.62, ring - 0.9]], at: at(3.6), segs: 16 }, { kind: "lathe", material: "dark", profile: [[0.32, ring], [0.32, top + 0.5], [0, top + 0.5]], at: at(2.6), segs: 10 });
+    pieces.push({ kind: "lathe", material: "pad-concrete", profile: [[0.62, 0.3], [0.62, ring - 0.9]], at: at(2.35 * wide + 1.25), segs: 16 }, { kind: "lathe", material: "dark", profile: [[0.32, ring], [0.32, top + 0.5], [0, top + 0.5]], at: at(2.35 * wide + 0.25), segs: 10 });
   }
   return drawn(pieces, wardrobe).group;
 }

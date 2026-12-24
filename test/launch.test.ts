@@ -128,6 +128,21 @@ describe("to orbit", () => {
   });
 });
 
+describe("today's flight, number for number", () => {
+  // the same to twelve figures: another machine's sine may differ in the last one or two
+  const plain = ({ n, position, velocity, tilt, left, worst, parted, bared, end }: Fly) => [n, ...[...position, ...velocity, tilt, ...left, worst.strain, worst.push, parted ?? 0, bared ?? 0].map((x) => Number(x.toPrecision(12))), end];
+
+  test("with both helps", () => {
+    assert.deepEqual(plain(flown(HELP.both).fly), [13_944, 2055103.0815, -4837135.44233, 3955767.26084, 4786.52846794, 5000.77916796, 3633.4471458, 1.59136510508, 0, 6357.00021817, 0.596420686325, 29821.0343163, 154.566666667, 190.3, "orbit"]);
+  });
+  test("with the power by hand", () => {
+    assert.deepEqual(plain(flown(HELP.tilt, (was) => ({ drop: empty(was) })).fly), [14_379, 2159805.93934, -4723062.79624, 4036993.00384, 5293.84709462, 5814.96443476, 3970.02897755, 1.62109157420, 0, 0, 0.744652596422, 37232.6298211, 147.933333333, 185.433333333, "orbit"]);
+  });
+  test("leaned over until it breaks", () => {
+    assert.deepEqual(plain(flown(HELP.power, ({ n }) => ({ tilt: n > 270 && n < 600 ? 0.5 : 0 })).fly), [1_030, 932827.143275, -5530130.95166, 3033395.56684, 502.134631634, -30.9482968875, 154.422971294, 0.382808882604, 305354.712324, 92670, 1.002345215, 20207.3800583, 0, 0, "broke"]);
+  });
+});
+
 describe("the lever", () => {
   test("is the most power the engines may give, with every help: the computer only takes some off", () => {
     for (const help of Object.values(HELP)) {

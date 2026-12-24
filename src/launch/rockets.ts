@@ -12,6 +12,17 @@ export interface Stage {
   least: Figure;
   /** Seconds from no power to full power. */
   spool: number;
+  /** A solid motor: once lit it burns until it is empty. */
+  solid?: true;
+  /** Seconds after the start that it is lit, where that is not at once. */
+  lights?: number;
+}
+
+/** Boosters of one kind that stand beside the first stage, are lit together, and leave when they are empty. */
+export interface Sides {
+  stage: Stage;
+  count: number;
+  lights: number;
 }
 
 export interface LaunchRocket {
@@ -19,6 +30,11 @@ export interface LaunchRocket {
   flight: string;
   first: Stage;
   second: Stage;
+  /** The stages over the second one, from below. */
+  more?: readonly Stage[];
+  sides?: readonly Sides[];
+  /** The reader built it from parts: there is no real flight to set beside it. */
+  own?: true;
   fairing: Figure;
   payload: Figure;
   /** Seconds from the parting of the stages to the second one's engine. */
@@ -34,12 +50,13 @@ export interface LaunchRocket {
   /** The lowest point of an orbit that counts, and the height that the computer flies to, metres over the equator's radius. */
   orbit: { least: number; aims: number };
   /** The orbit in which the real flight let its satellites go, metres over the equator's radius. */
-  real: { low: Figure; high: Figure };
+  real?: { low: Figure; high: Figure };
 }
 
 /** Sea level. */
 const SEA = 101_325;
-const engineOf = (space: number, sea: number, spaceSeconds: number): Engine => ({ thrust: space, exhaustSpeed: exhaustSpeedOf(spaceSeconds), reference: { exhaustSpeed: (exhaustSpeedOf(spaceSeconds) * sea) / space, pressure: SEA } });
+/** An engine by its thrust in space and at sea level, newtons, and its specific impulse in space, seconds. */
+export const engineOf = (space: number, sea: number, spaceSeconds: number): Engine => ({ thrust: space, exhaustSpeed: exhaustSpeedOf(spaceSeconds), reference: { exhaustSpeed: (exhaustSpeedOf(spaceSeconds) * sea) / space, pressure: SEA } });
 
 const FALCON = "wikipedia-falcon-9";
 
