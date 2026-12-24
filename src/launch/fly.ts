@@ -68,11 +68,23 @@ export interface Launch {
   mate: number;
   /** Square to the plane that it is sent to fly in. */
   across: Vec3;
+  /** Where the flight begins, if not on the pad. */
+  from?: Fly;
+  /** Some of the first stage's engines stop so many seconds after the start. */
+  stops?: Stops;
+}
+
+/** Engines that stop: how many, and when. */
+export interface Stops {
+  at: number;
+  engines: number;
 }
 
 export const clamp = (x: number, low: number, high: number): number => Math.min(high, Math.max(low, x));
 export const secondsOf = (fly: Fly): number => fly.n * STEP;
 export const stageOf = ({ rocket }: Launch, fly: Fly): Stage => (fly.stage === 1 ? rocket.first : rocket.second);
+/** How many engines of the stage that pushes can still burn. */
+export const enginesOf = (launch: Launch, fly: Fly): number => stageOf(launch, fly).engines - (fly.stage === 1 && launch.stops && secondsOf(fly) >= launch.stops.at ? launch.stops.engines : 0);
 export const leftNow = (fly: Fly): number => fly.left[fly.stage - 1]!;
 
 /** The Earth turns under the still frame by this much. */
@@ -102,7 +114,8 @@ export const heightOf = (fly: Fly): number => metresToPlace(fly.position)[2];
 /** How fast it moves over the turning ground, metres a second. */
 export const groundSpeed = ({ position, velocity }: Pick<Fly, "position" | "velocity">): number => length(sub(velocity, cross([0, 0, SPIN], position)));
 
-export function begin({ rocket, pad }: Launch): Fly {
+export function begin({ rocket, pad, from }: Launch): Fly {
+  if (from) return from;
   const position = placeToMetres(pad.latitude * RAD, pad.longitude * RAD, pad.height);
   return { n: 0, position, velocity: cross([0, 0, SPIN], position), tilt: 0, swing: 0, power: 0, stage: 1, left: [rocket.first.propellant.value!, rocket.second.propellant.value!], held: true, emptied: null, parted: null, bared: null, push: 0, strain: 0, worst: { strain: 0, bent: false, push: 0 }, top: pad.height, end: null };
 }
@@ -180,7 +193,8 @@ export function advance(launch: Launch, fly: Fly, input: Input, help: Help, wish
   const swing = held ? 0 : fly.swing + clamp(clamp(turn, -TURN, TURN) - fly.swing, -QUICK * h, QUICK * h);
   const tilt = clamp(fly.tilt + swing * h, -Math.PI, Math.PI);
 
-  const burned = Math.min(fly.left[stage - 1]!, massFlow(now.engine, power) * h);
+  const share = enginesOf(launch, { ...fly, stage }) / now.engines;
+  const burned = Math.min(fly.left[stage - 1]!, massFlow(now.engine, power) * share * h);
   const left: [number, number] = stage === 1 ? [fly.left[0] - burned, fly.left[1]] : [fly.left[0], fly.left[1] - burned];
   const next: Fly = { ...fly, n: fly.n + 1, tilt, swing, power, stage, parted, bared, left, emptied };
   const mass = massOf(launch, next);
@@ -188,7 +202,7 @@ export function advance(launch: Launch, fly: Fly, input: Input, help: Help, wish
     const { up, along } = waysAt(launch, p);
     return add(scale(up, Math.cos(tilt)), scale(along, Math.sin(tilt)));
   };
-  const drive = (p: Vec3, high: number): Vec3 => scale(noseAt(p), thrustAt(now.engine, high < 150_000 ? atmosphereAt(EARTH_ATMOSPHERE, Math.max(0, high)).pressure : 0, power) / mass);
+  const drive = (p: Vec3, high: number): Vec3 => scale(noseAt(p), thrustAt(now.engine, high < 150_000 ? atmosphereAt(EARTH_ATMOSPHERE, Math.max(0, high)).pressure : 0, power) * share / mass);
   if (held) {
     const pull = length(gravityAt(fly.position, EARTH));
     if (length(drive(fly.position, height)) <= pull) {
