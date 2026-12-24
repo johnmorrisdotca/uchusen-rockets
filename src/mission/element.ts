@@ -13,7 +13,7 @@ import { wreckAt, wreckOf } from "../land/crash.ts";
 import { comesDown, needed, wanted } from "../land/fly.ts";
 import { adviceAt, scoreOf } from "../land/judge.ts";
 import { landingOf, leastOf, powerAt, wayTo } from "../land/landings.ts";
-import { markOn, pin } from "../land/marks.ts";
+import { apart, markOn, pin } from "../land/marks.ts";
 import { clearance, fieldOf, leftIn, type Pair } from "../land/places.ts";
 import { loadWay } from "../land/way.ts";
 import { adviceText, kiloText, type Language, metresText, paceText, powerText, say } from "../land/words.ts";
@@ -852,8 +852,9 @@ export class UchusenMission extends Base {
     const { stands, near } = field.landing;
     const top = (stands.kind === "deck" ? stands.deck : 0) - y;
     const gap = land && !end ? clearance(field, land) : 0;
-    pin(deck, onPicture(shot, width / height, [-x, top, -z]), width, height, gap > 180);
-    pin(lands, onPicture(shot, width / height, [this.miss[0] - x, top, this.miss[1] - z]), width, height, gap > 12);
+    const frame = pin(deck, onPicture(shot, width / height, [-x, top, -z]), width, height, gap > 180);
+    const at = pin(lands, onPicture(shot, width / height, [this.miss[0] - x, top, this.miss[1] - z]), width, height, gap > 12);
+    apart(lands, at, frame, width);
     lands.classList.toggle("good", Math.hypot(...this.miss) <= near);
   }
 

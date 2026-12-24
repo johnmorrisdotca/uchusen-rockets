@@ -28,7 +28,7 @@ export type ShortAssist = (typeof ASSISTS)[number];
  *
  * document.querySelector("uchusen-short")?.addEventListener("uchusen-short", (event) => {
  *   const { mission, phase, level } = (event as CustomEvent<ShortState>).detail;
- *   if (phase === "over") console.log(mission, ["not reached", "reached", "good", "excellent"][level ?? 0]);
+ *   if (phase === "over") console.log(mission, ["not passed", "passed", "good", "excellent"][level ?? 0]);
  * });
  * ```
  */
@@ -40,7 +40,7 @@ export interface ShortState {
   /** Which of its flights this is, from 1, and how many it has. */
   flight: number;
   flights: number;
-  /** Once it is over: 0 not reached, 1 reached, 2 good, 3 excellent. With two flights it is the lower of the two. */
+  /** Once it is over: 0 not passed, 1 passed, 2 good, 3 excellent. With two flights it is the lower of the two. */
   level: Level | null;
   /** The best level with this help, in this browser: 0 is none yet. */
   best: Level;
@@ -66,7 +66,7 @@ const CSS = ":host { display: block; position: relative; overflow: hidden; min-h
 const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
 
 /**
- * The `<uchusen-short>` element: a short part of a real flight, flown by hand in the browser, with one goal and three levels: reached, good and excellent. It holds a `<uchusen-land>` or a `<uchusen-launch>`, which has the picture, the keys and the controls. It says nothing itself: a page shows the goal and the level, from the `uchusen-short` event.
+ * The `<uchusen-short>` element: a short part of a real flight, flown by hand in the browser, with one goal and three levels: passed, good and excellent. It holds a `<uchusen-land>` or a `<uchusen-launch>`, which has the picture, the keys and the controls. It says nothing itself: a page shows the goal and the level, from the `uchusen-short` event.
  *
  * Attributes:
  *
@@ -134,7 +134,7 @@ export class UchusenShort extends Base {
     return this.player?.playing ?? false;
   }
 
-  /** The level that was reached, or null until the mission is over. */
+  /** The level of the last flight, or null until the mission is over. */
   get level(): Level | null {
     return this.phase === "over" ? (Math.min(...this.tries.map((one) => one?.level ?? 0)) as Level) : null;
   }

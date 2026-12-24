@@ -67,7 +67,7 @@ function tell(language: "en" | "ja"): void {
     card.replaceChildren(make("span", "sm-number", String(i + 1)), make("span", "sm-name", title), make("span", "sm-time", lengthText({ seconds }, language)), make("span", "sm-dots", "●".repeat(best) + "○".repeat(3 - best)));
   }
   const date = new Date(`${mission.date}T00:00:00Z`).toLocaleDateString(language, { timeZone: "UTC", dateStyle: "long" });
-  get("name").replaceChildren(name, " ", make("small", "", `${date}${language === "ja" ? "・" : " · "}${lengthText(mission, language)}`));
+  get("name").replaceChildren(name, " ", make("small", "", `${date}${language === "ja" ? "・所要時間 " : " · takes "}${lengthText(mission, language)}`));
   get("goal").textContent = goal;
   const level = state?.mission === mission.id ? state.level : null;
   get("levels").replaceChildren(...([1, 2, 3] as const).map((one) => {

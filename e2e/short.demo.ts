@@ -52,10 +52,10 @@ test("a launch from its last push reaches a level, says what was measured, and t
   await button(page, "go").click();
   await expect(button(page, "go")).toHaveText("Pause");
   await flown(page);
-  await expect(button(page, "result")).toContainText(/^(Reached|Good|Excellent) /);
+  await expect(button(page, "result")).toContainText(/^(Passed|Good|Excellent) /);
   await expect(button(page, "levels").locator(".met").first()).toContainText("in orbit");
   await expect(button(page, "real")).toHaveText(real);
-  await expect(card(page, "last-push")).toHaveAttribute("aria-label", /Best: (Reached|Good|Excellent)$/);
+  await expect(card(page, "last-push")).toHaveAttribute("aria-label", /Best: (Passed|Good|Excellent)$/);
   await page.reload();
   await ready(page);
   await expect(card(page, "last-push").locator(".sm-dots")).toContainText("●");
@@ -82,7 +82,7 @@ test("a try that is lost has no level, and Start again begins it anew", async ({
   await button(page, "go").click();
   for (let i = 0; i < 300 && (await read(page, (node) => node.playing)); i++) await page.clock.runFor(1_000);
   await page.clock.runFor(5_000);
-  await expect(button(page, "result")).toHaveText(/^Not reached/);
+  await expect(button(page, "result")).toHaveText(/^Not passed/);
   await expect(button(page, "levels").locator(".met")).toHaveCount(0);
   await button(page, "again").click();
   await expect(button(page, "result")).toBeHidden();

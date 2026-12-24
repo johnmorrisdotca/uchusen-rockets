@@ -4,10 +4,10 @@
 export type Measure = "speed" | "side" | "distance" | "tilt" | "left" | "low" | "round" | "strain";
 /** The most that a level allows of each. For the propellant left and the lowest point it is the least. */
 export type Bars = Readonly<Partial<Record<Measure, number>>>;
-export type Levels = readonly [reached: Bars, good: Bars, excellent: Bars];
-/** 0 is not reached, 1 reached, 2 good and 3 excellent. */
+export type Levels = readonly [passed: Bars, good: Bars, excellent: Bars];
+/** 0 is not passed, 1 passed, 2 good and 3 excellent. */
 export type Level = 0 | 1 | 2 | 3;
-export const LEVEL_NAMES = ["reached", "good", "excellent"] as const;
+export const LEVEL_NAMES = ["passed", "good", "excellent"] as const;
 
 /** More is better. */
 const MORE: readonly Measure[] = ["left", "low"];

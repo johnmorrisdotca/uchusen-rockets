@@ -118,14 +118,14 @@ describe("the missions", () => {
       const real = WORDS[language]["real-bar"];
       assert.deepEqual((MISSIONS as readonly ShortMission[]).filter((one) => ([1, 2, 3] as const).some((level) => barsText(one, level, language).includes(real))).map(({ id }) => id), ["bullseye"]);
     }
-    assert.equal(barsText(missionOf("bullseye"), 3, "en"), "within 1.3 m of the centre, as near as the real one");
+    assert.equal(barsText(missionOf("bullseye"), 3, "en"), "within 1.3 m of the centre, as close as the real one");
     assert.equal(barsText(missionOf("arms"), 1, "en"), "caught by the arms");
     assert.equal(barsText(missionOf("arms"), 3, "ja"), "アームの中心から1 m以内、キャッチのときの速さ6 km/h以下".replace("アームの", ""));
     assert.deepEqual(measuresOf(missionOf("eight")), ["left", "round"]);
     assert.equal(valueText("round", 98_000, "en"), "98 km");
     assert.equal(measureText("speed", [1, 2], missionOf("arms"), "en"), "Speed at the catch 3.6 km/h / 7.2 km/h");
     assert.equal(measureText("speed", [1], missionOf("sixty"), "en"), "Speed at touchdown 3.6 km/h");
-    assert.deepEqual(([0, 1, 2, 3] as const).map((level) => levelText(level, "en")), ["Not reached", "Reached", "Good", "Excellent"]);
+    assert.deepEqual(([0, 1, 2, 3] as const).map((level) => levelText(level, "en")), ["Not passed", "Passed", "Good", "Excellent"]);
   });
 
   const landings = (MISSIONS as readonly ShortMission[]).flatMap(({ id, flights, levels }) => flights.flatMap(({ land: given }, i) => (given ? [[`${id} ${i + 1}`, given, levels] as const] : [])));
@@ -137,7 +137,7 @@ describe("the missions", () => {
     assert.equal(levelOf(levels, hand.safe, hand.values), 3, `${name} ${JSON.stringify(hand)}`);
   });
 
-  test("a judged start is the real fall at another ship, with what was added to it", async () => {
+  test("an estimated start is the real fall at another ship, with what was added to it", async () => {
     const [[real, begun], [moved, slid]] = await Promise.all(["sixty", "slide"].map((id) => fieldFor(missionOf(id).flights[0] as never)));
     near(slid!.velocity[0] - begun!.velocity[0], 14, 0.3, "east");
     near(slid!.velocity[2] - begun!.velocity[2], -6, 0.3, "south");

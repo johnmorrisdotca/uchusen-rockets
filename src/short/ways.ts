@@ -1,4 +1,4 @@
-// Where a short mission begins. A flight whose path this package has begins on that path. One without begins as the Falcon 9 of 11 November 2019 did, moved to that flight's ship, day and hour: that is judged, and the page says so.
+// Where a short mission begins. A flight whose path this package has begins on that path. One without begins as the Falcon 9 of 11 November 2019 did, moved to that flight's ship, day and hour: that is an estimate, and the page says so.
 import type { ShipId } from "../data/decks.ts";
 import { FLIGHT_PATHS, loadFlightPath } from "../flightpath/catalogue.ts";
 import { curvature, RAD } from "../flightpath/earth.ts";
@@ -9,7 +9,7 @@ import { type Landing, landingOf } from "../land/landings.ts";
 import { loadWay } from "../land/way.ts";
 import type { Rocket } from "../replay/vehicles.ts";
 
-/** A landing whose start is judged. Degrees; metres and metres a second to the east and the south, on top of the real start that it is taken from. */
+/** A landing whose start is estimated. Degrees; metres and metres a second to the east and the south, on top of the real start that it is taken from. */
 export interface Moved {
   id: string;
   variant: string;

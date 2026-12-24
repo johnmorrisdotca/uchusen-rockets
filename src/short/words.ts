@@ -4,7 +4,7 @@ import { degreesText, kiloText, type Language, metresText, paceText } from "../l
 import { type Bars, LEVEL_NAMES, type Level, type Measure } from "./levels.ts";
 import type { ShortMission, ShortMissionId } from "./missions.ts";
 
-/** Of one mission. `real` is what happened on the real flight, and `start` where the start comes from, or that it is judged. */
+/** Of one mission. `real` is what happened on the real flight, and `start` where the start comes from, or that it is estimated. */
 export interface MissionWords {
   name: string;
   goal: string;
@@ -17,23 +17,23 @@ const PAD = { en: "It starts on the pad, with the published masses.", ja: "発�
 
 export const MISSION_WORDS: Readonly<Record<Language, Readonly<Record<ShortMissionId, MissionWords>>>> = {
   en: {
-    jacklyn: { name: "New Glenn on Jacklyn", goal: "Land the first stage near the centre of the barge.", real: "The first stage of the second New Glenn landed on Jacklyn, about 600 km off the coast. It was the first landing of a New Glenn.", start: "Judged start: no record of the path was found, so the height, speed and mass are estimates." },
+    jacklyn: { name: "New Glenn on Jacklyn", goal: "Land the first stage near the centre of the barge.", real: "The first stage of the second New Glenn landed on Jacklyn, about 600 km off the coast. It was the first landing of a New Glenn.", start: "Estimated start: we found no record of the path, so the height, speed and mass are our own estimates." },
     sixty: { name: "Sixty satellites, one booster", goal: "Land the first stage near the centre of the drone ship.", real: "This booster was on its fourth flight. It launched 60 satellites, then landed on the drone ship Of Course I Still Love You.", start: PATH.en },
-    "last-push": { name: "The last push", goal: "Fly the second stage to orbit, and make the orbit as round as you can.", real: "The second stage was planned to burn from 2:44 to 8:49. After one more burn of 2 seconds, it let its 60 satellites go 298 to 300 km up.", start: PATH.en },
-    "to-spare": { name: "Propellant to spare", goal: "Fly from the pad to orbit, and save as much propellant as you can.", real: "The real rocket took 60 satellites, 15,600 kg, to orbit. No source that we read says how much propellant was left.", start: PAD.en },
-    "first-ship": { name: "The first one on a ship", goal: "Set the first stage down gently and upright on the drone ship.", real: "The first stage landed on Of Course I Still Love You, 300 km off Florida. No rocket stage had landed on a ship before.", start: "Judged start: the fall of a Falcon 9 of 2019, moved to this flight's ship." },
+    "last-push": { name: "The last push", goal: "Fly the second stage to orbit, and make the orbit as round as you can.", real: "The plan was for the second stage to burn from 2:44 to 8:49 after launch. After one more burn of 2 seconds, it released its 60 satellites at a height of 298 to 300 km.", start: PATH.en },
+    "to-spare": { name: "Propellant to spare", goal: "Fly from the pad to orbit, and save as much propellant as you can.", real: "The real rocket took 60 satellites, 15,600 kg, to orbit. None of our sources says how much propellant was left.", start: PAD.en },
+    "first-ship": { name: "The first one on a ship", goal: "Set the first stage down gently and upright on the drone ship.", real: "The first stage landed on Of Course I Still Love You, 300 km off Florida. No rocket stage had landed on a ship before.", start: "Estimated start: the descent of a Falcon 9 from 2019, moved to this flight's ship." },
     "two-at-once": { name: "Two at once", goal: "Land both side boosters, one after the other, near the centre of their pads.", real: "Both side boosters came back and landed on their pads at Cape Canaveral. The centre core landed on a drone ship.", start: PATH.en },
-    bullseye: { name: "The bullseye", goal: "Land as near the centre of the drone ship as you can.", real: "The real first stage came down 1.3 m from the centre. Then one leg did not lock, and it tipped over.", start: "Judged start: the fall of a Falcon 9 of 2019, moved to this flight's ship." },
-    slide: { name: "Stop the slide", goal: "Stop the sideways slide before the legs touch the deck.", real: "The real first stage was lost. A valve had stuck, so it reached the ship moving sideways too fast, and tipped over.", start: "Judged start: the fall of a Falcon 9 of 2019, moved to this flight's ship. We chose the slide." },
-    eight: { name: "Eight engines", goal: "Reach orbit, although one of the nine engines stops after 79 seconds.", real: "One of the nine engines stopped after 79 seconds. The other eight burned longer, and the Dragon spacecraft reached orbit. A small second satellite was left too low, and was lost.", start: "It starts on the pad. You fly the Falcon 9 of 2019 with its 60 satellites, not the smaller one of 2012." },
+    bullseye: { name: "The bullseye", goal: "Land as close to the centre of the drone ship as you can.", real: "The real first stage came down 1.3 m from the centre. One leg did not lock, and the stage tipped over.", start: "Estimated start: the descent of a Falcon 9 from 2019, moved to this flight's ship." },
+    slide: { name: "Stop the slide", goal: "Stop the sideways slide before the legs touch the deck.", real: "The real first stage was lost. A valve stuck, so it reached the ship moving sideways too fast and tipped over.", start: "Estimated start: the descent of a Falcon 9 from 2019, moved to this flight's ship. We chose how fast it slides." },
+    eight: { name: "Eight engines", goal: "Reach orbit even though one of the nine engines stops after 79 seconds.", real: "One of the nine engines stopped after 79 seconds. The other eight burned longer, and the Dragon spacecraft reached orbit. A small satellite that shared the flight was left in too low an orbit and was lost.", start: "It starts on the pad. You fly the 2019 Falcon 9 with its 60 satellites, not the smaller 2012 version." },
     arms: { name: "Into the arms", goal: "Bring Super Heavy down between the arms of the launch tower.", real: "On the fifth Starship flight, a launch tower caught a returning booster for the first time.", start: PATH.en },
-    "nearly-empty": { name: "Nearly empty", goal: "Land before the propellant runs out, and save what you can.", real: "The real first stage was lost. Its liquid oxygen ran out just above the deck, the engines stopped, and it hit the ship too fast.", start: "Judged start: the fall of a Falcon 9 of 2019, moved to this flight's ship. We chose how little propellant it has." },
-    flip: { name: "Flip and catch", goal: "Stand the ship up in time, and bring it down between the arms.", real: "On the sixteenth Starship flight, the tower caught both the booster and the ship. That was the first time for one flight.", start: PATH.en },
+    "nearly-empty": { name: "Nearly empty", goal: "Land before the propellant runs out, and save what you can.", real: "The real first stage was lost. Its liquid oxygen ran out just above the deck, the engines stopped, and it hit the ship too fast.", start: "Estimated start: the descent of a Falcon 9 from 2019, moved to this flight's ship. We chose how much propellant is left." },
+    flip: { name: "Flip and catch", goal: "Turn the ship upright in time and bring it down between the arms.", real: "On the sixteenth Starship flight, the tower caught both the booster and the ship. No flight had done both before.", start: PATH.en },
   },
   ja: {
     jacklyn: { name: "ニューグレンを Jacklyn へ", goal: "第1段を、台船の中心の近くに着陸させます。", real: "2機目のニューグレンの第1段が、沖合およそ600 kmの台船 Jacklyn に着陸しました。ニューグレンの初めての着陸でした。", start: "始まりは推定です。道すじの記録が見つからなかったため、高さ、速さ、重さも推定です。" },
     sixty: { name: "衛星60機とブースター1本", goal: "第1段を、ドローン船の中心の近くに着陸させます。", real: "このブースターは4回目の飛行でした。衛星60機を打ち上げたあと、ドローン船「Of Course I Still Love You」に着陸しました。", start: PATH.ja },
-    "last-push": { name: "最後のひと押し", goal: "第2段を軌道まで飛ばし、できるだけ丸い軌道にします。", real: "第2段は、2分44秒から8分49秒まで噴射する計画でした。そのあともう一度2秒間噴射し、高さ298～300 kmで衛星60機を放しました。", start: PATH.ja },
+    "last-push": { name: "最後のひと押し", goal: "第2段を操縦して軌道に乗せ、軌道をできるだけ丸くします。", real: "第2段は、2分44秒から8分49秒まで噴射する計画でした。そのあともう一度2秒間噴射し、高さ298～300 kmで衛星60機を放しました。", start: PATH.ja },
     "to-spare": { name: "推進剤を残して", goal: "発射台から軌道まで飛び、推進剤をできるだけ多く残します。", real: "実際のロケットは、衛星60機、15,600 kgを軌道まで運びました。推進剤がどれだけ残ったかは、調べた資料には書かれていません。", start: PAD.ja },
     "first-ship": { name: "初めての船への着陸", goal: "第1段を、ドローン船にまっすぐ、そっと降ろします。", real: "第1段が、フロリダの沖合300 kmのドローン船「Of Course I Still Love You」に着陸しました。ロケットの段が船に着陸したのは、これが初めてでした。", start: "始まりは推定です。2019年のファルコン9が落ちてくる動きを、この飛行の船に当てはめています。" },
     "two-at-once": { name: "2本つづけて", goal: "左右のブースターを1本ずつ、着陸地点の中心の近くに降ろします。", real: "左右のブースターは2本とも戻り、ケープカナベラルの着陸地点に降りました。中央コアはドローン船に着陸しました。", start: PATH.ja },
@@ -48,24 +48,24 @@ export const MISSION_WORDS: Readonly<Record<Language, Readonly<Record<ShortMissi
 
 export const WORDS = {
   en: {
-    reached: "Reached",
+    passed: "Passed",
     good: "Good",
     excellent: "Excellent",
-    none: "Not reached",
+    none: "Not passed",
     "ends-ship": "landed on the ship",
     "ends-pad": "landed on the pad",
     "ends-arms": "caught by the arms",
     "ends-orbit": "in orbit",
-    speed: "touchdown at {v} or slower",
-    "speed-arms": "caught at {v} or slower",
-    side: "sideways at {v} or slower",
+    speed: "touchdown at {v} or less",
+    "speed-arms": "caught at {v} or less",
+    side: "sideways speed of {v} or less",
     distance: "within {v} of the centre",
     tilt: "leaning {v} or less",
     left: "at least {v} of propellant left",
     low: "lowest point {v} up or more",
-    round: "highest and lowest point within {v}",
+    round: "highest and lowest points no more than {v} apart",
     strain: "air load {v} or less",
-    "real-bar": "as near as the real one",
+    "real-bar": "as close as the real one",
     "is-speed": "Speed at touchdown",
     "is-speed-arms": "Speed at the catch",
     "is-side": "Sideways",
@@ -80,7 +80,7 @@ export const WORDS = {
     and: ", ",
   },
   ja: {
-    reached: "達成",
+    passed: "達成",
     good: "良い",
     excellent: "すばらしい",
     none: "未達成",

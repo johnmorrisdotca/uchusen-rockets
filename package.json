@@ -1,6 +1,6 @@
 {
   "name": "@johnmorrisdotca/uchusen-rockets",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "description": "Uchusen Rockets 宇宙船: line drawings and 3D views of rockets, as a web component. Each variant has its own sourced sizes. Build typed rockets from parts, and stack or separate them. No logos. three.js is a peer dependency.",
   "keywords": [
     "rocket",
