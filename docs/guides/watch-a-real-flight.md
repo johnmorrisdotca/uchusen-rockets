@@ -31,7 +31,7 @@ console.log(FLIGHT_PATHS.map((flight) => flight.id));
 | --- | --- | --- |
 | `flight` | an id from `FLIGHT_PATHS` | `starship-flight-16` |
 | `follow` | the id of a craft, such as `ship` or `booster` | the flight's first craft |
-| `camera` | `chase`, `ground`, `tower`, `board`, `map` | `chase` |
+| `camera` | `chase`, `ground`, `tower`, `board`, `map`, or `board:` and the id of a camera on the hull, such as `board:grid-fin` | `chase` |
 | `second` | the id of the craft in the small picture | another craft than `follow` |
 | `second-camera` | the same as `camera` | `chase` |
 | `inset` | `off` hides the small picture | the small picture opens |
@@ -48,6 +48,23 @@ console.log(FLIGHT_PATHS.map((flight) => flight.id));
 With `coast="fast"`, long coasts with no engine burning are played fast. `coast="flown"` plays them in real time.
 
 On a Falcon 9 landing, the `tower` camera stands on the drone ship.
+
+## Ride on the hull
+
+`board` looks from a camera fixed to the followed craft. It stays on its mount for the whole ride, through every roll, flip and landing. Each craft has several, and the large and the small picture can each use another. `hullCameras(rocket, variant)` lists them for every rocket of this package, and `replay.hullCameras` lists those on the followed craft at this moment. A camera on the fairing is gone soon after the fairing is.
+
+A filled dot (●) marks a camera that a source shows or tells of on the real craft, on that part and looking that way. An open dot (○) marks a place that this package chose. No source gives such a place in metres, so the heights, the angles and the width of every view are this package's own, fitted to its models.
+
+```ts no-run
+import type { UchusenReplay } from "@johnmorrisdotca/uchusen-rockets/replay";
+
+const replay = document.querySelector("uchusen-replay") as UchusenReplay;
+for (const { id, name, basis } of replay.hullCameras) console.log(id, name.en, basis);
+replay.setAttribute("camera", "board:grid-fin");
+replay.setAttribute("second-camera", "board:ship-engines");
+```
+
+The `<uchusen-rocket>` element has the same cameras for every rocket: `aboard="grid-fin"`.
 
 ## Follow each craft
 

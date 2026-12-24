@@ -1,6 +1,7 @@
 // What each flight's craft are drawn with: this package's shapes, the painted models' files, and the few sizes the view needs. Pure but for the loading.
 import { type Bell, bellsOf } from "../engines.ts";
 import type { Piece } from "../model/pieces.ts";
+import type { OnHull } from "./hull.ts";
 
 export interface CraftDraw {
   pieces: readonly Piece[];
@@ -17,8 +18,8 @@ export interface CraftDraw {
   hull: readonly (readonly [number, number])[];
   /** Two shells that drop away at one of its events, and how high the craft is without them. */
   sheds?: { event: string; pieces: readonly [readonly Piece[], readonly Piece[]]; height: number };
-  /** A place on the hull for a camera, and what it looks at, in the craft's own metres. */
-  board: readonly [from: readonly [number, number, number], to: readonly [number, number, number]];
+  /** The cameras on its hull, the most telling first. */
+  cameras: readonly OnHull[];
 }
 
 export interface Rocket {
@@ -44,6 +45,12 @@ const FILES: Readonly<Record<string, readonly [booster: string, ship: string]>> 
   v3: ["starship-v3-booster", "starship-v3-ship"],
 };
 
+/** The cameras on some of a rocket's parts, each part with how far its foot is over the craft's height 0. */
+async function camerasOf(rocket: string, variant: string, feet: Readonly<Record<string, number>>): Promise<readonly OnHull[]> {
+  const { aboard, hullCameras } = await import("../data/hullCameras.ts");
+  return hullCameras(rocket, variant).flatMap((camera) => (camera.slot in feet ? { camera, ...aboard(camera, feet[camera.slot]) } : []));
+}
+
 /** The shapes of the rocket a flight flew, loaded when it is asked for. */
 export async function loadRocket(rocket: string, variant: string): Promise<Rocket> {
   if (rocket === "falcon-9") return falcon(variant);
@@ -59,7 +66,7 @@ export async function loadRocket(rocket: string, variant: string): Promise<Rocke
     flame: "methane",
     mate: draw.boosterHeight,
     pad: "tower",
-    booster: { pieces: booster, file: `${files[0]}.glb`, height: draw.boosterHeight, radius: r, bells: bellsOf(booster), tiled: false, folding: false, hull: [[r, 0], [r, draw.boosterHeight]], board: [[-r - 1.3, draw.boosterHeight - 3, 2.2], [-r - 0.4, 0, 0.8]] },
+    booster: { pieces: booster, file: `${files[0]}.glb`, height: draw.boosterHeight, radius: r, bells: bellsOf(booster), tiled: false, folding: false, hull: [[r, 0], [r, draw.boosterHeight]], cameras: await camerasOf(rocket, variant, { booster: 0 }) },
     ship: {
       pieces: ship,
       file: `${files[1]}.glb`,
@@ -69,7 +76,7 @@ export async function loadRocket(rocket: string, variant: string): Promise<Rocke
       tiled: true,
       folding: false,
       hull: [...Array.from({ length: 9 }, (_, i) => [r, 0.3 + ((draw.noseStart - 0.3) * i) / 8] as const), ...Array.from({ length: 9 }, (_, i) => [r * Math.sqrt(1 - ((i + 1) / 9.2) ** 2.1), draw.noseStart + (nose * (i + 1)) / 9] as const)],
-      board: [[-r - 1.1, draw.noseStart + 1.5, -1.6], [-r - 0.8, 0, -0.4]],
+      cameras: await camerasOf(rocket, variant, { ship: 0 }),
     },
   };
 }
@@ -90,7 +97,7 @@ async function falcon(variant: string): Promise<Rocket> {
     flame: "kerosene",
     mate: first.height,
     pad: "stand",
-    booster: { pieces: booster, file: `falcon-9-${variant}-first-stage.glb`, height: first.height, radius: r, bells: bellsOf(booster), tiled: false, folding: true, hull: [[r, 0], [r, first.height]], board: [[-r - 1.15, first.height - 1.6, 1.5], [-r - 0.35, 0, 0.35]] },
-    ship: { pieces: ship, file: null, height: body + fairing.height, radius: r, bells: bellsOf(ship), tiled: false, folding: false, sheds: { event: "fairing", pieces: [half(-Math.PI / 2), half(Math.PI / 2)], height: body }, hull: [[r, 0], [r, body]], board: [[-r - 0.6, body - 1, 0.8], [-r, -second.joint, 0.2]] },
+    booster: { pieces: booster, file: `falcon-9-${variant}-first-stage.glb`, height: first.height, radius: r, bells: bellsOf(booster), tiled: false, folding: true, hull: [[r, 0], [r, first.height]], cameras: await camerasOf("falcon-9", variant, { "first-stage": 0 }) },
+    ship: { pieces: ship, file: null, height: body + fairing.height, radius: r, bells: bellsOf(ship), tiled: false, folding: false, sheds: { event: "fairing", pieces: [half(-Math.PI / 2), half(Math.PI / 2)], height: body }, hull: [[r, 0], [r, body]], cameras: await camerasOf("falcon-9", variant, { "second-stage": -second.joint, fairing: body }) },
   };
 }

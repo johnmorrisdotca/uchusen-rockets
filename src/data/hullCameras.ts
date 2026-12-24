@@ -3,6 +3,17 @@
 import type { Vec3 } from "../framing.ts";
 import type { SourceId } from "./sources.ts";
 
+/**
+ * A camera on the hull of a rocket: which part it is fixed to, where it stands, where it looks, and whether a real one is known there.
+ *
+ * @example
+ * ```ts
+ * import { type HullCamera, hullCameras } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * const known = (camera: HullCamera): boolean => camera.basis === "known";
+ * console.log(hullCameras("falcon-9", "block-5").filter(known).map(({ name }) => name.en));
+ * ```
+ */
 export interface HullCamera {
   id: string;
   name: { en: string; ja: string };
@@ -29,16 +40,16 @@ const SLOTS: Readonly<Record<string, readonly [en: string, ja: string]>> = {
   craft: ["Hull", "機体"],
   descent: ["Descent stage", "降下段"],
   fairing: ["Fairing", "フェアリング"],
-  "first-stage": ["First stage", "1 段目"],
+  "first-stage": ["First stage", "第1段"],
   orbiter: ["Orbiter", "オービター"],
-  "second-stage": ["Second stage", "2 段目"],
+  "second-stage": ["Second stage", "第2段"],
   "service-module": ["Service module", "機械船"],
-  ship: ["Ship", "シップ"],
+  ship: ["Ship", "宇宙船"],
   "side-left": ["Left booster", "左ブースター"],
   "side-right": ["Right booster", "右ブースター"],
   "srb-left": ["Left booster", "左ブースター"],
   "srb-right": ["Right booster", "右ブースター"],
-  "third-stage": ["Third stage", "3 段目"],
+  "third-stage": ["Third stage", "第3段"],
   "upper-stage": ["Upper stage", "上段"],
   vehicle: ["Hull", "機体"],
 };
@@ -91,12 +102,12 @@ function starship({ h, ring, fin, nose, flap, chine, seen, first }: { h: number;
       name: ["Side cover, looking up", "側面カバー・上向き"],
       known: seen && !first && { sources: RINGWATCHERS, en: "The two long covers over the carbon dioxide bottles each carry a camera that looks up at the grid fins.", ja: "二酸化炭素のボンベをおおう 2 本の長い側面カバーに、グリッドフィンを見上げるカメラが 1 台ずつあります。" },
     }),
-    camera("booster", "up", ring ? [h - 3.4, 20, 4.5, 1.1] : [h - 1.4, 20, 4.5, 1.1], ring ? { id: "hot-stage-ring", name: ["Hot-staging ring, looking up", "ホットステージリング・上向き"] } : { id: "booster-top" }),
+    camera("booster", "up", ring ? [h - 3.4, 20, 4.5, 1.1] : [h - 1.4, 20, 4.5, 1.1], ring ? { id: "hot-stage-ring", name: ["Booster's top ring, looking up", "ブースター上端のリング・上向き"] } : { id: "booster-top" }),
     camera("booster", "down", [3.4, 20, 4.5, 1.9], { id: "booster-engines", name: ["Booster engines", "ブースターのエンジン"], pitch: -62 }),
     camera("ship", "down", [foot - 0.3, az, 4.5, 0.9], {
       id: "forward-flap",
       name: ["Forward flap, looking down", "前方フラップ・下向き"],
-      known: seen && { sources: RINGWATCHERS, en: "A camera under the left forward flap looks down the ship.", ja: "左の前方フラップの下に、シップの下の方を見るカメラがあります。" },
+      known: seen && { sources: RINGWATCHERS, en: "A camera under the left forward flap looks down the ship.", ja: "左の前方フラップの下に、宇宙船の下の方を見るカメラがあります。" },
     }),
     ...(["forward", "aft"] as const).map((which) =>
       camera("ship", "out", which === "forward" ? [hinge, az + 38, skin, 0.5] : [9.5, 128, 4.5, 0.6], {
@@ -109,10 +120,10 @@ function starship({ h, ring, fin, nose, flap, chine, seen, first }: { h: number;
     ),
     camera("ship", "out", [nose - 6, 150, 4.5, 0.4], {
       id: "ship-side",
-      known: seen && !first && { sources: RINGWATCHERS, en: "Two cameras on the ship's side look out. Which side they are on is not told.", ja: "シップの側面に、外を見るカメラが 2 台あります。どの側かは書かれていません。" },
+      known: seen && !first && { sources: RINGWATCHERS, en: "Two cameras on the ship's side look out. Which side they are on is not told.", ja: "宇宙船の側面に、外を見るカメラが 2 台あります。どの側かは書かれていません。" },
     }),
-    camera("ship", "out", [nose - 0.6, 214, 4.44, 0.7], { id: "payload-door", name: ["Payload door", "貨物室の扉"], pitch: -26, turn: -98 }),
-    camera("ship", "up", [0.25, 20, 4.5, -0.45], { id: "ship-engines", name: ["Engine bay", "エンジン部"], pitch: 8, up: "nose", fov: 90 }),
+    camera("ship", "out", [nose - 0.6, 214, 4.44, 0.7], { id: "payload-door", name: ["Cargo door", "貨物室の扉"], pitch: -26, turn: -98 }),
+    camera("ship", "up", [0.25, 20, 4.5, -0.45], { id: "ship-engines", name: ["Ship's engines", "宇宙船のエンジン"], pitch: 8, up: "nose", fov: 90 }),
   ];
 }
 
@@ -120,14 +131,14 @@ function starship({ h, ring, fin, nose, flap, chine, seen, first }: { h: number;
 function falcon9({ h, joint, top, fairing, seen, shroud }: { h: number; joint: number; top: number; fairing: number; seen: boolean; shroud: boolean }): readonly HullCamera[] {
   return [
     camera("first-stage", "down", [h - 1.6, 297, 1.85, 0.9], {
-      known: seen && { sources: ["twz-falcon-9-camera", "wccftech-falcon-9-cameras"], en: "A camera on the outside of the first stage looks to the rear, all the way down to the landing.", ja: "1 段目の外側のカメラが後ろを向き、着陸まで写します。" },
+      known: seen && { sources: ["twz-falcon-9-camera", "wccftech-falcon-9-cameras"], en: "A camera on the outside of the first stage looks to the rear, all the way down to the landing.", ja: "第1段の外側のカメラが後ろを向き、着陸まで写します。" },
     }),
     camera("first-stage", "up", [12.5, 0, 1.85, 0.6]),
     camera("second-stage", "down", [joint + 1.6, 60, 1.85, 0.9], {
       id: "second-stage-engine",
-      name: ["Second-stage engine", "2 段目のエンジン"],
+      name: ["Second-stage engine", "第2段のエンジン"],
       pitch: -74,
-      known: seen && { sources: ["digitaltrends-merlin-vacuum", "wccftech-merlin-vacuum"], en: "A camera on the second stage shows its engine burning. The real one is inside, by the engine; this one is outside so that it sees something before the stages part.", ja: "2 段目のカメラが、燃焼中のエンジンを写します。本物は機体の内側、エンジンの近くにありますが、ここでは分離の前にも外が見えるように、外側に置きました。" },
+      known: seen && { sources: ["digitaltrends-merlin-vacuum", "wccftech-merlin-vacuum"], en: "A camera on the second stage shows its engine burning. The real one is inside, by the engine; this one is outside so that it sees something before the stages part.", ja: "第2段のカメラが、燃焼中のエンジンを写します。本物は機体の内側、エンジンの近くにありますが、ここでは分離の前にも外が見えるように、外側に置きました。" },
     }),
     camera("second-stage", "out", [top - 1, 150, 1.85, 0.35]),
     ...(fairing
@@ -183,7 +194,7 @@ const soyuz = (known: More["known"]): readonly HullCamera[] => [
 /** An orbiter's back is its -Z side. */
 const orbiter = (slot: string, [bay, back]: readonly [number, number], [nose, front]: readonly [number, number]): readonly HullCamera[] => [
   camera(slot, "up", [bay, 180, back, 0.8], { name: ["Back, looking forward", "背中・前向き"], pitch: 88 }),
-  camera(slot, "down", [nose, 180, front, 1.4], { name: ["Back, looking aft", "背中・後ろ向き"], pitch: -84 }),
+  camera(slot, "down", [nose, 180, front, 1.4], { name: ["Back, looking at the tail", "背中・後ろ向き"], pitch: -84 }),
 ];
 
 const heavy: readonly HullCamera[] = [
@@ -233,10 +244,10 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
   "saturn-v": [
     camera("second-stage", "down", [2, 20, 5.03, 0.9], {
       pitch: -80,
-      known: { sources: APOLLO_6, en: "On Apollo 6 two film cameras inside the second stage showed the first stage and the ring between them fall away. Here the camera is outside, so that it sees something before that.", ja: "アポロ 6 号では、2 段目の内側の 2 台のフィルムカメラが、1 段目と段間部の輪が落ちていくようすを写しました。ここでは分離の前にも外が見えるように、外側に置きました。" },
+      known: { sources: APOLLO_6, en: "On Apollo 6 two film cameras inside the second stage showed the first stage and the ring between them fall away. Here the camera is outside, so that it sees something before that.", ja: "アポロ 6 号では、第2段の内側の 2 台のフィルムカメラが、第1段と段間部の輪が落ちていくようすを写しました。ここでは分離の前にも外が見えるように、外側に置きました。" },
     }),
     camera("first-stage", "up", [39.5, 20, 5.03, 0.9], {
-      known: { sources: APOLLO_6, en: "Two film cameras on Apollo 6's first stage looked at the stages as they parted.", ja: "アポロ 6 号の 1 段目には、段が離れるようすを写すフィルムカメラが 2 台ありました。" },
+      known: { sources: APOLLO_6, en: "Two film cameras on Apollo 6's first stage looked at the stages as they parted.", ja: "アポロ 6 号の第1段には、段が離れるようすを写すフィルムカメラが 2 台ありました。" },
     }),
     camera("first-stage", "down", [38, 20, 5.03, 1.2]),
     camera("third-stage", "down", [16, 20, 3.3, 0.8]),
@@ -301,16 +312,16 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
     }),
     camera("second-stage", "down", [2.6, 20, 1.6, 0.7], {
       id: "second-stage-engine",
-      name: ["Second-stage engine", "2 段目のエンジン"],
+      name: ["Second-stage engine", "第2段のエンジン"],
       pitch: -76,
-      known: { sources: ["sfn-atlas-v-cameras"], en: "A camera by the Centaur stage's engine saw the first stage leave and the engine light. This one is outside, so that it sees something before that.", ja: "セントール段のエンジンのそばのカメラが、1 段目の分離とエンジンの点火を写しました。ここでは分離の前にも外が見えるように、外側に置きました。" },
+      known: { sources: ["sfn-atlas-v-cameras"], en: "A camera by the Centaur stage's engine saw the first stage leave and the engine light. This one is outside, so that it sees something before that.", ja: "セントール段のエンジンのそばのカメラが、第1段の分離とエンジンの点火を写しました。ここでは分離の前にも外が見えるように、外側に置きました。" },
     }),
     camera("first-stage", "up", [3.2, 20, 1.9, 0.6]),
     camera("second-stage", "out", [10.8, 60, 1.64, 0.3]),
   ],
   "atlas-lv-3b": [camera("first-stage", "down", [16, 0, 1.45, 0.5]), camera("first-stage", "up", [5.5, 0, 1.52, 0.5]), camera("first-stage", "out", [15, 50, 1.52, 0.3])],
   "delta-iv-heavy": [camera("first-stage", "down", [38, 0, 2.55, 0.8]), camera("first-stage", "up", [4, 0, 2.55, 0.8]), camera("second-stage", "down", [12, 0, 2.55, 0.7]), camera("second-stage", "out", [12, 50, 2.55, 0.4])],
-  "delta-ii": [camera("first-stage", "down", [24, 0, 1.22, 0.5]), camera("first-stage", "up", [14.6, 0, 1.22, 0.5]), camera("adapter", "down", [3.8, 0, 1.22, 0.4], { name: ["Second stage, looking down", "2 段目・下向き"] }), camera("adapter", "out", [3.8, 60, 1.22, 0.25], { name: ["Second stage, looking out", "2 段目・外向き"] })],
+  "delta-ii": [camera("first-stage", "down", [24, 0, 1.22, 0.5]), camera("first-stage", "up", [14.6, 0, 1.22, 0.5]), camera("adapter", "down", [3.8, 0, 1.22, 0.4], { name: ["Second stage, looking down", "第2段・下向き"] }), camera("adapter", "out", [3.8, 60, 1.22, 0.25], { name: ["Second stage, looking out", "第2段・外向き"] })],
   h3,
   h2a: [camera("first-stage", "down", [30, 0, 2, 0.6]), camera("first-stage", "up", [3, 0, 2, 0.6]), camera("second-stage", "down", [8.4, 0, 2, 0.6]), camera("second-stage", "out", [8.4, 50, 2, 0.35])],
   h2b: [camera("first-stage", "down", [28.6, 45, 2.6, 0.7]), camera("first-stage", "up", [3, 45, 2.7, 0.8]), camera("second-stage", "down", [10.2, 45, 2, 0.7]), camera("second-stage", "out", [10.2, 80, 2, 0.35])],
@@ -329,7 +340,7 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
   lvm3: [camera("first-stage", "down", [18, 0, 2.01, 0.6]), camera("first-stage", "up", [4, 0, 2.01, 0.7]), camera("second-stage", "down", [12.6, 0, 2, 0.6]), camera("second-stage", "out", [12.6, 50, 2, 0.35])],
   pslv: [camera("first-stage", "down", [18.8, 0, 1.4, 0.5]), camera("first-stage", "up", [9.2, 0, 1.4, 0.5]), camera("second-stage", "down", [11.8, 0, 1.4, 0.5]), camera("second-stage", "out", [11.8, 60, 1.4, 0.3])],
   "vega-c": [camera("first-stage", "down", [12.4, 20, 1.71, 0.6]), camera("first-stage", "up", [1.6, 20, 1.72, 0.6]), camera("second-stage", "down", [6.8, 20, 1.16, 0.6]), camera("third-stage", "out", [3.5, 60, 1.02, 0.3])],
-  antares: [camera("first-stage", "down", [25.8, 45, 1.95, 0.6]), camera("first-stage", "up", [3.2, 45, 1.95, 0.6]), camera("adapter", "down", [5.8, 45, 1.96, 0.6], { name: ["Second stage, looking down", "2 段目・下向き"] }), camera("adapter", "out", [5.8, 90, 1.96, 0.35], { name: ["Second stage, looking out", "2 段目・外向き"] })],
+  antares: [camera("first-stage", "down", [25.8, 45, 1.95, 0.6]), camera("first-stage", "up", [3.2, 45, 1.95, 0.6]), camera("adapter", "down", [5.8, 45, 1.96, 0.6], { name: ["Second stage, looking down", "第2段・下向き"] }), camera("adapter", "out", [5.8, 90, 1.96, 0.35], { name: ["Second stage, looking out", "第2段・外向き"] })],
   "firefly-alpha": [camera("first-stage", "down", [17.6, 45, 0.91, 0.4]), camera("first-stage", "up", [2, 45, 0.91, 0.4]), camera("second-stage", "down", [4.9, 45, 0.91, 0.35]), camera("second-stage", "out", [4.9, 100, 0.91, 0.2])],
   pegasus: [camera("first-stage", "down", [8.8, 180, 0.64, 0.4]), camera("first-stage", "up", [1.6, 180, 0.64, 0.6]), camera("second-stage", "down", [2.6, 90, 0.64, 0.35]), camera("second-stage", "out", [2.6, 45, 0.64, 0.2])],
   neutron: [camera("first-stage", "down", [34, 45, 2.98, 0.8]), camera("first-stage", "up", [10, 45, 3.45, 0.8]), camera("first-stage", "out", [34, 45, 2.98, 0.5])],
@@ -399,6 +410,12 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
  * @param rocket A rocket's id.
  * @param variant A variant's id.
  * @returns Its cameras, or none for a craft that has no list.
+ * @example
+ * ```ts
+ * import { hullCameras } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * for (const { id, name, basis } of hullCameras("starship", "v3")) console.log(id, name.en, basis);
+ * ```
  */
 export const hullCameras = (rocket: string, variant: string): readonly HullCamera[] => HULL_CAMERAS[`${rocket}/${variant}`] ?? HULL_CAMERAS[rocket] ?? [];
 
@@ -410,6 +427,13 @@ const RAD = Math.PI / 180;
  * @param camera One of the cameras of `hullCameras`.
  * @param lift Metres to add to its height, where the picture's own height 0 is not the part's foot.
  * @returns The place, the point it looks at and the way up.
+ * @example
+ * ```ts
+ * import { aboard, hullCameras } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * const { from, to, up } = aboard(hullCameras("falcon-9", "block-5")[0]);
+ * console.log(from, to, up);
+ * ```
  */
 export function aboard({ place, look, up }: HullCamera, lift = 0): { from: Vec3; to: Vec3; up: Vec3 } {
   const [a, pitch, turn] = [place.angle * RAD, look.pitch * RAD, look.turn * RAD];

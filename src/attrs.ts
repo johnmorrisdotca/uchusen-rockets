@@ -10,7 +10,7 @@
  * console.log(OPTION_ATTRIBUTES.join(", "));
  * ```
  */
-export const OPTION_ATTRIBUTES = ["rocket", "variant", "show", "look", "view", "build", "mode", "spin", "way", "label", "assets", "engines", "lights", "thrusters", "phase", "motion", "sun-track"] as const;
+export const OPTION_ATTRIBUTES = ["rocket", "variant", "show", "look", "view", "build", "mode", "spin", "way", "label", "assets", "engines", "lights", "thrusters", "phase", "motion", "sun-track", "aboard"] as const;
 
 /**
  * Every choice that draws a rocket, as plain text: the same names and values as the element's attributes. Nothing here is trusted. A value outside its list falls back to a default when it is drawn.
@@ -48,6 +48,8 @@ export interface RocketOptions {
   motion?: string;
   /** `on` lets deployed solar arrays follow the scene's key light. `off` holds them. Left out, only an explicit Sun or a showcase Sun is tracked. */
   "sun-track"?: string;
+  /** A camera on the rocket's hull to look from in the 3D view, by its id in `hullCameras`, such as `grid-fin`. Left out, the rocket is seen from outside. */
+  aboard?: string;
 }
 
 const text = (value: unknown): string | undefined => (typeof value === "string" && value !== "" ? value : undefined);

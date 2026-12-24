@@ -101,6 +101,8 @@ const CSS = `
 :host([data-showcase]) .picture:not([data-state="3d"]) .drawing { opacity: 1; }
 .canvas { display: block; width: 100%; height: 100%; opacity: 0; filter: blur(3px); cursor: grab; border-radius: inherit; touch-action: none; }
 .canvas:active { cursor: grabbing; }
+.canvas[data-aboard] { cursor: default; }
+.canvas[data-aboard] ~ * { visibility: hidden; }
 .canvas:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .picture[data-state="3d"] .drawing { display: none; visibility: hidden; opacity: 0; filter: none; }
 .picture[data-state="3d"] .canvas { opacity: 1; filter: none; }
@@ -167,7 +169,7 @@ type OrientationCtor = typeof DeviceOrientationEvent & { requestPermission?: () 
  * ```
  */
 export class UchusenRocket extends HTMLBase {
-  static readonly observedAttributes = ["rocket", "variant", "show", "look", "view", "build", "mode", "assets", "spin", "way", "label", "engines", "lights", "thrusters", "phase", "motion", "labels", "inspector", "beside", "captions", "scale-note", "off-screen", "scale", "progress", "float", "idle-stop", "names", "leave", "docked", "edges", "world", "world-turn", "form", "sun", "sun-track", "flags", "part", "showcase", "showcase-paused"];
+  static readonly observedAttributes = ["rocket", "variant", "show", "look", "view", "build", "mode", "assets", "spin", "way", "label", "engines", "lights", "thrusters", "phase", "motion", "labels", "inspector", "beside", "captions", "scale-note", "off-screen", "scale", "progress", "float", "idle-stop", "names", "leave", "docked", "edges", "world", "world-turn", "form", "sun", "sun-track", "flags", "part", "showcase", "showcase-paused", "aboard"];
 
   private descriptionValue: Description | null = null;
   private picture: HTMLElement | null = null;
@@ -444,6 +446,7 @@ export class UchusenRocket extends HTMLBase {
     else if (name === "edges") this.viewer?.setEdges(after === "open");
     else if (name === "sun") this.viewer?.setSun(parseSun(after));
     else if (name === "sun-track") this.viewer?.setArrayTrack(after === "on" || after === "off" ? after : null);
+    else if (name === "aboard") void this.goAboard();
     else if (name === "world") this.viewer?.setOrbit(after === "earth");
     else if (name === "world-turn") this.viewer?.setWorldTurn(Number(after));
     else if (name === "names") this.viewer?.setNameLabels(after !== "off");
@@ -466,6 +469,19 @@ export class UchusenRocket extends HTMLBase {
     const value = Number(at);
     if (!slot || !Number.isFinite(value)) return [null, 0];
     return [slot, value];
+  }
+
+  /** Looks from the camera on the hull that `aboard` names, or from outside when the craft on screen has none by that name. */
+  private async goAboard(): Promise<void> {
+    const { viewer, builtNow } = this;
+    const id = this.getAttribute("aboard");
+    const variant = builtNow?.report.variant;
+    if (!viewer) return;
+    if (!id || !variant) return viewer.setAboard(null);
+    const { aboard, hullCameras } = await import("./data/hullCameras.ts");
+    if (this.viewer !== viewer || this.builtNow !== builtNow || this.getAttribute("aboard") !== id) return;
+    const camera = hullCameras(variant.rocket, variant.id).find((one) => one.id === id);
+    viewer.setAboard(camera ? { slot: camera.slot, fov: camera.fov, ...aboard(camera) } : null);
   }
 
   private progress(): number | null {
@@ -918,6 +934,7 @@ export class UchusenRocket extends HTMLBase {
       viewer.setLeave(...this.leaveNow());
       this.lightViewer(viewer);
       this.applyFrame();
+      void this.goAboard();
       this.emit("uchusen-change", { report: built.report });
     }
     this.syncPanel();
@@ -1242,6 +1259,7 @@ export class UchusenRocket extends HTMLBase {
       made.highlight(this.getAttribute("part"));
       this.lightViewer(made);
       this.applyFrame();
+      void this.goAboard();
       made.setSpin(this.spin());
       made.setScaleNote(this.getAttribute("scale-note"));
       made.setOffScreen(this.getAttribute("off-screen"));

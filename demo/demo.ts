@@ -30,6 +30,9 @@ import { mountShipPicker, type ShipPickerElement } from "./pickerView.ts";
 import { hasThrusters } from "../src/thrusters.ts";
 import { chosenSwap, mountsOf, swapParts, swapQuery } from "../src/swap.ts";
 import { separationOf } from "../src/separation.ts";
+import { hullCameras } from "../src/data/hullCameras.ts";
+import { spaceSlots } from "../src/inspace.ts";
+import { LENS_MARKS, lensText, say as flightWord } from "../src/replay/words.ts";
 
 defineUchusenBuild();
 
@@ -133,12 +136,12 @@ function setScale(on: boolean): void {
 }
 scaleButton.addEventListener("click", () => setScale(hero.getAttribute("scale") !== "true"));
 setScale(address.get("scale") === "true");
-const PANELS = ["look", "background", "motion", "build", "lights", "thrusters", "docked"] as const;
+const PANELS = ["look", "background", "motion", "aboard", "build", "lights", "thrusters", "docked"] as const;
 type PanelName = (typeof PANELS)[number];
 
 /** A tab is offered when its group has something for this craft. Lights stays hidden until a choice is put in `#lights-field`. Thrusters share that panel when Lights is already there, so the tab row does not grow a line. */
 function panelOffered(name: PanelName): boolean {
-  if (name === "motion") return !byId("motion-field").hidden;
+  if (name === "motion" || name === "aboard") return !byId(`${name}-field`).hidden;
   if (name === "build") return !byId("build-field").hidden;
   if (name === "lights" || name === "docked" || name === "thrusters") {
     const field = byId(name === "lights" ? "lights-field" : name === "thrusters" ? "thrusters-field" : "docked-field");
@@ -567,6 +570,7 @@ function renderMain() {
     note.textContent = craftName({ rocket: chosen.rocket, variant: chosen.variant }, typeof tall === "number" ? tall : 0);
   }
   press(byId("beside"), chosen ? (BESIDE_CHOICES.find((choice) => choice.id === chosen.id)?.testid ?? "") : "");
+  drawAboard();
   showMotion();
   showDocked();
   showLights();
@@ -893,6 +897,38 @@ function chooseThrusters(choice: (typeof THRUSTER_CHOICES)[number]) {
 }
 thrustersBox.append(chip("Off", "thrusters-off", () => chooseThrusters("off"), "thrusters_off"), chip("Show", "thrusters-show", () => chooseThrusters("show"), "thrusters_show"), chip("Station-keeping", "thrusters-keep", () => chooseThrusters("station-keeping"), "thrusters_keep"));
 
+// ------------------------------------------------------------- the cameras on the hull
+const aboardBox = byId("aboard");
+/** The cameras on the parts that are in the picture. The choice is `aboard`, the same word on the element and in the address. */
+function camerasNow() {
+  const { slots } = variantOf(state.rocket, state.variant) as Variant;
+  const kept = (state.form === "space" && spaceSlots(state.rocket, slots)) || slots;
+  return hullCameras(state.rocket, state.variant).filter(({ slot }) => kept.includes(slot) && (state.show === "together" || state.show === "apart" || state.show === slot));
+}
+function drawAboard() {
+  const cameras = camerasNow();
+  const lang = japanese() ? "ja" : "en";
+  byId("aboard-field").hidden = cameras.length === 0;
+  aboardBox.replaceChildren(chip("", "aboard-none", () => chooseAboard(null), "aboardNone"), ...cameras.map((one) => chip(`${LENS_MARKS[one.basis]} ${one.name[lang]}`, `aboard-${one.id}`, () => chooseAboard(one.id))));
+  showAboard();
+}
+function showAboard() {
+  const chosen = camerasNow().find(({ id }) => id === address.get("aboard"));
+  const lang = japanese() ? "ja" : "en";
+  if (chosen) hero.setAttribute("aboard", chosen.id);
+  else hero.removeAttribute("aboard");
+  address.set("aboard", chosen?.id ?? null);
+  press(aboardBox, `aboard-${chosen?.id ?? "none"}`);
+  const note = byId("aboard-note");
+  note.hidden = byId("aboard-field").hidden;
+  note.textContent = chosen ? `${lensText(chosen.basis, lang)}${lang === "ja" ? "：" : ": "}${chosen.fact?.[lang] ?? flightWord(lang, "lensOurs")}` : `${lensText("known", lang)}${lang === "ja" ? "　" : "  "}${lensText("chosen", lang)}`;
+}
+function chooseAboard(id: string | null) {
+  address.set("aboard", id);
+  showAboard();
+  drawEmbed();
+}
+
 // ------------------------------------------------------------- the motion of a fleet ship's moving parts
 const motionBox = byId("motion");
 const speedBox = byId("motion-speed");
@@ -980,7 +1016,7 @@ function embedOptions(): RocketOptions {
   const sunTrack = hero.getAttribute("sun-track");
   // what turns here by the controls turns there by itself, as fast: left is `cw`, the near side going left
   const turning = bar.state.turning ? { spin: String(Math.round(360 / (TURN_SPEED * (Number(bar.getAttribute("pace")) || 1)))), way: turnWay === "left" ? "cw" : "ccw" } : {};
-  return { rocket: state.rocket, variant: state.variant, show: state.show, look: state.look, view: state.view, ...turning, ...(engines === "on" ? { engines } : {}), ...(lights === "off" || lights === "running" ? { lights } : {}), ...(thrusters === "show" || thrusters === "station-keeping" ? { thrusters } : {}), ...(motion === "on" || motion === "fast" ? { motion } : {}), ...(sunTrack ? { "sun-track": sunTrack } : {}), ...(flying.active ? { phase: flying.phase } : {}) };
+  return { rocket: state.rocket, variant: state.variant, show: state.show, look: state.look, view: state.view, ...turning, ...(engines === "on" ? { engines } : {}), ...(lights === "off" || lights === "running" ? { lights } : {}), ...(thrusters === "show" || thrusters === "station-keeping" ? { thrusters } : {}), ...(motion === "on" || motion === "fast" ? { motion } : {}), ...(sunTrack ? { "sun-track": sunTrack } : {}), ...(hero.hasAttribute("aboard") ? { aboard: hero.getAttribute("aboard") as string } : {}), ...(flying.active ? { phase: flying.phase } : {}) };
 }
 panel.kinds = KINDS;
 panel.labels = LABELS;

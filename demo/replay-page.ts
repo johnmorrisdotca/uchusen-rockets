@@ -8,6 +8,7 @@ import type { ViewControlsElement } from "@johnmorrisdotca/kazoku-ui/view-contro
 import { FLIGHT_PATHS, type FlightPathEntry } from "../src/flightpath/catalogue.ts";
 import { type Reader, type ReplayState, setReplayAssets, type UchusenReplay } from "../src/replay/index.ts";
 import { bindStage, type ViewDetail } from "./viewBinder.ts";
+import { LENS_MARKS, lensText } from "../src/replay/words.ts";
 import { WORDS } from "./words.ts";
 
 setReplayAssets(new URL("assets/", document.baseURI).href);
@@ -26,7 +27,7 @@ const address = createAddressState({ defaults: { flight: FLIGHT_PATHS[0].id, fol
 const replay = find<UchusenReplay>("replay");
 const bar = find<ReplayBarElement>("replay-bar");
 const flights = find("flight");
-const choices = { follow: find<ChoiceButtonsElement>("follow"), camera: find<ChoiceButtonsElement>("camera"), coast: find<ChoiceButtonsElement>("coast"), turn: find<ChoiceButtonsElement>("turn") };
+const choices = { follow: find<ChoiceButtonsElement>("follow"), camera: find<ChoiceButtonsElement>("camera"), hull: find<ChoiceButtonsElement>("hull"), coast: find<ChoiceButtonsElement>("coast"), turn: find<ChoiceButtonsElement>("turn") };
 const events = find("events");
 const about = find("about");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -59,6 +60,8 @@ function speak(): void {
   // the tower's camera is the drone ship's where a stage lands on one
   choices.camera.options = ["chase", "ground", "tower", "board", "map"].map((value) => ({ value, ...both(`rpCamera_${value === "tower" && one.rocket !== "starship" ? "deck" : value}`) }));
   choices.camera.value = replay.camera;
+  choices.hull.options = replay.hullCameras.map(({ id, name, basis }) => ({ value: id, label: `${LENS_MARKS[basis]} ${name.en}`, labelJa: `${LENS_MARKS[basis]} ${name.ja}` }));
+  find("hull-key").textContent = `${lensText("known", language)}${language === "ja" ? "　" : "  "}${lensText("chosen", language)}`;
   // the launch site's own day
   const day = replay.liftoff ? word(language, `rpDay_${one.rocket}`).replace("{day}", new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: ZONES[one.rocket] ?? "UTC" }).format(new Date(replay.liftoff))) : "";
   about.textContent = [day, ...crafts.map((craft) => word(language, `rpTold_${name(craft)}_${one.ends[craft]}`)), one.rocket === "starship" ? "" : word(language, "rpStand")].filter(Boolean).map((one) => one.replace(/[.。]$/, "") + (language === "ja" ? "。" : ".")).join(language === "ja" ? "" : " ");
@@ -154,6 +157,9 @@ for (const key of ["follow", "camera", "coast"] as const)
   choices[key].addEventListener("kazoku-choicechange", ((event: CustomEvent<{ value: string; reason: string }>) => {
     if (event.detail.reason === "user") replay.setAttribute(key, event.detail.value);
   }) as EventListener);
+choices.hull.addEventListener("kazoku-choicechange", ((event: CustomEvent<{ value: string; reason: string }>) => {
+  if (event.detail.reason === "user") replay.setAttribute("camera", `board:${event.detail.value}`);
+}) as EventListener);
 // the tower pressed once more, while the ground's camera stands in for it, is the tower's and stays so
 choices.camera.addEventListener("click", () => {
   if (choices.camera.value === "tower" && replay.camera === "tower") replay.setAttribute("camera", "tower");
@@ -226,7 +232,8 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
   const turned = JSON.stringify(view) !== JSON.stringify(state.view);
   view = state.view;
   if (turned && !hears) tell();
-  const now = `${state.flight} ${state.follow}`;
+  // a camera on the fairing goes with it
+  const now = `${state.flight} ${state.follow} ${replay.hullCameras.length}`;
   if (now !== shown) {
     shown = now;
     speak();
@@ -234,8 +241,10 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
   mark();
   choices.camera.hidden = find("view-bar").hidden = state.flat;
   choices.camera.value = state.camera;
+  choices.hull.hidden = find("hull-key").hidden = !state.hullCamera;
+  if (state.hullCamera) choices.hull.value = state.hullCamera;
   choices.coast.value = state.hurry ? "fast" : "flown";
-  address.setMany({ flight: state.flight, follow: state.follow === replay.crafts[0]?.id || !replay.crafts.length ? null : state.follow, second: replay.crafts.length > 2 ? replay.getAttribute("second") : null, camera: state.camera, "second-camera": state.secondCamera, inset: state.inset ? null : "off", "inset-size": state.insetSize, "inset-side": state.insetSide, speed: state.speed, coast: state.hurry ? "fast" : "flown", play: state.playing || state.ended ? null : "0", t: state.playing || state.ended ? null : Math.round(state.t) });
+  address.setMany({ flight: state.flight, follow: state.follow === replay.crafts[0]?.id || !replay.crafts.length ? null : state.follow, second: replay.crafts.length > 2 ? replay.getAttribute("second") : null, camera: state.hullCamera ? `board:${state.hullCamera}` : state.camera, "second-camera": state.secondHullCamera ? `board:${state.secondHullCamera}` : (replay.getAttribute("second-camera") ?? state.secondCamera), inset: state.inset ? null : "off", "inset-size": state.insetSize, "inset-side": state.insetSide, speed: state.speed, coast: state.hurry ? "fast" : "flown", play: state.playing || state.ended ? null : "0", t: state.playing || state.ended ? null : Math.round(state.t) });
 }) as EventListener);
 
 for (const [name, value] of [["flight", address.get("flight")], ["follow", address.get("follow")], ["second", address.get("second")], ["camera", address.get("camera")], ["second-camera", address.get("second-camera")], ["inset", address.get("inset")], ["inset-size", address.get("inset-size")], ["inset-side", address.get("inset-side")], ["speed", address.get("speed")], ["coast", address.get("coast")]] as const) if (value) replay.setAttribute(name, value);

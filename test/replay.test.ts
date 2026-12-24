@@ -9,6 +9,7 @@ import { craftAt, emptyState, FLIGHT_PATHS, type FlightPath, type Vehicle } from
 import { chase, fromTower, ground, map, onBoard, type Shot, type Subject, sideAt, sidesOf, spotsOf } from "../src/replay/cameras.ts";
 import { barAt, barOf, coastWatch, endOf, flightAt, hurryAt, LEAD_IN, Pace, RUN_OUT, seenAt, step, timelineOf, timeOnBar, trackOf, watched } from "../src/replay/clock.ts";
 import { boxOf, groundTrack, lineOf } from "../src/replay/flat.ts";
+import { hullAt, hullsAt, SHELLS, shedAt } from "../src/replay/hull.ts";
 import { frameAt, into, outOf, sizeOf, unit } from "../src/replay/place.ts";
 import { armsAt, glowAt, poseAt } from "../src/replay/pose.ts";
 import { readingAt } from "../src/replay/read.ts";
@@ -107,12 +108,11 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
           const state = craftAt(path, follow, t, emptyState());
           const here = frameAt(state.latitude, state.longitude, state.height);
           const subject: Subject = { state, length: height, middle: height / 2 };
-          const { board } = rocket[follow];
           const shots: Record<string, Shot> = {
             chase: chase(subject, sideAt(sides, t), 172, aspect),
             ground: ground(spots, here, subject, 0.5),
             tower: fromTower(tower, spots, here, subject),
-            board: onBoard(subject, board[0], board[1]),
+            ...Object.fromEntries(rocket[follow].cameras.map((one) => [`board, ${one.camera.id}`, onBoard(state, 0, one)])),
             map: map(path, follow, line, here, t, aspect),
           };
           for (const [name, { eye, look, up, fov }] of Object.entries(shots)) {
@@ -121,10 +121,47 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
             assert.ok(sizeOf([eye[0] - look[0], eye[1] - look[1], eye[2] - look[2]]) > 0.5, `${where} looks at itself`);
             assert.ok(fov > 0 && fov <= 100, `${where} takes in ${fov} degrees`);
             // off the pad's own height, which is a few metres
-            if (name !== "board") assert.ok(sizeOf(outOf(here, eye)) > sizeOf(frameAt(state.latitude, state.longitude, 0).at) - 15_000, `${where} is under the ground`);
+            if (!name.startsWith("board")) assert.ok(sizeOf(outOf(here, eye)) > sizeOf(frameAt(state.latitude, state.longitude, 0).at) - 15_000, `${where} is under the ground`);
           }
           assert.ok(shots.chase!.eye[1] >= 3.9 - state.height, `chase at ${t} is under the ground`);
         }
+    }
+  });
+
+  test("each craft has cameras on its hull, and one on a shell goes with it and is then gone", () => {
+    for (const follow of crafts(path)) {
+      const draw = rocket[follow];
+      assert.ok(draw.cameras.length > 1, follow);
+      const shed = shedAt(path, draw);
+      const [before, after] = [hullsAt(path, draw, Math.min(shed, 1e9) - 1), hullsAt(path, draw, 1e9)];
+      assert.deepEqual(before, draw.cameras);
+      assert.deepEqual(after.map(({ camera }) => camera.slot).includes("fairing"), false);
+      assert.equal(hullAt(path, draw, 0, "none"), draw.cameras[0], "one it does not have is its first");
+      if (after.length === before.length) continue;
+      const { id } = before.find(({ camera }) => camera.slot === "fairing")!.camera;
+      const at = (s: number) => hullAt(path, draw, shed + s, id)!;
+      assert.equal(at(-1).camera.id, id);
+      const [start, later] = [at(0), at(SHELLS / 2)];
+      near(sizeOf([later.to[0] - later.from[0], later.to[1] - later.from[1], later.to[2] - later.from[2]]), 10, 1e-9);
+      assert.ok(later.from[1] < start.from[1] - 100 && later.from[2] > start.from[2], "left behind, and to its own side");
+      assert.equal(at(SHELLS).camera.id, after[0]!.camera.id);
+    }
+  });
+
+  test("a camera on the hull stays steady on its mount from the pad to the end", () => {
+    for (const follow of crafts(path)) {
+      const { from, to } = timelineOf(path, follow);
+      for (const one of rocket[follow].cameras) {
+        // where a place on the hull is in the picture: ahead of the camera, up in it and across it
+        const seen = (t: number) => {
+          const { turn } = craftAt(path, follow, t, emptyState());
+          const [{ eye, look, up }, { eye: spot }] = [onBoard({ turn }, 3, one), onBoard({ turn }, 3, { ...one, from: [1, one.from[1] - 6, -2] })];
+          const off = spot.map((n, i) => n - eye[i]!);
+          return [unit(look.map((n, i) => n - eye[i]!) as [number, number, number]), unit(up)].map((way) => way.reduce((sum, n, i) => sum + n * off[i]!, 0)).concat(sizeOf(off as [number, number, number]));
+        };
+        const first = seen(from);
+        for (const t of every(from, to, 80)) for (const [i, n] of seen(t).entries()) near(n, first[i]!, 1e-6, `${follow}, ${one.camera.id} at ${t.toFixed(0)}`);
+      }
     }
   });
 

@@ -39,6 +39,8 @@ export interface UchusenRocketProps extends Omit<HTMLAttributes<HTMLElement>, "s
   phase?: string;
   /** Lets deployed solar arrays follow the key light, or holds them in place. */
   "sun-track"?: "on" | "off";
+  /** A camera on the rocket's hull to look from, by its id in `hullCameras`. */
+  aboard?: string;
   ref?: Ref<HTMLElement>;
 }
 
