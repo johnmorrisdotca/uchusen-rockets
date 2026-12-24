@@ -72,7 +72,9 @@ function draw(panel: Panel, body: (x: (v: number) => number, y: (v: number) => n
 const line = (points: readonly Point[], colour: string, x: (v: number) => number, y: (v: number) => number, dash = "") =>
   points.length ? `<path d="${points.map(([a, b], i) => `${i && Math.abs(a - points[i - 1]![0]) < 180 ? "L" : "M"}${x(a).toFixed(1)} ${y(b).toFixed(1)}`).join("")}" fill="none" stroke="${colour}" stroke-width="2" stroke-linejoin="round"${dash}/>` : "";
 const dot = (cx: number, cy: number, colour: string, open = false, r = 3) => `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${open ? INK.surface : colour}" stroke="${open ? colour : INK.surface}" stroke-width="${open ? 1.6 : 0.6}"/>`;
-const land = (x: (v: number) => number, y: (v: number) => number) => `<path d="${rings.map((ring) => `${ring.map(([a, b], i) => `${i ? "L" : "M"}${x(a).toFixed(1)} ${y(b).toFixed(1)}`).join("")}Z`).join("")}" fill="${INK.land}" stroke="${INK.shore}" stroke-width="1" fill-rule="evenodd"/><!--grid-->`;
+const land = (x: (v: number) => number, y: (v: number) => number) => `<path d="${rings.map((ring) => `${ring.map(([a, b], i) => `${i ? "L" : "M"}${x(a).toFixed(1)} ${y(b).toFixed(1)}`).join("")}Z`).join("")}" fill="${INK.land}" stroke="${INK.shore}" stroke-width="1" fill-rule="evenodd"/>`;
+/** The same longitude, counted on from the date line where that is closer. */
+const nearTo = (longitude: number, middle: number) => longitude + 360 * Math.round((middle - longitude) / 360);
 
 function sheet(facts: FlightFacts, path: FlightPath): string {
   const read = readingsOf(facts);
@@ -115,16 +117,18 @@ function sheet(facts: FlightFacts, path: FlightPath): string {
 
   const map = (x: number, y: number, w: number, h: number, title: string, across: readonly [number, number], up: readonly [number, number], from: number, to: number, labels: boolean) =>
     draw({ x, y, w, h, title, across, up, unit: (v) => `${+v.toFixed(3)}°` }, (px, py) => {
-      const tracks = crafts.map((one) => line(ground(one, from, to), COLOUR[one], px, py)).join("");
+      const middle = (across[0] + across[1]) / 2;
+      const tracks = crafts.map((one) => line(ground(one, from, to).map(([a, b]): Point => [nearTo(a, middle), b]), COLOUR[one], px, py)).join("");
       const marks = events
         .filter((one) => one.t >= from && one.t <= to)
         .map((one, i) => {
           const s = craftAt(path, one.vehicle, one.t, state);
-          const [cx, cy] = [px(s.longitude), py(s.latitude)];
+          const [cx, cy] = [px(nearTo(s.longitude, middle)), py(s.latitude)];
           if (cx < x || cx > x + w || cy < y || cy > y + h) return "";
           return `${dot(cx, cy, one.basis === "calculated" ? INK.second : COLOUR[one.vehicle], one.basis !== "recorded", 4.5)}${labels ? `<path d="M${cx.toFixed(1)} ${cy.toFixed(1)}V${(cy + drop(i)).toFixed(1)}" stroke="${INK.second}" stroke-width="0.7"/><text x="${(cx + (cx > x + w - 150 ? -5 : 5)).toFixed(1)}" y="${(cy + drop(i)).toFixed(1)}" font-size="12" text-anchor="${cx > x + w - 150 ? "end" : "start"}" fill="${INK.text}">${esc(one.name)}</text>` : ""}`;
         });
-      return land(px, py) + tracks + marks.join("");
+      const shores = [-360, 0, 360].filter((one) => one - 180 < across[1] && one + 180 > across[0]).map((one) => land((v) => px(v + one), py)).join("");
+      return `${shores}<!--grid-->${tracks}` + marks.join("");
     });
 
   /** A map's frame round part of a track, with a margin, kept to the shape of its box. */
@@ -152,7 +156,7 @@ function sheet(facts: FlightFacts, path: FlightPath): string {
   const [a1, u1] = frame(close, long && path.tracks.ship ? 790 : 1660, 420, 1.35);
   out += map(70, y, long && path.tracks.ship ? 790 : 1660, 420, "The climb and the booster's way back", a1, u1, 0, near, true);
   if (long && path.tracks.ship) {
-    const [a2, u2] = frame(ground("ship", end - 900, end), 790, 420, 1.3);
+    const [a2, u2] = frame(ground("ship", end - 900, end).map(([a, b]): Point => [nearTo(a, craftAt(path, "ship", end, state).longitude), b]), 790, 420, 1.3);
     out += map(940, y, 790, 420, "The ship's last 15 minutes", a2, u2, end - 900, end, true);
   }
   y += 500;

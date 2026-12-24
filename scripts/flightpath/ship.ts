@@ -33,7 +33,7 @@ export interface DescentFacts {
   /** `within` is how closely the place is known, kilometres: left out, the ship comes down exactly there. */
   goal: { latitude?: number; longitude?: number; height: number; within?: number };
   /** The path round the Earth after a burn, where it is known: kilometres above the equator's radius. */
-  after?: { push: string; apogee: number; perigee: number; within: number };
+  after?: readonly { push: string; apogee: number; perigee: number; within: number }[];
   readings: readonly Reading[];
   loose?: { kmh: number; km: number };
   from?: Values;
@@ -218,9 +218,9 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
           return (hereAt(near).height / 1000 - point.km) / point.within;
         });
         const more = extra?.(legs) ?? [];
-        const { after } = facts;
-        const burnt = after && legs.find((leg) => leg.kind === "flown" && leg.name === after.push);
-        if (after && burnt?.kind === "flown") {
+        for (const after of facts.after ?? []) {
+          const burnt = legs.find((leg) => leg.kind === "flown" && leg.name === after.push);
+          if (burnt?.kind !== "flown") continue;
           const got = orbitOf(burnt.states.at(-1)!);
           more.push((got.apogee - after.apogee) / after.within, (got.perigee - after.perigee) / after.within);
         }

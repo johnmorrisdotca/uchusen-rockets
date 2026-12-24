@@ -203,7 +203,7 @@ export function fitClimb(facts: ClimbFacts): Values {
         mark("ship");
         misses.push(...bends(SHIP_AT, [90 - leanEnd, ...SHIP_AT.slice(1).map((at) => v[`raise${at}`]!)], 200), ...bends(SHIP_PUSH_AT, [1, ...SHIP_PUSH_AT.slice(1).map((at) => v[`shipThrottle${at}`]!)], 5));
         // a part of the engines is about half of them, and the nose never points far off the way it is going
-        misses.push(Math.max(0, Math.abs(v.shipFew! - 0.5) - 0.1) / 0.02, ...SHIP_AT.slice(1).map((at) => Math.max(0, Math.abs(v[`raise${at}`]!) - 45) / 3));
+        misses.push(Math.max(0, Math.abs(v.shipFew! - 0.5) - 0.25) / 0.02, ...SHIP_AT.slice(1).map((at) => Math.max(0, Math.abs(v[`raise${at}`]!) - 45) / 3));
         mark("ship bends");
         if (facts.orbit) {
           const got = orbitOf(end.state);
