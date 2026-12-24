@@ -72,7 +72,7 @@ export const CSS = `
   .read dd { min-width: 0; text-align: left; font-size: 14px; }
   .read .big { font-size: 14px; }
   .said { font-size: 15px; padding: 6px 16px; }
-  .advice { top: 46px; font-size: 16px; padding: 4px 12px; box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); white-space: normal; text-align: center; text-wrap: balance; border-radius: 18px; }
+  .advice { top: 46px; font-size: 16px; padding: 4px 12px; box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); white-space: normal; text-align: center; text-wrap: balance; word-break: auto-phrase; border-radius: 18px; }
   .stick { width: 132px; height: 132px; left: 10px; bottom: 10px; }
   .stick .knob { width: 54px; height: 54px; margin: -27px; }
   .lever { width: 64px; height: 168px; right: 10px; bottom: 10px; }
