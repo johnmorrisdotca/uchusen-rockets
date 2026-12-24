@@ -44,7 +44,7 @@ const WHAT: Record<string, PageName> = {
   "replay.html": { en: "watch a real flight", ja: "実際の飛行を見る", jaDescription: "実際のスターシップの飛行を選び、打ち上げから地球のまわりを経て、着陸までを見られます。高さ、速さ、動いているエンジンの数も出ます。" },
   "land.html": { en: "land it yourself", ja: "自分で着陸させる", jaDescription: "実際の着陸の最後の部分を、ブラウザーで自分で操縦して、点数に挑戦できます。ファルコン9をドローン船に、スーパーヘビーやスターシップをタワーのアームに降ろします。" },
   "launch.html": { en: "launch it yourself", ja: "自分で打ち上げる", jaDescription: "ファルコン9を発射台から軌道まで、ブラウザーで自分で操縦します。機体を傾け、出力を調整し、空になった第1段を切りはなして、点数に挑戦できます。" },
-  "mission.html": { en: "fly a whole mission", ja: "ミッションを自分で飛ばす", jaDescription: "ファルコン9の飛行を、ブラウザーで始めから終わりまで操縦できます。第1段はドローン船に着陸させ、第2段は軌道に乗せます。片方は自分で、もう片方はコンピューターが操縦し、いつでも入れかえられます。" },
+  "mission.html": { en: "fly a whole mission", ja: "ミッション全体に挑戦する", jaDescription: "ファルコン9の飛行を、ブラウザーで始めから終わりまで操縦できます。第1段はドローン船に着陸させ、第2段は軌道に乗せます。片方は自分で、もう片方はコンピューターが操縦し、いつでも入れかえられます。" },
   "poster.html": { en: "Rockets of the World", ja: "世界のロケット", jaDescription: "作られたすべての機体を同じ縮尺で並べ、SPX の船は別の列に置いたポスターです。印刷も拡大もできます。" },
   "beam.html": { en: "tractor beam", ja: "トラクタービーム", jaDescription: "ドローンから運ぶ部品へのびるやわらかい光の円すいを、彩色、線の絵、動きを減らす設定の点線で見せます。" },
   "swarm.html": { en: "drone swarm", ja: "ドローンの群れ", jaDescription: "箱がドローンの代わりです。船体の外を飛び、組み立てがいちばん忙しいときに最後の区間で近づきます。" },

@@ -9,4 +9,8 @@
 }
 @media (max-width: 960px) and (max-height: 500px) {
   .lh.ms .ld-stage { height: 94svh; }
+  /* the longer Japanese words get the wider half */
+  .lh.ms:lang(ja) #start:not(:has(+ [hidden])) { width: calc(100% + 16px); max-width: none; }
+  .lh.ms:lang(ja) #start:not(:has(+ [hidden])) + * { width: calc(100% - 16px); margin-left: 16px; }
+  .lh.ms:lang(ja) #start::part(button) { flex: 1 1 auto; padding-inline: 1px; }
 }

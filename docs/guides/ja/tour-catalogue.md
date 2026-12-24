@@ -132,7 +132,7 @@ rocket.svg({ look: "thick", view: "below", show: "booster" }).startsWith("<svg")
 | `.../replay` | `<uchusen-replay>` 要素：実際の飛行を、打ち上げから着陸まで3Dで表示します。時間のバー、カメラ、数字の表示があります。3Dの表示には `three` が必要で、WebGL がなければ平らな地図を表示します。[実際の飛行を見る](watch-a-real-flight.md)をご覧ください | 3D には `three` |
 | `.../land` | `<uchusen-land>` 要素：実際の着陸の最後の部分を、キー、マウス、指で自分で操縦し、100点満点の点数がつきます。3Dの表示には `three` が必要で、WebGL がなければ2枚の平らな図の上で操縦します。[ロケットを自分で着陸させる](land-by-hand.md)をご覧ください | 3D には `three` |
 | `.../launch` | `<uchusen-launch>` 要素：ファルコン9を発射台から軌道まで、キー、マウス、指で自分で操縦し、100点満点の点数がつきます。3Dの表示には `three` が必要で、WebGL がなければ地球を回る道すじの図を見ながら操縦します。[ロケットを自分で打ち上げる](launch-by-hand.md)をご覧ください | 3D には `three` |
-| `.../mission` | `<uchusen-mission>` 要素：ファルコン9の飛行を、発射台からドローン船と軌道まで操縦します。片方の段は自分で、もう片方はコンピューターが操縦し、合わせて100点満点の点数がつきます。3Dの表示には `three` が必要です。[ミッションを自分で飛ばす](fly-a-mission.md)をご覧ください | 3D には `three` |
+| `.../mission` | `<uchusen-mission>` 要素：ファルコン9の飛行を、発射台からドローン船と軌道まで操縦します。片方の段は自分で、もう片方はコンピューターが操縦し、合わせて100点満点の点数がつきます。3Dの表示には `three` が必要です。[ミッション全体に挑戦する](fly-a-mission.md)をご覧ください | 3D には `three` |
 | `.../launches` | 打ち上げ記録：1957年からの軌道打ち上げの試み7,425件（`launches`、`launchByTag`、`findLaunches`、`countLaunches`、`launchTotals`）。該当する場合はこのパッケージのロケットにつなぎます（`LAUNCH_VEHICLE_LINKS`）。約1.1 MB のデータファイル1つで、このエントリーだけが読み込みます。[NOTICE.md](../../../NOTICE.md) のとおり GCAT を明記してください | なし |
 | `.../sites` | 55の宇宙港と射場（`sites`、`siteById`、`findSites`）と、70の宇宙機関の拠点と追跡局（`centres`、`centreById`）。どちらも英語と日本語の名前、座標、出典があります。GCAT の部分を表示する場合は、[NOTICE.md](../../../NOTICE.md) のとおり GCAT を明記してください | なし |
 | `.../launches/source` | `LAUNCH_LOG_SOURCE`：打ち上げ記録のクレジットと出典の情報 | なし |

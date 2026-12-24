@@ -103,7 +103,7 @@ test("the choices are the family's buttons, stay in the address, and speak the r
   await button(page, "craft").getByText("Second", { exact: true }).click();
   expect(await read(page, (node) => [node.start, node.craft].join(" "))).toBe("pad second");
   await page.goto(`${URL}?lang=ja`);
-  await expect(page.locator(".ld-side h1")).toHaveText("ミッションを自分で飛ばす");
+  await expect(page.locator(".ld-side h1")).toHaveText("ミッション全体に挑戦する");
   await expect(page.locator("#guide")).toHaveAttribute("href", "docs/ja/guides/fly-a-mission.html");
 });
 
