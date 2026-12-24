@@ -1,0 +1,19 @@
+// The look of a mission: the launch's stage, numbers and lever, the landing's stick with a mark for where the stage comes down, and the small picture of the other craft.
+import { CSS as SHARED } from "../launch/styles.ts";
+
+export const CSS = `${SHARED}
+.flip { width: auto; min-width: 72px; padding: 0 10px; bottom: 226px; }
+.stick .goal, .stick .mark-at { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.stick .goal { width: 20px; height: 20px; margin: -10px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; }
+.stick .mark-at { width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #ffd166; border: 2px solid #1a1300; box-sizing: border-box; z-index: 1; }
+.stick .mark-at.good { background: #6fd08c; }
+.stick .knob { opacity: .55; }
+.stage > .other { inset: 10px 10px auto auto; width: 216px; height: 136px; box-sizing: border-box; border: 2px solid rgb(255 255 255 / .75); }
+.other p { margin: 0; position: absolute; left: 6px; bottom: 3px; font-size: 12px; font-weight: 650; }
+.other p { text-shadow: 0 1px 3px rgb(0 0 0 / .9); }
+@container (max-width: 640px) or (max-height: 400px) {
+  .flip { bottom: 212px; }
+  .stage > .other { inset: 84px 6px auto auto; width: 96px; height: 96px; }
+  .other p { left: 4px; bottom: 2px; font-size: 11px; }
+}
+`;

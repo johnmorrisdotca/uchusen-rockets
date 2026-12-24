@@ -11,11 +11,10 @@ import { openView } from "../replay/open.ts";
 import { add, ease, type Frame, frameAt, mix, outOf, turned } from "../replay/place.ts";
 import type { Rocket } from "../replay/vehicles.ts";
 import type { ByHand, ReplayView } from "../replay/view.ts";
-import type { Lost } from "../replay/wreck.ts";
 import { enough, type Log, type Look, lookBack, lookText } from "./back.ts";
 import { bestOf, keepBest } from "./best.ts";
 import { onPicture, shotOf, sidesFrom, VIEWS } from "./camera.ts";
-import { scarOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
+import { remainsOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
 import { type Advice, adviceAt, countsFor, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
 import { type Landing, type LandingId, landingOf, leastOf, powerAt, shipsOf, wayTo } from "./landings.ts";
@@ -674,21 +673,8 @@ export class UchusenLand extends Base {
     if ("show" in view) this.scene(view, width, height, now);
     else {
       nodes.deck.hidden = nodes.lands.hidden = true;
-      view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, field: this.field!, length: this.rocket![this.field!.landing.craft].height, language: this.language, lost: this.wreck && this.remains(this.wreck).lost });
+      view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, field: this.field!, length: this.rocket![this.field!.landing.craft].height, language: this.language, lost: this.wreck && remainsOf(this.wreck, this.field!, this.since).lost });
     }
-  }
-
-  /** What is left of a lost craft, where that is and how it is turned, and the middle of it all. In pieces it has no place of its own any more: then that is their middle. */
-  private remains(wreck: Wreck): { lost: Lost; at: Vec3; turn: Field["stood"]; middle: Vec3 } {
-    const { chunks, bursts, fire, tall, radius } = wreck;
-    const { landing: { stands }, home, along, pivot } = this.field!;
-    const [whole, more] = chunks as [Wreck["chunks"][number], Wreck["chunks"][number]?];
-    // a part of the hull that was crushed is in none of them
-    const long = chunks.reduce((sum, { from, to }) => sum + to - from, 0);
-    const middle = chunks.reduce<Vec3>((sum, { at, turn, from, to, mid }) => add(sum, add(at, turned(turn, [0, 1, 0]), (from + to) / 2 - mid), (to - from) / long), [0, 0, 0]);
-    const scar = scarOf(wreck);
-    const deck = stands.kind === "deck" ? { along, hull: stands.hull, clear: stands.clear } : null;
-    return { lost: { home, t: this.since, tall, radius, chunks, bursts, fire, scar: scar && { ...scar, deck } }, at: more ? middle : add(whole.at, turned(whole.turn, [0, 1, 0]), pivot - whole.mid), turn: whole.turn, middle };
   }
 
   /** The 3D picture and the two marks on it. */
@@ -699,7 +685,7 @@ export class UchusenLand extends Base {
     const [all, few] = landing.burning;
     const { position: flown, lean, lie } = this.now();
     const gap = Math.max(0, clearance(field!, { ...fly!, position: flown, lean, lie }));
-    const left = wreck && this.remains(wreck);
+    const left = wreck && remainsOf(wreck, field!, this.since);
     const [position, turn] = left ? [left.at, left.turn] : [flown, turnOf(field!, { lean, lie })];
     const nose = left ? turned(turn, [0, 1, 0]) : noseOf(field!, { lean, lie });
     const [latitude, longitude, high] = metresToPlace(outOf(home, position));

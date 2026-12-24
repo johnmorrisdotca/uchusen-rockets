@@ -75,7 +75,7 @@ export function noseOf({ along: [east, south] }: Field, { lean, lie }: Pick<Fly,
   return [up[0] * c + (east - up[0] * k) * s, up[1] * c - (1 + up[1]) * k * s, up[2] * c + (south - up[2] * k) * s];
 }
 /** The shortest turn from upright to a direction, after another turn. */
-function upTo([x, y, z]: Vec3, [p, q, r, s]: Field["stood"]): Field["stood"] {
+export function upTo([x, y, z]: Vec3, [p, q, r, s]: Field["stood"]): Field["stood"] {
   const size = Math.hypot(z, x, 1 + y);
   const [a, b, c] = [z / size, -x / size, (1 + y) / size];
   return [c * p + a * s - b * q, c * q + b * p - a * r, c * r + b * s + a * q, c * s - a * p - b * r];

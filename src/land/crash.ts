@@ -1,6 +1,7 @@
 // What becomes of a craft that is lost: it goes on from the state it touched down in, as a stiff rod that falls over, falls on, breaks and burns. How it moves follows from its speed, its lean and its place. Where a hull breaks and how the pieces fly is this package's own drawing: no source tells it. Pure, in even steps, so that the same landing is always lost the same way.
 import { cross, type Vec3 } from "../physics/vector.ts";
 import { add, dot, mix, sizeOf, turned, unit } from "../replay/place.ts";
+import type { Lost } from "../replay/wreck.ts";
 import type { Fly } from "./fly.ts";
 import type { Loss } from "./judge.ts";
 import { type Field, leftIn, noseOf, onDeck, onShip, type Pair, turnOf, wallAt } from "./places.ts";
@@ -282,4 +283,16 @@ export function scarOf({ field, fire, n }: Wreck): { at: Vec3; wide: number } | 
   if (!fire) return null;
   const { stands } = field.landing;
   return { at: [fire.at[0], stands.kind === "deck" ? stands.deck : 0, fire.at[2]], wide: Math.min(16, fire.wide * 1.7) * Math.min(1, (n * BEAT - fire.t) / 1.5) };
+}
+
+/** What is left of a lost craft so many seconds after the end, where that is and how it is turned, and the middle of it all. In pieces it has no place of its own any more: then that is their middle. */
+export function remainsOf(wreck: Wreck, { landing: { stands }, home, along, pivot }: Field, since: number): { lost: Lost; at: Vec3; turn: Field["stood"]; middle: Vec3 } {
+  const { chunks, bursts, fire, tall, radius } = wreck;
+  const [whole, more] = chunks as [Chunk, Chunk?];
+  // a part of the hull that was crushed is in none of them
+  const long = chunks.reduce((sum, { from, to }) => sum + to - from, 0);
+  const middle = chunks.reduce<Vec3>((sum, { at, turn, from, to, mid }) => add(sum, add(at, turned(turn, [0, 1, 0]), (from + to) / 2 - mid), (to - from) / long), [0, 0, 0]);
+  const scar = scarOf(wreck);
+  const deck = stands.kind === "deck" ? { along, hull: stands.hull, clear: stands.clear } : null;
+  return { lost: { home, t: since, tall, radius, chunks, bursts, fire, scar: scar && { ...scar, deck } }, at: more ? middle : add(whole.at, turned(whole.turn, [0, 1, 0]), pivot - whole.mid), turn: whole.turn, middle };
 }
