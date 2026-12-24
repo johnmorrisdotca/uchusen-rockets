@@ -34,9 +34,13 @@ function fromAbove(stands: Deck | Tower, closed: number): Lines {
   return [[[near, -half], [near, half], [far, half], [far, -half]], arm(1), arm(-1)];
 }
 
-/** The place from the side, as lines in metres to the right and up: the deck on the water, or the tower and the ends of its arms. */
+/** The place from the side, as lines in metres to the right and up: the deck on the water between what stands at its ends, or the tower and the ends of its arms. */
 function fromBeside(stands: Deck | Tower, closed: number, right: (along: number, across: number) => number): Lines {
-  if (stands.kind === "deck") return [[[right(stands.clear[0]![0], 0), stands.deck], [right(stands.clear.at(-1)![0], 0), stands.deck]]];
+  if (stands.kind === "deck") {
+    const [from, to] = [stands.clear[0]!, stands.clear.at(-1)!].map(([a]) => right(a, 0)) as [number, number];
+    const [first, last] = stands.ends.map((high) => stands.deck + high) as [number, number];
+    return [[[from, first], [from, stands.deck], [to, stands.deck], [to, last]]];
+  }
   const [tower, out] = [right(-stands.wall[0] - stands.wall[1], 0), stands.hull + roomAt(stands, stands.reach, closed)];
   const arm = (side: number) => [[right(-stands.hinge, side * stands.hull), stands.rails], [right(stands.reach, side * out), stands.rails]] as const;
   return [[[tower, 0], [tower, stands.wall[2]]], arm(1), arm(-1)];

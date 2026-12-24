@@ -56,7 +56,7 @@ describe("what becomes of a lost craft", () => {
     wreckAt(wreck, 13);
     for (const { at, speed } of wreck.chunks) assert.ok(Math.hypot(...speed) < 1.5 && Math.hypot(at[0], at[2]) < 60 && at[1] < DECK + 8, `${at}`);
     const scar = scarOf(wreck)!;
-    near(scar.at[1], DECK, 0.6);
+    assert.equal(scar.at[1], DECK);
     assert.ok(scar.wide > 4 && scar.wide <= 16);
   });
 

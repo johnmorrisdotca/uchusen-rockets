@@ -1,11 +1,13 @@
 // <uchusen-land> on a page: from the start to the score, its keys, stick and lever, its help, its words, when it asks for frames, and the two pictures it is flown on, with WebGL and without.
 import { strict as assert } from "node:assert";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
+import { DECKS, FEET } from "../src/data/decks.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import type { Wreck } from "../src/land/crash.ts";
 import type { LandState, UchusenLand } from "../src/land/element.ts";
 import { type Fly, needed } from "../src/land/fly.ts";
 import type { Sides } from "../src/land/judge.ts";
+import { type Deck, shipsOf } from "../src/land/landings.ts";
 import { type Field, tiltOf } from "../src/land/places.ts";
 import { paceText, WORDS } from "../src/land/words.ts";
 import type { Vec3 } from "../src/physics/vector.ts";
@@ -143,7 +145,7 @@ describe("a landing on the page", () => {
     const seen = await open();
     const { land, told, part, numbers } = seen;
     assert.deepEqual([land.landing, land.assist, land.language, land.playing, land.score], ["falcon-9", "both", "en", false, null]);
-    assert.deepEqual(told.at(-1), { landing: "falcon-9", assist: "both", phase: "ready", score: null, best: null, retried: false });
+    assert.deepEqual(told.at(-1), { landing: "falcon-9", ship: "ocisly", assist: "both", phase: "ready", score: null, best: null, retried: false });
     assert.equal(part("said").textContent, WORDS.en.ready);
     assert.equal(part("advice").textContent, "");
     assert.equal(part("hint").hidden, false);
@@ -166,7 +168,7 @@ describe("a landing on the page", () => {
     const { touch } = seen.inside.fly!;
     assert.equal(touch!.on, "deck", JSON.stringify(touch));
     assert.ok(land.score! >= 75, `${land.score}`);
-    assert.deepEqual(told.at(-1), { landing: "falcon-9", assist: "both", phase: "over", score: land.score, best: land.score, retried: false });
+    assert.deepEqual(told.at(-1), { landing: "falcon-9", ship: "ocisly", assist: "both", phase: "over", score: land.score, best: land.score, retried: false });
     assert.equal(land.playing, false);
     assert.equal(part("score").hidden, true, "the score comes when the smoke has begun to clear");
     run(2);
@@ -239,6 +241,32 @@ describe("a landing on the page", () => {
     run(2, 1000 / 144);
     near(seen.land.frames - frames, 144, 2, "pictures in 2 s");
     near(seen.inside.fly!.n, 120, 4);
+  });
+});
+
+describe("the ship", () => {
+  test("another ship starts it again from the start, over that ship's own deck, and a wrong one is the first", async () => {
+    const seen = await open();
+    const { land, inside, told } = seen;
+    const deck = () => (inside.field!.landing.stands as Deck).clear[0]![0];
+    assert.deepEqual([land.ship, deck()], ["ocisly", DECKS.ocisly.clear[0]![0]]);
+    land.play();
+    run(2);
+    land.setAttribute("ship", "asog");
+    await until(() => told.at(-1)!.ship === "asog" && told.at(-1)!.phase === "ready", "the other ship");
+    assert.deepEqual([land.ship, land.playing, inside.fly!.n, deck()], ["asog", false, 0, DECKS.asog.clear[0]![0]]);
+    for (const name of ["nonsense", "", "jacklyn", "tianju", "toString"]) {
+      land.setAttribute("ship", name);
+      assert.equal(land.ship, "ocisly", name);
+    }
+    await until(() => inside.field !== null, "the first ship");
+    assert.equal(deck(), DECKS.ocisly.clear[0]![0]);
+    land.setAttribute("landing", "super-heavy");
+    land.setAttribute("ship", "asog");
+    await until(() => inside.field !== null, "the tower");
+    assert.deepEqual([land.ship, told.at(-1)!.ship, inside.field!.landing.stands.kind], [null, null, "tower"]);
+    land.setAttribute("ship", "jrti");
+    assert.ok(inside.field, "at a tower the ship changes nothing");
   });
 });
 
@@ -717,6 +745,26 @@ describe("the pictures", () => {
       assert.ok(x > 0.1 && x < 0.9 && y > 0.05 && y < 0.95, `${x}, ${y}`);
     }
     assert.equal(inside.fly!.touch!.on, "sea");
+  }, 60_000);
+
+  test("beside each ship it is seen, and its height is told from that ship's own deck", async () => {
+    page.webgl = true;
+    for (const ship of shipsOf("falcon-9")) {
+      const { land, inside, numbers } = await open({ ship });
+      land.play();
+      inside.fly = { ...inside.fly!, position: [60, 40, 60], velocity: [0, -20, 0], lean: [0, 0] };
+      const { marks } = (land as unknown as { view: { marks: { craft: string; x: number; y: number }[] } }).view;
+      for (let i = 0; i < 200 && land.score === null; i++) {
+        page.frame();
+        const { x, y } = marks.find((one) => one.craft === "booster")!;
+        assert.ok(x > 0.1 && x < 0.9 && y > 0.05 && y < 0.95, `${ship}: ${x}, ${y}`);
+      }
+      assert.equal(inside.fly!.touch!.on, "sea");
+      const [, below] = /^([\d.]+) m$/.exec(numbers()["Below the deck"] ?? "") ?? [];
+      // its feet are lower than its engines, which are at the water
+      assert.ok(Math.abs(Number(below) - DECKS[ship].deck - FEET["falcon-9"].legs) < 0.5, `${ship}: ${JSON.stringify(numbers())}`);
+      land.remove();
+    }
   }, 60_000);
 
   test("the camera looks at the pieces, however far from the place to land they are and however much of the hull is crushed", async () => {

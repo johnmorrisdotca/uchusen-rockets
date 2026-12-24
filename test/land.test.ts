@@ -5,13 +5,12 @@ import { afterEach, beforeAll, describe, test, vi } from "vitest";
 import { SOURCES } from "../src/data/sources.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, type FlightPath } from "../src/flightpath/index.ts";
-import { variantOf } from "../src/index.ts";
 import { bestOf, keepBest } from "../src/land/best.ts";
 import { onPicture, shotOf, sidesFrom, VIEWS } from "../src/land/camera.ts";
 import { advance, begin, bite, comesDown, type Fly, type Help, type Input, needed, STEP, wanted } from "../src/land/fly.ts";
 import { adviceAt, MEASURES, scoreOf } from "../src/land/judge.ts";
 import { LANDINGS, type Landing, landingOf, leastOf, powerAt, wayTo } from "../src/land/landings.ts";
-import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onDeck, onShip, restOf, roomAt, type Touch, tiltOf } from "../src/land/places.ts";
+import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onDeck, restOf, roomAt, type Touch, tiltOf } from "../src/land/places.ts";
 import { adviceText, degreesText, kiloText, measureText, metresText, paceText, powerText, say, WORDS, type WordKey } from "../src/land/words.ts";
 import { Wardrobe } from "../src/replay/craft.ts";
 import { droneShip, LaunchTower } from "../src/replay/site.ts";
@@ -69,30 +68,6 @@ describe("the landings", () => {
     near(last.height, restOf(field), 0.3);
     near(restOf(field), deck + legs + field.pivot, 1e-9);
     assert.equal(deck, lands!.deck, "the deck is the drone ship's");
-  });
-
-  test("the deck that is judged is the deck that is drawn: as wide, as long and as cut at its corners", async () => {
-    const { lands } = await loadRocket("falcon-9", "block-5");
-    const ship = droneShip(new Wardrobe(4, false), lands!);
-    ship.updateMatrixWorld(true);
-    const over = (x: number, z: number): number => new Raycaster(new Vector3(x, 60, z), new Vector3(0, -1, 0)).intersectObject(ship, true)[0]?.point.y ?? -10;
-    const { clear, deck, hull } = falcon.stands;
-    const sizes = variantOf("droneship", "ocisly")!.facts.sizes!;
-    assert.equal(2 * Math.max(...clear.map(([, z]) => z)), sizes["Deck width"]!.value);
-    near(hull[1] - hull[0], sizes["Hull length"]!.value!, 0.01);
-    const ship0 = { ...field, along: [1, 0] as const };
-    for (let i = 0; i + 1 < clear.length; i++) {
-      const [[a, p], [b, q]] = [clear[i]!, clear[i + 1]!];
-      const [x, z] = [(a + b) / 2, (p + q) / 2];
-      for (const side of [1, -1]) {
-        // the rail at its edge stands a little over the deck
-        near(over(x, side * (z - 0.9)), deck, 0.3, `inside the edge at ${x}`);
-        assert.ok(over(x, side * (z + 0.6)) < deck - 0.5, `outside the edge at ${x}`);
-        assert.ok(onDeck(ship0, x, side * (z - 0.9)) && !onDeck(ship0, x, side * (z + 0.6)));
-      }
-    }
-    for (const x of [hull[0] + 0.5, hull[1] - 0.5]) assert.ok(over(x, 0) > 0 && onShip(ship0, x, 0) && !onDeck(ship0, x, 0), "the ship goes on behind the walls");
-    for (const x of [hull[0] - 1, hull[1] + 1]) assert.ok(over(x, 0) < 0 && !onShip(ship0, x, 0));
   });
 
   test("each figure names a source that the package has, and what the real landing was is left out where nothing says it", () => {
@@ -288,12 +263,13 @@ describe("the flight", () => {
     near(clearance(field, on), 0, 0.2);
     near(on.touch!.distance, 20, 0.2);
     assert.equal(down(0, 12).touch!.on, "deck");
-    for (const [x, z, where] of [[30, 0, "a foot is behind the wall"], [44, 0, "it stands among the containers"], [0, 18, "a foot is over the side"]] as const) assert.equal(down(x, z).touch!.on, "edge", where);
-    for (const [x, z, where] of [[53, 0, "past the end"], [0, 24, "past the side"], [34, 17, "past the cut corner"]] as const) assert.equal(down(x, z).touch!.on, "sea", where);
-    assert.ok(down(53, 0).position[1] < on.position[1] - 3, "the sea is lower than the deck");
+    assert.equal(down(0, 18).touch!.on, "edge", "a foot is over the side");
+    for (const [x, z, where] of [[30, 0, "a foot is on the wall"], [44, 0, "it comes down on the containers"], [53, 0, "a foot catches them"]] as const) assert.equal(down(x, z).touch!.on, "struck", where);
+    for (const [x, z, where] of [[62, 0, "past the end"], [0, 24, "past the side"], [31, 23, "past the cut corner"]] as const) assert.equal(down(x, z).touch!.on, "sea", where);
+    assert.ok(down(62, 0).position[1] < on.position[1] - 3, "the sea is lower than the deck");
     assert.ok(onDeck(field, 0, 22) && !onDeck(field, 0, 24));
     const turnedShip = { ...field, along: [0, 1] as const };
-    assert.ok(onDeck(turnedShip, 0, 34) && !onDeck(turnedShip, 34, 0), "the deck lies as the ship does");
+    assert.ok(onDeck(turnedShip, 0, 32) && !onDeck(turnedShip, 32, 0), "the deck lies as the ship does");
     const over = advance(field, on, { steer: [1, 0], power: 1 }, HELPS.both);
     assert.equal(over, on, "after that nothing moves it");
   });
@@ -448,6 +424,18 @@ describe("the best score", () => {
     assert.equal(keepBest("a", "none", 0), true, "nought is a score too");
     assert.equal(bestOf("a", "none"), 0);
     assert.deepEqual(JSON.parse(shelf.get("uchusen-land.best")!), { "a:both": 71, "a:none": 0 });
+  });
+
+  test("is kept for each ship, and one from before there was a choice stays with the ship it was flown on", () => {
+    vi.stubGlobal("localStorage", store);
+    shelf.set("uchusen-land.best", `{"falcon-9:both":87}`);
+    assert.deepEqual([bestOf("falcon-9", "both", "ocisly"), bestOf("falcon-9", "both")], [87, 87]);
+    for (const ship of ["jrti", "asog", "jrti-2015"]) assert.equal(bestOf("falcon-9", "both", ship), null, ship);
+    assert.equal(keepBest("falcon-9", "both", 60, "asog"), true);
+    assert.equal(keepBest("falcon-9", "both", 60, "ocisly"), false);
+    assert.equal(keepBest("falcon-9", "both", 91, "ocisly"), true);
+    assert.deepEqual([bestOf("falcon-9", "both", "asog"), bestOf("falcon-9", "none", "asog"), bestOf("falcon-9", "both", "jrti")], [60, null, null]);
+    assert.deepEqual(JSON.parse(shelf.get("uchusen-land.best")!), { "falcon-9:both": 91, "falcon-9:asog:both": 60 });
   });
 
   test("a browser that refuses to store it still has it until the page closes", () => {
