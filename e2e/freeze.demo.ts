@@ -1872,7 +1872,7 @@ test("the Earth on the page and the embed page: what is copied carries the lit r
   await expect(page.locator("#embed")).toBeVisible();
   await press(page, "engines-on");
   await page.locator("#embed-panel").scrollIntoViewIfNeeded();
-  await expect(page.locator('#embed-panel [part="note"]')).toContainText("The Earth behind it stays on this page");
+  await expect(page.locator('#embed-panel [part="note"]')).toContainText("The Earth behind it is only on this page");
   const open = page.locator('#embed-panel [part="open"]');
   await expect(open).toHaveAttribute("href", /engines=on/);
   expect(await open.getAttribute("href")).not.toContain("background");

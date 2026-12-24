@@ -126,11 +126,11 @@ function descriptionOf(options: RocketOptions): Description {
 export function embedNote(kind: EmbedKind, options: RocketOptions): string {
   const notes: Readonly<Record<EmbedKind, string>> = {
     element: "One script from the CDN and the tag. The import map names three.js, for the 3D view; a page with a bundler needs neither, only the package.",
-    iframe: "No script of your own. It draws the drawing at once, and the 3D view when the browser can. Add flight=1 to the address for the flight's controls.",
-    module: "The drawing from a script of your own, with no three.js.",
-    svg: "The drawing itself: nothing to load. Paste it in a page or save it as a file.",
-    data: "The drawing as an address, for an image tag or a stylesheet.",
-    link: options.view && options.view !== "three-quarter" ? "A link to the file in the package. Those show the three-quarter view, with no flames: use the SVG or data tab for this view." : "A link to the file in the package. Those show the three-quarter view, with no flames.",
+    iframe: "No scripts on your page. It shows the drawing immediately, then the 3D view if the browser supports it. Add flight=1 to the URL for the flight controls.",
+    module: "The drawing from your own script, without three.js.",
+    svg: "The drawing itself, with nothing to load. Paste it into a page or save it as a file.",
+    data: "The drawing as a data URL, for an image tag or a stylesheet.",
+    link: options.view && options.view !== "three-quarter" ? "A link to the file in the package. These show the three-quarter view, without flames. Use the SVG or data tab for this view." : "A link to the file in the package. These show the three-quarter view, without flames.",
   };
   return notes[kind];
 }
