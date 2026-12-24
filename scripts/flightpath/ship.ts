@@ -33,12 +33,13 @@ export interface DescentFacts {
   /** `within` is how closely the place is known, kilometres: left out, the ship comes down exactly there. */
   goal: { latitude?: number; longitude?: number; height: number; within?: number };
   /** The path round the Earth after a burn, where it is known: kilometres above the equator's radius. */
-  after?: { push: string; apogee: number; perigee: number; within: number };
+  after?: readonly { push: string; apogee: number; perigee: number; within: number }[];
   readings: readonly Reading[];
   loose?: { kmh: number; km: number };
   from?: Values;
-  attack?: readonly number[];
   bank?: readonly number[];
+  /** Where the entry was read off all the way: more points for its controls, as parts of the way down. */
+  down?: readonly number[];
   bankSpread?: number;
   /** Points on the way it should pass: seconds, km, and how closely. */
   heights?: readonly { t: number; km: number; within: number }[];
@@ -46,6 +47,8 @@ export interface DescentFacts {
 }
 
 const DOWN = [0, 0.18, 0.34, 0.48, 0.6, 0.7, 0.8, 0.88, 0.95, 1];
+/** Degrees between the nose and the airflow to start from. */
+const attackAt = lines([0.8, 0.88, 0.95, 1], [65, 68, 76, 84]);
 /** Seconds before its flip that the ship lies flat and falls, steering by where its nose points. */
 const FLAT = 110;
 const LYING = [0.3, 0.65, 1];
@@ -57,8 +60,9 @@ export const descentKnobs = (facts: DescentFacts): Knob[] => {
     ...facts.pushes.map((push) => ({ key: push.key, start: from[push.key] ?? push.change, spread: push.spread })),
     { key: "flat", start: from.flat ?? 3.4, spread: 0.5 },
     { key: "slow", start: from.slow ?? 1.8, spread: 0.12 },
-    ...DOWN.map((at, i) => ({ key: `attack${at}`, start: from[`attack${at}`] ?? facts.attack?.[i] ?? [65, 65, 65, 65, 65, 65, 65, 68, 76, 84][i]!, spread: i > 7 ? 4 : 6 })),
-    ...DOWN.map((at, i) => ({ key: `bank${at}`, start: from[`bank${at}`] ?? facts.bank?.[i] ?? 0, spread: facts.bankSpread ?? 25 })),
+    ...(facts.down ? [{ key: "sonic", start: from.sonic ?? 2.6, spread: 0.5 }] : []),
+    ...(facts.down ?? DOWN).map((at) => ({ key: `attack${at}`, start: from[`attack${at}`] ?? attackAt(at), spread: at > 0.9 ? 4 : 6 })),
+    ...(facts.down ?? DOWN).map((at, i) => ({ key: `bank${at}`, start: from[`bank${at}`] ?? facts.bank?.[i] ?? 0, spread: facts.bankSpread ?? 25 })),
     ...(facts.landing
       ? [
           ...LYING.flatMap((at) => [
@@ -78,11 +82,12 @@ export const descentKnobs = (facts: DescentFacts): Knob[] => {
 export function descentControl(facts: DescentFacts, v: Values): Control {
   const land = facts.landing;
   const last = land ? land.flip - FLAT : facts.lost!;
-  const at = DOWN.map((s) => facts.entry + s * (last - facts.entry));
-  const attack = curve(at, DOWN.map((s) => v[`attack${s}`]!));
-  const bank = curve(at, DOWN.map((s) => v[`bank${s}`]!));
+  const down = facts.down ?? DOWN;
+  const at = down.map((s) => facts.entry + s * (last - facts.entry));
+  const attack = curve(at, down.map((s) => v[`attack${s}`]!));
+  const bank = curve(at, down.map((s) => v[`bank${s}`]!));
   const falling = (here: Parameters<Control["nose"]>[0]): Vec3 => bellyFirst(here, attack(here.t) * RAD, bank(here.t) * RAD);
-  const flatness = lines([0, 0.7, 1.3, 4], [v.slow! * 1e-3, v.slow! * 1e-3, ((v.slow! + v.flat!) / 2) * 1e-3, v.flat! * 1e-3]);
+  const flatness = v.sonic === undefined ? lines([0, 0.7, 1.3, 4], [v.slow! * 1e-3, v.slow! * 1e-3, ((v.slow! + v.flat!) / 2) * 1e-3, v.flat! * 1e-3]) : lines([0, 0.7, 1, 1.4, 4], [v.slow! * 1e-3, v.slow! * 1e-3, v.sonic * 1e-3, v.sonic * 1e-3, v.flat! * 1e-3]);
   const burnAt = land ? BURN.map((s) => land.burn + s * (land.end - land.burn)) : [];
   const push = land ? curve(burnAt, [v[`push${BURN[1]}`]!, ...BURN.slice(1).map((s) => v[`push${s}`]!)]) : () => 0;
   const tip = (key: string) => (land ? curve(burnAt, [0, ...BURN.slice(1, -1).map((s) => v[`${key}${s}`]!), 0]) : () => 0);
@@ -162,6 +167,7 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
   const knobs = descentKnobs(facts);
   const loose = facts.loose ?? { kmh: 120, km: 0.6 };
   let held: Values = Object.fromEntries(knobs.map((knob) => [knob.key, knob.start]));
+  const down = facts.down ?? DOWN;
   const landing = (key: string) => key.startsWith("push") || key.startsWith("tip");
   const located = facts.goal.latitude !== undefined;
   const round = (name: string, pick: (key: string) => boolean, whole: boolean, tight: number, rounds: number) => {
@@ -186,10 +192,13 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
           end.push((here.height - facts.goal.height - 85 * (land.burn + 2 - land.flip) - 5 * (land.end - land.burn)* 6) / 60);
           const loosely = facts.goal.within ? facts.goal.within * 1000 : 100;
           if (located) end.push(place[0] / loosely, place[1] / loosely);
-        } else if (located) end.push(place[0] / 1000 / (facts.goal.within ?? 20), place[1] / 1000 / (facts.goal.within ?? 20));
+        }
+        // with no place known it banks one way as much as the other, and so comes down under its path
+        if (!located) end.push(down.slice(1).reduce((sum, s, i) => sum + (s - down[i]!) * Math.sin(v[`bank${s}`]! * RAD), 0) / 0.02);
+        else if (!land) end.push(place[0] / 1000 / (facts.goal.within ?? 20), place[1] / 1000 / (facts.goal.within ?? 20));
         const bend = [
-          ...bends(DOWN, DOWN.map((s) => v[`attack${s}`]!), 250),
-          ...bends(DOWN, DOWN.map((s) => v[`bank${s}`]!), 1200),
+          ...bends(down, down.map((s) => v[`attack${s}`]!), 250),
+          ...bends(down, down.map((s) => v[`bank${s}`]!), 1200),
           ...(land ? bends([0, ...LYING], [0, ...LYING.map((s) => v[`veer${s}`]!)], 300) : []),
           ...(whole && land ? bends(BURN, [v[`push${BURN[1]}`]!, ...BURN.slice(1).map((s) => v[`push${s}`]!)], 120) : []),
         ];
@@ -202,16 +211,16 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
           if (leg.kind === "flown" && leg.name !== "entry" && leg.name !== "fall" && leg.name !== "landing") continue;
           else if (leg.kind === "flown") for (let i = 0; i < leg.states.length; i += leg.name === "entry" ? 15 : 4) {
             const one = hereAt(leg.states[i]!);
-            climb.push(Math.max(0, dot(one.velocity, one.up) - (leg.name === "landing" ? -0.2 : leg.name === "fall" ? -40 : 30)) / (leg.name === "landing" ? 1 : 10));
+            climb.push(Math.max(0, dot(one.velocity, one.up) - (leg.name === "landing" ? -0.2 : leg.name === "fall" ? -40 : 30)) / (leg.name === "landing" ? 0.3 : 10));
           }
         const passed = (facts.heights ?? []).map((point) => {
           const near = states.reduce((best, one) => (Math.abs(one.t - point.t) < Math.abs(best.t - point.t) ? one : best));
           return (hereAt(near).height / 1000 - point.km) / point.within;
         });
         const more = extra?.(legs) ?? [];
-        const { after } = facts;
-        const burnt = after && legs.find((leg) => leg.kind === "flown" && leg.name === after.push);
-        if (after && burnt?.kind === "flown") {
+        for (const after of facts.after ?? []) {
+          const burnt = legs.find((leg) => leg.kind === "flown" && leg.name === after.push);
+          if (burnt?.kind !== "flown") continue;
           const got = orbitOf(burnt.states.at(-1)!);
           more.push((got.apogee - after.apogee) / after.within, (got.perigee - after.perigee) / after.within);
         }

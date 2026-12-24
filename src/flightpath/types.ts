@@ -87,7 +87,7 @@ export interface Track {
   pivot: number;
   /** Seconds from which the basis changes, and what it changes to. */
   basis: readonly (readonly [from: number, basis: Basis])[];
-  /** Seconds from which the number of burning engines changes, and what it changes to. */
+  /** Seconds from which the number of burning engines changes, and what it changes to: as a source counts them, as many as that flight was to use, or as many as the push worked out takes. */
   engines: readonly (readonly [from: number, burning: number])[];
   ending: Ending;
 }
@@ -150,7 +150,7 @@ export interface CraftState {
   heading: number | null;
   /** The turn (x, y, z, w) that stands a model of this package (nose along +y, heat shield towards +z) in a scene with east along +x, up along +y and south along +z. */
   turn: [x: number, y: number, z: number, w: number];
-  /** Engines burning. */
+  /** Engines burning: as a source counts them, as many as that flight was to use, or as many as the push worked out takes. */
   engines: number;
   /** The last thing that happened to it. */
   event: FlightEvent | null;

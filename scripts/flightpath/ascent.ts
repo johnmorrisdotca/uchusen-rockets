@@ -124,7 +124,7 @@ export function flyShip(facts: ClimbFacts, values: Values, start: State, stackLe
       const s = part(here.t);
       return pointing(here, heading + (values.yaw! * ease(s, 0, 0.3) + (values.yawEnd! - values.yaw!) * ease(s, 0.1, 1)) * RAD, raise(s) * RAD);
     },
-    thrust: (t) => (values.shipPush! * throttle(part(t)) * ease(t, staging - 1, staging + values.shipLight!) * (1 - ease(t, shipCutoff - 1.5, shipCutoff + 0.5)) * (shipFew === undefined ? 1 : 1 - (1 - values.shipFew!) * ease(t, shipFew - 1, shipFew + 1))) / (1 - (t - staging) / values.shipBurn!),
+    thrust: (t) => (values.shipPush! * throttle(part(t)) * ease(t, staging - 1, staging + values.shipLight!) * (1 - ease(t, shipCutoff - 1.5, shipCutoff + 0.5)) * (shipFew === undefined ? 1 : 1 - (1 - values.shipFew!) * ease(t, shipFew - 1, shipFew + 1))) / Math.max(0.03, 1 - (t - staging) / values.shipBurn!),
     body: () => ({ axial: 4e-5, side: 1e-4, flat: 0 }),
   };
   return { state: fly(fly(start, shipCutoff - 2, longest, control, seen), shipCutoff + 1, 0.25, control, seen), control };
@@ -154,18 +154,20 @@ export function missesOf(readings: readonly Reading[], states: readonly State[],
   return out;
 }
 
-/** Fits the climb: the stack alone, then the ship with it, loosely at first and then closely. */
+/** Fits the climb: the stack alone, then the ship alone, loosely at first and then closely, and then both together. */
 export function fitClimb(facts: ClimbFacts): Values {
   const close = facts.loose ?? { kmh: 40, km: 0.4 };
   const down = facts.pad.base + facts.booster.pivot;
   const last = Math.max(0, ...facts.shipReadings.map((one) => one[0]));
-  const round = (from: Values | undefined, slack: number, withShip: boolean, pull: number, rounds: number): Values => {
+  const round = (from: Values | undefined, slack: number, which: "stack" | "ship" | "all", pull: number, rounds: number): Values => {
+    const withShip = which !== "stack";
     const loose = { kmh: close.kmh * slack, km: close.km * slack };
     const parts: string[] = [];
     let marked = 0;
     const { values } = solve(
-      [...stackKnobs(from), ...(withShip ? shipKnobs(from) : [])],
-      (v) => {
+      [...(which === "ship" ? [] : stackKnobs(from)), ...(withShip ? shipKnobs(from) : [])],
+      (some) => {
+        const v = { ...from, ...some };
         const misses: number[] = [];
         parts.length = marked = 0;
         const mark = (name: string) => {
@@ -201,7 +203,7 @@ export function fitClimb(facts: ClimbFacts): Values {
         mark("ship");
         misses.push(...bends(SHIP_AT, [90 - leanEnd, ...SHIP_AT.slice(1).map((at) => v[`raise${at}`]!)], 200), ...bends(SHIP_PUSH_AT, [1, ...SHIP_PUSH_AT.slice(1).map((at) => v[`shipThrottle${at}`]!)], 5));
         // a part of the engines is about half of them, and the nose never points far off the way it is going
-        misses.push(Math.max(0, Math.abs(v.shipFew! - 0.5) - 0.1) / 0.02, ...SHIP_AT.slice(1).map((at) => Math.max(0, Math.abs(v[`raise${at}`]!) - 45) / 3));
+        misses.push(Math.max(0, Math.abs(v.shipFew! - 0.5) - 0.25) / 0.02, ...SHIP_AT.slice(1).map((at) => Math.max(0, Math.abs(v[`raise${at}`]!) - 45) / 3));
         mark("ship bends");
         if (facts.orbit) {
           const got = orbitOf(end.state);
@@ -217,7 +219,7 @@ export function fitClimb(facts: ClimbFacts): Values {
         mark("cutoff");
         return misses;
       },
-      { log: facts.log && `${facts.log} ${withShip ? "all" : "stack"}, ${slack} times looser`, pull, rounds },
+      { log: facts.log && `${facts.log} ${which}, ${slack} times looser`, pull, rounds },
     );
     if (facts.log) console.log(parts.join(", "));
     return { ...from, ...values };
@@ -226,13 +228,14 @@ export function fitClimb(facts: ClimbFacts): Values {
   if (facts.heading !== undefined) values = { ...values, heading: facts.heading };
   else if (facts.orbit) values = { ...values, heading: headingTo(facts.orbit.inclination, facts.pad.latitude) };
   if (facts.stack.length) {
-    values = round(values, 8, false, 1, 12);
-    values = round(values, facts.guided ?? 1, false, 0.5, 12);
+    values = round(values, 8, "stack", 1, 12);
+    values = round(values, facts.guided ?? 1, "stack", 0.5, 12);
   }
   if (facts.shipCutoff === undefined) return values!;
-  values = round(values, 20, true, 1, 12);
-  values = round(values, 4, true, 0.5, 15);
-  return round(values, 1, true, 0.3, 30);
+  values = round(values, 20, "ship", 1, 12);
+  values = round(values, 4, "ship", 0.5, 15);
+  values = round(values, 4, "all", 0.5, 15);
+  return round(values, 1, "all", 0.3, 30);
 }
 
 export const placeOf = (state: State) => {

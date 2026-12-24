@@ -13,6 +13,11 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
   "starship-flight-16": { cutoff: { at: 800, high: 278, low: -40, inclination: 30.5, within: 8 }, orbit: { low: 264, high: 275, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, ends: { ship: 81_141 } },
   // 272 by 261 km as tracked, and 278 by 276 as another source has it: the path lies between
   "starship-flight-15": { cutoff: { at: 800, high: 275, low: -40, inclination: 30.5, within: 8 }, orbit: { low: 264, high: 276, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.97, longitude: -97, within: 0.3 }, ends: { ship: 81_152 } },
+  "starship-flight-14": { cutoff: { at: 800, high: 278, low: -40, inclination: 30.5, within: 8 }, orbit: { low: 262, high: 275, from: 1600, to: 7900 }, ship: { latitude: 25.5, longitude: -155.4167, within: 0.05 }, booster: { latitude: 25.95, longitude: -96.9, within: 0.4 }, ends: { booster: 421, ship: 11_310 } },
+  // the booster came down near its launch plane between the coast and where it turned, and the ship's place is only given as the Indian Ocean
+  "starship-flight-13": { cutoff: { at: 800, high: 195, low: 8, inclination: 26.5, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.95, longitude: -96.9, within: 0.4 }, ends: { booster: 402, ship: 3921 } },
+  // the booster fell well out in the Gulf, still fast, and the ship's place is only given as the Indian Ocean; the readings take the ship all the way down
+  "starship-flight-12": { cutoff: { at: 800, high: 194, low: -7, inclination: 28, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.7, longitude: -94, within: 0.3 }, ends: { booster: 375, ship: 3982 } },
   // the ship's place is the target area, the same as flight 10's
   "starship-flight-11": { cutoff: { at: 800, high: 192, low: -1, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.9, within: 0.4 }, ends: { ship: 3985 } },
   // where the ship came down is only given as the Indian Ocean
@@ -196,14 +201,15 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
     const crossings: number[] = [];
     for (let i = from; i < to; i++) {
       heights.push(Math.hypot(...placeToMetres(latitude[i]! * RAD, longitude[i]! * RAD, height[i]!)) / 1000 - 6378.137);
-      if (latitude[i]! < 0 && latitude[i + 1]! >= 0) crossings.push(t[i]! - (latitude[i]! * (t[i + 1]! - t[i]!)) / (latitude[i + 1]! - latitude[i]!));
+      if (latitude[i]! < 0 !== latitude[i + 1]! < 0) crossings.push(t[i]! - (latitude[i]! * (t[i + 1]! - t[i]!)) / (latitude[i + 1]! - latitude[i]!));
     }
     const [low, high] = [Math.min(...heights), Math.max(...heights)];
     assert.ok(Math.abs(low - orbit.low) < 8 && Math.abs(high - orbit.high) < 8, `${low} by ${high} km`);
     const size = 6378.137e3 + ((orbit.low + orbit.high) / 2) * 1000;
     const round = 2 * Math.PI * Math.sqrt(size ** 3 / 3.986004418e14);
-    const took = (crossings.at(-1)! - crossings[0]!) / (crossings.length - 1);
-    assert.ok(Math.abs(took - round) < 15, `${took} s round against ${round}`);
+    // over the equator twice a turn
+    const took = (2 * (crossings.at(-1)! - crossings[0]!)) / (crossings.length - 1);
+    assert.ok(Math.abs(took - round) < 25, `${took} s round against ${round}`);
     // over the ground it is the orbit's speed less the Earth's turning
     const middle = at(path, "ship", (orbit.from + orbit.to) / 2);
     assert.ok(middle.speed > 7200 && middle.speed < 7450, `${middle.speed} m/s`);

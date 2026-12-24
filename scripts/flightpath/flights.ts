@@ -63,9 +63,12 @@ export const NAMES: Record<string, string> = {
 const mission = (flight: number) => `https://content.spacex.com/api/spacex-website/missions/starship-flight-${flight}`;
 const webcast = (flight: number) => `https://github.com/egnaro9/flight-replay/blob/master/site/data/ss${flight}.json`;
 const wikipedia = (flight: number) => `https://en.wikipedia.org/wiki/Starship_flight_test_${flight}`;
+const FLIGHT_14 = "https://en.wikipedia.org/wiki/Starship_flight_14";
 const STARLINK = "https://spaceflightnow.com/2019/11/11/launch-timeline-for-falcon-9-launch-of-starlink-satellites/";
 const later = (seconds: number) => `The planned time, moved ${seconds} s later with the end of the flight`;
 const sooner = (seconds: number) => `The planned time, moved ${seconds} s earlier with the end of the flight`;
+/** Where the ship's last readings are close enough to its end to say when it lit its engines. */
+const FROM_END = "Worked out from the last heights read and the time of the splashdown";
 
 const PAD_1 = { latitude: 25.9961, longitude: -97.1544, base: 21 };
 const PAD_2 = { latitude: 25.9971, longitude: -97.1581, base: 21 };
@@ -146,6 +149,96 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["ship-caught", 81152, "s", "r", "https://en.wikipedia.org/wiki/Starship_flight_15", 81154],
     ],
     engines: { k: [[0, 33], [139, 5]], b: [[141, 5], [152, 6], [162, 13], [178, 13], [184, 5], [188, 0], [376, 13], [388, 3], [396, 0]], s: [[141, 6], [491.5, 0], [1570, 1], [1590, 0], [77757, 1], [77767, 0], [81134, 3], [81152, 0]] },
+  },
+  {
+    id: "starship-flight-14",
+    liftoffAt: "2026-09-28T12:48:59Z",
+    readings: "flight-14.json",
+    like: "starship-flight-13",
+    climb: { pad: PAD_2, ...V3, liftoff: 0, cutoff: 143, staging: 145, shipFew: 497, shipCutoff: 505.5, orbit: { apogee: 278, perigee: -40, inclination: 30.5, within: 3 } },
+    back: { back: { start: 150, most: 182, end: 190 }, landing: { start: 396, few: 411, end: 421 }, goal: { height: V3.booster.pivot }, loose: { kmh: 20, km: 0.3 }, ...V3_BOOSTER, ending: "splashdown" },
+    descent: {
+      pushes: [{ key: "raise", start: 1528, end: 1547, change: 92, spread: 3 }, { key: "lower", start: 7920, end: 7931, change: -57, spread: 4 }],
+      after: [{ push: "raise", apogee: 276, perigee: 275, within: 2 }, { push: "lower", apogee: 267, perigee: 81, within: 8 }],
+      air: 9700, entry: 10016, landing: { burn: 11291, flip: 11293, end: 11310 }, goal: { latitude: 25.5, longitude: -155.4167, height: V3.ship.pivot, within: 2 }, ending: "splashdown",
+    },
+    events: [
+      ["liftoff", 0, "k", "r", "https://planet4589.org/space/gcat/tsv/launch/launch.tsv", 0],
+      ["max-q", 58, "k", "p", mission(14)],
+      ["meco", 143, "k", "r", webcast(14), 140],
+      ["hot-staging", 145, "k", "c", later(3), 142],
+      ["boostback", 150, "b", "c", later(3), 147],
+      ["boostback-end", 190, "b", "c", later(3), 187],
+      ["booster-landing", 396, "b", "p", mission(14)],
+      ["booster-splashdown", 421, "b", "r", FLIGHT_14, 421],
+      ["seco", 505.5, "s", "r", webcast(14), 491],
+      ["insertion", 1528, "s", "r", FLIGHT_14, 1517],
+      ["insertion-end", 1547, "s", "r", FLIGHT_14, 1536],
+      ["payload", 2058, "s", "r", FLIGHT_14, 2047],
+      ["payload-end", 3890, "s", "r", FLIGHT_14, 3879],
+      ["deorbit", 7920, "s", "r", FLIGHT_14, 31957],
+      ["deorbit-end", 7931, "s", "r", FLIGHT_14, 31968],
+      ["entry", 10016, "s", "c", sooner(24120), 34136],
+      ["ship-burn", 11291, "s", "c", sooner(24120), 35411],
+      ["flip", 11293, "s", "c", sooner(24120), 35413],
+      ["splashdown", 11310, "s", "r", FLIGHT_14, 35430],
+    ],
+    engines: { k: [[0, 33], [76, 32], [143, 3]], b: [[145, 3], [150, 31], [190, 0], [396, 11], [404, 5], [411, 3], [421, 0]], s: [[145, 6], [362, 5], [497, 3], [505.5, 0], [1528, 1], [1547, 0], [7920, 1], [7931, 0], [11291, 3], [11300, 2], [11306, 1], [11310, 0]] },
+  },
+  {
+    id: "starship-flight-13",
+    liftoffAt: "2026-07-24T22:51:00Z",
+    readings: "flight-13.json",
+    like: "starship-flight-16",
+    climb: { pad: PAD_2, ...V3, liftoff: 0, cutoff: 140, staging: 143, shipFew: 480, shipCutoff: 487.5, orbit: { apogee: 195, perigee: 8, inclination: 26.5, within: 5 } },
+    back: { back: { start: 147, most: 172, end: 175, push: [85, 70] }, landing: { start: 387, end: 402, hard: 45, burn: [30, 30, 25, 15, 10, 8] }, goal: { height: V3.booster.pivot }, ...V3_BOOSTER, ending: "lost" },
+    descent: { pushes: [{ key: "relight", start: 2338, end: 2343, change: 18.6, spread: 3 }], after: [{ push: "relight", apogee: 217, perigee: 43, within: 3 }], air: 2600, entry: 2850, landing: { burn: 3901, flip: 3903, end: 3921 }, goal: { height: V3.ship.pivot }, ending: "splashdown" },
+    events: [
+      ["liftoff", 0, "k", "p", mission(13)],
+      ["max-q", 58, "k", "p", mission(13)],
+      ["meco", 140, "k", "r", webcast(13), 138],
+      ["hot-staging", 143, "k", "c", later(2), 141],
+      ["boostback", 147, "b", "c", later(2), 145],
+      ["boostback-end", 175, "b", "r", wikipedia(13), 183],
+      ["booster-landing", 387, "b", "p", mission(13)],
+      ["booster-lost", 402, "b", "r", webcast(13)],
+      ["seco", 487.5, "s", "r", webcast(13), 485],
+      ["payload", 1000, "s", "p", mission(13)],
+      ["payload-end", 1659, "s", "p", mission(13)],
+      ["relight", 2338, "s", "p", mission(13)],
+      ["entry", 2850, "s", "p", mission(13)],
+      ["ship-burn", 3901, "s", "p", mission(13)],
+      ["flip", 3903, "s", "p", mission(13)],
+      ["splashdown", 3921, "s", "p", mission(13)],
+    ],
+    engines: { k: [[0, 33], [140, 3]], b: [[143, 3], [147, 33], [175, 0], [387, 10], [389, 4], [402, 0]], s: [[143, 6], [480, 3], [487.5, 0], [2338, 1], [2343, 0], [3901, 3], [3912, 2], [3919, 1], [3921, 0]] },
+  },
+  {
+    id: "starship-flight-12",
+    liftoffAt: "2026-05-22T22:30:20Z",
+    readings: "flight-12.json",
+    like: "starship-flight-15",
+    climb: { pad: PAD_2, ...V3, liftoff: 0, cutoff: 144, staging: 146, shipFew: 552.7, shipCutoff: 557.5, orbit: { apogee: 194, perigee: -7, inclination: 28, within: 8 } },
+    back: { back: { start: 152, most: 160, end: 169 }, landing: { start: 370, end: 375, hard: 8, burn: [4, 4, 4, 4, 4, 4] }, goal: { height: V3.booster.pivot }, ...V3_BOOSTER, ending: "lost" },
+    shipReadingsTo: 2300,
+    descent: { pushes: [], air: 2500, entry: 2780, down: [0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.48, 0.54, 0.59, 0.64, 0.69, 0.74, 0.79, 0.84, 0.88, 0.92, 0.96, 1], loose: { kmh: 40, km: 0.6 }, landing: { burn: 3967, flip: 3969, end: 3982 }, goal: { height: V3.ship.pivot }, ending: "splashdown" },
+    events: [
+      ["liftoff", 0, "k", "p", mission(12)],
+      ["max-q", 45, "k", "p", mission(12)],
+      ["meco", 144, "k", "r", webcast(12), 142],
+      ["hot-staging", 146, "k", "c", later(2), 144],
+      ["boostback", 152, "b", "c", later(2), 150],
+      ["boostback-end", 169, "b", "r", wikipedia(12), 210],
+      ["booster-lost", 375, "b", "c", "Where the path of its last readings meets the water; Wikipedia gives 380 s"],
+      ["seco", 557.5, "s", "r", webcast(12), 491],
+      ["payload", 1057, "s", "p", mission(12)],
+      ["payload-end", 1635, "s", "p", mission(12)],
+      ["entry", 2867, "s", "p", mission(12)],
+      ["ship-burn", 3967, "s", "c", FROM_END, 3906],
+      ["flip", 3969, "s", "c", FROM_END, 3908],
+      ["splashdown", 3982, "s", "r", wikipedia(12), 3926],
+    ],
+    engines: { k: [[0, 33], [102, 32], [144, 3]], b: [[146, 3], [152, 20], [162, 8], [169, 0], [370, 1], [375, 0]], s: [[146, 6], [182, 5], [552.7, 3], [557.5, 0], [3967, 2], [3982, 0]] },
   },
   {
     id: "starship-flight-11",
