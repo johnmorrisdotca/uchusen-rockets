@@ -157,7 +157,7 @@ export class UchusenMission extends Base {
   private state = emptyState();
   private watch: IntersectionObserver | null = null;
   private measure: ResizeObserver | null = null;
-  private nodes!: Record<"stage" | "view" | "other" | "advice" | "stick" | "knob" | "mark" | "lever" | "fire" | "hold" | "need" | "flip" | "centre" | "hint" | "said" | "score" | "bar" | "strain" | "deck" | "lands", HTMLElement> & { rows: Record<(typeof READS)[number], readonly [HTMLElement, HTMLElement]> };
+  private nodes!: Record<"stage" | "view" | "other" | "advice" | "stick" | "knob" | "mark" | "lever" | "fire" | "hold" | "need" | "flip" | "centre" | "hint" | "said" | "score" | "gauge" | "bar" | "strain" | "deck" | "lands", HTMLElement> & { rows: Record<(typeof READS)[number], readonly [HTMLElement, HTMLElement]> };
 
   connectedCallback(): void {
     if (!this.shadowRoot) this.build();
@@ -314,10 +314,12 @@ export class UchusenMission extends Base {
     const other = put(stage, "div", "view other");
     put(other, "p");
     const [deck, lands] = [markOn(stage, "deck"), markOn(stage, "lands")];
+    deck.hidden = lands.hidden = true;
     const read = put(stage, "dl", "over read");
     const rows = Object.fromEntries(READS.map((key) => [key, [put(read, "dt"), put(read, "dd", key === "height" || key === "speed" ? "big" : "")]])) as unknown as (typeof this.nodes)["rows"];
     const strain = put(rows.strain[1], "span");
-    const bar = put(put(rows.strain[1], "span", "bar"), "i");
+    const gauge = put(rows.strain[1], "span", "bar");
+    const bar = put(gauge, "i");
     const [advice, said] = ["advice", "said"].map((name) => put(stage, "p", `over ${name}`)) as [HTMLElement, HTMLElement];
     for (const node of [advice, said]) node.setAttribute("role", "status");
     const [stick, lever, flip] = ["stick", "lever", "flip"].map((name) => {
@@ -338,7 +340,7 @@ export class UchusenMission extends Base {
     const score = put(stage, "section", "score");
     score.setAttribute("role", "region");
     score.hidden = true;
-    this.nodes = { stage, view, other, advice, stick, knob, mark, lever, fire, hold, need, flip, centre, hint, said, score, bar, strain, deck, lands, rows };
+    this.nodes = { stage, view, other, advice, stick, knob, mark, lever, fire, hold, need, flip, centre, hint, said, score, gauge, bar, strain, deck, lands, rows };
     this.hands();
     this.name();
   }
@@ -376,7 +378,7 @@ export class UchusenMission extends Base {
       const follow = ({ clientX, clientY, pointerId }: PointerEvent): void => {
         if (pointerId !== one) return;
         const box = pad.getBoundingClientRect();
-        at((clientX - box.x) / box.width, (clientY - box.y) / box.height);
+        at((clientX - box.left) / box.width, (clientY - box.top) / box.height);
         this.redraw();
       };
       const lets = ({ pointerId }: PointerEvent): void => {
@@ -695,7 +697,7 @@ export class UchusenMission extends Base {
     set(rows.strain[0], land ? say(language, "aside") : FALL[language].strain);
     const { strain } = fall;
     set(nodes.strain, land ? paceText(Math.hypot(land.velocity[0], land.velocity[2]), language) : partText(strain));
-    nodes.bar.parentElement!.hidden = land !== null;
+    nodes.gauge.hidden = land !== null;
     nodes.bar.style.transform = `scaleX(${Math.min(1, strain).toFixed(3)})`;
     nodes.bar.className = strain > 0.85 ? "bad" : strain > 0.75 ? "warn" : "";
     const left = land ? leftIn(landing, land) : Math.max(0, fall.mass - landing.empty.value!);
