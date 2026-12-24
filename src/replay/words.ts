@@ -33,6 +33,9 @@ export const WORDS = {
     camera_deck: "Drone ship",
     camera_board: "On board",
     camera_map: "Map",
+    lens_known: "Real camera",
+    lens_chosen: "A place we chose",
+    lensOurs: "This package chose the place. It is not from a source.",
     size_small: "Size of the small picture: small",
     size_medium: "Size of the small picture: medium",
     size_large: "Size of the small picture: large",
@@ -86,6 +89,9 @@ export const WORDS = {
     camera_deck: "ドローン船から",
     camera_board: "機体から",
     camera_map: "地図",
+    lens_known: "実物にもあるカメラ",
+    lens_chosen: "こちらで選んだ位置",
+    lensOurs: "このパッケージが選んだ位置で、資料にはありません。",
     size_small: "小さい画面の大きさ：小",
     size_medium: "小さい画面の大きさ：中",
     size_large: "小さい画面の大きさ：大",
@@ -114,6 +120,10 @@ export const WORDS = {
 
 export type WordKey = keyof (typeof WORDS)["en"];
 export const say = (language: Language, key: WordKey): string => WORDS[language][key];
+/** The mark before a camera on the hull: filled where the real craft has one there, open where this package chose the place. */
+export const LENS_MARKS = { known: "●", chosen: "○" } as const;
+/** What a camera's place rests on, after its mark. */
+export const lensText = (basis: keyof typeof LENS_MARKS, language: Language): string => `${LENS_MARKS[basis]} ${say(language, `lens_${basis}`)}`;
 
 /** What a craft is called in the reader's language. */
 export const nameOf = (craft: Pick<FlightCraft, "name" | "nameJa">, language: Language): string => (language === "ja" ? craft.nameJa : craft.name);

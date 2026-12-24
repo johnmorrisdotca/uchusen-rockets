@@ -3,6 +3,8 @@
 import type { State } from "../../src/physics/propagate.ts";
 import { add, dot, scale, sub, type Vec3 } from "../../src/physics/vector.ts";
 import { RAD } from "../../src/flightpath/earth.ts";
+import { craftAt } from "../../src/flightpath/state.ts";
+import type { FlightPath } from "../../src/flightpath/types.ts";
 import { missesOf, type Reading } from "./ascent.ts";
 import { between, type Control, fly, type Here, hereAt, pointing, standing, unit } from "./sim.ts";
 import { bends, curve, ease, type Knob, solve, type Values } from "./solve.ts";
@@ -25,6 +27,8 @@ export interface ReturnFacts {
   /** Lost on the way: the rest is only flown for the fit. `falls` is where what was left of it came down, degrees, and how closely that is known, km. */
   lost?: { t: number; falls?: { latitude: number; longitude: number; within: number } };
   readings: readonly Reading[];
+  /** An earlier path that it keeps to once its burn back is over. */
+  held?: FlightPath;
   loose?: { kmh: number; km: number };
   from?: Values;
   pull?: number;
@@ -105,7 +109,7 @@ export function returnControl(facts: ReturnFacts, v: Values): Control {
       if (brake && t >= brake.start - 1 && t <= brake.end + 1) return v.brake! * ease(t, brake.start - 1, brake.start + 1) * (1 - ease(t, brake.end - 1, brake.end + 1));
       if (!back || t > back.end + 1) return 0;
       const strength = Math.max(0, v.back! + ((v.backEnd! - v.back!) * (t - back.start)) / (back.end - back.start));
-      return strength * (0.12 + 0.88 * ease(t, back.start - 1, back.start + 1.5) * (1 - ease(t, back.most, back.most + 5))) * (1 - ease(t, back.end - 1, back.end + 1));
+      return strength * (0.12 * ease(t, t0 + 2, t0 + 5) + 0.88 * ease(t, back.start - 1, back.start + 1.5) * (1 - ease(t, back.most, back.most + 5))) * (1 - ease(t, back.end - 1, back.end + 1));
     },
     body: () => ({ axial: (v.drag! * facts.base) / kilos, side: (2.5 * facts.base + 50) / kilos, flat: (0.72 * facts.flank) / kilos }),
   };
@@ -126,6 +130,14 @@ export function missBy(state: State, goal: { latitude?: number; longitude?: numb
   const off = sub(state.position, want.position);
   const speed = own.velocity;
   return { place: [dot(off, here.east), dot(off, here.north), own.height - goal.height], speed: [dot(speed, here.east), dot(speed, here.north), dot(speed, here.up)] };
+}
+
+/** How far it is from the path it keeps to, in steps of 20 m: from the end of its burn back, or over its last 15 seconds if it was lost before that. */
+function strays({ held, back, lost, landing }: ReturnFacts, states: readonly State[]): number[] {
+  if (!held) return [];
+  const end = lost?.t ?? landing.end;
+  const from = Math.min(back?.end ?? 0, end - 15);
+  return states.filter((one, i) => i % 4 === 0 && one.t > from && one.t < end).flatMap((one) => missBy(one, craftAt(held, "booster", one.t)).place.map((metres) => metres / 20));
 }
 
 /** Metres to the left of the launch heading from where it parted. */
@@ -156,7 +168,7 @@ export function fitReturn(facts: ReturnFacts): Values {
         const v = { ...held, ...some };
         const states: State[] = [facts.start];
         const { state, control } = flyReturn(facts, v, 1, (one) => states.push(one));
-        const out = [...missesOf(facts.readings, states, loose, 0), ...swings(v), ...TURN.map((s) => Math.max(0, v[`turn${s}`]! - 190) / 2)];
+        const out = [...missesOf(facts.readings, states, loose, 0), ...strays(facts, states), ...swings(v), ...TURN.map((s) => Math.max(0, v[`turn${s}`]! - 190) / 2)];
         if (lost.falls) {
           let left = state;
           while (hereAt(left).height > 30e3) left = fly(left, left.t + 2, 2, { ...control, thrust: () => 0, body: () => ({ axial: 0, side: 0, flat: 0 }) });
@@ -179,7 +191,7 @@ export function fitReturn(facts: ReturnFacts): Values {
         const v = { ...held, ...some };
         const states: State[] = [facts.start];
         const { state } = flyReturn(facts, v, 1, (one) => states.push(one), whole ? facts.landing.end : facts.landing.start);
-        const read = missesOf(facts.readings, states, loose, 0);
+        const read = [...missesOf(facts.readings, states, loose, 0), ...strays(facts, states)];
         const { place, speed } = missBy(state, at);
         const { hard } = facts.landing;
         const end = whole && hard !== undefined ? [place[2] / (2 * tight)] : whole ? [place[2] / (2 * tight), speed[0] / tight, speed[1] / tight, (speed[2] + (at.speed ?? 0)) / tight] : [];

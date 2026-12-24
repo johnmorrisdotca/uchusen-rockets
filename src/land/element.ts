@@ -770,7 +770,9 @@ export class UchusenLand extends Base {
     // of a craft that is lost they stay as it touched down
     const last = result?.loss ? result.touch : null;
     const [u, climb, v] = last ? [last.side, -last.down, 0] : result ? [0, 0, 0] : fly.velocity;
-    set(nodes.numbers.height[1], metresText(Math.max(0, clearance(field, fly)), language));
+    const gap = clearance(field, fly);
+    set(nodes.numbers.height[0], this.say(gap < -1 ? "under" : "height"));
+    set(nodes.numbers.height[1], metresText(gap < -1 ? -gap : Math.max(0, gap), language));
     set(nodes.numbers.down[0], this.say(climb > 0.3 ? "up" : "down"));
     set(nodes.numbers.down[1], paceText(Math.abs(climb), language));
     set(nodes.numbers.aside[1], paceText(Math.hypot(u, v), language));

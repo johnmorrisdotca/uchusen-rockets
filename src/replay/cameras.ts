@@ -4,6 +4,7 @@ import type { CraftState, FlightPath, Vehicle } from "../flightpath/types.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import type { Timeline } from "./clock.ts";
 import { seenAt } from "./clock.ts";
+import type { OnHull } from "./hull.ts";
 import { add, dot, ease, type Frame, frameAt, heightOf, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
 
 /** The cameras a reader can choose from. */
@@ -259,11 +260,10 @@ export function fromTower(tower: Frame, spots: readonly Spot[], here: Frame, sub
   return watch(tower, here, { ...subject, middle: mix(along, middle, all), length: mix(length, Math.max(16, length * seen), ease(150, 700, away)) }, 78, 1.9);
 }
 
-/** On the hull, looking down it to the engines, as the webcast does. The two points are in the craft's own metres, from its engines' end. */
-export function onBoard({ state, length, middle }: Subject, from: Vec3, to: Vec3): Shot {
-  const base = middle - length / 2;
-  const place = (p: Vec3): Vec3 => turned(state.turn, [p[0], p[1] + base, p[2]]);
-  return { eye: place(from), look: place(to), up: turned(state.turn, unit([from[0], 0, from[2]])), fov: 74 };
+/** On the hull, where one of its cameras is. `pivot` is how far the tracked point is over the craft's height 0. */
+export function onBoard({ turn }: Pick<CraftState, "turn">, pivot: number, { camera, from, to, up }: OnHull): Shot {
+  const place = (p: Vec3): Vec3 => turned(turn, [p[0], p[1] - pivot, p[2]]);
+  return { eye: place(from), look: place(to), up: turned(turn, up), fov: camera.fov };
 }
 
 /** A direction turned to the right about the way up, and lifted, degrees. It stops short of straight up and straight down. */
