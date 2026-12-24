@@ -37,7 +37,7 @@ export interface HullCamera {
 
 const SLOTS: Readonly<Record<string, readonly [en: string, ja: string]>> = {
   ascent: ["Ascent stage", "上昇段"],
-  booster: ["Super Heavy", "Super Heavy"],
+  booster: ["Super Heavy", "ブースター"],
   centre: ["Centre core", "中央コア"],
   craft: ["Hull", "機体"],
   descent: ["Descent stage", "降下段"],
@@ -143,7 +143,7 @@ function falcon9({ h, joint, top, fairing, seen, shroud }: { h: number; joint: n
       id: "second-stage-engine",
       name: ["Second-stage engine", "第2段のエンジン"],
       pitch: -74,
-      known: seen && { sources: ["digitaltrends-merlin-vacuum", "wccftech-merlin-vacuum"], en: "A camera on the second stage shows its engine burning. The real one is inside, by the engine; this one is outside so that it sees something before the stages part.", ja: "第2段のカメラが、燃焼中のエンジンを写します。本物は機体の内側、エンジンの近くにありますが、ここでは分離の前にも外が見えるように、外側に置きました。" },
+      known: seen && { sources: ["digitaltrends-merlin-vacuum", "wccftech-merlin-vacuum"], en: "A camera on the second stage shows its engine burning. The real one is inside, by the engine; this one is outside so that it sees something before the stages part.", ja: "第2段のカメラが、燃焼中のエンジンを写します。本物は機体の内側、エンジンの近くにありますが、ここでは切りはなしの前にも外が見えるように、外側に置きました。" },
     }),
     camera("second-stage", "out", [top - 1, 150, 1.85, 0.35]),
     ...(fairing
@@ -250,7 +250,7 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
   "saturn-v": [
     camera("second-stage", "down", [2, 20, 5.03, 0.9], {
       pitch: -80,
-      known: { sources: APOLLO_6, en: "On Apollo 6 two film cameras inside the second stage showed the first stage and the ring between them fall away. Here the camera is outside, so that it sees something before that.", ja: "アポロ 6 号では、第2段の内側の 2 台のフィルムカメラが、第1段と段間部の輪が落ちていくようすを写しました。ここでは分離の前にも外が見えるように、外側に置きました。" },
+      known: { sources: APOLLO_6, en: "On Apollo 6 two film cameras inside the second stage showed the first stage and the ring between them fall away. Here the camera is outside, so that it sees something before that.", ja: "アポロ 6 号では、第2段の内側の 2 台のフィルムカメラが、第1段と段間部の輪が落ちていくようすを写しました。ここでは切りはなしの前にも外が見えるように、外側に置きました。" },
     }),
     camera("first-stage", "up", [39.5, 20, 5.03, 0.9], {
       known: { sources: APOLLO_6, en: "Two film cameras on Apollo 6's first stage looked at the stages as they parted.", ja: "アポロ 6 号の第1段には、段が離れるようすを写すフィルムカメラが 2 台ありました。" },
@@ -272,7 +272,7 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
         name: [`${SLOTS[slot][0]}, looking at the tank`, `${SLOTS[slot][1]}・タンク向き`],
         pitch: -14,
         turn: 0,
-        known: { sources: SHUTTLE, en: "A camera near the top of each booster saw the tank's middle, the orbiter's nose and, as they parted, the other booster. Its view was 90 degrees wide.", ja: "左右のブースターの上の方のカメラが、タンクの中ほどとオービターの機首、そして分離のときに反対側のブースターを写しました。写る範囲は 90 度でした。" },
+        known: { sources: SHUTTLE, en: "A camera near the top of each booster saw the tank's middle, the orbiter's nose and, as they parted, the other booster. Its view was 90 degrees wide.", ja: "左右のブースターの上の方のカメラが、タンクの中ほどとオービターの機首、そして切りはなしのときに反対側のブースターを写しました。写る範囲は 90 度でした。" },
       }),
     ),
     ...orbiter("orbiter", [13, 3.4], [29, 3.3]),
@@ -320,7 +320,7 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
       id: "second-stage-engine",
       name: ["Second-stage engine", "第2段のエンジン"],
       pitch: -76,
-      known: { sources: ["sfn-atlas-v-cameras"], en: "A camera by the Centaur stage's engine saw the first stage leave and the engine light. This one is outside, so that it sees something before that.", ja: "セントール段のエンジンのそばのカメラが、第1段の分離とエンジンの点火を写しました。ここでは分離の前にも外が見えるように、外側に置きました。" },
+      known: { sources: ["sfn-atlas-v-cameras"], en: "A camera by the Centaur stage's engine saw the first stage leave and the engine light. This one is outside, so that it sees something before that.", ja: "セントール段のエンジンのそばのカメラが、第1段の切りはなしとエンジンの点火を写しました。ここでは切りはなしの前にも外が見えるように、外側に置きました。" },
     }),
     camera("first-stage", "up", [3.2, 20, 1.9, 0.6]),
     camera("second-stage", "out", [10.8, 60, 1.64, 0.3]),
