@@ -118,6 +118,7 @@ test("the size slider: offered to the concepts only, 60 to 100 in steps of 5, in
   await expect(slider(page)).toBeHidden();
   await expect(hero(page)).not.toHaveAttribute("scale", /.*/);
   // the shipped Kaminari has none: it is not a concept
+  await page.waitForLoadState("networkidle");
   await open(page, "?rocket=fleet-02", "fleet-02");
   await expect(slider(page)).toBeHidden();
   expect(problems).toEqual([]);
