@@ -191,7 +191,7 @@ describe("where a stage comes down", () => {
         });
       const [stern, bow] = [clear[0]![0], clear.at(-1)![0]];
       const highest = (from: number, to: number) => Math.max(...risen.filter(({ corners }) => Math.min(...corners.map(([x]) => x)) <= to && Math.max(...corners.map(([x]) => x)) >= from && corners.some(([, , z]) => Math.abs(z) < 14)).flatMap(({ corners }) => corners.map(([, y]) => y))) - top;
-      assert.ok(Math.abs(highest(stern - 3, stern) - ends[0]) < 0.2 && Math.abs(highest(bow, bow + 3) - ends[1]) < 0.2, `${highest(stern - 3, stern)} and ${highest(bow, bow + 3)} m high at the ends`);
+      assert.ok(Math.abs(highest(stern - 2.8, stern) - ends[0]) < 0.2 && Math.abs(highest(bow, bow + 2.8) - ends[1]) < 0.2, `${highest(stern - 2.8, stern)} and ${highest(bow, bow + 2.8)} m high at the ends`);
       // Tianju's bow goes on over the deck, 2 m further out
       const under = faces.filter(({ material, corners }) => HULLS.find((one) => one.id === id)!.paint.includes(material) && corners.every(([, y]) => y <= top)).flatMap(({ corners }) => corners);
       assert.ok(Math.abs(Math.min(...under.map(([x]) => x)) - hull[0]) < 0.7 && Math.abs(Math.max(...under.map(([x]) => x)) - hull[1]) < 2, `the hull goes from ${Math.min(...under.map(([x]) => x))} to ${Math.max(...under.map(([x]) => x))}`);

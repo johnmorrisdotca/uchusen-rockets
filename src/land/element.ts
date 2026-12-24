@@ -1,6 +1,5 @@
 // <uchusen-land>: the last part of a real landing, flown by hand, with a score. This file has the controls, the clock and the words. The scene is the flight view's, and loads with three.js when the element is on screen. It asks for no frames while it stands still, is off screen or is in a hidden tab.
 import type { ShipId } from "../data/decks.ts";
-import { loadFlightPath } from "../flightpath/catalogue.ts";
 import { metresToPlace, RAD } from "../flightpath/earth.ts";
 import { emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
@@ -23,6 +22,7 @@ import { type Landing, type LandingId, landingOf, leastOf, powerAt, shipsOf, way
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
 import { CSS } from "./styles.ts";
+import { loadWay } from "./way.ts";
 import { adviceText, degreesText, kiloText, type Language, measureText, metresText, paceText, powerText, say, sayAt, secondsText, type WordKey } from "./words.ts";
 
 /**
@@ -102,7 +102,7 @@ const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as ty
  *
  * Attributes:
  *
- * - `landing`: which landing. `falcon-9` is the first stage of a real flight, onto a drone ship. `super-heavy` is the booster of the fifth Starship flight, into the arms of the launch tower. `starship` is the ship of the sixteenth, which falls lying flat, stands up and comes down into the arms.
+ * - `landing`: which landing. `falcon-9` is the first stage of a real flight, onto a drone ship. `super-heavy` is the booster of the fifth Starship flight, into the arms of the launch tower. `starship` is the ship of the sixteenth, which falls lying flat, stands up and comes down into the arms. `new-glenn` is the first stage of the second New Glenn, onto the barge Jacklyn.
  * - `ship`: the ship that `falcon-9` lands on. `ocisly` (the default) is Of Course I Still Love You, `jrti` Just Read the Instructions, `asog` A Shortfall of Gravitas and `jrti-2015` the first Just Read the Instructions, of 2015. Each has its own deck.
  * - `assist`: `both` (the default), `upright`, `power` or `none`.
  * - `lang`: `en` or `ja`.
@@ -480,10 +480,7 @@ export class UchusenLand extends Base {
     const landing = landingOf(this.landing, ship);
     this.nodes.said.textContent = say(this.language, "loading");
     try {
-      const { loadRocket } = await import("../replay/vehicles.ts");
-      const { FLIGHT_PATHS } = await import("../flightpath/catalogue.ts");
-      const entry = FLIGHT_PATHS.find((one) => one.id === landing.flight)!;
-      const [path, rocket] = await Promise.all([loadFlightPath(entry.id), loadRocket(entry.rocket, entry.variant, ship ?? undefined)]);
+      const [path, rocket] = await loadWay(landing, ship ?? undefined);
       if (turn !== this.turn) return;
       const track = path.tracks[landing.craft]!;
       const tower = landing.stands.kind === "tower" ? awayFromTower(path) : null;
@@ -727,6 +724,7 @@ export class UchusenLand extends Base {
       shot,
       arms: stands.kind === "tower" ? 1 - ((1 - closedAt(field!, fly!)) * stands.open) / SWING : 0,
       dust: this.dust && { since: (time - this.dust.from) * STEP, lasts: Math.max(5, ((this.dust.until ?? time + 60) - this.dust.from) * STEP), at: this.dust.at, ...DUST[stands.kind] },
+      // the view asks for a leg on each quarter of the hull: of six, two stand between those
       legs: wreck?.legs.length ? wreck.legs.map(({ out }) => out) : null,
       lost: left && left.lost,
     };

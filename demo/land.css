@@ -17,8 +17,8 @@ body.land main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
 /* two by two, not three and one */
 .ld #assist::part(button) { flex-basis: 34%; }
 .ld #ship::part(button) { flex-basis: 40%; padding-inline: 4px; font-size: 0.8rem; }
-/* three landings in one row, on a phone of 375 dots too */
-.ld #landing::part(button) { flex-basis: 5.5rem; padding-inline: 4px; }
+/* four landings in one row, on a phone of 375 dots too */
+.ld #landing::part(button) { flex-basis: 4.4rem; padding-inline: 2px; font-size: 0.8rem; word-break: keep-all; }
 @media (max-width: 389px) { .ld #landing { width: calc(100% + 8px); margin-inline: -4px; } }
 @media (max-width: 900px) {
   body.land header .intro p { display: none; }
@@ -37,5 +37,6 @@ body.land main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
   /* a phone on its side: the picture fills the height, and the buttons stand beside it */
   .ld { grid-template-columns: minmax(0, 1fr) 15rem; }
   .ld-stage { height: 94svh; min-height: 260px; }
+  .ld #landing::part(button) { flex-basis: 40%; }
   .ld #assist::part(button) { flex-basis: auto; padding-inline: 2px; font-size: 0.85rem; }
 }

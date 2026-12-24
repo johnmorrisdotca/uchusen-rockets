@@ -6,6 +6,7 @@
 - The ground round the launch pads in the flight view now has its true shape and reaches further. Before, the photographs were squeezed from north to south. 飛行の画面で、発射台のまわりの地面が正しい形になり、より遠くまで写るようになりました。これまでは、写真が南北に縮んでいました。
 - Add a craft of your own: `addCraft`, from the new `craft` entry, takes a craft that you describe in code. The same element then shows it, in the same three looks, beside real rockets at true size. `standRocket` puts a real rocket at any place on it, and a part can swing out and turn. 自分の機体を加えられるようになりました。新しい `craft` エントリーの `addCraft` に、コードで書いた機体を渡すと、同じ要素、同じ3つの見た目で表示でき、本物のロケットと実寸で並べられます。`standRocket` を使うと、機体の好きな場所に本物のロケットを立てられます。部品を開いたり、回したりすることもできます。
 - Fixed: a close look set with `lookAt` keeps its place when the picture changes size, for example when you turn a phone. 修正：スマートフォンの向きを変えるなどして表示の大きさが変わっても、`lookAt` で決めたカメラの位置が変わらなくなりました。
+- Land a New Glenn yourself: its first stage comes down on six legs onto the barge Jacklyn, on one engine, with the times of its first landing on 13 November 2025. The start of the fall is an estimate, because no record of it was found. ニューグレンの第1段も、自分で着陸させられるようになりました。1基のエンジンで、台船 Jacklyn に6本の脚で降ります。時刻は、2025年11月13日の初めての着陸のとおりです。落ち始めの状態は、記録が見つからなかったので推定です。
 
 ## [0.48.0] - 2026-12-24
 

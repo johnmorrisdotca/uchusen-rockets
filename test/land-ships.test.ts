@@ -2,41 +2,54 @@
 import { strict as assert } from "node:assert";
 import { Raycaster, Vector3 } from "three";
 import { beforeAll, describe, test } from "vitest";
-import { FLIGHT_PATHS, loadFlightPath } from "../src/flightpath/catalogue.ts";
 import type { FlightPath } from "../src/flightpath/types.ts";
 import { variantOf } from "../src/index.ts";
 import { scarOf, type Wreck, wreckAt, wreckOf } from "../src/land/crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input } from "../src/land/fly.ts";
 import { scoreOf } from "../src/land/judge.ts";
 import { type Deck, landingOf, shipsOf } from "../src/land/landings.ts";
+import { BURNS, DOWN, newGlennWay } from "../src/land/newglenn.ts";
 import { clearance, type Field, fieldOf, onDeck, onShip, restOf, wallAt } from "../src/land/places.ts";
+import { loadWay } from "../src/land/way.ts";
 import { sayAt } from "../src/land/words.ts";
 import { Wardrobe } from "../src/replay/craft.ts";
+import { turned } from "../src/replay/place.ts";
 import { droneShip } from "../src/replay/site.ts";
-import { loadRocket, type Rocket } from "../src/replay/vehicles.ts";
+import type { Rocket } from "../src/replay/vehicles.ts";
 
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
 const HELPS = { both: { upright: true, power: true }, none: { upright: false, power: false } } as const satisfies Record<string, Help>;
-const SHIPS = ["falcon-9"].flatMap((landing) => shipsOf(landing).map((ship) => ({ landing, ship })));
+const SHIPS = ["falcon-9", "new-glenn"].flatMap((landing) => shipsOf(landing).map((ship) => ({ landing, ship })));
 
 test("a landing that ends on a deck has ships to choose from, and a tower has none", () => {
-  assert.deepEqual(shipsOf("falcon-9"), ["ocisly", "jrti", "asog", "jrti-2015"]);
+  assert.deepEqual([shipsOf("falcon-9"), shipsOf("new-glenn")], [["ocisly", "jrti", "asog", "jrti-2015"], ["jacklyn"]]);
   assert.deepEqual([shipsOf("super-heavy"), shipsOf("starship"), shipsOf("no-such-landing")], [[], [], []]);
   assert.deepEqual(landingOf("falcon-9", "ocisly"), { ...landingOf("falcon-9") }, "the first is the one without a choice");
+});
+
+test("New Glenn starts in a steady fall, and its landing burn takes as long as the published times say", async () => {
+  const landing = landingOf("new-glenn");
+  const field = fieldOf(landing, (await loadWay(landing, "jacklyn"))[0], [1, 0]);
+  let fly = begin(field, newGlennWay());
+  const next = advance(field, fly, { steer: [0, 0], power: 0 }, HELPS.none);
+  // the air holds it a little harder than the Earth pulls, because it gets thicker on the way down
+  near((next.velocity[1] - fly.velocity[1]) * 60, 1.5, 1.5);
+  while (!fly.touch) fly = advance(field, fly, { steer: [0, 0], power: 0 }, HELPS.both);
+  near(fly.burned, DOWN - BURNS, 2, "the burn");
+  near(fly.n / 60, landing.from, 2, "the whole way down");
 });
 
 describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
   const landing = landingOf(id, ship);
   const stands = landing.stands as Deck;
-  const { clear, deck, ends, hull, foot } = stands;
+  const { clear, deck, ends, hull, foot, house } = stands;
   const [first, last] = [clear[0]![0], clear.at(-1)![0]];
   let path: FlightPath;
   let rocket: Rocket;
   let field: Field;
   let start: Fly;
   beforeAll(async () => {
-    const entry = FLIGHT_PATHS.find((one) => one.id === landing.flight)!;
-    [path, rocket] = await Promise.all([loadFlightPath(entry.id), loadRocket(entry.rocket, entry.variant, ship)]);
+    [path, rocket] = await loadWay(landing, ship);
     field = fieldOf(landing, path, [1, 0]);
     start = begin(field, path);
   });
@@ -86,11 +99,17 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
       const [high, behind] = wallAt(field, x + way * 2, 3);
       assert.equal(high, ends[end]);
       near(behind, way * 2, 1e-9);
+      // all the way to the end of the hull, half of what is drawn across the ship is no higher than the wall, but for the rails and the edge of a roof
+      for (let at = x + way; Math.abs(at) < Math.abs(hull[end]!) - 1; at += way * 1.5) {
+        const across = Array.from({ length: 21 }, (_, i) => over(at, ((i - 10) * hull[2]) / 11) - deck).sort((a, b) => a - b);
+        assert.ok(across[10]! < wallAt(field, at, 3)[0] + 2, `${across[10]} m stand at ${at}, not ${wallAt(field, at, 3)[0]}`);
+      }
     }
+    if (house) near(over((house[0] + house[1]) / 2 + 1, 13), deck + house[2], 0.2, "the roof of the house");
   });
 
   test("it stands wherever its feet are on the free deck, and nowhere else", () => {
-    // its feet are at the corners of a square, turned as the real stage stood
+    // its feet are turned as the real stage stood
     const reach = Math.max(...field.feet.map(([east]) => east));
     const wide = Math.max(...field.feet.map(([, south]) => south));
     assert.ok(reach <= foot && wide <= foot);
@@ -98,7 +117,7 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
     for (const side of [1, -1]) {
       assert.equal(dropped(0, side * (half - wide - 0.3)).fly.touch!.on, "deck", "just inside the edge");
       assert.equal(dropped(0, side * (half - wide + 0.3)).fly.touch!.on, "edge", "a foot over it");
-      assert.equal(dropped(0, side * (half + 1)).fly.touch!.on, "sea", "beside it");
+      assert.equal(dropped(0, side * (Math.max(half, hull[2]) + 1)).fly.touch!.on, "sea", "beside it");
     }
     for (const [x, high] of [[first, ends[0]], [last, ends[1]]] as const) {
       const way = Math.sign(x);
@@ -108,6 +127,11 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
       near(clearance(field, on), high, 0.2, "it touches it at its top");
     }
     assert.equal(dropped(hull[1] + foot + 2, 0).fly.touch!.on, "sea", "past the bow");
+    if (house) {
+      const on = dropped((house[0] + house[1]) / 2, 0, { position: [(house[0] + house[1]) / 2, restOf(field) + house[2] + 2, 0] }).fly;
+      assert.equal(on.touch!.on, "struck", "on the house");
+      near(clearance(field, on), house[2], 0.2, "on its roof, not inside it");
+    }
   });
 
   test("the computer's own landing comes down inside the free deck", () => {
@@ -171,6 +195,16 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
       wreckAt(fast.wreck, 12);
       calm(fast.wreck, "fast");
     }
+  });
+
+  test.runIf(house)("on the roof of a house it does not stay standing", () => {
+    const x = (house![0] + house![1]) / 2;
+    const { wreck, loss } = lost(x, 0, { position: [x, restOf(field) + house![2] + 1, 0] });
+    assert.equal(loss, "struck");
+    assert.ok(wreck.legs.some(({ broken }) => broken) && wreck.legs.some(({ broken }) => !broken));
+    wreckAt(wreck, 14);
+    calm(wreck, "on the roof");
+    assert.ok(turned(wreck.chunks[0]!.turn, [0, 1, 0])[1] < 0.5, "it has fallen over");
   });
 
   test("beside the ship it is missed, and without propellant that is what is said", () => {

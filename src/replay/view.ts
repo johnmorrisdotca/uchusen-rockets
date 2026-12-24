@@ -845,7 +845,7 @@ export class ReplayView {
       for (const mover of part.movers.filter(({ name }) => name === "legs")) {
         const { x, z } = mover.node.position;
         // from its foot at the height of the hull's lower end to standing is that part of a leg's whole turn
-        turnParts([mover], { legs: 1 - 0.18 * (1 - legs[Math.round(Math.atan2(x, z) / RAD / 90 + 3.5) % 4]!) });
+        turnParts([mover], { legs: 1 - 0.18 * (1 - legs[Math.round((Math.atan2(x, z) / RAD / 360) * legs.length + legs.length - 0.5) % legs.length]!) });
       }
     const { remains, renderer } = this;
     if (!remains) return;
