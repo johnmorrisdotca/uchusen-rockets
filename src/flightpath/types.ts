@@ -1,13 +1,13 @@
 // What a flight path is made of: the shapes the loader hands out and the reader fills in.
 
 /**
- * What a figure rests on: `recorded` was read or reported as flown, `planned` comes from the times published before the launch, and `calculated` was worked out here between the two.
+ * What a figure rests on: `recorded` was read or reported as flown, `planned` comes from the times published before the launch, and `calculated` comes from the physics between those points.
  *
  * @example
  * ```ts
  * import type { Basis } from "@johnmorrisdotca/uchusen-rockets/flightpath";
  *
- * const words: Record<Basis, string> = { recorded: "as flown", planned: "as planned", calculated: "worked out" };
+ * const words: Record<Basis, string> = { recorded: "as flown", planned: "as planned", calculated: "calculated" };
  * console.log(words.planned);
  * ```
  */
@@ -27,7 +27,7 @@ export type Basis = "recorded" | "planned" | "calculated";
 export type Vehicle = "stack" | "booster" | "ship";
 
 /**
- * How a craft's path ended. A `lost` craft's path stops where and when it was lost, and is never carried on.
+ * How a craft's path ended. A `lost` craft's path stops where and when it was lost.
  *
  * @example
  * ```ts
@@ -57,7 +57,7 @@ export interface FlightEvent {
   vehicle: Vehicle;
   basis: Basis;
   planned?: number;
-  /** The page the time comes from, or how it was worked out. */
+  /** The page the time comes from, or how it was calculated. */
   source: string;
 }
 
@@ -87,7 +87,7 @@ export interface Track {
   pivot: number;
   /** Seconds from which the basis changes, and what it changes to. */
   basis: readonly (readonly [from: number, basis: Basis])[];
-  /** Seconds from which the number of burning engines changes, and what it changes to: as a source counts them, as many as that flight was to use, or as many as the push worked out takes. */
+  /** Seconds from which the number of burning engines changes, and what it changes to: from a source, from the flight's plan, or from the calculated thrust. */
   engines: readonly (readonly [from: number, burning: number])[];
   ending: Ending;
 }
@@ -120,7 +120,7 @@ export interface FlightPath {
 }
 
 /**
- * Where a craft is and how it is turned at a moment. `craftAt` fills the same one again and again, so following a craft makes no garbage.
+ * Where a craft is and how it is turned at a moment. `craftAt` fills the same one again and again, so following a craft allocates nothing.
  *
  * @example
  * ```ts
@@ -150,7 +150,7 @@ export interface CraftState {
   heading: number | null;
   /** The turn (x, y, z, w) that stands a model of this package (nose along +y, heat shield towards +z) in a scene with east along +x, up along +y and south along +z. */
   turn: [x: number, y: number, z: number, w: number];
-  /** Engines burning: as a source counts them, as many as that flight was to use, or as many as the push worked out takes. */
+  /** Engines burning: from a source, from the flight's plan, or from the calculated thrust. */
   engines: number;
   /** The last thing that happened to it. */
   event: FlightEvent | null;

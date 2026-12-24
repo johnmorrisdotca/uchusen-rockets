@@ -1,9 +1,9 @@
-// A stretch with no engine and no air worth counting: worked out from where it starts, by the package's own propagation, so that a day in orbit is stored as six numbers. Pure.
+// A stretch with no engine and no air worth counting: calculated from where it starts, with the package's own propagation, so that a day in orbit is stored as six numbers. Pure.
 import { gravityAt } from "../physics/gravity.ts";
 import { propagate, type State } from "../physics/propagate.ts";
 import { EARTH } from "./earth.ts";
 
-/** Seconds between the points a coast is worked out at. */
+/** Seconds between the points a coast is calculated at. */
 export const COAST_STEP = 60;
 
 /** Coasts to a time, handing over every point on the way, the start and the end among them. */

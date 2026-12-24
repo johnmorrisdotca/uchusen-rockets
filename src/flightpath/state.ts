@@ -1,4 +1,4 @@
-// Reads a craft's state off a loaded flight. Pure, and it makes nothing when it is given a state to fill.
+// Reads the state of a craft from a loaded flight. A state passed in is filled and returned, so a frame loop allocates nothing.
 import { curvature, RAD } from "./earth.ts";
 import type { CraftState, FlightPath, Vehicle } from "./types.ts";
 
@@ -19,7 +19,7 @@ import type { CraftState, FlightPath, Vehicle } from "./types.ts";
 export const emptyState = (): CraftState => ({ t: 0, latitude: 0, longitude: 0, height: 0, base: 0, speed: 0, climb: 0, heading: null, turn: [0, 0, 0, 1], engines: 0, event: null, basis: "calculated", phase: "waiting" });
 
 /**
- * A craft's state at a time, in seconds after liftoff. Before the stack parts, the booster and the ship are where the stack has them. Before liftoff and after a path's end the craft stays where it is; after the end `phase` is `ended`, and the track's `ending` says whether there is still a craft to draw. Give it a state to fill and it makes no garbage.
+ * A craft's state at a time, in seconds after liftoff. Before the stack parts, the booster and the ship are where the stack has them. Before liftoff and after a path's end the craft stays where it is; after the end `phase` is `ended`, and the track's `ending` says whether there is still a craft to draw. Pass a state to fill and it allocates nothing.
  *
  * @param path The flight, from `loadFlightPath`.
  * @param vehicle The craft to follow.

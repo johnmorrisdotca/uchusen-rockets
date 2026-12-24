@@ -245,7 +245,7 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
   });
 });
 
-test("fills the state it is given and makes nothing new", async () => {
+test("fills the state it is given and allocates nothing", async () => {
   const path = await loadFlightPath("starship-flight-16");
   const out = emptyState();
   const { turn } = out;
