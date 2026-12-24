@@ -12,6 +12,7 @@
 - The three drone ships are no longer alike: each has its own deck, walls, equipment and thrusters, with worn paint and a rusty hull. 3隻のドローン船を、別々の姿にしました。甲板、壁、機器、スラスターが船ごとに違い、塗装は傷み、船体にはさびがあります。
 - In the flight view, the drone ship sits deeper in the sea and Falcon 9 lands with its feet on the deck. The round launch pad is burnt concrete in a gravel apron. 飛行の画面では、ドローン船が前より深く海につかり、ファルコン9は甲板に脚をつけて着陸します。丸い発射台は焼け跡のあるコンクリートにして、まわりに砂利を敷きました。
 - Fixed: the Space Shuttle's tank, boosters and orbiter give their heights and the source. They said that no source gives them. 修正：スペースシャトルのタンク、ブースター、オービターの高さを、出典つきで示すようにしました。これまでは「出典がない」となっていました。
+- Fixed: the demo's Ship picker opened over the rocket and hid it. It now starts as a small button, and folds again when you choose a ship. It also shows whole names, works from the keyboard and is gone from the Journey page, where the Craft row has the same choices. 修正：デモの「機体を選ぶ」が、開いたままロケットを隠していました。はじめは小さなボタンになり、機体を選ぶとまた閉じます。名前は最後まで見え、キーボードでも使えます。旅のページでは、「機体」の列で同じものを選べるため、なくしました。
 - Fixed: the Japanese label of a landing pad said "launch pad". 修正：着陸パッドの日本語の表示が「発射台」になっていたのを直しました。
 
 ## [0.46.0] - 2026-12-24

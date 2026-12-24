@@ -229,7 +229,7 @@ export function defineShipPicker(): void {
 }
 
 /**
- * The floating Ship picker, on the Card window. `layout` on the picker switches Card and Browser.
+ * The floating Ship picker, on the Card window. `layout` on the picker switches Card and Browser. It starts folded, and folds again when a craft is chosen, so the craft is seen.
  * @param host The view the window floats over. A static host is made the positioning parent.
  * @param choice The craft on screen now.
  * @param onChoose What the page does with a new craft.
@@ -242,35 +242,29 @@ export function mountShipPicker(host: HTMLElement, choice: ShipChoice, onChoose:
   frame.dataset.testid = "ship-picker-window";
   frame.setAttribute("variant", "card");
   frame.setAttribute("title", word("pickerTitle"));
+  frame.setAttribute("theme", "dark");
+  frame.setAttribute("start", "folded");
   frame.setAttribute("address", "");
   frame.setAttribute("address-keys", "open:picker,place:picker-at");
   const picker = document.createElement(TAG) as ShipPickerElement;
   const asked = parseLayout(new URLSearchParams(location.search).get("layout"));
   picker.setAttribute("layout", asked);
-  picker.onChoose = onChoose;
+  picker.onChoose = (next) => {
+    onChoose(next);
+    frame.removeAttribute("open");
+  };
   const help = document.createElement("p");
   help.slot = "help";
   help.dataset.say = "pickerHelp";
   help.textContent = word("pickerHelp");
   frame.append(picker, help);
   host.append(frame);
-  // The window's title is a disclosure (aria-expanded). The journey page allows one only inside the view controls, so this title stays a label.
-  const root = frame.shadowRoot;
-  if (root) {
-    const dropDisclosure = (): void => {
-      for (const node of root.querySelectorAll("[aria-expanded]")) node.removeAttribute("aria-expanded");
-    };
-    dropDisclosure();
-    new MutationObserver(dropDisclosure).observe(root, { subtree: true, attributes: true, attributeFilter: ["aria-expanded"] });
-  }
-  const width = (): void => {
-    const layout = parseLayout(picker.getAttribute("layout"));
-    frame.dataset.layout = layout;
-    frame.style.width = layout === "card" ? "min(340px, calc(100% - 16px))" : "min(720px, calc(100% - 16px))";
+  const layout = (): void => {
+    frame.dataset.layout = parseLayout(picker.getAttribute("layout"));
   };
-  width();
+  layout();
   picker.sync(choice);
-  new MutationObserver(width).observe(picker, { attributes: true, attributeFilter: ["layout"] });
+  new MutationObserver(layout).observe(picker, { attributes: true, attributeFilter: ["layout"] });
   document.addEventListener("kazoku-languagechange", () => {
     frame.setAttribute("title", word("pickerTitle"));
     help.textContent = word("pickerHelp");
