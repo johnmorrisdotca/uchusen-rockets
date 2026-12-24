@@ -188,6 +188,12 @@ test("each craft has its landing and its own row of events, and a tag on the map
   await page.locator('[data-flight="falcon-9-starlink-2019"]').click();
   await expect(landings).toHaveText(["Second stage into orbit", "First stage's landing"]);
   await expect(page.locator('[data-flight="falcon-9-starlink-2019"]')).toContainText("landed on a drone ship");
+  // four craft, each of them followed from its own button and landing
+  await page.locator('[data-flight="falcon-heavy-arabsat-6a"]').click();
+  await expect(landings).toHaveText(["Side booster 1's landing", "Side booster 2's landing", "Centre core's landing", "Upper stage into orbit"]);
+  await landings.nth(1).click();
+  await expect.poll(() => read(page, (node) => node.follow)).toBe("side-right");
+  await expect(page).toHaveURL(/follow=side-right/);
 });
 
 test("a slow screen gets 30 pictures a second and not 60", async ({ page }) => {
@@ -472,10 +478,12 @@ test("on a phone the picture comes first, and nothing runs off the side", async 
 test("on a desk the picture, every flight and every control fit one screen", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(NO_WEBGL);
-  for (const lang of ["en", "ja"]) {
-    await page.goto(`${URL}?lang=${lang}&t=60`);
-    await expect(event(page, "liftoff")).toBeVisible();
-    const all = (await page.locator(".rp").boundingBox())!;
-    expect(all.y + all.height, lang).toBeLessThanOrEqual(900);
-  }
+  // and the one with four craft
+  for (const lang of ["en", "ja"])
+    for (const flight of ["starship-flight-16", "falcon-heavy-arabsat-6a"]) {
+      await page.goto(`${URL}?lang=${lang}&t=60&flight=${flight}`);
+      await expect(event(page, "liftoff")).toBeVisible();
+      const all = (await page.locator(".rp").boundingBox())!;
+      expect(all.y + all.height, `${lang} ${flight}`).toBeLessThanOrEqual(900);
+    }
 });

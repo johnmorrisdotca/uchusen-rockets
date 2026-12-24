@@ -189,6 +189,12 @@ describe("the name tags", () => {
     assert.deepEqual(clearOf(tag, [], picture), tag);
     const placed = clearOf({ x: 700, y: 380, width: 90, height: 20 }, [{ x: 600, y: 200, width: 200, height: 200 }], picture);
     assert.ok(placed.x + placed.width <= 600 || placed.y + placed.height <= 200, JSON.stringify(placed));
+    // a phone's top right corner, with words on both sides and other tags under them
+    const phone = { width: 294, height: 336 };
+    const taken: Box[] = [{ x: 8, y: 8, width: 150, height: 78 }, { x: 170, y: 8, width: 116, height: 140 }, { x: 20, y: 87, width: 150, height: 24 }, { x: 156, y: 188, width: 130, height: 98 }];
+    const free = clearOf({ x: 168, y: 4, width: 104, height: 24 }, taken, phone);
+    for (const one of taken) assert.ok(free.x + free.width <= one.x || free.x >= one.x + one.width || free.y + free.height <= one.y || free.y >= one.y + one.height, JSON.stringify([free, one]));
+    assert.deepEqual(clearOf(tag, [{ x: 0, y: 0, ...picture }], picture), tag, "it stays where nothing is free");
   });
 
   test("a press is for the nearest craft that can be seen, within reach", () => {
@@ -765,6 +771,23 @@ describe("the element", () => {
     replay.setAttribute("follow", "booster");
     page.frame();
     assert.equal(replay.moved, false);
+  });
+
+  test("a Falcon Heavy offers its four craft, and shows both side boosters as they land", async () => {
+    const { replay, part, at } = await element({ flight: "falcon-heavy-arabsat-6a" });
+    assert.deepEqual(replay.crafts.map(({ id, pad }) => [id, pad]), [["side-left", "lz-1"], ["side-right", "lz-2"], ["booster", undefined], ["ship", undefined]]);
+    at(100);
+    assert.deepEqual([replay.follow, replay.second], ["side-left", null]);
+    for (const t of [160, 300, 470, 473]) {
+      at(t);
+      assert.deepEqual([replay.follow, replay.second], ["side-left", "side-right"], `at ${t}`);
+    }
+    const cameras = () => part("tools").children.find((one) => one.tagName === "select")!.children.map((one) => one.textContent);
+    assert.ok(cameras().includes("Landing pad"), cameras().join());
+    replay.setAttribute("second", "booster");
+    at(300);
+    assert.equal(replay.second, "booster");
+    assert.ok(cameras().includes("Drone ship"), cameras().join());
   });
 
   test("the flat map marks every craft, and the tags choose there too", async () => {

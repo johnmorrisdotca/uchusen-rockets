@@ -5,7 +5,7 @@ order: 8
 description: Position, height, speed and attitude of the booster and the ship at any second of each Starship flight. Heights and speeds are marked as recorded, planned or calculated.
 ---
 
-The `flightpath` entry has the paths of Starship's 16 test flights and of one Falcon 9 landing on a drone ship. For any second of a flight, it returns the position, height, speed, direction and attitude of each craft, and how many engines are burning. It also returns what the height and speed are based on.
+The `flightpath` entry has the paths of Starship's 16 test flights of one Falcon 9 landing on a drone ship, and of one Falcon Heavy whose three boosters all landed. For any second of a flight, it returns the position, height, speed, direction and attitude of each craft, and how many engines are burning. It also returns what the height and speed are based on.
 
 It uses no DOM, no clock and no other package, so it runs in a browser, in Node and in a test. It draws nothing.
 
@@ -24,7 +24,7 @@ console.log((booster.height / 1000).toFixed(0), "km up,", Math.round(booster.spe
 console.log("booster", path.tracks.booster?.ending, "and ship", path.tracks.ship?.ending);
 ```
 
-The craft are `stack`, `booster` and `ship`. `path.crafts` lists the craft that separate from the stack, with their names in English and Japanese, when they separate and how they end. On flight 1 the stages never parted, so only `stack` has a path. On the Falcon 9 `booster` is the first stage and `ship` is the second stage, whose path ends just after it reaches orbit.
+The craft are `stack`, `booster` and `ship`. `path.crafts` lists the craft that separate from the stack, with their names in English and Japanese, when they separate and how they end. On flight 1 the stages never parted, so only `stack` has a path. On the Falcon 9 `booster` is the first stage and `ship` is the second stage, whose path ends just after it reaches orbit. The Falcon Heavy has two more, the side boosters `side-left` and `side-right`: there `booster` is the centre core and `ship` is the upper stage. `path.crafts` also says which landing pad a craft comes down on (`pad`).
 
 | Field | What it is |
 | --- | --- |
@@ -107,6 +107,7 @@ Each path is calculated so that it passes through the known points and ends as r
 | 2 | Three heights and one speed | How hard the booster was still burning when it broke up | It is set by where weather radar saw the debris |
 | 1 | One height, and the highest point with its speed | From 172 s the stack's path is that of a stack falling nose first, without thrust. From 160 s it is shown making three loops | It was turning over with engines still burning. One report gives "over 3" loops, from 160 s until it was destroyed |
 | Falcon 9 | None. The shape of its climb comes from another flight's readings | The drone ship was 650 km from the pad, east of Charleston. The flight was on time. The second stage's engine stopped at a height of 165 km, in an orbit of 160 by 300 km | Only the rough place and the planned times are published. The satellites were released at 298 by 303 km, after a second burn of 2 seconds |
+| Falcon Heavy | None. The shape of its climb comes from the first Falcon Heavy's figures of 2018 | The flight was on time, and both side boosters landed at the one time that the plan gives. The drone ship was 990 km from the pad. The upper stage's engine stopped at a height of 170 km, in an orbit of 170 by 200 km | Only the planned times and the places are published. Other reports put the drone ship 967 to 970 km away. No source gives the first orbit |
 
 The distance of 30 km for a booster comes from other flights. Flight 6's booster came down 32 km from the pad, and the readings of flights 11, 13 and 14 give 28 to 50 km.
 
@@ -128,6 +129,6 @@ Use the paths for pictures, teaching and comparison. They are not tracking data.
 
 `scripts/make-flightpaths.ts` calculates the paths before a release. It flies each craft with this package's [flight physics](flight-physics.md): the Earth's gravity with its flattening, the air, the drag and the thrust. It adjusts the thrust and the steering until the path passes through the known points.
 
-The result is stored as points with a cubic curve between them. A long coast in orbit is stored as one point, and the rest of it is calculated when the flight loads. That takes a few milliseconds. All 17 flights together are about 74 KB gzipped, and a page loads only the flights it asks for.
+The result is stored as points with a cubic curve between them. A long coast in orbit is stored as one point, and the rest of it is calculated when the flight loads. That takes a few milliseconds. All 18 flights together are about 83 KB gzipped, and a page loads only the flights it asks for.
 
 The times and orbits come from SpaceX, Jonathan's Space Report, GCAT, Wikipedia and Spaceflight Now. Each event's `source` names its page. The webcast readings come from the MIT-licensed [flight-replay](https://github.com/egnaro9/flight-replay) project, which read them from the picture. SpaceX has not published them as data. [NOTICE.md](../../NOTICE.md) has the licences.

@@ -10,9 +10,9 @@ const HIGHWAY = [[-3799, 1822], [-3008, 1030], [-2855, 826], [-2546, 516], [-186
 /** How far the map of the pad reaches, metres each way. */
 export const NEAR_REACH = 1_500;
 /** How far the closest photograph does. */
-const SITE_REACH = 6_000;
+export const SITE_REACH = 8_500;
 /** The middles of the photographs, as scripts/make-ground.ts has them. */
-const SITES = { starbase: [25.9961, -97.1544], cape: [28.562, -80.5772] } as const;
+const SITES = { starbase: [25.9961, -97.1544], cape: [28.547, -80.5772] } as const;
 
 const SHALLOW = "#4a7480";
 const SAND = "#c6b78f";

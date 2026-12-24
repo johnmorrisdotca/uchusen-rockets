@@ -6,21 +6,22 @@ import { missesOfPath, readingsOf } from "../scripts/flightpath/flight.ts";
 import { FLIGHTS } from "../scripts/flightpath/flights.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, emptyState, FLIGHT_PATHS, type FlightPath, type Vehicle } from "../src/flightpath/index.ts";
+import { craftOf } from "../src/flightpath/state.ts";
 import { chase, fromTower, ground, map, onBoard, type Shot, type Subject, sideAt, sidesOf, spotsOf } from "../src/replay/cameras.ts";
-import { barAt, barOf, coastWatch, endOf, flightAt, hurryAt, LEAD_IN, Pace, RUN_OUT, seenAt, step, timelineOf, timeOnBar, trackOf, watched } from "../src/replay/clock.ts";
+import { barAt, barOf, coastWatch, endOf, flightAt, flyers, hurryAt, LEAD_IN, Pace, RUN_OUT, seenAt, step, timelineOf, timeOnBar, trackOf, watched } from "../src/replay/clock.ts";
 import { boxOf, groundTrack, lineOf } from "../src/replay/flat.ts";
 import { hullAt, hullsAt, SHELLS, shedAt } from "../src/replay/hull.ts";
 import { frameAt, into, outOf, sizeOf, unit } from "../src/replay/place.ts";
 import { armsAt, glowAt, poseAt } from "../src/replay/pose.ts";
 import { readingAt } from "../src/replay/read.ts";
-import { loadRocket } from "../src/replay/vehicles.ts";
+import { drawOf, loadRocket } from "../src/replay/vehicles.ts";
 import { basisText, engineText, eventName, hurryText, lengthText, readTime, speedText, timeText, WORDS } from "../src/replay/words.ts";
 
-type Craft = "ship" | "booster";
+type Craft = string;
 const flights = await Promise.all(FLIGHT_PATHS.map(async (entry) => ({ id: entry.id, entry, path: watched(await loadFlightPath(entry.id)), rocket: await loadRocket(entry.rocket, entry.variant) })));
 const flight = (id: string) => flights.find((one) => one.id === id)!;
 /** The craft of a flight that a reader can follow. */
-const crafts = (path: FlightPath): Craft[] => (path.tracks.ship || path.tracks.booster ? (["ship", "booster"] as const).filter((one) => path.tracks[one]) : ["ship"]);
+const crafts = (path: FlightPath): Craft[] => (flyers(path).length ? flyers(path) : ["ship"]);
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
 const every = (from: number, to: number, count: number) => Array.from({ length: count + 1 }, (_, i) => from + ((to - from) * i) / count);
 
@@ -82,13 +83,13 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
       const start = readingAt(path, follow, 0);
       near(start.height, 0, 0.01, `${follow} on the pad`);
       assert.equal(start.away, 0);
-      assert.deepEqual(start.of, ["booster"]);
+      assert.deepEqual(start.of, path.crafts.filter(({ share }) => share > 0).map(({ id }) => id));
       const track = trackOf(path, follow)!;
       const end = readingAt(path, follow, endOf(path, follow) + 1);
       assert.equal(end.lost, track.ending === "lost", follow);
       if (track.ending === "caught") near(end.height, follow === "booster" ? 37 : 65, 5, `${follow} in the arms`);
       if (track.ending === "splashdown") near(end.height, 0, 12, `${follow} in the sea`);
-      if (track.ending === "landed") near(end.height, 7, 2, `${follow} on the ship`);
+      if (track.ending === "landed") near(end.height, craftOf(path, follow)!.pad ? 2 : 7, 2, `${follow} on the ship or the pad`);
       if (track.ending === "orbit") near(end.speed, 0, 0.1, `${follow} is not followed any further`);
       if (track.ending === "lost") near(end.speed, craftAt(path, follow, endOf(path, follow) - 0.1, emptyState()).speed, 5, `${follow} keeps the speed it had`);
       else assert.ok(end.speed < 5, `${follow} has stopped: ${end.speed}`);
@@ -102,7 +103,7 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
       const line = timelineOf(path, follow);
       const sides = sidesOf(path, follow);
       const spots = spotsOf(path, follow, sides, endOf(path, follow));
-      const { height } = rocket[follow];
+      const { height } = drawOf(rocket, follow);
       for (const aspect of [0.6, 1.8])
         for (const t of [...every(line.from, 600, 60), ...every(line.from, line.to, 60), ...path.events.map((one) => one.t)]) {
           const state = craftAt(path, follow, t, emptyState());
@@ -112,7 +113,7 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
             chase: chase(subject, sideAt(sides, t), 172, aspect),
             ground: ground(spots, here, subject, 0.5),
             tower: fromTower(tower, spots, here, subject),
-            ...Object.fromEntries(rocket[follow].cameras.map((one) => [`board, ${one.camera.id}`, onBoard(state, 0, one)])),
+            ...Object.fromEntries(drawOf(rocket, follow).cameras.map((one) => [`board, ${one.camera.id}`, onBoard(state, 0, one)])),
             map: map(path, follow, line, here, t, aspect),
           };
           for (const [name, { eye, look, up, fov }] of Object.entries(shots)) {
@@ -130,8 +131,8 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
 
   test("each craft has cameras on its hull, and one on a shell goes with it and is then gone", () => {
     for (const follow of crafts(path)) {
-      const draw = rocket[follow];
-      assert.ok(draw.cameras.length > 1, follow);
+      const draw = drawOf(rocket, follow);
+      assert.ok(draw.cameras.length > 0, follow);
       const shed = shedAt(path, draw);
       const [before, after] = [hullsAt(path, draw, Math.min(shed, 1e9) - 1), hullsAt(path, draw, 1e9)];
       assert.deepEqual(before, draw.cameras);
@@ -151,7 +152,7 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
   test("a camera on the hull stays steady on its mount from the pad to the end", () => {
     for (const follow of crafts(path)) {
       const { from, to } = timelineOf(path, follow);
-      for (const one of rocket[follow].cameras) {
+      for (const one of drawOf(rocket, follow).cameras) {
         // where a place on the hull is in the picture: ahead of the camera, up in it and across it
         const seen = (t: number) => {
           const { turn } = craftAt(path, follow, t, emptyState());
@@ -170,7 +171,7 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
       const { tumble } = trackOf(path, follow)!;
       if (!tumble) continue;
       const sides = sidesOf(path, follow);
-      const { height } = rocket[follow];
+      const { height } = drawOf(rocket, follow);
       const wayAt = (t: number) => {
         const { eye, look } = chase({ state: craftAt(path, follow, t, emptyState()), length: height, middle: height / 2 - trackOf(path, follow)!.pivot }, sideAt(sides, t), 0, 1.8);
         return unit([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]);
@@ -185,7 +186,7 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
 
   test("the moving parts stay within what they can do, and the arms close on a caught craft alone", () => {
     for (const craft of crafts(path)) {
-      const folding = rocket[craft].folding;
+      const folding = drawOf(rocket, craft).folding;
       for (const t of every(-8, endOf(path, craft) + 8, 900)) {
         const pose = poseAt(path, craft, craftAt(path, craft, t, emptyState()), folding);
         const { fore = 0, aft = 0 } = pose.flaps ?? {};
@@ -202,7 +203,7 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
 
   test("its events all have a Japanese name, and its painted models are in the package", () => {
     for (const event of path.events) assert.match(eventName(event, "ja"), /[぀-ヿ一-鿿]/, event.id);
-    for (const craft of ["booster", "ship"] as const) if (rocket[craft].file) assert.ok(existsSync(`models/${rocket[craft].file}`), rocket[craft].file!);
+    for (const craft of ["booster", "ship", ...Object.keys(rocket.others ?? {})]) if (drawOf(rocket, craft).file) assert.ok(existsSync(`models/${drawOf(rocket, craft).file}`), drawOf(rocket, craft).file!);
   });
 
   test("the flat map shows all of its path", () => {

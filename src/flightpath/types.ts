@@ -141,6 +141,8 @@ export interface FlightCraft {
   /** Seconds after liftoff that it separates. Null where it never did. */
   parted: number | null;
   ending: Ending;
+  /** The landing pad on land that it came down on, by its id in `landing-zone`. Left out for a tower, a ship or the sea. */
+  pad?: string;
   /** Where its tracked point is while it is joined: metres from the tracked point of what it is joined to, along the model's axes. All 0 for a craft that is tracked by the same point. */
   mount: readonly [x: number, y: number, z: number];
   /** Its part of the engines that burn while it is joined, 0 to 1. */

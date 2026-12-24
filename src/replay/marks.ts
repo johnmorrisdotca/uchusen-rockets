@@ -83,23 +83,19 @@ export function edgeAt([x, y]: readonly [number, number], { width, height }: Pic
 
 const over = (a: Box, b: Box): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** Moves a box off the others by the shortest way that keeps it in the picture. */
+/** Moves a box off all the others to the nearest place in the picture that is free, or leaves it where none is. */
 export function clearOf(box: Box, others: readonly Box[], { width, height }: Pick<Box, "width" | "height">): Box {
-  let out = box;
-  for (let round = 0; round < 3; round++) {
-    const hit = others.find((one) => over(out, one));
-    if (!hit) return out;
-    const places = [
-      { ...out, x: hit.x - out.width - 1 },
-      { ...out, x: hit.x + hit.width + 1 },
-      { ...out, y: hit.y - out.height - 1 },
-      { ...out, y: hit.y + hit.height + 1 },
-    ].filter(({ x, y }) => x >= 0 && y >= 0 && x + box.width <= width && y + box.height <= height);
-    const far = (one: Box): number => Math.hypot(one.x - box.x, one.y - box.y) + (others.some((other) => over(one, other)) ? 1e4 : 0);
-    if (!places.length) return out;
-    out = places.reduce((best, one) => (far(one) < far(best) ? one : best));
-  }
-  return out;
+  const free = (one: Box): boolean => !others.some((other) => over(one, other));
+  if (free(box)) return box;
+  const xs = [box.x, ...others.flatMap((one) => [one.x - box.width - 1, one.x + one.width + 1])].filter((x) => x >= 0 && x + box.width <= width);
+  const ys = [box.y, ...others.flatMap((one) => [one.y - box.height - 1, one.y + one.height + 1])].filter((y) => y >= 0 && y + box.height <= height);
+  let [best, least] = [box, Number.POSITIVE_INFINITY];
+  for (const x of xs)
+    for (const y of ys) {
+      const [one, far] = [{ ...box, x, y }, Math.hypot(x - box.x, y - box.y)];
+      if (far < least && free(one)) [best, least] = [one, far];
+    }
+  return best;
 }
 
 /** The craft under a press, within so many dots of its hull: the nearest one. */

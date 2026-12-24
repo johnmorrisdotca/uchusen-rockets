@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Watch a Falcon Heavy fly: Arabsat-6A, of April 2019, with four craft to follow. Both side boosters come down on their landing pads side by side, the centre core lands on its drone ship and the upper stage goes on to orbit. The path is calculated from published times and places. ファルコンヘビーの飛行を見られるようになりました。2019年4月の Arabsat-6A の打ち上げで、4つの機体を追いかけられます。サイドブースター2本は、並んだ着陸地点に同時に降ります。中央コアはドローン船に着陸し、上段は軌道に向かいます。道すじは、公開された時刻と場所から計算したものです。
+- The ground round the launch pads in the flight view now has its true shape and reaches further. Before, the photographs were squeezed from north to south. 飛行の画面で、発射台のまわりの地面が正しい形になり、より遠くまで写るようになりました。これまでは、写真が南北に縮んでいました。
+
 ## [0.48.0] - 2026-12-24
 
 - Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。

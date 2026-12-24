@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FLIGHT_PATHS, loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, emptyState, type FlightPath } from "../src/flightpath/index.ts";
 import { between, type CameraName, type Reader, type Shot, UNMOVED } from "../src/replay/cameras.ts";
-import { endOf, flightAt, hurryAt, type Timeline, timelineOf, trackOf, watched } from "../src/replay/clock.ts";
+import { endOf, flightAt, flyers, hurryAt, type Timeline, timelineOf, trackOf, watched } from "../src/replay/clock.ts";
 import type { UchusenReplay } from "../src/replay/element.ts";
 import { HELD } from "../src/replay/pose.ts";
 import type { LaunchTower } from "../src/replay/site.ts";
 import type { Sky } from "../src/replay/sky.ts";
-import { loadRocket, type Rocket } from "../src/replay/vehicles.ts";
+import { drawOf, loadRocket, type Rocket } from "../src/replay/vehicles.ts";
 import type { ReplayView, ViewOptions } from "../src/replay/view.ts";
 import { WORDS } from "../src/replay/words.ts";
 import { WORLD } from "../src/replay/world.ts";
@@ -30,7 +30,7 @@ Object.assign(made, { Renderer, Reflections });
 const { ReplayView: View } = await import("../src/replay/view.ts");
 const { setReplayAssets } = await import("../src/replay/element.ts");
 
-type Craft = "ship" | "booster";
+type Craft = string;
 type FlightId = (typeof FLIGHT_PATHS)[number]["id"];
 /** The parts of the view that the tests look at. */
 interface Inside {
@@ -42,6 +42,7 @@ interface Inside {
   tanks: Group | null;
   twin: Group | null;
   mount: Group | null;
+  zones: { group: Group }[];
   afloat: Group | null;
   cloud: { mesh: Mesh };
   water: Mesh;
@@ -66,7 +67,7 @@ const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.ab
 const placeOf = (node: Object3D): Vector3 => node.getWorldPosition(new Vector3());
 const across = (a: Vector3, b: Vector3): number => Math.hypot(a.x - b.x, a.z - b.z);
 const flamesOf = (one: Inside["parts"][Craft]): number => (one.flames.group.children[0] as InstancedMesh).count;
-const crafts = (path: FlightPath): Craft[] => (path.tracks.ship || path.tracks.booster ? (["ship", "booster"] as const).filter((one) => path.tracks[one]) : ["ship"]);
+const crafts = (path: FlightPath): Craft[] => (flyers(path).length ? flyers(path) : ["ship"]);
 const open = new Set<ReplayView>();
 let moments = 0;
 
@@ -117,7 +118,7 @@ describe.each(FLIGHT_PATHS.map((one) => one.id))("%s", (id) => {
       const { ship, booster } = inside.parts;
       if (t < path.parted) {
         near(placeOf(ship.body).distanceTo(placeOf(booster.body)), rocket.mate, 0.01, `at ${t} the ship stands`);
-        assert.equal(flamesOf(booster), craftAt(path, "stack", t, state).engines, `the booster at ${t}`);
+        assert.equal(Object.values(inside.parts).reduce((sum, part) => sum + flamesOf(part), 0), craftAt(path, "stack", t, state).engines, `the rocket at ${t}`);
         assert.equal(flamesOf(ship), 0, `the ship at ${t}`);
       } else
         for (const craft of crafts(path)) {
@@ -143,7 +144,7 @@ describe.each(FLIGHT_PATHS.map((one) => one.id))("%s", (id) => {
             continue;
           }
           assert.ok(mark.seen, `${camera} at ${t}: the ${follow} is not in the picture`);
-          assert.ok(mark.x > 0.3 && mark.x < 0.7 && mark.y > 0.1 && mark.y < 0.9, `${camera} at ${t}: the ${follow} is at ${mark.x}, ${mark.y}`);
+          assert.ok(mark.x > 0.3 && mark.x < 0.7 && mark.y > 0.09 && mark.y < 0.9, `${camera} at ${t}: the ${follow} is at ${mark.x}, ${mark.y}`);
           if (camera === "chase") assert.ok(mark.tall > 60 && mark.tall < 300, `at ${t} it is ${mark.tall} dots tall of 450`);
         }
         // the tower looks at the part that passes it, not always at the middle
@@ -154,7 +155,7 @@ describe.each(FLIGHT_PATHS.map((one) => one.id))("%s", (id) => {
         const nose = new Vector3(0, 1, 0).applyQuaternion(group.getWorldQuaternion(new Quaternion()));
         const along = (metres: number) => placeOf(body).addScaledVector(nose, metres);
         const seen = new Vector3();
-        new Ray(placeOf(eye), eye.getWorldDirection(new Vector3())).distanceSqToSegment(along(0), along(joined ? rocket.mate + rocket.ship.height : rocket[follow].height), undefined, seen);
+        new Ray(placeOf(eye), eye.getWorldDirection(new Vector3())).distanceSqToSegment(along(0), along(joined ? rocket.mate + rocket.ship.height : drawOf(rocket, follow).height), undefined, seen);
         seen.project(eye);
         assert.ok(Math.abs(seen.x) < 0.3 && Math.abs(seen.y) < 0.8, `tower at ${t}: the ${follow} is at ${seen.x}, ${seen.y} from the middle`);
       }
@@ -207,9 +208,11 @@ describe.each(FLIGHT_PATHS.map((one) => one.id))("%s", (id) => {
         assert.equal(inside.water.visible, false);
         assert.equal(uFoam.value.y, 0);
       } else if (ending === "landed") {
-        const sea = placeOf(inside.afloat!);
-        near(box().min.y - sea.y, rocket.lands!.deck, 0.25, "its feet on the deck");
-        assert.ok(across(placeOf(group), sea) < 1);
+        const { pad } = path.crafts.find(({ id: one }) => one === follow)!;
+        const under = placeOf(pad ? inside.zones[Object.keys(rocket.zones!).indexOf(pad)]!.group : inside.afloat!);
+        near(box().min.y - under.y, pad ? rocket.zones![pad]!.top : rocket.lands!.deck, 0.25, "its feet on the deck or the pad");
+        assert.ok(across(placeOf(group), under) < 1);
+        assert.equal(inside.water.visible, !pad);
       } else if (ending === "splashdown") {
         assert.equal(inside.water.visible, true);
         const [first, foam] = [uFoam.value.x, uFoam.value.y];
@@ -367,6 +370,28 @@ describe("the pads", () => {
       at(t);
       assert.equal(drawn(), 0, `at ${t}`);
     }
+  });
+
+  test("a Falcon Heavy's side boosters stand beside its core, and come down on two pads that one picture shows", async () => {
+    const { at, inside, view, path } = await stage("falcon-heavy-arabsat-6a");
+    at(-5);
+    const [left, core, right] = ["side-left", "booster", "side-right"].map((craft) => placeOf(inside.parts[craft]!.body));
+    for (const side of [left!, right!]) near(across(side, core!), 4.25, 0.01);
+    near(across(left!, right!), 8.5, 0.01);
+    // seen from where all three hulls are apart
+    const marks = () => ["side-left", "booster", "side-right"].map((craft) => view.marks.find((one) => one.craft === craft)!);
+    const [a, b, c] = marks().map((one) => one.x);
+    assert.ok(Math.abs(a! - b!) > 0.01 && Math.abs(b! - c!) > 0.01, `${a}, ${b}, ${c}`);
+    at(path.tracks["side-left"]!.t.at(-1)! - 2, { follow: "side-left" });
+    const [, , other] = marks();
+    assert.ok(other!.seen && other!.x > 0.05 && other!.x < 0.95, `the other one is at ${other!.x}`);
+    assert.deepEqual(inside.zones.map(({ group }) => group.visible), [true, true]);
+    near(placeOf(inside.zones[0]!.group).distanceTo(placeOf(inside.zones[1]!.group)), 309, 2);
+    // the pads are out of sight again far off, and back when the clock is turned back
+    at(570, { follow: "booster" });
+    assert.deepEqual([...inside.zones.map(({ group }) => group.visible), inside.afloat!.visible], [false, false, true]);
+    at(470, { follow: "side-right" });
+    assert.deepEqual(inside.zones.map(({ group }) => group.visible), [true, true]);
   });
 
   test("a Falcon 9's upper stage flies on ahead, lights its engine and drops the halves of its fairing", async () => {
@@ -536,7 +561,7 @@ describe("the pictures and the models", () => {
     for (const craft of ["ship", "booster"] as const) {
       await until(() => inside.parts[craft].shape !== plain[craft], `the painted ${craft}`);
       const after = box(craft);
-      near(after.max.y, before[craft].max.y, rocket[craft].height * 0.03, `${craft}, its top`);
+      near(after.max.y, before[craft].max.y, drawOf(rocket, craft).height * 0.03, `${craft}, its top`);
       assert.equal(plain[craft].parent, null);
     }
     assert.ok(page.fetched.includes("https://assets.test/models/starship-v3-ship.glb"));

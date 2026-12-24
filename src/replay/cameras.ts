@@ -1,5 +1,5 @@
 // Where each camera stands and looks, worked out from the flight path alone: the same moment always gives the same picture, so nothing drifts and nothing shakes. Everything comes back in the frame of the followed craft (metres; x east, y up, z south), whose origin is the craft's tracked point. Pure.
-import { craftAt, emptyState } from "../flightpath/state.ts";
+import { craftAt, craftOf, emptyState } from "../flightpath/state.ts";
 import type { CraftState, FlightPath, Vehicle } from "../flightpath/types.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import type { Timeline } from "./clock.ts";
@@ -73,17 +73,23 @@ export interface Sides {
 const SURE = 250;
 /** Where the camera stands from a craft that has come home, a compass direction: both launch coasts run about north and south. */
 const ALONG = 179;
+/** The same for one that comes down on a landing pad: the pad beside it is behind it in the picture. */
+const PADS = 147;
+/** How far the camera moves round behind a rocket with boosters at its sides, degrees: from square to the way it flies they stand in one line. */
+const BESIDE = 40;
 
 export function sidesOf(path: FlightPath, follow: Vehicle): Sides {
   const state = emptyState();
   const t: number[] = [];
   const side: number[] = [];
+  // until they are clear of the rest
+  const beside = Math.max(0, ...path.crafts.map(({ mount, parted }) => (mount[0] ? parted! + 15 : 0)));
   const tracks = follow === "stack" ? [path.tracks.stack] : [path.tracks.stack, path.tracks[follow] ?? path.tracks.stack];
   for (const track of new Set(tracks))
     for (const at of track.t) {
       craftAt(path, follow, at, state);
       if (state.heading === null || Math.sqrt(Math.max(0, state.speed ** 2 - state.climb ** 2)) < SURE) continue;
-      const wanted = state.heading + 90;
+      const wanted = state.heading + 90 + (at < beside ? BESIDE : 0);
       const before = side[side.length - 1] ?? wanted;
       t.push(at);
       side.push(wanted + 180 * Math.round((before - wanted) / 180));
@@ -96,8 +102,9 @@ export function sidesOf(path: FlightPath, follow: Vehicle): Sides {
   const [north, east] = [from.latitude, from.longitude];
   const to = craftAt(path, follow, end, state);
   const last = side[side.length - 1]!;
-  const along = ALONG + 360 * Math.round((last - ALONG) / 360);
-  if (Math.hypot(north - to.latitude, east - to.longitude) < 0.5 && Math.abs(last - along) > 25) {
+  const [home, least] = craftOf(path, follow)?.pad ? [PADS, 5] : [ALONG, 25];
+  const along = home + 360 * Math.round((last - home) / 360);
+  if (Math.hypot(north - to.latitude, east - to.longitude) < 0.5 && Math.abs(last - along) > least) {
     while (t.length > 1 && t[t.length - 1]! > end - 230) [t.length, side.length] = [t.length - 1, side.length - 1];
     t.push(end - 90);
     side.push(along);

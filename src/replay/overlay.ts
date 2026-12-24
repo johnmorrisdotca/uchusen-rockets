@@ -237,11 +237,12 @@ export class Overlay {
     if (nodes.camera.getAttribute("data-for") === key) return;
     nodes.camera.setAttribute("data-for", key);
     const option = (value: string, text: string): HTMLOptionElement => Object.assign(document.createElement("option"), { value, textContent: text });
-    // the tower's camera is the drone ship's where a stage lands on one
-    const deck = path!.crafts.some(({ ending }) => ending === "landed");
+    // the tower's camera is the drone ship's where a stage lands on one, and the pad's for a booster that lands on land
+    const { pad } = craftOf(path!, craft)!;
+    const deck = pad ? "pad" : path!.crafts.some((one) => one.ending === "landed") ? "deck" : "tower";
     nodes.camera.replaceChildren(
       ...CAMERAS.map((camera) => {
-        const name = say(language, `camera_${camera === "tower" && deck ? "deck" : camera}`);
+        const name = say(language, `camera_${camera === "tower" ? deck : camera}`);
         if (camera !== "board" || !hulls.length) return option(camera, name);
         const group = Object.assign(document.createElement("optgroup"), { label: name });
         group.append(...hulls.map((one) => option(`board:${one.id}`, `${LENS_MARKS[one.basis]} ${one.name[language]}`)));

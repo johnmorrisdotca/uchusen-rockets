@@ -194,7 +194,7 @@ The flight paths in `src/flightpath/tracks` are calculated by the scripts in `sc
 - [Starship-Simulator](https://github.com/wjacobs20301/Starship-Simulator) (commit 10bff7d), Copyright (c) 2026 William Jacobs: the order of the phases of the booster's return and the ship's entry, and the way both are steered. The licence is in [LICENSES/Starship-Simulator-MIT.txt](LICENSES/Starship-Simulator-MIT.txt). The way the air holds a rocket at an angle in `src/land/fly.ts`, which is in the package, is adapted from its `src/sim/aero.ts`.
 - [flight-replay](https://github.com/egnaro9/flight-replay), Copyright (c) 2026 Erik Hill: the speeds and heights read off SpaceX's webcasts, in `scripts/flightpath/readings`, which the paths are fitted to. The licence is in [LICENSES/flight-replay-MIT.txt](LICENSES/flight-replay-MIT.txt).
 
-The Falcon 9 path has no readings of its own. Its climb was started from the first stage's speeds and heights on another flight to a drone ship, KoreaSat 5A, read off the webcast by [Telemetry-Data](https://github.com/shahar603/Telemetry-Data) (The Unlicense, public domain); they are in `scripts/flightpath/readings/koreasat-5a.json`, and nothing in the path is called recorded because of them.
+The Falcon 9 path has no readings of its own. Its climb was started from the first stage's speeds and heights on another flight to a drone ship, KoreaSat 5A, read off the webcast by [Telemetry-Data](https://github.com/shahar603/Telemetry-Data) (The Unlicense, public domain); they are in `scripts/flightpath/readings/koreasat-5a.json`, and nothing in the path is called recorded because of them. The Falcon Heavy path was started in the same way, from the same project's figures of the first Falcon Heavy flight, in 2018, in `scripts/flightpath/readings/falcon-heavy-2018.json`.
 
 ## The ground in the flight view (public domain)
 
@@ -202,7 +202,7 @@ The pictures in `models/ground/` (`dist/assets/ground/` in the package) are made
 
 | Pictures | Source | Credit |
 |---|---|---|
-| `starbase-site.webp`, `cape-site.webp`: 6 km each way | USGS, The National Map, USGS Imagery Only, https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer: aerial photographs of the National Agriculture Imagery Program, a US Government work in the public domain | USDA, USGS The National Map: Orthoimagery |
+| `starbase-site.webp`, `cape-site.webp`: 8.5 km each way | USGS, The National Map, USGS Imagery Only, https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer: aerial photographs of the National Agriculture Imagery Program, a US Government work in the public domain | USDA, USGS The National Map: Orthoimagery |
 | `starbase-coast.webp`, `cape-coast.webp`: 60 km each way | NASA Global Imagery Browse Services, layer Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual, 2000-12-01, https://gibs.earthdata.nasa.gov/ | Imagery from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS); Landsat data from the USGS |
 | `starbase-region.webp`, `cape-region.webp`: 600 km each way | NASA Global Imagery Browse Services, layer BlueMarble_NextGeneration | NASA Earth Observatory, Blue Marble: Next Generation, through GIBS |
 

@@ -19,7 +19,7 @@ description: スターシップやファルコン9の実際の飛行を、打ち
 
 ## 飛行を選ぶ
 
-`FLIGHT_PATHS` に飛行の一覧があります。スターシップの1回目から16回目までと、ドローン船に着陸するファルコン9です。
+`FLIGHT_PATHS` に飛行の一覧があります。スターシップの1回目から16回目までと、ドローン船に着陸するファルコン9、ブースター3本がすべて着陸するファルコンヘビーです。
 
 ```ts
 import { FLIGHT_PATHS } from "@johnmorrisdotca/uchusen-rockets/flightpath";
@@ -48,6 +48,8 @@ console.log(FLIGHT_PATHS.map((flight) => flight.id));
 `coast="fast"` では、エンジンを止めて飛ぶ長い時間を速く再生します。`coast="flown"` では、実際の時間どおりに再生します。
 
 ファルコン9の着陸では、`tower` のカメラはドローン船の上にあります。
+
+ファルコンヘビーの飛行 `falcon-heavy-arabsat-6a` には、機体が4つあります。サイドブースター `side-left` と `side-right`、中央コア `booster`、上段 `ship` です。サイドブースターは、2つの着陸地点に同時に降ります。大小の画面に1本ずつ映ります。このとき `tower` のカメラは、着陸地点の横にあります。
 
 ## 機体のカメラから見る
 
