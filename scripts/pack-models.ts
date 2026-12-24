@@ -1,5 +1,6 @@
 // Packs the painted models in models/ with EXT_meshopt_compression, in place: about half the size to download. Nothing is rounded again: the triangles are put in the order that packs best, and each file is
-// read back and must hold the same triangles, with the same numbers, as before. A file that is packed already is left as it is, so this is safe to run twice.
+// read back and must hold the same triangles, with the same numbers, as before. Its pictures are then written as WebP (webp-pictures.ts). A file that is packed already is left as it is, so this is safe to run
+// twice.
 //
 //   node scripts/pack-models.ts [--check] [file.glb ...]
 //
@@ -11,6 +12,7 @@ import { type Document, Logger, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRMeshQuantization } from "@gltf-transform/extensions";
 import { reorder } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
+import { hasLoosePictures, webpPictures } from "./webp-pictures.ts";
 
 /** Reads and writes any model of this package, packed or not. */
 export async function modelIo(): Promise<NodeIO> {
@@ -64,7 +66,7 @@ export async function packModel(bytes: Uint8Array): Promise<Uint8Array> {
 /** Packs one file in place. */
 export async function packFile(file: string): Promise<void> {
   const bytes = new Uint8Array(readFileSync(file));
-  const out = await packModel(bytes);
+  const out = webpPictures(await packModel(bytes));
   if (out === bytes) return;
   writeFileSync(file, out);
   console.log(`${file}  ${(bytes.length / 1024).toFixed(0)} KB, packed ${(out.length / 1024).toFixed(0)} KB`);
@@ -75,7 +77,10 @@ if (process.argv[1]?.endsWith("pack-models.ts")) {
   const named = args.filter((arg) => arg !== "--check");
   const files = named.length ? named : readdirSync("models").filter((name) => name.endsWith(".glb")).map((name) => join("models", name));
   if (args.includes("--check")) {
-    const loose = files.filter((file) => !isPacked(new Uint8Array(readFileSync(file))));
+    const loose = files.filter((file) => {
+      const bytes = new Uint8Array(readFileSync(file));
+      return !isPacked(bytes) || hasLoosePictures(bytes);
+    });
     if (loose.length) {
       console.error(`not packed, run node scripts/pack-models.ts:\n${loose.join("\n")}`);
       process.exit(1);

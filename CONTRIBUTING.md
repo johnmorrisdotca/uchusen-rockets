@@ -26,6 +26,8 @@ Add its variants to `src/data/`, its parts to `src/model/registry.ts` with piece
 
 They are kept outside this repository. `UCHUSEN_MODEL_SOURCES=<folder> pnpm models` rebuilds `models/` from them, and `pnpm models:nasa` NASA's, by hand; the results are committed, and the build and CI never need the sources.
 
+After adding or changing a model in `models/`, run `pnpm models:pack`. It packs the shapes and writes the pictures inside as WebP, with `cwebp` from libwebp (`brew install webp`); `pnpm test` fails on a model that was not run through it. Drawings and code-built meshes need nothing: `pnpm assets` writes them small.
+
 ## Pull requests
 
 One change per pull request. Say what changed and how you checked it, and add a line to `CHANGELOG.md` under **Unreleased**.

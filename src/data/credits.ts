@@ -81,7 +81,7 @@ export const MODEL_CREDITS = {
     sourceUrl: "https://sketchfab.com/3d-models/spacex-starship-a8a0b69f776841a1a465cd9fb3762fd2",
     licence: "CC BY 4.0",
     licenceUrl: LICENCE_URL,
-    changes: "Rescaled to the sourced height; turned to this package's axes; material renamed. Its triangles and images are otherwise unchanged.",
+    changes: "Rescaled to the sourced height; turned to this package's axes; material renamed. Its triangles are otherwise unchanged; its pictures are written again as WebP.",
   },
   "stanley-falcon-9": {
     title: "Falcon 9 - SpaceX",

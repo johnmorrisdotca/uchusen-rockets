@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "vitest";
 import { isPacked, modelIo, packModel, trianglesOf } from "../scripts/pack-models.ts";
+import { hasLoosePictures, webpPictures } from "../scripts/webp-pictures.ts";
 
 const read = (name: string) => new Uint8Array(readFileSync(`models/${name}`));
 
 test("every painted model is packed", () => {
   const loose = readdirSync("models").filter((name) => name.endsWith(".glb") && !isPacked(read(name)));
   assert.deepEqual(loose, [], "run node scripts/pack-models.ts");
+  const pictures = readdirSync("models").filter((name) => name.endsWith(".glb") && hasLoosePictures(read(name)));
+  assert.deepEqual(pictures, [], "run node scripts/pack-models.ts");
 });
 
 test("packing keeps every triangle, the credit, the materials and the pictures, and makes the file smaller", async () => {
@@ -26,6 +29,11 @@ test("packing keeps every triangle, the credit, the materials and the pictures, 
     assert.deepEqual(again.getRoot().listMaterials().map((one) => one.getName()), doc.getRoot().listMaterials().map((one) => one.getName()), name);
     assert.deepEqual(again.getRoot().listTextures().map((one) => one.getImage()), doc.getRoot().listTextures().map((one) => one.getImage()), name);
   }
+});
+
+test("a model whose pictures are WebP already is left as it is", () => {
+  const bytes = read("dragon-dragon-2-trunk.glb");
+  assert.equal(webpPictures(bytes), bytes);
 });
 
 test("a packed model is left as it is", async () => {
