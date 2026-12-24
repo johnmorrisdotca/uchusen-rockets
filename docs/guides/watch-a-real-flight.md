@@ -76,7 +76,7 @@ A label on the picture shows the basis of the numbers at each moment, and the ti
 | Planned time | From the timeline published before launch |
 | Calculated | Calculated between known points |
 
-The heights and speeds match the published readings to within the limits in each path's `within`. The clouds, the flames, the steam and the angles of the flaps, fins and legs are drawn, not recorded. The Falcon 9's launch pad is a simple stand, not a model of the real one.
+The heights and speeds match the published readings to within the limits in each path's `within`. The clouds, the flames, the steam, the angles of the flaps, fins and legs, and the turning of a craft that lost its steering are drawn, not recorded. The Falcon 9's launch pad is a simple stand, not a model of the real one.
 
 A flight that was lost ends where contact ended, with a sentence that says so.
 

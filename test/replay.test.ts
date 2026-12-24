@@ -9,7 +9,7 @@ import { craftAt, emptyState, FLIGHT_PATHS, type FlightPath, type Vehicle } from
 import { chase, fromTower, ground, map, onBoard, type Shot, type Subject, sideAt, sidesOf, spotsOf } from "../src/replay/cameras.ts";
 import { barAt, barOf, coastWatch, endOf, flightAt, hurryAt, LEAD_IN, Pace, RUN_OUT, seenAt, step, timelineOf, timeOnBar, trackOf, watched } from "../src/replay/clock.ts";
 import { boxOf, groundTrack, lineOf } from "../src/replay/flat.ts";
-import { frameAt, into, outOf, sizeOf } from "../src/replay/place.ts";
+import { frameAt, into, outOf, sizeOf, unit } from "../src/replay/place.ts";
 import { armsAt, glowAt, poseAt } from "../src/replay/pose.ts";
 import { readingAt } from "../src/replay/read.ts";
 import { loadRocket } from "../src/replay/vehicles.ts";
@@ -125,6 +125,24 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
           }
           assert.ok(shots.chase!.eye[1] >= 3.9 - state.height, `chase at ${t} is under the ground`);
         }
+    }
+  });
+
+  test("the camera behind a craft that turns over does not turn with it", () => {
+    for (const follow of crafts(path)) {
+      const { tumble } = trackOf(path, follow)!;
+      if (!tumble) continue;
+      const sides = sidesOf(path, follow);
+      const { height } = rocket[follow];
+      const wayAt = (t: number) => {
+        const { eye, look } = chase({ state: craftAt(path, follow, t, emptyState()), length: height, middle: height / 2 - trackOf(path, follow)!.pivot }, sideAt(sides, t), 0, { yaw: 0, tilt: 0, zoom: 1 }, 1.8);
+        return unit([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]);
+      };
+      const end = endOf(path, follow);
+      for (const t of every(Math.max(tumble.from, end - 300), end - 1, 200)) {
+        const [a, b] = [wayAt(t), wayAt(t + 1)];
+        assert.ok(sizeOf([a[0] - b[0], a[1] - b[1], a[2] - b[2]]) < 0.02, `${follow} at ${t.toFixed(0)}: more than a degree in a second`);
+      }
     }
   });
 
