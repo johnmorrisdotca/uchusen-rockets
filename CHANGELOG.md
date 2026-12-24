@@ -11,6 +11,7 @@
 - The Japanese Rockets page now has every size and part name in Japanese. 日本語のロケットのページで、寸法と部品の名前がすべて日本語になりました。
 - Fixed: the poster keeps the shape of A1 paper, however many craft are on it. 修正：ポスターは、載せる機体が何機になっても、A1の用紙と同じ縦横比になります。
 - Fixed: the note about the thickness of the painted Earth's air was behind the rocket. It is now in front of it. 修正：地球の大気の厚さについての説明が、ロケットの後ろに隠れないようにしました。
+- Fixed: the simple shapes shown while a painted model loads leave the graphics memory once the model is in. A page with many painted craft uses less of it. 修正：塗装モデルを読み込む間に表示する簡単な形を、モデルが表示されたらグラフィックスのメモリから消すようにしました。塗装した機体が多いページで、使うメモリが減ります。
 
 ## [0.47.0] - 2026-12-24
 
