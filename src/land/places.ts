@@ -53,7 +53,7 @@ export function fieldOf(landing: Landing, path: FlightPath, along: Pair): Field 
   const out = Math.hypot(home.at[0], home.at[1]);
   const pull = -dot(gravityAt(home.at, EARTH), home.up) - SPIN * SPIN * out * Math.cos(last.latitude * RAD);
   const { stands } = landing;
-  const feet = stands.kind === "tower" ? [] : [45, 135, 225, 315].map((az) => turned(last.turn, [stands.foot * Math.sin(az * RAD), 0, stands.foot * Math.cos(az * RAD)])).map(([east, , south]) => [east, south] as const);
+  const feet = stands.kind === "tower" ? [] : stands.round.map((az) => turned(last.turn, [stands.foot * Math.sin(az * RAD), 0, stands.foot * Math.cos(az * RAD)])).map(([east, , south]) => [east, south] as const);
   return { landing, home, stood: [...last.turn], feet, pivot: track.pivot, along, pull, spin: turnInto(home, [0, 0, SPIN]), radius: curvature(last.latitude * RAD)[0] };
 }
 
@@ -131,11 +131,13 @@ export function wallAt(field: Field, east: number, south: number): readonly [hig
   const [x, across] = split(field, east, south);
   const outline = x > 0 ? stands.clear : [...stands.clear].reverse();
   // the free deck goes on to here at this distance from its middle line
+  const off = Math.min(Math.abs(across), Math.max(...outline.map(([, half]) => half)));
   const face = outline.reduce((far, [b, q], i) => {
     const [a, p] = outline[i - 1] ?? [b, q];
-    return q >= Math.abs(across) ? b : p > Math.abs(across) ? a + ((b - a) * (p - Math.abs(across))) / (p - q) : far;
+    return q >= off ? b : p > off ? a + ((b - a) * (p - off)) / (p - q) : far;
   }, 0);
-  return [stands.ends[x > 0 ? 1 : 0], x - face];
+  // a hull that is wider than its free deck has only a low edge beside it
+  return (x - face) * x > 0 ? [stands.ends[x > 0 ? 1 : 0], x - face] : [0, 0];
 }
 
 /** How far the arms have closed, 0 to 1: the computer closes them while the pins come down the last metres to the rails. */

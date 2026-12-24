@@ -3,7 +3,7 @@ import { deg } from "../framing.ts";
 import { shifted } from "./fleet/solids.ts";
 import { brace, engineRing, fairingShell, fins, floor, skirt, tube } from "./kit.ts";
 import { merlin } from "./falcon.ts";
-import type { Piece } from "./pieces.ts";
+import { type Piece, pointOf, radial } from "./pieces.ts";
 import type { StackBuild } from "./stacks.ts";
 
 const R = 3.5;
@@ -32,6 +32,21 @@ function firstStage(): Piece[] {
 export const NEW_GLENN_FOOT = 9.2;
 export const NEW_GLENN_LIFT = 0.9;
 export const NEW_GLENN_FIRST = FIRST;
+
+/** How far a leg and the brace over it turn as they come down, degrees. */
+const [LEG_TURNS, BRACE_TURNS] = [104.3, 137.5];
+
+/** The first stage as it comes down: its six legs lie along the hull until they are needed. */
+export function newGlennFlying(): Piece[] {
+  const out = firstStage();
+  // the same legs as below, turned up about their upper ends
+  for (const [from, long, width, turns] of [[0.7, 5.06, 0.9, LEG_TURNS], [4.9, 7.26, 0.35, BRACE_TURNS]] as const)
+    for (let i = 0; i < 6; i++) {
+      const frame = radial(deg(i * 60 + 30));
+      out.push({ ...brace("white", [4.4, from, i * 60 + 30], [4.4, from + long, i * 60 + 30], width), move: { name: "legs", pivot: pointOf(frame, 4.3, from), axis: frame.w, range: [0, turns] } });
+    }
+  return out;
+}
 
 /** The first stage on its six legs. */
 export function newGlennLanded(): Piece[] {

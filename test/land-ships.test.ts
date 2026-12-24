@@ -2,27 +2,40 @@
 import { strict as assert } from "node:assert";
 import { Raycaster, Vector3 } from "three";
 import { beforeAll, describe, test } from "vitest";
-import { FLIGHT_PATHS, loadFlightPath } from "../src/flightpath/catalogue.ts";
 import type { FlightPath } from "../src/flightpath/types.ts";
 import { variantOf } from "../src/index.ts";
 import { scarOf, type Wreck, wreckAt, wreckOf } from "../src/land/crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input } from "../src/land/fly.ts";
 import { scoreOf } from "../src/land/judge.ts";
 import { type Deck, landingOf, shipsOf } from "../src/land/landings.ts";
+import { BURNS, DOWN, newGlennWay } from "../src/land/newglenn.ts";
 import { clearance, type Field, fieldOf, onDeck, onShip, restOf, wallAt } from "../src/land/places.ts";
+import { loadWay } from "../src/land/way.ts";
 import { sayAt } from "../src/land/words.ts";
 import { Wardrobe } from "../src/replay/craft.ts";
 import { droneShip } from "../src/replay/site.ts";
-import { loadRocket, type Rocket } from "../src/replay/vehicles.ts";
+import type { Rocket } from "../src/replay/vehicles.ts";
 
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
 const HELPS = { both: { upright: true, power: true }, none: { upright: false, power: false } } as const satisfies Record<string, Help>;
-const SHIPS = ["falcon-9"].flatMap((landing) => shipsOf(landing).map((ship) => ({ landing, ship })));
+const SHIPS = ["falcon-9", "new-glenn"].flatMap((landing) => shipsOf(landing).map((ship) => ({ landing, ship })));
 
 test("a landing that ends on a deck has ships to choose from, and a tower has none", () => {
-  assert.deepEqual(shipsOf("falcon-9"), ["ocisly", "jrti", "asog", "jrti-2015"]);
+  assert.deepEqual([shipsOf("falcon-9"), shipsOf("new-glenn")], [["ocisly", "jrti", "asog", "jrti-2015"], ["jacklyn"]]);
   assert.deepEqual([shipsOf("super-heavy"), shipsOf("starship"), shipsOf("no-such-landing")], [[], [], []]);
   assert.deepEqual(landingOf("falcon-9", "ocisly"), { ...landingOf("falcon-9") }, "the first is the one without a choice");
+});
+
+test("New Glenn starts in a steady fall, and its landing burn takes as long as the published times say", async () => {
+  const landing = landingOf("new-glenn");
+  const field = fieldOf(landing, (await loadWay(landing, "jacklyn"))[0], [1, 0]);
+  let fly = begin(field, newGlennWay());
+  const next = advance(field, fly, { steer: [0, 0], power: 0 }, HELPS.none);
+  // the air holds it a little harder than the Earth pulls, because it gets thicker on the way down
+  near((next.velocity[1] - fly.velocity[1]) * 60, 1.5, 1.5);
+  while (!fly.touch) fly = advance(field, fly, { steer: [0, 0], power: 0 }, HELPS.both);
+  near(fly.burned, DOWN - BURNS, 2, "the burn");
+  near(fly.n / 60, landing.from, 2, "the whole way down");
 });
 
 describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
@@ -35,8 +48,7 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
   let field: Field;
   let start: Fly;
   beforeAll(async () => {
-    const entry = FLIGHT_PATHS.find((one) => one.id === landing.flight)!;
-    [path, rocket] = await Promise.all([loadFlightPath(entry.id), loadRocket(entry.rocket, entry.variant, ship)]);
+    [path, rocket] = await loadWay(landing, ship);
     field = fieldOf(landing, path, [1, 0]);
     start = begin(field, path);
   });
@@ -90,7 +102,7 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
   });
 
   test("it stands wherever its feet are on the free deck, and nowhere else", () => {
-    // its feet are at the corners of a square, turned as the real stage stood
+    // its feet are turned as the real stage stood
     const reach = Math.max(...field.feet.map(([east]) => east));
     const wide = Math.max(...field.feet.map(([, south]) => south));
     assert.ok(reach <= foot && wide <= foot);
@@ -98,7 +110,7 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
     for (const side of [1, -1]) {
       assert.equal(dropped(0, side * (half - wide - 0.3)).fly.touch!.on, "deck", "just inside the edge");
       assert.equal(dropped(0, side * (half - wide + 0.3)).fly.touch!.on, "edge", "a foot over it");
-      assert.equal(dropped(0, side * (half + 1)).fly.touch!.on, "sea", "beside it");
+      assert.equal(dropped(0, side * (Math.max(half, hull[2]) + 1)).fly.touch!.on, "sea", "beside it");
     }
     for (const [x, high] of [[first, ends[0]], [last, ends[1]]] as const) {
       const way = Math.sign(x);

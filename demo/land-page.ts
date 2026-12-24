@@ -19,7 +19,11 @@ const address = createAddressState({ defaults: { landing: LANDINGS[0].id, ship: 
 function speak(): void {
   const language = chosen();
   land.lang = landing.lang = ship.lang = assist.lang = language;
-  ship.hidden = !land.ship;
+  // one ship alone is no choice: the words name it
+  const ships = shipsOf(land.landing);
+  ship.hidden = ships.length < 2;
+  if (ships.join() !== ship.options.map(({ value }) => value).join()) ship.options = options("ldShip", ships);
+  if (land.ship) ship.value = land.ship;
   landing.words = { group: word("ld_landing") };
   ship.words = { group: word("ld_ship") };
   assist.words = { group: word("ld_assist") };
@@ -28,7 +32,9 @@ function speak(): void {
     node.dataset.say = `ld${name[0]!.toUpperCase()}${name.slice(1)}_${land.landing}`;
     node.textContent = word(node.dataset.say);
   }
-  watch.href = `replay.html?flight=${LANDINGS.find((one) => one.id === land.landing)!.flight}`;
+  const { flight } = LANDINGS.find((one) => one.id === land.landing)!;
+  watch.hidden = !flight;
+  if (flight) watch.href = `replay.html?flight=${flight}`;
   helps.textContent = word(`ldHelps_${land.assist}`);
   guide.href = `docs/${language === "ja" ? "ja/" : ""}guides/land-by-hand.html`;
   go.textContent = word(land.playing ? "ldPause" : "ldStart");

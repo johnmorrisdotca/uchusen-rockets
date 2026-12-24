@@ -87,6 +87,10 @@ export const CSS = `
   .score .note { font-size: 11px; }
   .stage > svg.plain { left: 0; width: 100%; top: 84px; height: calc(100% - 244px); }
 }
+@container (max-width: 480px) and (min-height: 380px) {
+  /* over the word of the place to land */
+  .said { top: 45%; }
+}
 @container (max-width: 480px) {
   .score { width: auto; left: 10px; font-size: 13px; }
   .stage:has(.score:not([hidden])) .read { display: none; }

@@ -5,12 +5,12 @@ import { blank, type Figure } from "./types.ts";
 
 /** How high a stage's engines are over the deck once it stands, and how far out its feet are, metres, as it is drawn. */
 export const FEET = {
-  "falcon-9": { legs: 2, foot: 10.2 },
-  "new-glenn": { legs: 0.9, foot: 9.2 },
-  neutron: { legs: 1.05, foot: 7.1 },
+  "falcon-9": { legs: 2, foot: 10.2, round: [45, 135, 225, 315] },
+  "new-glenn": { legs: 0.9, foot: 9.2, round: [30, 90, 150, 210, 270, 330] },
+  neutron: { legs: 1.05, foot: 7.1, round: [45, 135, 225, 315] },
 } as const;
 
-export interface LandingDeck extends Omit<Deck, "legs" | "foot"> {
+export interface LandingDeck extends Omit<Deck, "legs" | "foot" | "round"> {
   /** The stage that lands on it, where this package has one. */
   stage: keyof typeof FEET | null;
   /** How deep the hull lies in the water, metres. */
@@ -33,7 +33,7 @@ export const DECKS = {
   asog: barge({ clear: [[-34.5, H], [-24, H], [-13.2, 22.2], [13.2, 22.2], [25.5, H], [25.7, H]], ends: [6.4, 5] }),
   // a yellow kerb 0.4 m high all round, and containers behind it at both ends
   "jrti-2015": barge({ deck: 3.17, clear: [[-35.6, 11.9], [-33.1, 14.5], [-29.4, 14.5], [-29.4, 22.6], [32.8, 22.6], [32.8, 14.5], [35, 14.5], [36.2, 11.9]], hull: [-44.95, 46.49, H], ends: [4.3, 3.3] }),
-  // low yellow boxes and a dark screen before the after houses, and the front of the bow house with a taller block at each side
+  // low yellow boxes and a dark screen before the after houses, and the front of the bow house with a box as high at each side
   jacklyn: {
     kind: "deck",
     stage: "new-glenn",
@@ -42,7 +42,7 @@ export const DECKS = {
     clear: [[-33.6, 21.4], [31.5, 21.4], [31.5, 13.5], [35.1, 13.5]],
     hull: [-57.95, 57.95, 22.86],
     middle: 0,
-    ends: [3.6, 15.3],
+    ends: [3.6, 9.3],
   },
   // the after house, its front leaning back, and two low shields at the bow with a way between them
   roi: {

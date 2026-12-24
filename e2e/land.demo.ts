@@ -193,6 +193,30 @@ test("the ship to land on is chosen with its button: the stage lands on that one
   await expect(page).not.toHaveURL(/ship=/);
 });
 
+test("New Glenn has one ship, so there is no choice of ships and no flight to watch, and it lands on Jacklyn", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.clock.install();
+  await page.goto(URL);
+  await ready(page);
+  await button(page, "landing").getByText("New Glenn", { exact: true }).click();
+  await expect.poll(() => read(page, (node) => `${node.landing} ${node.ship}`)).toBe("new-glenn jacklyn");
+  await expect(button(page, "ship")).toBeHidden();
+  await expect(button(page, "watch")).toBeHidden();
+  await expect(button(page, "goal")).toContainText("Jacklyn");
+  await expect(page).toHaveURL(/landing=new-glenn/);
+  await page.reload();
+  await ready(page);
+  expect(await read(page, (node) => `${node.landing} ${node.ship}`)).toBe("new-glenn jacklyn");
+  await button(page, "go").click();
+  await steered(page);
+  const score = await read(page, (node) => node.score);
+  expect(score).toBeGreaterThan(60);
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("uchusen-land.best")))!)).toEqual({ "new-glenn:both": score });
+  await button(page, "landing").getByText("Falcon 9", { exact: true }).click();
+  await expect(button(page, "ship")).toBeVisible();
+  await expect(button(page, "watch")).toBeVisible();
+});
+
 test("a ship lies flat until the reader stands it up with F, and only a ship has that button", async ({ page }) => {
   await page.addInitScript(NO_WEBGL);
   await page.clock.install();
