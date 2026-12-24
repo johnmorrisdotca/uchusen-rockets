@@ -13,7 +13,7 @@ export interface ReturnFacts {
   heading: number;
   elevation: number;
   /** The boostback burn: most engines lit, most of them out again, and the last out. Left out when it makes none. */
-  back?: { start: number; most: number; end: number };
+  back?: { start: number; most: number; end: number; /** Starts for its push at the first and the last, m/s^2. */ push?: readonly [number, number] };
   /** A burn to slow down on the way into the air, engines first. */
   brake?: { start: number; end: number };
   /** The landing burn, when only the last engines are left, and the end. */
@@ -135,7 +135,7 @@ function aside(facts: ReturnFacts, state: State): number {
 export function fitReturn(facts: ReturnFacts): Values {
   const loose = facts.loose ?? { kmh: 40, km: 0.4 };
   const at = facts.goal;
-  const knobs = returnKnobs(facts.from, facts.back !== undefined, facts.landing.burn).filter((knob) => facts.brake || knob.key !== "brake");
+  const knobs = returnKnobs({ ...(facts.back?.push ? { back: facts.back.push[0], backEnd: facts.back.push[1] } : {}), ...facts.from }, facts.back !== undefined, facts.landing.burn).filter((knob) => facts.brake || knob.key !== "brake");
   let held: Values = Object.fromEntries(knobs.map((knob) => [knob.key, knob.start]));
   const landing = (key: string) => key.startsWith("burn") || key.startsWith("lean");
   const round = (name: string, pick: (key: string) => boolean, tight: number, whole: boolean, pull: number) => {
@@ -154,7 +154,7 @@ export function fitReturn(facts: ReturnFacts): Values {
         if (at.latitude === undefined && facts.back) end.push(aside(facts, state) / 1000);
         if (at.within) end.push(place[0] / 1000 / at.within, place[1] / 1000 / at.within);
         else if (at.latitude !== undefined) end.push(...(whole ? [place[0] / (2 * tight), place[1] / (2 * tight)] : [(place[0] + speed[0] * 6) / 200, (place[1] + speed[1] * 6) / 200]));
-        if (!whole) end.push((place[2] + speed[2] * (hard === undefined ? 0.4 : 0.8) * (facts.landing.end - facts.landing.start)) / 100);
+        if (!whole && hard === undefined) end.push((place[2] + speed[2] * 0.4 * (facts.landing.end - facts.landing.start)) / 100);
         const push = BURN.slice(1).map((s) => v[`burn${s}`]!);
         const least = whole ? push.map((one) => (Math.min(0, one - (hard === undefined ? (facts.landing.least ?? 6) : 0)) + Math.max(0, one - (hard ?? 1e3))) / 0.5) : [];
         const smooth = whole ? [...bends(BURN, [push[0]!, ...push], 80), ...push.slice(1).map((one, i) => Math.max(0, one - push[i]!) / 1.5)] : [];
