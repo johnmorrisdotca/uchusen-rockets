@@ -137,7 +137,9 @@ export function wallAt(field: Field, east: number, south: number): readonly [hig
     return q >= off ? b : p > off ? a + ((b - a) * (p - off)) / (p - q) : far;
   }, 0);
   // a hull that is wider than its free deck has only a low edge beside it
-  return (x - face) * x > 0 ? [stands.ends[x > 0 ? 1 : 0], x - face] : [0, 0];
+  if ((x - face) * x <= 0) return [0, 0];
+  const [from, to, high] = stands.house ?? [0, 0, 0];
+  return x > from && x < to ? [high, x > 0 ? x - from : x - to] : [stands.ends[x > 0 ? 1 : 0], x - face];
 }
 
 /** How far the arms have closed, 0 to 1: the computer closes them while the pins come down the last metres to the rails. */
@@ -175,7 +177,7 @@ export function meet(field: Field, fly: Fly): void {
   const [x, y, z] = fly.position;
   const gap = clearance(field, fly);
   if (stands.kind === "deck") {
-    if (gap > Math.max(...stands.ends)) return;
+    if (gap > Math.max(...stands.ends, stands.house?.[2] ?? 0)) return;
     const wall = Math.max(...field.feet.map(([east, south]) => wallAt(field, x + east, z + south)[0]));
     if (gap > wall) return;
     // beside the deck it goes on down to the water; it meets the deck only from above

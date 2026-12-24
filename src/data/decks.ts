@@ -33,7 +33,7 @@ export const DECKS = {
   asog: barge({ clear: [[-34.5, H], [-24, H], [-13.2, 22.2], [13.2, 22.2], [25.5, H], [25.7, H]], ends: [6.4, 5] }),
   // a yellow kerb 0.4 m high all round, and containers behind it at both ends
   "jrti-2015": barge({ deck: 3.17, clear: [[-35.6, 11.9], [-33.1, 14.5], [-29.4, 14.5], [-29.4, 22.6], [32.8, 22.6], [32.8, 14.5], [35, 14.5], [36.2, 11.9]], hull: [-44.95, 46.49, H], ends: [4.3, 3.3] }),
-  // low yellow boxes and a dark screen before the after houses, and the front of the bow house with a box as high at each side
+  // low yellow boxes and a dark screen, the after houses 4 m behind them, and the front of the bow house with a box as high at each side
   jacklyn: {
     kind: "deck",
     stage: "new-glenn",
@@ -43,6 +43,7 @@ export const DECKS = {
     hull: [-57.95, 57.95, 22.86],
     middle: 0,
     ends: [3.6, 9.3],
+    house: [-54.8, -37.9, 14.9],
   },
   // the after house, its front leaning back, and two low shields at the bow with a way between them
   roi: {

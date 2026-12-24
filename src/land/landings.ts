@@ -9,7 +9,7 @@ import type { Vec3 } from "../physics/vector.ts";
 /** What is measured when it is down. */
 export type Measure = "speed" | "distance" | "tilt" | "left";
 
-/** The deck of a drone ship. Metres: how high its engines and how far out its feet are, which way round the craft each foot is (degrees), and the height of the deck above the sea. `clear` is half the outline of the deck between the walls at its ends, along the ship and across it from the middle of the rings, and `hull` is where the hull begins and ends and half its width: both as the ship is drawn. `ends` is what stands at the two ends of the free deck, first where `clear` begins: how high it reaches over the deck within the first 2.8 metres. */
+/** The deck of a drone ship. Metres: how high its engines and how far out its feet are, which way round the craft each foot is (degrees), and the height of the deck above the sea. `clear` is half the outline of the deck between the walls at its ends, along the ship and across it from the middle of the rings, and `hull` is where the hull begins and ends and half its width: both as the ship is drawn. `ends` is what stands at the two ends of the free deck, first where `clear` begins: how high it reaches over the deck within the first 2.8 metres. `house` is a higher house behind that: where it begins and ends along the ship, and how high its roof is over the deck. */
 export interface Deck {
   kind: "deck";
   legs: number;
@@ -19,6 +19,7 @@ export interface Deck {
   clear: readonly (readonly [number, number])[];
   hull: readonly [number, number, number];
   ends: readonly [number, number];
+  house?: readonly [number, number, number];
 }
 
 /** The arms of a launch tower, as they are drawn. Metres from the craft's own axis when it hangs there: no source gives the arms' size. */

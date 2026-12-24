@@ -13,6 +13,7 @@ import { clearance, type Field, fieldOf, onDeck, onShip, restOf, wallAt } from "
 import { loadWay } from "../src/land/way.ts";
 import { sayAt } from "../src/land/words.ts";
 import { Wardrobe } from "../src/replay/craft.ts";
+import { turned } from "../src/replay/place.ts";
 import { droneShip } from "../src/replay/site.ts";
 import type { Rocket } from "../src/replay/vehicles.ts";
 
@@ -41,7 +42,7 @@ test("New Glenn starts in a steady fall, and its landing burn takes as long as t
 describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
   const landing = landingOf(id, ship);
   const stands = landing.stands as Deck;
-  const { clear, deck, ends, hull, foot } = stands;
+  const { clear, deck, ends, hull, foot, house } = stands;
   const [first, last] = [clear[0]![0], clear.at(-1)![0]];
   let path: FlightPath;
   let rocket: Rocket;
@@ -98,7 +99,13 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
       const [high, behind] = wallAt(field, x + way * 2, 3);
       assert.equal(high, ends[end]);
       near(behind, way * 2, 1e-9);
+      // all the way to the end of the hull, half of what is drawn across the ship is no higher than the wall, but for the rails and the edge of a roof
+      for (let at = x + way; Math.abs(at) < Math.abs(hull[end]!) - 1; at += way * 1.5) {
+        const across = Array.from({ length: 21 }, (_, i) => over(at, ((i - 10) * hull[2]) / 11) - deck).sort((a, b) => a - b);
+        assert.ok(across[10]! < wallAt(field, at, 3)[0] + 2, `${across[10]} m stand at ${at}, not ${wallAt(field, at, 3)[0]}`);
+      }
     }
+    if (house) near(over((house[0] + house[1]) / 2 + 1, 13), deck + house[2], 0.2, "the roof of the house");
   });
 
   test("it stands wherever its feet are on the free deck, and nowhere else", () => {
@@ -120,6 +127,11 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
       near(clearance(field, on), high, 0.2, "it touches it at its top");
     }
     assert.equal(dropped(hull[1] + foot + 2, 0).fly.touch!.on, "sea", "past the bow");
+    if (house) {
+      const on = dropped((house[0] + house[1]) / 2, 0, { position: [(house[0] + house[1]) / 2, restOf(field) + house[2] + 2, 0] }).fly;
+      assert.equal(on.touch!.on, "struck", "on the house");
+      near(clearance(field, on), house[2], 0.2, "on its roof, not inside it");
+    }
   });
 
   test("the computer's own landing comes down inside the free deck", () => {
@@ -183,6 +195,16 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
       wreckAt(fast.wreck, 12);
       calm(fast.wreck, "fast");
     }
+  });
+
+  test.runIf(house)("on the roof of a house it does not stay standing", () => {
+    const x = (house![0] + house![1]) / 2;
+    const { wreck, loss } = lost(x, 0, { position: [x, restOf(field) + house![2] + 1, 0] });
+    assert.equal(loss, "struck");
+    assert.ok(wreck.legs.some(({ broken }) => broken) && wreck.legs.some(({ broken }) => !broken));
+    wreckAt(wreck, 14);
+    calm(wreck, "on the roof");
+    assert.ok(turned(wreck.chunks[0]!.turn, [0, 1, 0])[1] < 0.5, "it has fallen over");
   });
 
   test("beside the ship it is missed, and without propellant that is what is said", () => {
