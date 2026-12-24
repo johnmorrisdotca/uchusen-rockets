@@ -179,6 +179,9 @@ export async function painted(url: string, wardrobe: Wardrobe, tiled = false): P
   return { group, movers };
 }
 
+/** Whether a painted model has everything the drawn one can move. One that has not would land with its legs shut. */
+export const moves = (model: Model, like: Model): boolean => like.movers.every(({ name }) => model.movers.some((one) => one.name === name));
+
 /** Lets a model's shapes go, and the pictures and materials that are its own. */
 export function drop(group: Object3D, wardrobe: Wardrobe): void {
   group.removeFromParent();

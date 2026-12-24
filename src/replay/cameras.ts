@@ -214,17 +214,18 @@ export function tremble(shot: Shot, t: number, force: number): Shot {
   return { ...shot, look: [shot.look[0] + wave(1) * off, shot.look[1] + wave(2.7) * off, shot.look[2] + wave(5.2) * off] };
 }
 
-/** From the tower, above the arms, looking out at the craft. When it is out of sight from there, from the ground under it. */
-export function fromTower(tower: Frame, spots: readonly Spot[], here: Frame, subject: Subject, reader: Reader): Shot {
+/** From the tower, above the arms, looking out at the craft: close by at the part that passes, or at `whole` of it. When it is out of sight from there, from the ground under it. */
+export function fromTower(tower: Frame, spots: readonly Spot[], here: Frame, subject: Subject, reader: Reader, whole = false): Shot {
   const away = sizeOf(into(tower, here.at));
   if (elevation(tower, here.at) < 1 && away > 20_000) return ground(spots, here, subject, reader);
   // close by, the part of the craft that is passing the camera; far off, all of it. From right below only its width is to be seen
   const { length, middle } = subject;
   const nose = turned(subject.state.turn, UP);
   const eye = into(here, tower.at);
+  const all = whole ? 1 : ease(150, 700, away);
   const along = Math.max(middle - length / 2, Math.min(middle + length / 2, dot(eye, nose) - 8));
   const seen = Math.sqrt(Math.max(0, 1 - dot(unit(eye), nose) ** 2));
-  return watch(tower, here, { ...subject, middle: mix(along, middle, ease(150, 700, away)), length: mix(length, Math.max(16, length * seen), ease(150, 700, away)) }, reader, 78, 1.9);
+  return watch(tower, here, { ...subject, middle: mix(along, middle, all), length: mix(length, Math.max(16, length * seen), ease(150, 700, away)) }, reader, 78, 1.9);
 }
 
 /** On the hull, looking down it to the engines, as the webcast does. The two points are in the craft's own metres, from its engines' end. */

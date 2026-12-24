@@ -110,8 +110,10 @@ export class UchusenReplay extends Base {
       if (name === "camera") this.redraw();
       return;
     }
-    if (name === "flight") void this.fetch();
-    else if (name === "at") {
+    if (name === "flight") {
+      this.name();
+      void this.fetch();
+    } else if (name === "at") {
       const t = readTime(after);
       if (t !== null) this.seek(t);
     } else if (name === "playing") {
@@ -313,7 +315,7 @@ export class UchusenReplay extends Base {
     for (const key of ["height", "speed", "away", "engines"] as const) nodes.numbers[key][0].textContent = say(language, key);
     nodes.range.setAttribute("aria-label", say(language, "bar"));
     nodes.marks.ship.lastElementChild!.textContent = say(language, "ship");
-    nodes.marks.booster.lastElementChild!.textContent = say(language, "booster");
+    nodes.marks.booster.lastElementChild!.textContent = say(language, this.flight.startsWith("falcon") ? "stage" : "booster");
   }
 
   private async fetch(): Promise<void> {

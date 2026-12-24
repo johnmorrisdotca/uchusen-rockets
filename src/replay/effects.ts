@@ -75,6 +75,7 @@ uniform float uThin;
 uniform float uPower;
 uniform float uFloor;
 uniform vec3 uHot;
+uniform vec3 uFan;
 uniform vec3 uCool;
 varying float vT;
 varying float vFace;
@@ -89,7 +90,7 @@ void main() {
   float ragged = mix(1.0, 0.45 + 1.1 * lick, smoothstep(0.02, 0.45, vT));
   float white = exp(-vT * mix(4.5, 16.0, uThin));
   // in thin air there is little left to burn with: the plume is a pale, nearly clear fan, blue-violet at its edge and faintly orange along its middle
-  vec3 fan = mix(vec3(0.36, 0.4, 0.95), vec3(1.0, 0.66, 0.45), core * (1.0 - vT) * 0.8);
+  vec3 fan = mix(uFan, vec3(1.0, 0.66, 0.45), core * (1.0 - vT) * 0.8);
   vec3 tone = mix(mix(uCool, fan, smoothstep(0.15, 0.7, uThin)), uHot, clamp(core * white * 1.4, 0.0, 1.0));
   float strength = core * along * ragged * mix(1.5, 0.13 + 1.6 * white, uThin) * uPower;
   gl_FragColor = vec4(tone * strength, 1.0);${OUT}
@@ -135,7 +136,7 @@ export class Plume {
   /** The glare of the burning engines, brightest from right behind them. */
   private flare: Mesh<BufferGeometry, ShaderMaterial>;
 
-  constructor(hot = "#ffe9c9", cool = "#ff7a2c") {
+  constructor(hot = "#ffe9c9", cool = "#ff7a2c", fan = "#a2aaf9") {
     const material = new ShaderMaterial({
       vertexShader: PLUME_VERTEX,
       fragmentShader: PLUME_FRAGMENT,
@@ -143,7 +144,7 @@ export class Plume {
       depthWrite: false,
       side: DoubleSide,
       blending: AdditiveBlending,
-      uniforms: { uRadius: { value: 1 }, uLong: { value: 1 }, uThin: { value: 0 }, uTime: { value: 0 }, uPower: { value: 0 }, uFloor: { value: -1e9 }, uHot: { value: new Color(hot) }, uCool: { value: new Color(cool) } },
+      uniforms: { uRadius: { value: 1 }, uLong: { value: 1 }, uThin: { value: 0 }, uTime: { value: 0 }, uPower: { value: 0 }, uFloor: { value: -1e9 }, uHot: { value: new Color(hot) }, uCool: { value: new Color(cool) }, uFan: { value: new Color(fan) } },
     });
     this.mesh = new Mesh(sleeve(36, 24), material);
     this.mesh.frustumCulled = false;

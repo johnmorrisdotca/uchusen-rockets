@@ -1,5 +1,7 @@
-// The launch site's steel: the tower with arms that close, the mount, the tanks and the other tower.
+// What a rocket leaves from and comes back to: Starbase's tower with arms that close, its mount and tanks and the other tower, a plain stand for other pads, and the drone ship.
 import { Group, Mesh, type Object3D } from "three";
+import { DRONESHIP_BUILDS } from "../model/landing.ts";
+import type { Piece } from "../model/pieces.ts";
 import { STARBASE_BUILDS } from "../model/starbase.ts";
 import { TOWER_BUILDS, TOWER_X } from "../model/tower.ts";
 import { drawn, drop, painted, type Wardrobe } from "./craft.ts";
@@ -59,6 +61,7 @@ export class LaunchTower {
   private wardrobe: Wardrobe;
   private held: Group[];
   private gone = false;
+  painted = false;
 
   constructor(wardrobe: Wardrobe) {
     this.wardrobe = wardrobe;
@@ -83,6 +86,7 @@ export class LaunchTower {
     if (this.gone) return;
     this.held = parts;
     this.swing = this.stand();
+    this.painted = true;
   }
 
   /** `closed` runs from 0, the arms wide, to 1, against the hull; `rails` is the height of the rails over the ground. */
@@ -94,10 +98,11 @@ export class LaunchTower {
   }
 
   /** The tower and mount again, for the pad beside this one. They share this one's shapes. */
-  twin(): Group {
+  twin(first: boolean): Group {
     const group = new Group();
     for (const one of this.held.slice(0, 2)) group.add(one.clone());
-    group.position.set(-FROM_TOWER_1[0], 0, -FROM_TOWER_1[1]);
+    const side = first ? 1 : -1;
+    group.position.set(side * FROM_TOWER_1[0], 0, side * FROM_TOWER_1[1]);
     group.rotation.y = -35 * RAD;
     return group;
   }
@@ -109,10 +114,34 @@ export class LaunchTower {
   }
 }
 
-/** The tanks between the two towers. */
+/** The tanks between the two towers, from tower 1. */
 export function tanks(wardrobe: Wardrobe): Group {
   const farm = STARBASE_BUILDS[0]!.parts.find((part) => part.slot === "tank-farm")!;
-  const { group } = drawn(farm.pieces(), wardrobe);
-  group.position.set(-FROM_TOWER_1[0], 0, -FROM_TOWER_1[1]);
-  return group;
+  return drawn(farm.pieces(), wardrobe).group;
+}
+
+/** Two walls with the flames let out between them, and what holds the stage over them: only something to stand on, no drawing of a real pad. `top` is where the engines' end is. */
+export function stand(wardrobe: Wardrobe, top: number): Group {
+  const box = (material: "concrete" | "dark", x: readonly [number, number], y: readonly [number, number], z: readonly [number, number]): Piece => ({ kind: "plate", material, frame: { o: [0, (y[0] + y[1]) / 2, 0], u: [1, 0, 0], v: [0, 0, 1], w: [0, 1, 0] }, outline: [[x[0], z[0]], [x[1], z[0]], [x[1], z[1]], [x[0], z[1]]], thickness: y[1] - y[0] });
+  const pieces = [1, -1].flatMap((side) => {
+    const across = (from: number, to: number): [number, number] => (side > 0 ? [from, to] : [-to, -from]);
+    return [box("concrete", across(3.2, 7), [0, top - 0.8], [-11, 11]), box("dark", across(1.7, 5), [top - 0.8, top + 0.6], [-1.1, 1.1])];
+  });
+  return drawn(pieces, wardrobe).group;
+}
+
+/** How deep the drone ship lies in the water, and so how high its deck is over the sea: its feet stand where the path ends. */
+const DRAFT = 2;
+const SHIP = DRONESHIP_BUILDS[0]!.parts.find((part) => part.slot === "deck")!;
+export const DECK = SHIP.height - DRAFT;
+/** Where the camera on it stands: at one end, over the wall that keeps the flames off, in the ship's own metres. */
+export const ON_DECK = [37.6, DECK + 5.6, 11] as const;
+
+/** The drone ship, with no name or mark, its own height 0 at the waterline. */
+export function droneShip(wardrobe: Wardrobe): Group {
+  const { group } = drawn(SHIP.pieces(), wardrobe);
+  group.position.y = -DRAFT;
+  const afloat = new Group();
+  afloat.add(group);
+  return afloat;
 }

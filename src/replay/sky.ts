@@ -48,6 +48,7 @@ uniform sampler2D uRegion;
 uniform vec3 uFromLow;
 uniform mat3 uLowTurn;
 uniform float uLow;
+uniform float uTime;
 uniform float uHigh;
 uniform float uLift;
 uniform float uDisc;
@@ -81,6 +82,12 @@ float puffs(vec2 at) {
   float d = 0.5 * noise(at * 0.5) + 0.27 * noise(at * 1.35 + 5.1) + 0.15 * noise(at * 3.4 + 1.7) + 0.08 * noise(at * 9.1 + 8.3) + 0.035 * (noise(at * 27.0 + 2.9) - 0.5);
 #endif
   return smoothstep(0.71 - 0.2 * where, 0.89 - 0.12 * where, d);
+}
+
+// the slope of small waves so many metres long, none where they are too small to see
+vec2 swell(vec2 p, float long_, float dot_, float drift) {
+  vec2 q = p / long_ + vec2(drift, 0.6 * drift);
+  return vec2(noise(q + vec2(0.5, 0.0)) - noise(q - vec2(0.5, 0.0)), noise(q + vec2(0.0, 0.5)) - noise(q - vec2(0.0, 0.5))) * (1.0 - smoothstep(0.3, 0.9, dot_ / long_));
 }
 
 // one of the photographs of the ground: its colour, and in w how much of it is seen here, less towards its edges
@@ -226,14 +233,30 @@ void main() {
     }
 #endif
     vec3 sky = uLight * vec3(0.05, 0.09, 0.17) * smoothstep(-0.12, 0.35, high);
-      float view = max(dot(-round, up), 0.0);
     // the sea: dark, with the sky in it at a low angle and the Sun on its waves
     float bare = wet * (1.0 - cloud);
+    vec3 face = up;
+    float crest = 0.0;
+#ifndef ROUND
+    if (bare > 0.0 && ground < 60.0) {
+      vec2 p = (uFromLow + uLowTurn * seen * (ground / stretch) * 1000.0).xz;
+      float dot_ = max(length(dFdx(p)), length(dFdy(p)));
+      vec2 slope = 0.07 * swell(p, 52.0, dot_, uTime * 0.06) + 0.13 * swell(p, 12.0, dot_, uTime * 0.16);
+#ifndef LIGHT
+      slope += 0.16 * swell(p, 2.7, dot_, uTime * 0.4);
+#endif
+      face = normalize(up - uEarth * (vec3(slope.x, 0.0, slope.y) * uLowTurn));
+      vec2 q = vec2(0.8 * p.x + 0.6 * p.y, 0.8 * p.y - 0.6 * p.x);
+      crest = smoothstep(0.34, 0.62, noise(q * vec2(0.05, 0.13) + uTime * 0.05) * rough(q * vec2(0.35, 0.8) - uTime * 0.1)) * (1.0 - smoothstep(0.5, 3.0, dot_)) * bare;
+    }
+#endif
+    float view = max(dot(-round, face), 0.0);
     float mirror = 0.02 + 0.98 * pow(1.0 - view, 5.0);
     vec3 half_ = normalize(uSun - round);
-    float glint = pow(max(dot(half_, up), 0.0), mix(90.0, 260.0, smoothstep(0.0, 40.0, ground)));
+    float glint = pow(max(dot(half_, face), 0.0), mix(90.0, 260.0, smoothstep(0.0, 40.0, ground)));
     vec3 lit = base * (sun * max(high, 0.0) + sky) / 3.14159;
-    lit = mix(lit, base * 0.55 * (sun * max(high, 0.0) + sky) / 3.14159 + min(mirror, 0.4) * uLight * vec3(0.045, 0.085, 0.15) * smoothstep(-0.1, 0.25, high) + sun * glint * (0.25 + 3.0 * mirror) * mix(1.0, 0.3, smoothstep(1500.0, 9000.0, ground)) * step(0.0, high), bare);
+    lit = mix(lit, base * 0.55 * (sun * max(high, 0.0) + sky) / 3.14159 + min(mirror, 0.4) * uLight * mix(vec3(0.075, 0.115, 0.17), vec3(0.035, 0.07, 0.13), sqrt(max(dot(reflect(round, face), up), 0.0))) * smoothstep(-0.1, 0.25, high) + sun * glint * (0.25 + 3.0 * mirror) * mix(1.0, 0.3, smoothstep(1500.0, 9000.0, ground)) * step(0.0, high), bare);
+    lit = mix(lit, vec3(0.55, 0.62, 0.66) * (sun * max(high, 0.0) + sky) / 3.14159, crest * 0.35);
     lit = mix(lit, vec3(0.86) * (sun * max(high * 0.85 + 0.1, 0.0) + sky * 1.4) / 3.14159, cloud);
     float night = 1.0 - smoothstep(-0.14, 0.02, high);
     if (uHas.y > 0.5 && night > 0.0) {
@@ -360,6 +383,7 @@ function uniformsOf() {
     uFromLow: { value: new Vector3() },
     uLowTurn: { value: new Matrix3() },
     uLow: { value: 0 },
+    uTime: { value: 0 },
     uHigh: { value: 1 },
     uLift: { value: 0 },
     uDisc: { value: 1 },

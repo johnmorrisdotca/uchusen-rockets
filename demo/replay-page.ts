@@ -29,7 +29,6 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 const entry = (): FlightPathEntry => FLIGHT_PATHS.find((one) => one.id === replay.flight) ?? FLIGHT_PATHS[0];
 const both = (key: string) => ({ label: word("en", key), labelJa: word("ja", key) });
-choices.camera.options = ["chase", "ground", "tower", "board", "map"].map((value) => ({ value, ...both(`rpCamera_${value}`) }));
 choices.coast.options = ["fast", "flown"].map((value) => ({ value, ...both(`rpCoast_${value}`) }));
 
 /** What was asked for before the flight had come: a time, or the last two minutes. */
@@ -50,6 +49,9 @@ function speak(): void {
   choices.follow.options = crafts.map((craft) => ({ value: craft, ...both(`rpCraft_${name(craft)}`) })).reverse();
   choices.follow.hidden = crafts.length < 2;
   choices.follow.value = replay.follow;
+  // the tower's camera is the drone ship's where a stage lands on one
+  choices.camera.options = ["chase", "ground", "tower", "board", "map"].map((value) => ({ value, ...both(`rpCamera_${value === "tower" && one.rocket !== "starship" ? "deck" : value}`) }));
+  choices.camera.value = replay.camera;
   const day = replay.liftoff ? new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(new Date(replay.liftoff)) : "";
   about.textContent = [day, ...crafts.map((craft) => word(language, `rpTold_${name(craft)}_${one.ends[craft]}`))].filter(Boolean).join(language === "ja" ? "。" : ". ").replace(/。。/g, "。");
   find("landing").textContent = word(language, one.ends[replay.follow] === "lost" ? "rpLast" : "rpLanding");

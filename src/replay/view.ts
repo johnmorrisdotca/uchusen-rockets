@@ -1,5 +1,5 @@
 // The picture of the flight view. Two passes: what is far (the Earth, the air, the Sun, stars and the track, in kilometres from the eye), and then, over it, what is near (the craft, the tower, flames, in metres from the followed craft). Every place is worked out in double precision first and only differences go to the graphics card, so nothing shakes. It draws when it is told to and never by itself.
-import { ACESFilmicToneMapping, BoxGeometry, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Scene, ShadowMaterial, CircleGeometry, SphereGeometry, MeshBasicMaterial, SRGBColorSpace, TextureLoader, Vector3, type WebGLRenderTarget, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, BoxGeometry, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Scene, ShadowMaterial, CircleGeometry, SphereGeometry, MeshBasicMaterial, SRGBColorSpace, TextureLoader, Vector3, type WebGLRenderTarget, WebGLRenderer } from "three";
 import { PartPlumes, PlumeKit } from "../element/plumes.ts";
 import { pickBells } from "../engines.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
@@ -9,12 +9,12 @@ import { pixelRatioFor } from "../pixels.ts";
 import { darkness, EARTH_KM, hazeBetween, throughAir } from "./air.ts";
 import { between, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, sideAt, type Sides, sidesOf, type Spot, spotsOf, type Subject, tremble } from "./cameras.ts";
 import { endOf, type Timeline } from "./clock.ts";
-import { drawn, drop, type Mover, painted, turnParts, Wardrobe } from "./craft.ts";
+import { drawn, drop, type Mover, moves, painted, turnParts, Wardrobe } from "./craft.ts";
 import { Cloud, EntryGlow, Plume, Wisps } from "./effects.ts";
-import { padMap, siteOf, wrapGround } from "./ground.ts";
+import { FROM_TOWER_1, padMap, siteOf, wrapGround } from "./ground.ts";
 import { add, ease, type Frame, frameAt, heightOf, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
 import { armsAt, glowAt, HELD, poseAt, pressureAt } from "./pose.ts";
-import { LaunchTower, tanks } from "./site.ts";
+import { DECK, droneShip, LaunchTower, ON_DECK, stand, tanks } from "./site.ts";
 import { Sky, wrapEarth } from "./sky.ts";
 import { Stars, Way } from "./track.ts";
 import type { CraftDraw, Rocket } from "./vehicles.ts";
@@ -91,9 +91,14 @@ export class ReplayView {
   private wisps = new Wisps();
   private shade: Mesh<CircleGeometry, ShadowMaterial>;
   private site = new Group();
-  private tower: LaunchTower;
+  /** Starbase's steel, made when a flight from there is first shown. */
+  private tower: LaunchTower | null = null;
   private twin: Group | null = null;
-  private tanks: Group;
+  private tanks: Group | null = null;
+  /** What another rocket leaves from, and the ship it lands on. */
+  private mount: Group | null = null;
+  private afloat: Group | null = null;
+  private rocket: Rocket | null = null;
   private parts: Partial<Record<"ship" | "booster", Part>> = {};
   private glow: EntryGlow | null = null;
   private ways: Way[] = [];
@@ -105,7 +110,12 @@ export class ReplayView {
   /** The pad and the places where the craft come down: the low clouds are laid out round the nearest. */
   private lands: Frame[] = [];
   private towerEye: Frame = frameAt(0, 0, 0);
+  /** The water where the drone ship lies, and how it lies there. */
+  private sea: Frame = frameAt(0, 0, 0);
+  private deckTurn = 0;
   private rails = 123;
+  /** The flight leaves from Starbase's second pad. */
+  private second = false;
   private size = { width: 1, height: 1, ratio: 1 };
   private slow = 1;
   private states: Record<"ship" | "booster", CraftState> = { ship: emptyState(), booster: emptyState() };
@@ -147,21 +157,8 @@ export class ReplayView {
     this.shade.position.y = 0.05;
     this.shade.receiveShadow = true;
     this.shade.visible = !options.light;
-    this.tower = new LaunchTower(this.wardrobe);
-    this.tanks = tanks(this.wardrobe);
-    this.site.add(this.tower.group, this.tanks, this.shade, this.cloud.mesh);
-    this.near.add(this.sun, this.sun.target, this.fill, this.site, this.wisps.mesh);
-    this.shadows(this.site);
-    void this.tower.paint(`${options.assets}models/`).then(
-      () => {
-        if (this.gone) return;
-        this.twin = this.tower.twin();
-        this.site.add(this.twin);
-        this.shadows(this.site);
-        options.changed();
-      },
-      () => undefined,
-    );
+    this.site.add(this.shade);
+    this.near.add(this.sun, this.sun.target, this.fill, this.site, this.wisps.mesh, this.cloud.mesh);
     if (options.earth) this.pictures(options.earth, anisotropy);
   }
 
@@ -183,9 +180,54 @@ export class ReplayView {
       );
   }
 
+  /** What stands at the pad and where the craft comes down, for this flight. */
+  private build(rocket: Rocket, longitude: number, path: FlightPath): void {
+    const { wardrobe } = this;
+    const starbase = rocket.pad === "tower";
+    if (starbase && !this.tower) {
+      const tower = new LaunchTower(wardrobe);
+      this.tower = tower;
+      this.tanks = tanks(wardrobe);
+      this.site.add(tower.group, this.tanks);
+      this.shadows(this.site);
+      void tower.paint(`${this.options.assets}models/`).then(
+        () => {
+          if (this.gone) return;
+          this.pair();
+          this.shadows(this.site);
+          this.options.changed();
+        },
+        () => undefined,
+      );
+    }
+    this.second = longitude < -97.156;
+    this.pair();
+    if (this.tower && this.tanks) {
+      this.tower.group.visible = this.tanks.visible = starbase;
+      this.tanks.position.set(this.second ? -FROM_TOWER_1[0] : 0, 0, this.second ? -FROM_TOWER_1[1] : 0);
+    }
+    if (!starbase) {
+      this.mount = stand(wardrobe, craftAt(path, "stack", 0).base);
+      this.site.add(this.mount);
+      this.shadows(this.mount);
+    }
+    if (path.tracks.booster?.ending === "landed") {
+      this.afloat = droneShip(wardrobe);
+      this.near.add(this.afloat);
+      this.shadows(this.afloat);
+    }
+  }
+
+  /** The other of Starbase's two towers, on the side where it is from this pad. */
+  private pair(): void {
+    this.twin?.removeFromParent();
+    this.twin = this.tower?.painted ? this.tower.twin(!this.second) : null;
+    if (this.twin && this.rocket?.pad === "tower") this.site.add(this.twin);
+  }
+
   private shadows(group: Group): void {
     group.traverse((node) => {
-      if (node instanceof Mesh && node !== this.shade && node !== this.cloud.mesh) node.castShadow = node.receiveShadow = true;
+      if (node instanceof Mesh && node !== this.shade) node.castShadow = node.receiveShadow = true;
     });
   }
 
@@ -194,6 +236,7 @@ export class ReplayView {
     const turn = ++this.loading;
     this.clear();
     this.path = path;
+    this.rocket = rocket;
     for (const follow of ["ship", "booster"] as const) {
       this.sides[follow] = sidesOf(path, follow);
       this.spots[follow] = spotsOf(path, follow, this.sides[follow]!, endOf(path, follow));
@@ -203,20 +246,17 @@ export class ReplayView {
     // the tiles face away from the tower
     const tiles = turned(start.turn, [0, 0, 1]);
     this.padTurn = Math.atan2(-tiles[2], tiles[0]);
+    this.build(rocket, start.longitude, path);
+    const { at: _, ...axes } = this.pad;
     const eye = this.fromPad([-19, 0, 8.6]);
-    this.towerEye = (() => {
-      const [x, y, z] = outOf(this.pad, [eye[0], 131, eye[2]]);
-      const { at: _, ...axes } = this.pad;
-      return { at: [x, y, z], ...axes };
-    })();
-    this.rails = 123;
+    this.towerEye = { at: outOf(this.pad, [eye[0], 131, eye[2]]), ...axes };
     for (const craft of ["booster", "ship"] as const) {
       const track = path.tracks[craft];
       const draw = rocket[craft];
       const { group: shape, movers } = drawn(draw.pieces, this.wardrobe, draw.tiled);
       const [group, body] = [new Group(), new Group()];
       const flames = new PartPlumes(this.kit, draw.bells, rocket.flame);
-      const plume = new Plume();
+      const plume = rocket.flame === "kerosene" ? new Plume("#fff0c4", "#ff8a2a", "#e0a684") : new Plume();
       const pivot = track?.pivot ?? path.tracks.stack.pivot;
       body.position.y = -pivot;
       body.add(shape, flames.group, plume.mesh);
@@ -228,7 +268,7 @@ export class ReplayView {
       if (draw.file)
         void painted(`${this.options.assets}models/${draw.file}`, this.wardrobe, draw.tiled).then(
           (model) => {
-            if (this.gone || turn !== this.loading) return drop(model.group, this.wardrobe);
+            if (this.gone || turn !== this.loading || (draw.folding && !moves(model, part))) return drop(model.group, this.wardrobe);
             drop(part.shape, this.wardrobe);
             part.shape = model.group;
             part.movers = model.movers;
@@ -249,6 +289,15 @@ export class ReplayView {
       const last = craftAt(path, craft, endOf(path, craft));
       return frameAt(last.latitude, last.longitude, 0);
     })];
+    if (this.afloat) {
+      const last = craftAt(path, "booster", endOf(path, "booster"));
+      this.sea = frameAt(last.latitude, last.longitude, 0);
+      // broadside, a little turned, to the camera that follows the stage down
+      this.deckTurn = (90 - (sideAt(this.sides.booster!, last.t) + 65)) * RAD;
+      const [c, z] = [Math.cos(this.deckTurn), Math.sin(this.deckTurn)];
+      const { at: __, ...level } = this.sea;
+      this.towerEye = { at: outOf(this.sea, [ON_DECK[0] * c + ON_DECK[2] * z, ON_DECK[1], ON_DECK[2] * c - ON_DECK[0] * z]), ...level };
+    }
     this.ground(start.latitude, start.longitude, turn);
     this.reflected.sun = Number.NaN;
   }
@@ -296,6 +345,8 @@ export class ReplayView {
     this.glow = null;
     for (const way of this.ways) way.dispose();
     this.ways = [];
+    for (const group of [this.mount, this.afloat]) if (group) drop(group, this.wardrobe);
+    this.mount = this.afloat = null;
   }
 
   resize(width: number, height: number): void {
@@ -319,7 +370,9 @@ export class ReplayView {
   private shot(path: FlightPath, line: Timeline, here: Frame, subject: Subject, looking: Looking, rate: number): Shot {
     const { follow, reader } = looking;
     const lowest = subject.state.t < path.parted ? craftAt(path, "stack", subject.state.t).base : subject.state.base;
-    const camera = looking.camera === "tower" && !looking.kept && lowest > (subject.state.climb < 0 ? 1.7 * CLEAR : CLEAR) ? "ground" : looking.camera;
+    // a drone ship's camera has nothing to see of the launch, hundreds of kilometres away
+    const out = (!looking.kept && lowest > (subject.state.climb < 0 ? 1.7 * CLEAR : CLEAR)) || (this.afloat && subject.state.t < path.parted);
+    const camera = looking.camera === "tower" && out ? "ground" : looking.camera;
     const aspect = this.size.width / this.size.height;
     const { state } = subject;
     const plain: Reader = { yaw: 0, tilt: 0, zoom: 1 };
@@ -331,7 +384,7 @@ export class ReplayView {
     const side = sideAt(this.sides[follow]!, state.t);
     const away = sizeOf(into(here, this.pad.at));
     const end = endOf(path, follow);
-    const near = camera === "ground" ? ground(this.spots[follow]!, here, subject, reader, Math.max(ease(38, 16, state.t), ease(end - 13, end - 7, state.t))) : camera === "tower" ? fromTower(this.towerEye, this.spots[follow]!, here, subject, reader) : chase(subject, side, away < 3_000 ? 172 : 0, reader, aspect);
+    const near = camera === "ground" ? ground(this.spots[follow]!, here, subject, reader, Math.max(ease(38, 16, state.t), ease(end - 13, end - 7, state.t))) : camera === "tower" ? fromTower(this.towerEye, this.spots[follow]!, here, subject, reader, this.afloat !== null) : chase(subject, side, away < 3_000 && this.rocket?.pad === "tower" ? 172 : 0, reader, aspect);
     const back = drawnBack(rate);
     if (back > 0) return between(near, map(path, follow, line, here, state.t, plain, aspect), back);
     // engines close to the ground and to the camera
@@ -382,6 +435,7 @@ export class ReplayView {
     this.look(eye, here, sun);
     uniforms.uHigh.value = ease(6, 60, eyeKm);
     uniforms.uLow.value = ease(62, 28, eyeKm);
+    uniforms.uTime.value = Math.abs(t) % 5_000;
     const [nearest] = this.lands.map((land) => ({ land, away: sizeOf(into(here, land.at)) })).sort((a, b) => a.away - b.away);
     const land = nearest!.land;
     uniforms.uFromLow.value.set(...into(land, eye));
@@ -502,10 +556,14 @@ export class ReplayView {
       const part = this.parts[craft]!;
       const state = states[craft];
       const track = path.tracks[craft];
+      if (craft === "ship" && !track) {
+        this.fly(path, here, t, states.booster, part, seconds);
+        continue;
+      }
       const frame = frameAt(state.latitude, state.longitude, state.height);
       const at = into(here, frame.at);
       const away = sizeOf(at);
-      const over = state.phase === "ended" && t > endOf(path, craft) + (track?.ending === "caught" ? HELD : 6);
+      const over = state.phase === "ended" && t > endOf(path, craft) + (track?.ending === "caught" || track?.ending === "landed" ? HELD : 6);
       part.group.visible = away < 40_000 && !over && (joined || Boolean(track));
       if (!part.group.visible) continue;
       part.group.position.set(...at);
@@ -517,7 +575,7 @@ export class ReplayView {
       part.body.position.y = -pivot;
       turnParts(part.movers, poseAt(path, craft, state, part.draw.folding));
       const burning = joined && craft === "ship" ? 0 : state.engines;
-      const floor = -frameHeight(here, this.pad, state.height);
+      const floor = -state.height + (this.afloat && state.base < 3_000 && t > path.parted ? DECK : 0);
       const lit = pickBells(part.draw.bells, burning);
       part.flames.light(lit);
       part.plume.set(Math.max(0, ...lit.map((bell) => Math.hypot(bell.x, bell.z) + bell.exit)), pressureAt(state.base), seconds, floor);
@@ -537,33 +595,60 @@ export class ReplayView {
       (uniforms.uToSun!.value as Vector3).copy(this.sun.position).sub(this.sun.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
     }
 
-    const at = into(here, this.pad.at);
-    const away = sizeOf(at);
-    this.site.visible = away < 60_000;
-    if (!this.site.visible) return;
-    this.site.position.set(...at);
-    const [a, b, c] = [turnInto(here, this.pad.east), turnInto(here, this.pad.up), turnInto(here, this.pad.south)];
-    this.site.quaternion.setFromRotationMatrix(turnHere.set(a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1));
-    this.tower.group.rotation.y = this.padTurn;
-    this.tower.set(armsAt(path, t), this.rails);
-    this.clouds(path, t);
+    this.site.visible = true;
+    set(this.site, here, this.pad);
+    if (this.mount) this.mount.rotation.y = this.padTurn;
+    if (this.tower) {
+      this.tower.group.rotation.y = this.padTurn;
+      this.tower.set(armsAt(path, t), this.rails);
+    }
+    if (this.afloat) {
+      this.afloat.visible = true;
+      set(this.afloat, here, this.sea);
+      this.afloat.rotateY(this.deckTurn);
+    }
+    this.clouds(path, here, t);
   }
 
-  /** The steam of the launch, and what the last engines blow up under a craft that comes back to the tower. */
-  private clouds(path: FlightPath, t: number): void {
+  /** The upper stage of a rocket whose path is only the first stage's: it goes on ahead along the way the stack pointed when they parted, its engine lit after a few seconds, until it is out of sight. Both only fall in that time, so the first stage's own path is what it is measured from. */
+  private fly(path: FlightPath, here: Frame, t: number, first: CraftState, part: Part, seconds: number): void {
+    const since = t - path.parted;
+    part.group.visible = since < 75;
+    if (!part.group.visible) return;
+    const joined = since < 0;
+    const as = joined ? first : craftAt(path, "stack", path.parted - 0.01);
+    const own = frameAt(as.latitude, as.longitude, as.height);
+    const nose = turned(as.turn, [0, 1, 0]);
+    const ahead = joined ? 0 : 1.5 * since + 4 * Math.max(0, since - 7) ** 2;
+    const from = joined ? own.at : frameAt(first.latitude, first.longitude, first.height).at;
+    const out = add(outOf(own, nose), own.at, -1);
+    set(part.group, here, { ...own, at: add(from, out, ahead) });
+    part.group.visible = sizeOf(into(here, add(from, out, ahead))) < 40_000;
+    part.group.quaternion.multiply(new Quaternion(...as.turn));
+    part.body.position.y = this.rocket!.mate - path.tracks.stack.pivot;
+    const lit = since > 7 ? part.draw.bells : [];
+    part.flames.light(lit);
+    part.plume.set(Math.max(0, ...lit.map((bell) => bell.exit)), 0, seconds, -1e9);
+    part.plume.mesh.position.y = Math.min(...part.draw.bells.map((bell) => bell.y), 0) + 0.2;
+  }
+
+  /** The steam of the launch, and what the last engines blow up where a craft comes down. */
+  private clouds(path: FlightPath, here: Frame, t: number): void {
     const { uniforms } = this.cloud.mesh.material;
     (uniforms.uWind!.value as Vector3).set(-2.4, 0, -1.2);
-    const ends = (["booster", "ship"] as const).filter((craft) => path.tracks[craft]?.ending === "caught").map((craft) => endOf(path, craft));
-    const back = ends.find((end) => t > end - 8 && t < end + 60);
-    if (back === undefined) this.cloud.set(t + 1.5, 9, 210, 0.6);
-    else this.cloud.set(t - back + 7.5, 6, 85, 0.42);
-    const fire = back === undefined ? ease(-1, 1, t) * ease(16, 5, t) : 0.25 * ease(back - 7, back - 5, t) * ease(back + 0.5, back - 0.5, t);
+    const big = this.rocket!.pad === "tower" ? 1 : 0.45;
+    const back = (["booster", "ship"] as const).map((craft) => ({ end: endOf(path, craft), ending: path.tracks[craft]?.ending })).find(({ end, ending }) => ending !== "lost" && ending !== undefined && t > end - 8 && t < end + 60);
+    if (!back) this.cloud.set(t + 1.5, 9, 210 * big, 0.6);
+    else if (back.ending === "landed") this.cloud.set(t - back.end + 5.5, 5, 40, 0.3);
+    else this.cloud.set(t - back.end + 7.5, 6, 85, 0.42);
+    set(this.cloud.mesh, here, back?.ending === "landed" ? { ...this.sea, at: outOf(this.sea, [0, DECK, 0]) } : this.pad);
+    const fire = back ? 0.25 * ease(back.end - 7, back.end - 5, t) * ease(back.end + 0.5, back.end - 0.5, t) : ease(-1, 1, t) * ease(16, 5, t);
     uniforms.uFire!.value.setRGB(1.6 * fire, 0.62 * fire, 0.2 * fire);
   }
 
   /** The glow of an entry, from how fast the ship meets how much air. */
   private heat(state: CraftState, joined: boolean, seconds: number): void {
-    const glow = joined || state.phase !== "flying" || state.climb > 200 ? 0 : glowAt(state.height, state.speed);
+    const glow = !this.glow || joined || state.phase !== "flying" || state.climb > 200 ? 0 : glowAt(state.height, state.speed);
     this.wardrobe.heat.value = glow * 0.55;
     if (!this.glow) return;
     const flat = Math.sqrt(Math.max(0, state.speed ** 2 - state.climb ** 2));
@@ -600,8 +685,8 @@ export class ReplayView {
   dispose(): void {
     this.gone = true;
     this.clear();
-    this.tower.dispose();
-    drop(this.tanks, this.wardrobe);
+    this.tower?.dispose();
+    if (this.tanks) drop(this.tanks, this.wardrobe);
     this.shade.geometry.dispose();
     this.shade.material.dispose();
     this.cloud.dispose();
@@ -630,5 +715,11 @@ function turnTo(out: Matrix3, to: Frame, from: Frame): void {
   out.set(a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]);
 }
 
-/** Height of the followed craft's origin over the ground at the pad: what the flames stop at. */
-const frameHeight = (here: Frame, pad: Frame, height: number): number => (sizeOf(into(here, pad.at)) < 30_000 ? height : 1e9);
+/** Stands a group at a place, turned as the place is, seen from another. Far off it is not drawn. */
+function set(group: Object3D, here: Frame, there: Frame): void {
+  const at = into(here, there.at);
+  group.visible = group.visible && sizeOf(at) < 60_000;
+  group.position.set(...at);
+  const [a, b, c] = [turnInto(here, there.east), turnInto(here, there.up), turnInto(here, there.south)];
+  group.quaternion.setFromRotationMatrix(new Matrix4().set(a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1));
+}
