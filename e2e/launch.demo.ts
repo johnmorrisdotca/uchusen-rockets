@@ -98,6 +98,14 @@ test("the choices are the family's buttons, stay in the address, and mean the sa
   expect(await read(page, (node) => [node.speed, node.slow, node.hints, node.camera].join(" "))).toBe("4 off off ground");
 });
 
+/** The word over the lever is clear of its handle, with the lever at the top. */
+const clear = async (page: Page, where: string) => {
+  const [word, handle] = await Promise.all([".lever p", ".hold"].map(async (css) => (await part(page, css).boundingBox())!));
+  // the words' own letters end where their padding begins
+  const under = await part(page, ".lever p").evaluate((node) => Number.parseFloat(getComputedStyle(node).paddingBottom));
+  expect(word!.y + word!.height - under, where).toBeLessThanOrEqual(handle!.y);
+};
+
 for (const [where, width, height] of [["a desk", 1440, 900], ["a small desk", 1280, 800]] as const)
   test(`the picture and every choice are on one screen of ${where}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -107,6 +115,7 @@ for (const [where, width, height] of [["a desk", 1440, 900], ["a small desk", 12
         const box = (await (id === "guide" ? page.locator("#guide") : button(page, id)).boundingBox())!;
         expect(box.y + box.height, `${id} ${query}`).toBeLessThanOrEqual(height);
       }
+      await clear(page, `${where} ${query}`);
     }
   });
 
@@ -119,6 +128,7 @@ test("on a phone the picture and every choice are on one screen, and nothing cov
       const box = (await button(page, id).boundingBox())!;
       expect(box.y >= 0 && box.y + box.height <= 844, `${id} ${query} ${JSON.stringify(box)}`).toBe(true);
     }
+    await clear(page, `a phone ${query}`);
     const boxes = await Promise.all([".dial", ".drop", ".lever", ".round"].map(async (css) => ({ css, ...(await part(page, css).boundingBox())! })));
     for (const a of boxes) {
       if (a.css !== ".round") expect(Math.min(a.width, a.height), a.css).toBeGreaterThanOrEqual(44);

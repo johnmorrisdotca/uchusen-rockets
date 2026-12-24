@@ -5,7 +5,7 @@ import { SOURCES } from "../src/data/sources.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { EQUATOR_M, metresToPlace, RAD } from "../src/flightpath/earth.ts";
 import { craftAt } from "../src/flightpath/state.ts";
-import { breakupOf, drift, lostAt } from "../src/launch/breakup.ts";
+import { breakupOf, drift, lostAt, trail } from "../src/launch/breakup.ts";
 import { advance, begin, type Fly, groundSpeed, type Help, heightOf, type Input, type Launch, launchOf, leftNow, massOf, orbitOf, secondsOf, turnBack } from "../src/launch/fly.ts";
 import { roundAt, wishAt } from "../src/launch/guide.ts";
 import { type Advice, adviceAt, busyAt, MEASURES, POINTS, type Reason, reasonOf, scoreOf } from "../src/launch/judge.ts";
@@ -15,6 +15,7 @@ import { LAUNCH_ROCKETS } from "../src/launch/rockets.ts";
 import { adviceOf, clockText, pointText, reasonText, valueText, WORDS } from "../src/launch/words.ts";
 import { length } from "../src/physics/vector.ts";
 import { frameAt } from "../src/replay/place.ts";
+import { loadRocket } from "../src/replay/vehicles.ts";
 
 const [ROCKET] = LAUNCH_ROCKETS;
 const REAL = await loadFlightPath(ROCKET.flight);
@@ -77,6 +78,12 @@ describe("the rocket", () => {
     near(groundSpeed(fly), 0, 1e-6);
     assert.equal(adviceAt(LAUNCH, fly, wishAt(LAUNCH, fly)), "power");
   });
+});
+
+test("the camera counts the upper stage's nozzle with it, which hangs under its tank", async () => {
+  const { pieces, hangs } = (await loadRocket("falcon-9", "block-5")).ship;
+  const lowest = Math.min(...pieces.flatMap((one) => (one.kind === "lathe" ? one.profile.map(([, y]) => y) : [])));
+  assert.ok(lowest < -2 && hangs! >= -lowest && hangs! < -lowest + 1, `${hangs} m, and the nozzle ends ${lowest} m down`);
 });
 
 describe("to orbit", () => {
@@ -197,10 +204,12 @@ describe("what goes wrong", () => {
       assert.equal(soon.chunks.length, 3);
       assert.deepEqual([soon.chunks[0]!.from, soon.chunks[2]!.to], [0, 48]);
       const far = Math.hypot(...drift(breakup, 6));
+      const behind = Math.hypot(...trail(breakup, 6));
       if (end === "fell") {
-        assert.equal(far, 0);
+        assert.deepEqual([far, behind], [0, 0]);
         for (const { at } of late.chunks) assert.ok(at[1] >= 1.83, "a part lies under the ground");
       } else assert.ok(far > 500 && drift(breakup, 60)[1] < drift(breakup, 6)[1], `${far}`);
+      assert.ok(end === "fell" || (behind > 0.5 * breakup.wide && behind < breakup.wide), `the fire is ${behind} m behind`);
       assert.ok(breakup.wide > 20 && breakup.lasts > 1);
     }
   });
@@ -261,7 +270,7 @@ describe("the small picture and the words", () => {
     }
     assert.equal(adviceOf("drop", "en"), "Drop the stage now");
     assert.match(reasonText("kept", "ja"), /第1段/);
-    assert.deepEqual([pointText(-6_370_000, "en"), pointText(640, "en"), pointText(Number.POSITIVE_INFINITY, "en")], ["−6,370 km", "640 m", "∞"]);
+    assert.deepEqual([pointText(-6_370_000, "en"), pointText(-1, "ja"), pointText(0, "en"), pointText(640, "en"), pointText(200_400, "en"), pointText(Number.POSITIVE_INFINITY, "en")], ["Under the ground", "地面の下", "0 m", "640 m", "200 km", "∞"]);
     assert.deepEqual([clockText(465), valueText("strain", 0.6, "en"), valueText("left", 6_360, "en")], ["7:45", "60%", "6,360 kg"]);
   });
 });

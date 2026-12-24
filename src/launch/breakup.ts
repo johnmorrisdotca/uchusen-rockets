@@ -1,7 +1,7 @@
 // What becomes of a rocket that breaks up in the air or falls back: its hull in three parts, and the fire of the propellant that it still had. No source gives how one comes apart: the size of the fire is measured (nasa-fireballs), the rest is this package's own choice. Pure.
 import { SPIN } from "../flightpath/earth.ts";
 import { fireballOf } from "../land/crash.ts";
-import { cross, sub, type Vec3 } from "../physics/vector.ts";
+import { cross, length, scale, sub, type Vec3 } from "../physics/vector.ts";
 import { add, type Frame, into, turned, turnInto } from "../replay/place.ts";
 import type { Lost } from "../replay/wreck.ts";
 import { type Fly, turnBack } from "./fly.ts";
@@ -25,6 +25,8 @@ const BREAKS = [0, 0.3, 0.64, 1] as const;
 const APART = [[-14, 5, 0.9], [2, -4, -0.6], [17, 6, 0.8]] as const;
 /** How soon the air slows what is left, a part of its speed each second, and the Earth's pull. */
 const [SLOWS, PULL] = [0.16, 9.8];
+/** How fast the air takes the fire back from the parts, metres a second for each one of their speed, and how far it gets, as a part of its width. */
+const [LAGS, BEHIND] = [0.35, 0.95];
 /** Only what mixes burns at once: the rest is lost as spray. */
 const BURNS = 0.1;
 
@@ -39,6 +41,14 @@ export function drift({ speed, down }: Breakup, s: number): Vec3 {
   if (down) return [0, 0, 0];
   const far = (1 - Math.exp(-SLOWS * s)) / SLOWS;
   return [speed[0] * far, speed[1] * far - (PULL * (s - far)) / SLOWS, speed[2] * far];
+}
+
+/** How far the fire is behind the parts: they fly on, and the air stops what burns. */
+export function trail({ speed, wide, down }: Breakup, s: number): Vec3 {
+  const fast = length(speed);
+  if (down || fast < 1) return [0, 0, 0];
+  const far = BEHIND * wide * (1 - Math.exp((-LAGS * fast * s) / (BEHIND * wide)));
+  return scale(speed, -far / fast);
 }
 
 /** What is left of it, so many seconds after it broke. */
@@ -59,6 +69,6 @@ export function lostAt(breakup: Breakup, s: number): Lost {
     // on the ground nothing goes under it
     return { from, to, mid, at: [at[0], down ? Math.max(radius, at[1]) : at[1], at[2]] as Vec3, turn: [w * sin + x * cos, y * cos + z * sin, z * cos - y * sin, w * cos - x * sin] as const };
   });
-  const heart = add(gone, nose, tall * (down ? 0.1 : 0.45));
+  const heart = add(add(gone, trail(breakup, s)), nose, tall * (down ? 0.1 : 0.45));
   return { home, t: s, tall, radius, chunks, bursts: [{ kind: "fire", at: heart, t: 0, wide, lasts }], fire: down ? { at: [heart[0], 1, heart[2]], t: 0.5, wide: wide * 0.2 } : null, scar: null };
 }

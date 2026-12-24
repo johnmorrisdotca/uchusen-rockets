@@ -7,10 +7,10 @@ import { type Reader, UNMOVED } from "../replay/cameras.ts";
 import { Pace, type Timeline, timelineOf } from "../replay/clock.ts";
 import { bindHands } from "../replay/hands.ts";
 import { openView } from "../replay/open.ts";
-import { frameAt } from "../replay/place.ts";
+import { add, ease, frameAt } from "../replay/place.ts";
 import type { Rocket } from "../replay/vehicles.ts";
 import type { ByHand, ReplayView } from "../replay/view.ts";
-import { type Breakup, breakupOf, drift, lostAt } from "./breakup.ts";
+import { type Breakup, breakupOf, drift, lostAt, trail } from "./breakup.ts";
 import { advance, begin, type Fly, groundSpeed, type Help, heightOf, type Launch, launchOf, leftNow, orbitOf, STEP, secondsOf, stageOf, type Wish } from "./fly.ts";
 import { wishAt } from "./guide.ts";
 import { type Advice, adviceAt, busyAt, MEASURES, type Measure, POINTS, reasonOf, type Score, scoreOf } from "./judge.ts";
@@ -83,6 +83,8 @@ const OFF = 0.14;
 /** Seconds after the end that the score comes, and that the picture goes on after a loss. */
 const SCORE_AT = { orbit: 1, lost: 3 } as const;
 const AFTER = 9;
+/** The camera draws back until so many times the width of the fire count as the craft's length. */
+const BACK = 1.5;
 /** Steps between two looks at what to say. */
 const THINKS = 6;
 /** The dial shows up to so many degrees to each side. */
@@ -596,12 +598,16 @@ export class UchusenLaunch extends Base {
     let hand: ByHand | undefined;
     if (broken) {
       craftAt(live.path, follow, t, this.state);
-      const gone = drift(broken, this.since);
+      const gone = add(drift(broken, this.since), trail(broken, this.since), 0.5);
       const [latitude, longitude] = [this.state.latitude + -gone[2] / 111_000, this.state.longitude + gone[0] / (111_000 * Math.cos(this.state.latitude * RAD))];
       Object.assign(this.state, { latitude, longitude, height: Math.max(4, this.state.height + gone[1]), base: Math.max(0, this.state.base + gone[1]), engines: 0 });
-      hand = { state: this.state, pose: { fins: 0, finsOut: 0, legs: 0 }, shot: null, arms: 0, dust: null, legs: null, lost: lostAt(broken, this.since) };
+      hand = { state: this.state, pose: { fins: 0, finsOut: 0, legs: 0 }, shot: null, tall: BACK * broken.wide * ease(0, 1.2, this.since), arms: 0, dust: null, legs: null, lost: lostAt(broken, this.since) };
     }
-    view.draw(this.line!, t, 1, { follow, camera: this.camera, reader: this.reader, kept: false, hand }, now);
+    // it makes room for the score: at the side, or on a phone over it
+    const at = SCORE_AT[broken ? "lost" : "orbit"];
+    const room = this.result ? ease(at - 0.6, at + 0.6, this.since) : 0;
+    const aside = width <= 480 ? { x: 0, y: 0.24 * room, wide: 1 + 0.5 * room } : { x: (-room * Math.min(430, width * 0.6)) / (2 * width), y: 0, wide: 1 + 0.2 * room };
+    view.draw(this.line!, t, 1, { follow, camera: this.camera, reader: this.reader, kept: false, hand, aside }, now);
   }
 
   /** The numbers and words of this moment, the dial, the lever and the small picture. */

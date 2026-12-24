@@ -99,7 +99,7 @@ describe("a launch on the page", () => {
     assert.equal(part("said").textContent, WORDS.en.ready);
     assert.equal(part("advice").textContent, "");
     assert.equal(part("hint").hidden, false);
-    assert.deepEqual(numbers(), { "Time (2×)": "T+0:00", Height: "0 m", Speed: "0 km/h", "Air load": "0%", "Highest point": "22 m", "Lowest point": "−6,370 km", Propellant: "395,700 kg" });
+    assert.deepEqual(numbers(), { "Time (2×)": "T+0:00", Height: "0 m", Speed: "0 km/h", "Air load": "0%", "Highest point": "22 m", "Lowest point": "Under the ground", Propellant: "395,700 kg" });
     assert.equal(part("stage").getAttribute("role"), "application");
     assert.equal(part("stage").getAttribute("aria-label"), WORDS.en.game);
     assert.equal(part("round").getAttribute("aria-label"), WORDS.en.orbit);

@@ -17,7 +17,9 @@ export const CSS = `${SHARED}
 .dial .way.back { left: 12px; }
 .dial .way.over-to { right: 12px; }
 .dial.back .way.back, .dial.over-to .way.over-to { color: #ffd166; opacity: 1; }
-.drop { right: 14px; bottom: 214px; width: auto; min-width: 56px; height: 48px; padding: 0 12px; border-radius: 12px; background: rgb(8 13 24 / .6); border: 2px solid rgb(255 255 255 / .75); box-sizing: border-box; display: grid; place-items: center; }
+/* clear of the handle at the top of the lever */
+.lever p { padding-bottom: 11px; }
+.drop { right: 14px; bottom: 222px; width: auto; min-width: 56px; height: 48px; padding: 0 12px; border-radius: 12px; background: rgb(8 13 24 / .6); border: 2px solid rgb(255 255 255 / .75); box-sizing: border-box; display: grid; place-items: center; }
 .drop p { position: static; padding: 0; }
 .drop.now { background: #7a1f14; border-color: #fff; }
 .centre { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); min-height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid rgb(255 255 255 / .75); background: rgb(8 13 24 / .75); color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
@@ -34,7 +36,7 @@ export const CSS = `${SHARED}
   .read { grid-template: auto auto auto auto / none; }
   .dial { left: 10px; bottom: 10px; width: 150px; height: 92px; }
   .drop { left: 170px; right: 84px; bottom: 10px; width: auto; max-width: 110px; min-width: 0; height: 52px; padding: 0 4px; margin: 0 auto; }
-  .stage > canvas.round { inset: 84px 6px auto auto; width: 92px; height: 92px; }
+  .stage > canvas.round { inset: 84px 6px auto auto; width: 82px; height: 82px; }
   .stage.flat > canvas.round { inset: 146px auto auto 50%; width: min(100cqw - 180px, 100cqh - 268px); }
   .stage:has(.score:not([hidden])) > canvas.round { inset: 10px auto auto 10px; }
   .stage:has(.score:not([hidden])) .read { display: none; }
@@ -47,6 +49,9 @@ export const CSS = `${SHARED}
   .score .total { font-size: 22px; }
   .score .note { margin-top: 5px; }
   .score th, .score td { padding-block: 3px; }
+}
+@container (max-height: 340px) {
+  .stage > canvas.round { width: 46px; height: 46px; }
 }
 @container (max-width: 340px) {
   .dial { width: 116px; }

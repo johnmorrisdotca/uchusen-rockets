@@ -47,7 +47,7 @@ Each control does the same thing at every moment and with every assist. **The le
 
 The small picture shows the way the rocket would go if its engines stopped now. Below the ground it is dashed. It grows as the rocket gets faster, and turns green when it no longer meets the air.
 
-**Highest point** and **Lowest point** are those of that same path. On the pad the lowest point is deep in the Earth. It comes up only when the rocket flies fast along the ground: that speed keeps it in orbit, not the height.
+**Highest point** and **Lowest point** are those of that same path. On the pad the lowest point is deep in the Earth, and as long as it is there the panel says "Under the ground" in place of a number. It comes up only when the rocket flies fast along the ground: that speed keeps it in orbit, not the height.
 
 **Air load** says how near the air is to breaking the rocket. At 100% it breaks.
 

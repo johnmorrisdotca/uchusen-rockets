@@ -62,8 +62,9 @@ export interface Small {
 export interface ByHand {
   state: CraftState;
   pose: RocketPose;
-  /** Null leaves it to the chosen camera. */
+  /** Null leaves it to the chosen camera, which then keeps `tall` metres in the picture. */
   shot: Shot | null;
+  tall?: number;
   /** How far the tower's arms have closed, 0 to 1. Below 0 they stand wider than for a launch. */
   arms: number;
   /** Seconds since its flame first blew up dust or spray, for how long it does, where, how many metres wide and how thick, 0 to 1. */
@@ -438,7 +439,7 @@ export class ReplayView {
     return [0, ...partings].map((from) => {
       const carrier = carrierAt(path, craft, from);
       const up = (id: string): number => (id === carrier ? 0 : craftOf(path, id)!.mount[1] + up(craftOf(path, id)!.from));
-      const ends = path.crafts.filter(({ id }) => carrierAt(path, id, from) === carrier).map(({ id }) => [up(id) - this.parts[id]!.pivot, up(id) - this.parts[id]!.pivot + tallAt(this.parts[id]!, from + 4)] as const);
+      const ends = path.crafts.filter(({ id }) => carrierAt(path, id, from) === carrier).map(({ id }) => [up(id) - this.parts[id]!.pivot - (this.parts[id]!.draw.hangs ?? 0), up(id) - this.parts[id]!.pivot + tallAt(this.parts[id]!, from + 4)] as const);
       const [bottom, top] = [Math.min(...ends.map(([low]) => low)), Math.max(...ends.map(([, high]) => high))];
       return { from, length: top - bottom, middle: (top + bottom) / 2 - up(craft) };
     });
@@ -524,7 +525,7 @@ export class ReplayView {
     if (camera === "map") return moved(map(path, follow, line, here, state.t, aspect), reader, here);
     const away = sizeOf(into(here, this.pad.at));
     const behind = () => chase(subject, sideAt(sides, state.t), away < 3_000 && this.rocket?.pad === "tower" ? 172 : 0, aspect);
-    const hull = camera === "board" && hullAt(path, draw, state.t, looking.hull ?? null);
+    const hull = camera === "board" && !looking.hand?.lost && hullAt(path, draw, state.t, looking.hull ?? null);
     if (hull) {
       const { yaw, tilt } = reader;
       const own = moved(onBoard(state, pivot, hull), { ...reader, yaw: 0, tilt: 0 }, here);
@@ -582,6 +583,7 @@ export class ReplayView {
     const { width, height } = box;
     const aspect = width / height;
     const subject: Subject = { state, ...this.spanAt(follow, t) };
+    subject.length = Math.max(subject.length, hand?.tall ?? 0);
     const shot = { ...(hand?.shot ?? this.shot(path, line, here, subject, looking, rate, aspect)) };
     const aside = looking.camera === "board" ? undefined : looking.aside;
     if (aside) shot.fov = (2 * Math.atan(Math.tan((shot.fov / 2) * RAD) * aside.wide)) / RAD;

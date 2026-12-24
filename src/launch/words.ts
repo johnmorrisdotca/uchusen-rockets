@@ -13,6 +13,7 @@ export const WORDS = {
     speed: "Speed",
     high: "Highest point",
     low: "Lowest point",
+    under: "Under the ground",
     left: "Propellant",
     strain: "Air load",
     tilt: "Lean",
@@ -83,6 +84,7 @@ export const WORDS = {
     speed: "速さ",
     high: "いちばん高い所",
     low: "いちばん低い所",
+    under: "地面の下",
     left: "推進剤",
     strain: "空気の力",
     tilt: "傾き",
@@ -102,13 +104,13 @@ export const WORDS = {
     "say-lean": "今、少しずつ傾けて：右",
     "say-over": "もっと傾けて：右",
     "say-back": "機首を上げて：左",
-    "say-bend": "空気に対して横を向きすぎです：進む方向に向けて",
-    "say-less": "この高さでは速すぎます：出力を下げて",
+    "say-bend": "横向きすぎです：進む方向へ向けて",
+    "say-less": "速すぎます：出力を下げて",
     "say-drop": "今、第1段を切りはなして",
-    "say-coast": "そのまま待って：まもなく第2段のエンジンがつきます",
+    "say-coast": "そのまま待って：まもなく第2段に点火",
     "say-off": "軌道に乗りました：今、エンジンを止めて",
     "say-nearly": "あと少し：印に合わせて",
-    "say-first": "順調です。次は空の第1段を切りはなします",
+    "say-first": "順調です。次は第1段を切りはなします",
     "say-second": "順調です。軌道に乗ったらエンジンを止めます",
     "say-dry": "推進剤がありません",
     "say-falls": "落ちています：機首を上げて",
@@ -121,12 +123,12 @@ export const WORDS = {
     "why-pushed": "低い所で速くなりすぎて、空気の力にたえられませんでした。高さ5～15 kmでは出力を下げてみてください。",
     "why-steep": "上に行きすぎて、横の速さが足りませんでした。上に行くだけでは必ず落ちてきます。もっと早く傾けてみてください。",
     "why-flat": "早く傾けすぎて、高さが足りませんでした。第1段が空になるまで、機首をもう少し上げておいてください。",
-    "why-kept": "空の第1段を切りはなさなかったため、第2段のエンジンがつきませんでした。空になったらすぐに切りはなしてください。",
+    "why-kept": "空になった第1段を切りはなさなかったため、第2段のエンジンがつきませんでした。空になったらすぐに切りはなしてください。",
     "why-short": "推進剤が残っているうちに第1段を切りはなしました。空になるまで待ってみてください。",
     "why-slow": "長い間、出力を下げたままでした。機体を支えるだけでも推進剤は減ります。空気がいちばん濃い所のほかは、出力を最大にしてみてください。",
     "why-stopped": "落ちずに回れる速さになる前に、エンジンが止まりました。いちばん低い所が150 kmを超えるまで、つけたままにしてみてください。",
     "why-weak": "機体を支える出力が足りませんでした。発射台から十分に離れるまで、レバーをいちばん上にしておいてください。",
-    reached: "横の速さは、軌道に必要な速さの{n}%まで、高さは{m}まで行きました。",
+    reached: "横の速さは、軌道に必要な速さの{n}%まで出て、高さは{m}に届きました。",
     of: "100点中{n}点",
     best: "この補助での最高点：{n}",
     first: "この補助での最高点です",
@@ -136,8 +138,8 @@ export const WORDS = {
     lean: "傾き",
     none: "なし",
     what: "項目",
-    yours: "あなた",
-    points: "点数",
+    yours: "今回",
+    points: "点",
     "row-low": "いちばん低い所",
     "row-round": "高い所と低い所の差",
     "row-left": "残った推進剤",
@@ -153,7 +155,7 @@ export const adviceOf = (advice: Advice, language: Language): string => say(lang
 export const reasonText = (reason: Reason, language: Language): string => say(language, `why-${reason}`);
 export const partText = (part: number): string => `${Math.round(part * 100)}%`;
 /** A height that may be under the ground or endless. */
-export const pointText = (m: number, language: Language): string => (Number.isFinite(m) ? (Math.abs(m) < 1_000 ? metresText(m, language) : `${Math.round(m / 1000).toLocaleString(language)} km`).replace("-", "−") : "∞");
+export const pointText = (m: number, language: Language): string => (m < 0 ? say(language, "under") : !Number.isFinite(m) ? "∞" : m < 1_000 ? metresText(m, language) : `${Math.round(m / 1000).toLocaleString(language)} km`);
 export const clockText = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 export const valueText = (key: Measure, value: number, language: Language): string => ({ low: pointText, round: pointText, left: kiloText, strain: partText })[key](value, language);
 export type { Language, LaunchState };
