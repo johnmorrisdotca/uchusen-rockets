@@ -24,6 +24,10 @@ export interface Move {
   face?: Vec3;
   /** A rotary group in the same part that carries this single-axis gimbal. */
   parent?: string;
+  /** The least and the most it turns, in degrees. A group that folds away has one end at 0. */
+  range?: readonly [number, number];
+  /** A second axis through the pivot, for a fin that both folds and steers: it turns round this one first. */
+  shaft?: Vec3;
 }
 
 /** A body of revolution: `profile` is [radius, y] points going up the outside (going the other way faces inward). */
@@ -155,6 +159,8 @@ export interface MoveMesh {
   axis: Vec3;
   face?: Vec3;
   parent?: string;
+  range?: readonly [number, number];
+  shaft?: Vec3;
   mesh: PartMesh;
 }
 
@@ -555,7 +561,7 @@ export function meshOf(pieces: readonly Piece[]): PartMesh {
     for (const buffers of part.faces.values()) shift(buffers.positions);
     shift(part.feature.positions);
     shift(part.weld.positions);
-    mesh.moves.push({ name: group.name, id: group.id, pivot: group.pivot, axis: group.axis, ...(group.face ? { face: group.face } : {}), ...(group.parent ? { parent: group.parent } : {}), mesh: part });
+    mesh.moves.push({ name: group.name, id: group.id, pivot: group.pivot, axis: group.axis, ...(group.face ? { face: group.face } : {}), ...(group.parent ? { parent: group.parent } : {}), ...(group.range ? { range: group.range } : {}), ...(group.shaft ? { shaft: group.shaft } : {}), mesh: part });
   }
   return mesh;
 }

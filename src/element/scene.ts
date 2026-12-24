@@ -68,6 +68,8 @@ import { fadeFitting } from "./fittingFade.ts";
 import { fitTanks } from "./fitOut.ts";
 import { type FlightClock, type FlightFrame, flightBounds, frameAt } from "../flight.ts";
 import { inspectAt } from "../inspect.ts";
+import { turnOf } from "../model/moves.ts";
+import { anglesOf, type RocketPose } from "../pose.ts";
 import { berthRing, carries, grounded, swarmCount, swarmJobs } from "../swarm.ts";
 import { SwarmRig } from "./swarm.ts";
 import type { Spin } from "../spin.ts";
@@ -256,7 +258,68 @@ interface PartView {
   /** Its flames, made the first time an engine of it is lit. */
   plumes: PartPlumes | null;
   /** What a flight turns: each moving group is a node of its own, at its pivot, with the axis it turns about (they come from the file, so the viewer holds no table of them). */
-  moves: { name: string; group: Group; axis: Vector3; face: Vector3 | null; tiltAxis: Vector3 | null; parent: Group | null; angle: number; tilt: number; home: Vector3 | null }[];
+  moves: MovingGroup[];
+  /** The same in the licensed model, where it has parts that turn. */
+  twins: PaintedTurn[];
+}
+
+interface MovingGroup {
+  id: string;
+  name: string;
+  group: Group;
+  axis: Vector3;
+  range?: readonly [number, number];
+  /** The axis a folding fin steers round, before it folds. */
+  shaft?: Vec3;
+  face: Vector3 | null;
+  tiltAxis: Vector3 | null;
+  parent: Group | null;
+  angle: number;
+  tilt: number;
+  /** Degrees round its shaft. */
+  round: number;
+  /** Where a pose or a flight holds it: what it goes back to when no motion turns it. */
+  held: number;
+  home: Vector3 | null;
+}
+
+/** A node of a licensed model that turns: its hinge comes from the file. `rest` is the angle the file has it drawn at. A strut has a `tip`, the point of the node `on` that it reaches for, and is as long as the way there. */
+interface PaintedTurn {
+  id: string;
+  name: string;
+  node: Object3D;
+  axis: Vector3;
+  range: readonly [number, number];
+  shaft?: Vec3;
+  rest: number;
+  strut?: { node: Object3D; tip: Vector3 };
+}
+
+const UP = new Vector3(0, 1, 0);
+
+/** Turns a node about its hinge, after turning it round its own shaft if it has one. */
+function turnGroup(node: Object3D, axis: Vector3, angle: number, shaft?: Vec3, round = 0): void {
+  node.quaternion.setFromAxisAngle(axis, MathUtils.degToRad(angle));
+  if (shaft && round) node.rotateOnAxis(new Vector3(...shaft), MathUtils.degToRad(round));
+}
+
+/** The nodes of a licensed model that turn, marked so its skin stays with them. */
+function twinsOf(model: Object3D): PaintedTurn[] {
+  const twins: PaintedTurn[] = [];
+  const struts: Object3D[] = [];
+  model.traverse((node) => {
+    const { id, group, axis, range, shaft, rest = 0, strut } = node.userData as { id?: string; group?: string; axis?: Vec3; range?: [number, number]; shaft?: Vec3; rest?: number; strut?: string };
+    if (strut) struts.push(node);
+    if (!id || !group || !axis || !range) return;
+    node.userData.pivot = true;
+    twins.push({ id, name: group, node, axis: new Vector3(...axis).normalize(), range, shaft, rest });
+  });
+  for (const node of struts) {
+    node.userData.pivot = true;
+    const twin = twins.find((one) => one.id === node.userData.strut);
+    if (twin) twin.strut = { node, tip: new Vector3(...(node.userData.tip as Vec3)) };
+  }
+  return twins;
 }
 
 /** The materials of an engine's bell, in this package's own meshes. */
@@ -326,6 +389,8 @@ export class RocketViewer {
   private flameDrawn = 0;
   private inTick = false;
   private clockNow: FlightClock | null = null;
+  /** How the reader holds the moving parts. */
+  private shipPose: RocketPose | null = null;
   private flightOn = false;
   private ground: GroundKit | null = null;
   private flightKey = "";
@@ -840,6 +905,7 @@ export class RocketViewer {
         hideAtEnd: false,
         plumes: null,
         moves: [],
+        twins: [],
       };
       this.takeMeshes(source, code, view);
       const samePart = old?.parts.find((one) => one.slot === part.slot)?.record.id === part.record.id;
@@ -861,8 +927,11 @@ export class RocketViewer {
         if (parent) parentNames.set(group, parent);
         const tiltAxis = face && !parent ? face.clone().cross(axisVector).normalize() : null;
         const prior = face ? lastMoves?.find((one) => one.group.name === node.name) : undefined;
-        view.moves.push({ name: String(node.userData.group), group, axis: axisVector, face, tiltAxis, parent: null, angle: prior?.angle ?? 0, tilt: prior?.tilt ?? 0, home: null });
+        const { group: name, range, shaft } = node.userData as { group: string; range?: [number, number]; shaft?: Vec3 };
+        const move: MovingGroup = { id: `${name}~${view.moves.filter((one) => one.name === name).length}`, name, group, axis: axisVector, range, shaft, face, tiltAxis, parent: null, angle: prior?.angle ?? 0, tilt: prior?.tilt ?? 0, round: 0, held: 0, home: null };
+        view.moves.push(move);
       }
+      if (this.shipPose) this.turnMoves(view);
       // The packed nodes are siblings, with pivots in the part's frame. A petal's gimbal rides the disc joint.
       for (const move of view.moves) {
         const name = parentNames.get(move.group);
@@ -883,6 +952,7 @@ export class RocketViewer {
       this.root.add(holder);
       this.parts.push(view);
     }
+    if (this.shipPose) this.noteTurned();
     this.flushLamps();
     this.addGlow();
     this.stepMotion(performance.now(), true);
@@ -1209,6 +1279,57 @@ export class RocketViewer {
     this.wake();
   }
 
+  /** Holds the moving parts at the angles of a pose, over whatever flight runs, or lets them go. */
+  setPose(pose: RocketPose | null): void {
+    if (!pose && !this.shipPose) return;
+    this.shipPose = pose;
+    if (!this.built) return;
+    if (this.clockNow) this.applyFlight();
+    else for (const part of this.parts) this.turnMoves(part);
+    this.noteTurned();
+    this.wake();
+  }
+
+  /** Turns a part's moving groups to what a flight and the pose ask, this package's own and the licensed model's alike. What neither names is drawn as it was made. */
+  private turnMoves(part: PartView, flight: Readonly<Record<string, number>> = {}): void {
+    if (part.moves.length === 0 && part.twins.length === 0) return;
+    const angles = this.shipPose ? { ...flight, ...anglesOf(this.shipPose, part.slot, [...part.twins, ...part.moves]) } : flight;
+    let changed = false;
+    for (const move of part.moves) {
+      const { angle = 0, round = 0 } = turnOf(move, angles);
+      move.held = angle;
+      if (angle === move.angle && round === move.round) continue;
+      changed = true;
+      move.angle = angle;
+      move.round = round;
+      turnGroup(move.group, move.axis, angle, move.shaft, round);
+    }
+    for (const twin of part.twins) {
+      // the two may fold by different angles to reach the same place, so a fold goes over as a share of the whole way
+      const own = part.moves.find((move) => move.id === twin.id && move.range);
+      const { angle, round = 0 } = turnOf(own ?? twin, angles);
+      const turned = angle === undefined ? twin.rest : own?.range ? (angle * twin.range[1]) / own.range[1] : angle;
+      const before = twin.node.quaternion.clone();
+      turnGroup(twin.node, twin.axis, turned - twin.rest, twin.shaft, round);
+      if (!before.equals(twin.node.quaternion)) changed = true;
+      if (!twin.strut) continue;
+      const { node, tip } = twin.strut;
+      const way = tip.clone().sub(twin.node.position).applyQuaternion(twin.node.quaternion).add(twin.node.position).sub(node.position);
+      node.scale.y = way.length();
+      node.quaternion.setFromUnitVectors(UP, way.normalize());
+      node.visible = turned > twin.range[1] * 0.04;
+    }
+    if (!changed) return;
+    this.needsDraw = true;
+    if (this.shadows) this.sun.shadow.needsUpdate = true;
+  }
+
+  /** What stands away from where it is drawn, said on the canvas. */
+  private noteTurned(): void {
+    const turned = this.parts.flatMap((part) => part.moves.filter((move) => move.angle !== 0 && !move.face).map((move) => `${part.slot}:${move.id}=${Math.round(move.angle)}`)).join(" ");
+    if (turned !== this.canvas.dataset.turned) this.canvas.dataset.turned = turned;
+  }
+
   /** Puts every tagged group at its angle for `now`, or at rest when motion is off. Only a group whose angle changed is touched. */
   private stepMotion(now: number, force = false): void {
     if (!this.built) return;
@@ -1230,7 +1351,7 @@ export class RocketViewer {
         const own = this.progressAt !== null && typeof part.holder.userData.arcSpin === "number" ? part.holder.userData.arcSpin : null;
         const turned = this.progressAt === null ? null : spinUp(own);
         // a ring still being built stays at its own angle, so an open arc does not swing with a sibling that has already spun up
-        let angle = turned ?? (this.progressAt === null && motion ? angleAt(motion, seconds, this.motionSpeed) : 0);
+        let angle = turned ?? (this.progressAt === null && motion ? angleAt(motion, seconds, this.motionSpeed) : move.held);
         let tilt = 0;
         if (move.face && this.progressAt === null && !this.clockNow) {
           if (holdArrays || (sun && !part.holder.visible)) {
@@ -1254,7 +1375,7 @@ export class RocketViewer {
         if (moved) {
           move.angle = angle;
           move.tilt = tilt;
-          move.group.quaternion.setFromAxisAngle(move.axis, MathUtils.degToRad(angle));
+          turnGroup(move.group, move.axis, angle, move.shaft, move.round);
           if (move.tiltAxis && tilt) move.group.rotateOnAxis(move.tiltAxis, MathUtils.degToRad(tilt));
         }
         if (move.home || along !== 0) {
@@ -1638,12 +1759,9 @@ export class RocketViewer {
         part.holder.position.set(...(place?.at ?? [0, 0, 0]));
         part.holder.rotation.set(0, 0, 0);
         part.holder.visible = place?.shown ?? false;
-        for (const move of part.moves) {
-          move.angle = 0;
-          move.group.quaternion.identity();
-        }
+        this.turnMoves(part);
       }
-      this.canvas.dataset.turned = "";
+      this.noteTurned();
       this.plumes.setAir(0);
       this.plumes.setFloor(-1e6);
       this.reframe();
@@ -1732,18 +1850,12 @@ export class RocketViewer {
       if (!pose || !place) continue;
       const turn = MathUtils.degToRad(pose.pitch);
       const middle = (heightAt.get(part.slot) ?? 0) / 2;
-      for (const move of part.moves) {
-        const angle = pose.moves[move.name] ?? 0;
-        if (angle === move.angle) continue;
-        move.angle = angle;
-        move.group.quaternion.setFromAxisAngle(move.axis, MathUtils.degToRad(angle));
-      }
+      this.turnMoves(part, pose.moves);
       part.holder.visible = !pose.gone;
       part.holder.rotation.set(0, 0, turn);
       part.holder.position.set(place.at[0] + pose.dx + Math.sin(turn) * middle, place.at[1] + pose.dy + middle - Math.cos(turn) * middle, place.at[2]);
     }
-    const turned = this.parts.flatMap((part) => part.moves.filter((move) => move.angle !== 0).map((move) => `${part.slot}:${move.group.name.split("~").slice(1).join("~")}=${Math.round(move.angle)}`)).join(" ");
-    if (turned !== this.canvas.dataset.turned) this.canvas.dataset.turned = turned;
+    this.noteTurned();
     this.plumes.setAir(frame.air);
     this.plumes.setFloor(frame.groundY);
     this.ground?.set(frame.groundY, this.options.reducedMotion ? 0 : frame.smoke, performance.now() / 1000);
@@ -1801,10 +1913,14 @@ export class RocketViewer {
           return;
         }
         part.model = gltf.scene;
-        // the same sheen as this package's own steel, whichever author's hull it is
+        part.twins = twinsOf(gltf.scene);
+        // the same sheen as this package's own steel, whichever author's hull it is; a moving part may wear the hull's own material
+        const dressed = new Set<Material>();
         gltf.scene.traverse((node) => {
           if (!(node instanceof Mesh)) return;
           const material = node.material as MeshStandardMaterial;
+          if (dressed.has(material)) return;
+          dressed.add(material);
           const hasUv = Boolean(node.geometry.getAttribute("uv"));
           // a Starship model's plain black faces are its tiled flaps and nose
           if (material.name === "tile-plain" && part.modelFile?.startsWith("starship-")) material.name = "tile-hex";
@@ -1830,6 +1946,8 @@ export class RocketViewer {
         gltf.scene.traverse((node) => {
           if (node instanceof Mesh && skinOf((node.material as Material).name, Boolean(node.geometry.getAttribute("uv")))) this.placeFace(node, part.holder);
         });
+        if (this.clockNow) this.applyFlight();
+        else this.turnMoves(part);
         part.modelState = "ready";
         // The model is fully there before the canvas fades in, so the fade shows the painted rocket and not a brighter stand-in that then dips.
         this.useModel(part, this.look === "painted");

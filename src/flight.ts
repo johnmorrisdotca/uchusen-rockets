@@ -150,7 +150,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const poseIn = (pose: PartPose | undefined, part: FlightPart, height: number): PoseNow => ({
   dx: (pose?.dx ?? 0) * height,
-  dy: pose?.rest ? -part.baseY : (pose?.dy ?? 0) * height,
+  dy: pose?.rest ? (pose.stand ?? 0) - part.baseY : (pose?.dy ?? 0) * height,
   pitch: pose?.pitch ?? 0,
   gone: pose?.gone ?? false,
   moves: pose?.moves ?? {},
