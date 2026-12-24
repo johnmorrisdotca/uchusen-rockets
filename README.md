@@ -44,7 +44,7 @@ Every size on a rocket cites its source. If no source gives a size, it is left b
 - **Researchers and outreach staff:** every figure has a value, a source and a date, and where sources disagree the page lists them all. Read [Limits](docs/guides/reference.md#limits) first, then [NOTICE.md](NOTICE.md) and the [sources guide](docs/guides/variants-and-sources.md). See also [How to cite](#how-to-cite--引用方法).
   <br>**研究や普及活動に関わる方へ**。すべての数値は、値、出典、日付の組で、出典が食い違う場合はページに並べて示します。先に[制限](docs/guides/ja/reference.md#制限)を読み、次に [NOTICE.md](NOTICE.md) と[出典のガイド](docs/guides/ja/variants-and-sources.md)をご覧ください。[引用方法](#how-to-cite--引用方法)もあります。
 - **Developers:** one HTML tag, no build step when you load it from a CDN, and a drawing that shows before the 3D view loads. Rockets are also typed data, with a function that checks whether a mix of parts fits together. Installation and the API are below.
-  <br>**開発者へ**。タグ1つで使え、ビルドは不要で、3D の読み込み前から図が表示されます。ロケットは型つきのデータで、部品の組み合わせが合うかも確かめられます。インストール方法と API は下にあります。
+  <br>**開発者へ**。タグ1つで使え、CDN から読み込めばビルドは不要で、3D の読み込み前から図が表示されます。ロケットは型つきのデータで、部品の組み合わせが合うかも確かめられます。インストール方法と API は下にあります。
 
 ## Try it now, nothing to install / インストールせずに試す
 
@@ -265,7 +265,7 @@ Each guide has a Japanese version in [docs/guides/ja](docs/guides/ja).
 | [Flight paths](docs/guides/flight-paths.md) · [日本語](docs/guides/ja/flight-paths.md) | Where the booster and the ship were at any second of each Starship flight: position, height, speed and attitude<br>スターシップの各飛行で、ブースターと宇宙船がどの秒にどこにいたか：位置、高さ、速さ、姿勢 |
 | [Rockets to scale](docs/guides/scale-lineups.md) · [日本語](docs/guides/ja/scale-lineups.md) | `<uchusen-lineup>` and `lineupSvg`<br>`<uchusen-lineup>` と `lineupSvg` |
 | [Printable sheets for children](docs/guides/printable-sheets.md) · [日本語](docs/guides/ja/printable-sheets.md) | A rocket to colour, one to cut out and stand up, and a to-scale line-up beside a person and a building, on A4 or US Letter, in English, Japanese and French<br>色を塗るロケット、切り抜いて立てるロケット、人と建物を添えた同じ縮尺の並び。A4 か US レター、英語、日本語、フランス語 |
-| [Journey mode](docs/guides/journey.md) · [日本語](docs/guides/ja/journey.md) | Fly a rocket or a fleet ship to the Moon or a planet: launch windows, burns and the flip<br>ロケットか船団の船で月や惑星へ：期間、噴射、反転 |
+| [Journey mode](docs/guides/journey.md) · [日本語](docs/guides/ja/journey.md) | Fly a rocket or a fleet ship to the Moon or a planet: launch windows, burns and the flip<br>ロケットか船団の船で月や惑星へ：打ち上げの時期、噴射、反転 |
 | [Flight physics](docs/guides/flight-physics.md) · [日本語](docs/guides/ja/flight-physics.md) | Orbits, gravity from several bodies, propagation, the rocket equation, burns, transfers, attitude and thrusters, the air, and how accurate the results are<br>軌道、場面の天体の重力、伝播、ロケット方程式、噴射、遷移、姿勢とスラスター、大気、どのくらい正確か |
 | [Put a rocket on your own site](docs/guides/embed-on-your-site.md) · [日本語](docs/guides/ja/embed-on-your-site.md) | Six ways to embed one, and how to credit it<br>6つの方法と、クレジット |
 | [React and other frameworks](docs/guides/react-and-frameworks.md) · [日本語](docs/guides/ja/react-and-frameworks.md) | React, Vue, Svelte, Angular<br>React、Vue、Svelte、Angular |

@@ -1031,7 +1031,7 @@ export const WORDS: Record<"en" | "ja", Record<string, string>> = {
     jBurnIn2: "減速噴射の時間",
     jPeakSpeed: "最高速度",
     jRadiation: "放射線と塵",
-    jRadiationNone: "この船が飛び込むものについて、数字を示す出典はありません。",
+    jRadiationNone: "この船が受ける放射線やちりの数値を示す出典はありません。",
     jCmb: "マイクロ波背景放射",
     jCmbRest: "2.72548 K ± 0.00057 K。この速度では、進行方向の空は静止時の空と同じです（Fixsen 2009, ApJ 707, 916）。",
     jCmbAhead: "進行方向は {temp} K。静止時の 2.72548 K に、(1+v/c)/(1-v/c) の平方根を掛けた温度です（Fixsen 2009, ApJ 707, 916、Peebles and Wilkinson 1968, Phys. Rev. 174, 2168）。",

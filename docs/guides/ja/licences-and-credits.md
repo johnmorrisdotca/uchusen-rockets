@@ -18,7 +18,7 @@ description: どれが MIT で、どれが CC BY 4.0、パブリックドメイ�
 | 艦隊の船体表記の字形 | SIL Open Font License 1.1 |
 | 上記以外の外部由来のもの | MIT、ISC、BSD、Apache のいずれかでなければならない |
 
-**彩色モデルは MIT ではなく、使うならクレジットを付ける必要があります。** パッケージ自身のライセンス表記が `MIT AND CC-BY-4.0 AND ODbL-1.0` なのはそのためです。
+**彩色モデルの多くは MIT ではありません。CC BY 4.0 のモデルを使う場合は、クレジットを付ける必要があります。** パッケージ自身のライセンス表記が `MIT AND CC-BY-4.0 AND ODbL-1.0` なのはそのためです。
 
 艦隊の船体表記は、既定ではラテン文字、数字、ひらがな、カタカナ、日本語の句読点に Microma JP の字形を使います。Microma JP に付属する二つのライセンス文書は、[Michroma](../../../LICENSES/OFL-Michroma.txt) と [M PLUS 2](../../../LICENSES/OFL-M-PLUS-2.txt) のものです。漢字の字形は [M PLUS 1p Bold](../../../LICENSES/OFL-MPLUS1p.txt) に由来します。船体表記のクレジットは [NOTICE.md](../../../NOTICE.md) を参照してください。
 
