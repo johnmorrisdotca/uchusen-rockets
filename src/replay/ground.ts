@@ -42,7 +42,10 @@ function sheet(size: number, reach: number, paint: (context: CanvasRenderingCont
 
 const trace = (context: CanvasRenderingContext2D, points: Line, close = false): void => {
   context.beginPath();
-  points.forEach(([x, z], i) => (i ? context.lineTo(x, z) : context.moveTo(x, z)));
+  for (const [i, [x, z]] of points.entries()) {
+    if (i) context.lineTo(x, z);
+    else context.moveTo(x, z);
+  }
   if (close) context.closePath();
 };
 
@@ -61,6 +64,28 @@ function coastFrom(latitude: number, longitude: number): [number, number][][] {
   });
 }
 
+/** That coast is drawn for the whole world and is most of a kilometre off here: by the pad the shore is bent to where the finer map has it. */
+function bent(rings: readonly [number, number][][]): [number, number][][] {
+  const [top, bottom] = [-5_500, 9_000];
+  const crossing = (ring: [number, number][], z: number) => {
+    let [best, at] = [Number.NEGATIVE_INFINITY, -1];
+    for (const [i, [x0, z0]] of ring.entries()) {
+      const [x1, z1] = ring[(i + 1) % ring.length]!;
+      if ((z0 - z) * (z1 - z) > 0 || z0 === z1) continue;
+      const x = x0 + ((z - z0) / (z1 - z0)) * (x1 - x0);
+      if (x > best) [best, at] = [x, i];
+    }
+    return { x: best, at };
+  };
+  const shore = COAST_X - FROM_TOWER_1[0];
+  return rings.map((ring) => {
+    const [a, b] = [crossing(ring, top), crossing(ring, bottom)];
+    if (a.at < 0 || b.at < 0 || a.x < -8_000 || b.x < -8_000) return ring;
+    const bend: [number, number][] = [[a.x, top], [shore + 60, -1_900], [shore, 0], [shore + 30, 2_200], [b.x, bottom]];
+    return a.at < b.at ? [...ring.slice(0, a.at + 1), ...bend, ...ring.slice(b.at + 1)] : [...ring.slice(0, b.at + 1), ...bend.reverse(), ...ring.slice(a.at + 1)];
+  });
+}
+
 function paintWide(c: CanvasRenderingContext2D, scale: number, rings: readonly [number, number][][]): void {
   c.fillStyle = SEA;
   c.fillRect(-WIDE_REACH, -WIDE_REACH, 2 * WIDE_REACH, 2 * WIDE_REACH);
@@ -70,11 +95,11 @@ function paintWide(c: CanvasRenderingContext2D, scale: number, rings: readonly [
       c.stroke();
     }
   };
-  // lighter water over the sand near the shore
+  // lighter water over the sand near the shore, in steps too small to see
   c.strokeStyle = SHALLOW;
-  for (const [width, alpha] of [[6_000, 0.25], [3_000, 0.4], [1_200, 0.6]] as const) {
+  c.globalAlpha = 0.09;
+  for (let width = 9_000; width > 500; width *= 0.85) {
     c.lineWidth = width;
-    c.globalAlpha = alpha;
     shores();
   }
   c.globalAlpha = 1;
@@ -84,26 +109,8 @@ function paintWide(c: CanvasRenderingContext2D, scale: number, rings: readonly [
     c.fill();
   }
   c.strokeStyle = SAND;
-  c.lineWidth = Math.max(260, 1.6 / scale);
+  c.lineWidth = Math.max(220, 1.6 / scale);
   shores();
-  // that coast is drawn for the whole world and is most of a kilometre off here: by the pad the shore is bent to where the finer map has it
-  const furthestEast = (z: number) =>
-    Math.max(
-      ...rings.flatMap((ring) =>
-        ring.flatMap(([x0, z0], i) => {
-          const [x1, z1] = ring[(i + 1) % ring.length]!;
-          return (z0 - z) * (z1 - z) <= 0 && z0 !== z1 ? [x0 + ((z - z0) / (z1 - z0)) * (x1 - x0)] : [];
-        }),
-      ),
-    );
-  const shore = COAST_X - FROM_TOWER_1[0];
-  const bend: Line = [[furthestEast(-5_500) + 200, -5_500], [shore + 60, -1_900], [shore, 0], [shore + 30, 2_200], [furthestEast(9_000) + 200, 9_000]];
-  c.fillStyle = SHALLOW;
-  trace(c, [...bend, [6_000, 9_000], [6_000, -5_500]], true);
-  c.fill();
-  c.lineWidth = Math.max(200, 1.6 / scale);
-  trace(c, bend);
-  c.stroke();
 }
 
 function paintNear(c: CanvasRenderingContext2D): void {
@@ -154,6 +161,6 @@ function paintNear(c: CanvasRenderingContext2D): void {
 
 /** The two maps of the ground round the pad. Water is told from land by its colour: only water is bluer than it is red. */
 export function groundMaps(latitude: number, longitude: number, size: number): { near: Texture; wide: Texture } {
-  const rings = coastFrom(latitude, longitude);
+  const rings = bent(coastFrom(latitude, longitude));
   return { near: sheet(size, NEAR_REACH, paintNear), wide: sheet(size, WIDE_REACH, (context, scale) => paintWide(context, scale, rings)) };
 }

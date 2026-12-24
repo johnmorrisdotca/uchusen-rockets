@@ -113,7 +113,7 @@ export class Stars {
   readonly points: Points<BufferGeometry, ShaderMaterial>;
 
   constructor() {
-    const field = starField(1, { count: 1400 });
+    const field = starField(1, { count: 2600 });
     field.material.dispose();
     this.points = new Points(
       field.geometry,

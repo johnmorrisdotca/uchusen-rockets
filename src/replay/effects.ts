@@ -52,7 +52,7 @@ varying float vHigh;
 float wide(float t) {
   // held in by the air low down; in thin air it opens like a bell and goes on opening
   float held = 1.0 + 0.55 * sqrt(t) - 0.75 * t * t;
-  float open = 1.0 + 15.0 * pow(t, 0.55);
+  float open = 1.0 + 11.0 * pow(t, 0.6);
   return mix(held, open, uThin);
 }
 void main() {
@@ -88,8 +88,10 @@ void main() {
   float along = mix(pow(1.0 - vT, 1.25), pow(1.0 - vT, 2.6) * 0.55, uThin);
   float ragged = mix(1.0, 0.45 + 1.1 * lick, smoothstep(0.02, 0.45, vT));
   float white = exp(-vT * mix(4.5, 16.0, uThin));
-  vec3 tone = mix(uCool, uHot, clamp(core * white * 1.4, 0.0, 1.0));
-  float strength = core * along * ragged * mix(1.5, 0.34 + 1.6 * white, uThin) * uPower;
+  // in thin air there is little left to burn with: the plume is a pale, nearly clear fan, blue-violet at its edge and faintly orange along its middle
+  vec3 fan = mix(vec3(0.36, 0.4, 0.95), vec3(1.0, 0.66, 0.45), core * (1.0 - vT) * 0.8);
+  vec3 tone = mix(mix(uCool, fan, smoothstep(0.15, 0.7, uThin)), uHot, clamp(core * white * 1.4, 0.0, 1.0));
+  float strength = core * along * ragged * mix(1.5, 0.13 + 1.6 * white, uThin) * uPower;
   gl_FragColor = vec4(tone * strength, 1.0);${OUT}
 }`;
 
@@ -113,15 +115,14 @@ export class Plume {
     this.mesh.visible = false;
   }
 
-  /** `share` is how many of the engines burn, 0 to 1; `radius` the ring they stand in; `air` how thick the air is, 1 at the ground. */
-  set(share: number, radius: number, air: number, time: number, floor: number): void {
-    this.mesh.visible = share > 0;
-    if (!share) return;
+  /** `radius` is how far out the burning engines reach, 0 for none; `air` how thick the air is, 1 at the ground. */
+  set(radius: number, air: number, time: number, floor: number): void {
+    this.mesh.visible = radius > 0;
+    if (!radius) return;
     const thin = 1 - Math.min(1, air ** 0.32);
     const { uniforms } = this.mesh.material;
-    const wide = Math.sqrt(share);
-    uniforms.uRadius!.value = radius * Math.max(0.24, wide);
-    uniforms.uLong!.value = radius * Math.max(0.35, wide) * (26 + 60 * thin);
+    uniforms.uRadius!.value = radius * 0.94;
+    uniforms.uLong!.value = radius * (32 + 18 * thin);
     uniforms.uThin!.value = thin;
     uniforms.uTime!.value = time % 1000;
     uniforms.uPower!.value = 1.15 - 0.35 * thin;
@@ -160,7 +161,8 @@ void main() {
   vCorner = position.xy;
   vSeed = seed.z * 37.0;
   vLow = position.y * size + middle.y;
-  vAlpha = step(0.0, age) * smoothstep(0.0, 1.2, age) * (1.0 - smoothstep(life * 0.45, life, age));
+  // a puff that has rolled up to the eye clears away
+  vAlpha = smoothstep(30.0, 190.0, -view.z) * step(0.0, age) * smoothstep(0.0, 1.2, age) * (1.0 - smoothstep(life * 0.45, life, age));
   gl_Position = projectionMatrix * view;
 }`;
 
@@ -178,7 +180,7 @@ ${NOISE}
 void main() {
   float r = length(vCorner);
   float lumps = rough(vCorner * 2.6 + vSeed);
-  float body = smoothstep(1.0, 0.25, r + (lumps - 0.5) * 0.9);
+  float body = smoothstep(1.0, 0.2, r + (lumps - 0.5) * 0.9) * smoothstep(1.0, 0.7, r);
   float alpha = body * vAlpha * uThick * smoothstep(-2.0, 6.0, vLow);
   if (alpha < 0.004) discard;
   vec3 n = normalize(vec3(vCorner + (lumps - 0.5) * 0.9, sqrt(max(0.05, 1.0 - r * r))));
@@ -238,13 +240,16 @@ uniform float uOff;
 varying float vInto;
 varying float vFace;
 varying float vBack;
+varying float vSoft;
 varying vec2 vAt;
 void main() {
+  // the same shell three times: close to the hull, and twice further out and fainter, for a soft edge
+  vSoft = float(gl_InstanceID);
   float into_ = dot(normal, uFrom);
   // stood off the hull into the wind, and drawn out behind it down the wind
   float back = pow(clamp(0.35 - into_, 0.0, 1.35) / 1.35, 1.5);
-  vec3 p = position + normal * uOff * (0.4 + 0.6 * max(into_, 0.0)) - uFrom * back * uWake;
-  p -= normal * back * 1.5;
+  vec3 p = position + normal * uOff * (1.0 + 2.4 * vSoft) * (0.3 + 0.7 * max(into_, 0.0)) - uFrom * back * uWake * (1.0 + 0.35 * vSoft);
+  p -= normal * back * (2.2 - 0.9 * vSoft);
   vInto = into_;
   vBack = back;
   vAt = vec2(position.y, atan(normal.x, normal.z));
@@ -259,23 +264,27 @@ uniform float uTime;
 varying float vInto;
 varying float vFace;
 varying float vBack;
+varying float vSoft;
 varying vec2 vAt;
 ${NOISE}
 void main() {
-  float shock = smoothstep(-0.15, 0.85, vInto);
+  // in front of the side that meets the wind, and gone where the hull turns away from it: the steel keeps its own colour
+  float shock = smoothstep(0.05, 0.9, vInto);
   // seen edge on the thin shell is deep, seen flat it is not
   float edge = pow(1.0 - vFace, 1.6);
   float flow = rough(vec2(vAt.x * 0.22, vAt.y * 2.2 + vBack * 3.0 - uTime * 3.5));
-  float wake = smoothstep(0.0, 0.12, vBack) * pow(1.0 - vBack, 1.7) * (0.3 + 1.1 * flow);
-  vec3 hot = mix(vec3(1.0, 0.3, 0.1), vec3(1.0, 0.72, 0.42), clamp(uGlow * shock, 0.0, 1.0));
-  vec3 cool = mix(vec3(0.95, 0.25, 0.3), vec3(0.55, 0.3, 0.85), smoothstep(0.05, 0.8, vBack));
-  vec3 colour = hot * shock * (0.32 + 1.9 * edge) + cool * wake * (0.18 + 0.5 * vFace);
+  float wake = smoothstep(0.1, 0.42, vBack) * pow(1.0 - vBack, 1.6) * (0.15 + 1.3 * flow * flow) * pow(vFace, 1.6);
+  vec3 hot = mix(vec3(1.0, 0.24, 0.06), vec3(1.0, 0.6, 0.28), clamp(uGlow * shock * 1.2, 0.0, 1.0));
+  vec3 cool = mix(vec3(1.0, 0.36, 0.14), vec3(0.8, 0.3, 0.36), smoothstep(0.1, 0.7, vBack));
+  // far out it is only a haze, thickest where one looks straight through it
+  float shell = vSoft < 0.5 ? 0.35 + 2.6 * edge : 0.6 * vFace * vFace / (vSoft * vSoft);
+  vec3 colour = hot * shock * shell + cool * wake * (vSoft < 0.5 ? 0.34 : 0.2);
   gl_FragColor = vec4(colour * uGlow, 1.0);${OUT}
 }`;
 
 /** The glow of an entry: a thin shell on the side that faces the wind, and what streams off it. In the craft's own metres. */
 export class EntryGlow {
-  readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
+  readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
 
   /** `profile` is the hull's outline as [radius, height]; `tail` is how far the wake streams, metres. */
   constructor(profile: readonly (readonly [number, number])[], tail: number) {
@@ -298,7 +307,8 @@ export class EntryGlow {
         const a = i * (around + 1) + k;
         index.push(a, a + 1, a + around + 1, a + 1, a + around + 2, a + around + 1);
       }
-    const shape = new BufferGeometry();
+    const shape = new InstancedBufferGeometry();
+    shape.instanceCount = 3;
     shape.setAttribute("position", new Float32BufferAttribute(position, 3));
     shape.setAttribute("normal", new Float32BufferAttribute(normal, 3));
     shape.setIndex(index);

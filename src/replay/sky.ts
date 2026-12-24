@@ -42,6 +42,7 @@ uniform vec2 uReach;
 uniform float uHigh;
 uniform float uLift;
 uniform float uDisc;
+uniform float uLeast;
 
 const float R = ${EARTH_KM.toFixed(3)};
 const float TOP = ${AIR_KM.toFixed(1)};
@@ -163,7 +164,7 @@ void main() {
     vec3 half_ = normalize(uSun - round);
     float glint = pow(max(dot(half_, up), 0.0), mix(90.0, 260.0, smoothstep(0.0, 40.0, ground)));
     vec3 lit = base * (sun * max(high, 0.0) + sky) / 3.14159;
-    lit = mix(lit, base * 0.55 * (sun * max(high, 0.0) + sky) / 3.14159 + min(mirror, 0.45) * uLight * vec3(0.09, 0.15, 0.24) * smoothstep(-0.1, 0.25, high) + sun * glint * (0.25 + 3.0 * mirror) * step(0.0, high), bare);
+    lit = mix(lit, base * 0.55 * (sun * max(high, 0.0) + sky) / 3.14159 + min(mirror, 0.4) * uLight * vec3(0.045, 0.085, 0.15) * smoothstep(-0.1, 0.25, high) + sun * glint * (0.25 + 3.0 * mirror) * step(0.0, high), bare);
     lit = mix(lit, vec3(0.86) * (sun * max(high * 0.85 + 0.1, 0.0) + sky * 1.4) / 3.14159, cloud);
     float night = 1.0 - smoothstep(-0.14, 0.02, high);
     if (uHas.y > 0.5 && night > 0.0) {
@@ -216,6 +217,8 @@ void main() {
     float bloom = 0.012 / (1.0 + pow(off / 0.012, 2.0)) + 0.0016 / (1.0 + pow(off / 0.07, 2.0));
     colour += through * uLight * (disc * 60.0 + bloom * 9.0 * uDisc);
   }
+  // for the reflections alone: a little light from the stars and a faint band where the air ends, so that a hull at night still shows its shape
+  colour += uLeast * vec3(0.7, 0.85, 1.15) * (0.3 + 1.6 * exp(-pow((seen.y - 0.05) * 4.5, 2.0)));
   gl_FragColor = vec4(colour, 1.0);
 #ifndef ROUND
   #include <tonemapping_fragment>
@@ -277,6 +280,7 @@ function uniformsOf() {
     uHigh: { value: 1 },
     uLift: { value: 0 },
     uDisc: { value: 1 },
+    uLeast: { value: 0 },
   };
 }
 
@@ -295,7 +299,7 @@ export class Sky {
     this.screen = new Mesh(shape, material);
     this.screen.frustumCulled = false;
     this.screen.renderOrder = -10;
-    this.round = new ShaderMaterial({ ...common, uniforms: { ...this.uniforms, uDisc: { value: 0 } }, defines: { STEPS: 8, ROUND: "" }, side: 1, toneMapped: false });
+    this.round = new ShaderMaterial({ ...common, uniforms: { ...this.uniforms, uDisc: { value: 0 }, uLeast: { value: 0.11 } }, defines: { STEPS: 8, ROUND: "" }, side: 1, toneMapped: false });
   }
 
   /** Swaps a picture in, and lets the one it takes the place of go. */

@@ -44,7 +44,7 @@ export async function loadRocket(rocket: string, variant: string): Promise<Rocke
   const nose = draw.shipHeight - draw.noseStart;
   return {
     flame: "methane",
-    booster: { pieces: booster, file: `${files[0]}.glb`, height: draw.boosterHeight, radius: r, bells: bellsOf(booster), tiled: false, folding: false, hull: [[r, 0], [r, draw.boosterHeight]], board: [[r + 1.3, draw.boosterHeight - 3, 2.2], [r + 0.4, 0, 0.8]] },
+    booster: { pieces: booster, file: `${files[0]}.glb`, height: draw.boosterHeight, radius: r, bells: bellsOf(booster), tiled: false, folding: false, hull: [[r, 0], [r, draw.boosterHeight]], board: [[-r - 1.3, draw.boosterHeight - 3, 2.2], [-r - 0.4, 0, 0.8]] },
     ship: {
       pieces: ship,
       file: `${files[1]}.glb`,
@@ -53,8 +53,8 @@ export async function loadRocket(rocket: string, variant: string): Promise<Rocke
       bells: bellsOf(ship),
       tiled: true,
       folding: false,
-      hull: [[0.01, 0.2], [r, 0.25], ...Array.from({ length: 9 }, (_, i) => [r, 0.3 + ((draw.noseStart - 0.3) * i) / 8] as const), ...Array.from({ length: 9 }, (_, i) => [r * Math.sqrt(1 - ((i + 1) / 9.2) ** 2.1), draw.noseStart + (nose * (i + 1)) / 9] as const)],
-      board: [[r + 1.1, draw.noseStart + 1.5, -1.6], [r + 0.8, 0, -0.4]],
+      hull: [...Array.from({ length: 9 }, (_, i) => [r, 0.3 + ((draw.noseStart - 0.3) * i) / 8] as const), ...Array.from({ length: 9 }, (_, i) => [r * Math.sqrt(1 - ((i + 1) / 9.2) ** 2.1), draw.noseStart + (nose * (i + 1)) / 9] as const)],
+      board: [[-r - 1.1, draw.noseStart + 1.5, -1.6], [-r - 0.8, 0, -0.4]],
     },
   };
 }

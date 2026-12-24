@@ -357,7 +357,7 @@ export class UchusenReplay extends Base {
       return value ? `${value.replace(/\/$/, "")}/` : null;
     };
     const { software } = glProbe();
-    this.view = new View({ assets: folder("assets") ?? assetBase ?? new URL("../assets/", import.meta.url).href, earth: folder("earth-texture"), light: software || media("(pointer: coarse), (max-width: 600px)"), changed: () => this.redraw() });
+    this.view = new View({ assets: folder("assets") ?? assetBase ?? new URL("../assets/", import.meta.url).href, earth: folder("earth-texture"), light: software || media("(pointer: coarse), (max-width: 600px)"), still: media("(prefers-reduced-motion: reduce)"), changed: () => this.redraw() });
     this.nodes.stage.prepend(this.view.canvas);
     this.view.canvas.setAttribute("aria-hidden", "true");
     this.view.show(this.path, this.rocket);

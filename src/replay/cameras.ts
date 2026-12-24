@@ -144,8 +144,8 @@ export function spotsOf(path: FlightPath, follow: Vehicle, sides: Sides, end: nu
     craftAt(path, follow, t, state);
     return frameAt(state.latitude, state.longitude, state.height).at;
   };
-  const first = place(0, 1_150, 28);
-  const last = place(end, 1_150, 28);
+  const first = place(0, 1_900, 28);
+  const last = place(end, 1_900, 28);
   let leave = 0;
   while (leave < end && elevation(first, at(leave)) > (leave < 30 ? -90 : 11)) leave += 2;
   if (leave >= end) return [{ until: Number.POSITIVE_INFINITY, frame: first }];
@@ -174,9 +174,27 @@ function watch(spot: Frame, here: Frame, { state, length, middle }: Subject, rea
   return { eye, look, up: turnInto(here, spot.up), fov: Math.min(widest, Math.max(0.7, wanted) / reader.zoom) };
 }
 
-export function ground(spots: readonly Spot[], here: Frame, subject: Subject, reader: Reader): Shot {
+/** From the ground. `near` is how much of the ground stays in the picture, 0 to 1: just after liftoff and just before the end the horizon is kept, so that size and speed can be felt. */
+export function ground(spots: readonly Spot[], here: Frame, subject: Subject, reader: Reader, near = 0): Shot {
   const spot = spots.find((one) => subject.state.t < one.until) ?? spots[spots.length - 1]!;
-  return watch(spot.frame, here, subject, reader, 40, 3.2);
+  const shot = watch(spot.frame, here, subject, reader, 40, 3.2);
+  if (near <= 0) return shot;
+  const ahead = into(spot.frame, outOf(here, shot.look));
+  const flat = Math.hypot(ahead[0], ahead[2]);
+  const up = Math.atan2(ahead[1], flat) / RAD;
+  // from just under the horizon to a craft's length over its nose
+  const [bottom, top] = [-1.2, up + (Math.atan(subject.length / sizeOf(ahead)) / RAD) * 1.1];
+  const middle = mix(up, (bottom + top) / 2, near);
+  const look = into(here, outOf(spot.frame, [ahead[0], flat * Math.tan(middle * RAD), ahead[2]]));
+  return { ...shot, look, fov: mix(shot.fov, Math.max(shot.fov, (top - bottom) / reader.zoom), near) };
+}
+
+/** A camera close to burning engines trembles a little: up to about a tenth of a degree, the same at the same moment. */
+export function tremble(shot: Shot, t: number, force: number): Shot {
+  if (force <= 0.01) return shot;
+  const off = sizeOf(add(shot.look, shot.eye, -1)) * 0.0021 * force;
+  const wave = (k: number) => Math.sin(t * 37 + k) * 0.5 + Math.sin(t * 61.7 + k * 2.3) * 0.3 + Math.sin(t * 97.3 + k * 4.1) * 0.2;
+  return { ...shot, look: [shot.look[0] + wave(1) * off, shot.look[1] + wave(2.7) * off, shot.look[2] + wave(5.2) * off] };
 }
 
 /** From the tower, above the arms, looking out at the craft. When it is out of sight from there, from the ground under it. */
@@ -216,9 +234,10 @@ export function map(path: FlightPath, follow: Vehicle, line: Timeline, here: Fra
   if (one) {
     const x = (seenAt(line, t) - one.seen) / one.watch;
     over = direction(still(one.from), still(one.to), ease(0, 1, x));
-    // a long coast is watched from the day side
-    over = unit(add(over, sun, 1.6 * ease(3_000, 20_000, one.to - one.from) * ease(0, 0.2, x) * ease(1, 0.8, x)));
+    // a coast is watched from the day side
+    over = add(over, sun, 1.1 * ease(0, 0.25, x) * ease(1, 0.75, x));
   } else over = unit(here.at);
+  over = unit(add(over, sun, 0.45));
   const [lat, lon] = [Math.asin(over[2]) / RAD, Math.atan2(over[1], over[0]) / RAD];
   const [a, o] = [Math.max(-84, Math.min(84, lat * 0.75 + 12 + reader.tilt)) * RAD, (lon - 14 + reader.yaw) * RAD];
   const from: Vec3 = [Math.cos(a) * Math.cos(o), Math.cos(a) * Math.sin(o), Math.sin(a)];

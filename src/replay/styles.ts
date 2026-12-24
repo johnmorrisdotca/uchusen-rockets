@@ -4,6 +4,7 @@ export const CSS = `
 :host([hidden]) { display: none; }
 .stage { position: absolute; inset: 0 0 var(--bar, 64px) 0; overflow: hidden; }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+[hidden] { display: none !important; }
 .over { position: absolute; pointer-events: none; text-shadow: 0 1px 3px rgb(0 0 0 / .75), 0 0 12px rgb(0 0 0 / .45); }
 .read { left: 16px; top: 14px; margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-variant-numeric: tabular-nums; }
 .read .clock { grid-column: 1 / -1; font-size: 30px; font-weight: 650; letter-spacing: .01em; line-height: 1.1; margin: 0 0 6px; }

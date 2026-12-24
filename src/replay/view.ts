@@ -1,5 +1,5 @@
 // The picture of the flight view. Two passes: what is far (the Earth, the air, the Sun, stars and the track, in kilometres from the eye), and then, over it, what is near (the craft, the tower, flames, in metres from the followed craft). Every place is worked out in double precision first and only differences go to the graphics card, so nothing shakes. It draws when it is told to and never by itself.
-import { ACESFilmicToneMapping, AmbientLight, BoxGeometry, DirectionalLight, Group, Matrix4, Mesh, PCFSoftShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Scene, ShadowMaterial, CircleGeometry, SphereGeometry, MeshBasicMaterial, SRGBColorSpace, TextureLoader, Vector3, type WebGLRenderTarget, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, BoxGeometry, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Scene, ShadowMaterial, CircleGeometry, SphereGeometry, MeshBasicMaterial, SRGBColorSpace, TextureLoader, Vector3, type WebGLRenderTarget, WebGLRenderer } from "three";
 import { PartPlumes, PlumeKit } from "../element/plumes.ts";
 import { pickBells } from "../engines.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
@@ -8,7 +8,7 @@ import type { Vec3 } from "../physics/vector.ts";
 import { pixelRatioFor } from "../pixels.ts";
 import type { FlapAngle } from "../pose.ts";
 import { darkness, EARTH_KM, hazeBetween, throughAir } from "./air.ts";
-import { between, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, sideAt, type Sides, sidesOf, type Spot, spotsOf, type Subject } from "./cameras.ts";
+import { between, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, sideAt, type Sides, sidesOf, type Spot, spotsOf, type Subject, tremble } from "./cameras.ts";
 import { endOf, type Timeline } from "./clock.ts";
 import { drawn, drop, type Mover, painted, Wardrobe } from "./craft.ts";
 import { Cloud, EntryGlow, Plume } from "./effects.ts";
@@ -27,6 +27,8 @@ export interface ViewOptions {
   earth: string | null;
   /** A phone or another small or weak screen: fewer dots, the cheaper skins, no shadows. */
   light: boolean;
+  /** The reader asked for less motion: the camera never trembles. */
+  still: boolean;
   /** Something has come (a model, a picture) and the picture should be drawn again. */
   changed: () => void;
 }
@@ -77,7 +79,7 @@ export class ReplayView {
   private near = new Scene();
   private camera = new PerspectiveCamera(34, 1, 1, 60_000);
   private sun = new DirectionalLight("#ffffff", 1);
-  private fill = new AmbientLight("#b9c8e6", 0);
+  private fill = new HemisphereLight("#8fb2e8", "#7fa3dc", 0);
   private around = new Scene();
   private pmrem: PMREMGenerator;
   private reflections: WebGLRenderTarget | null = null;
@@ -119,7 +121,7 @@ export class ReplayView {
     renderer.autoClear = false;
     renderer.info.autoReset = false;
     renderer.shadowMap.enabled = !options.light;
-    renderer.shadowMap.type = PCFSoftShadowMap;
+    renderer.shadowMap.type = PCFShadowMap;
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     this.pmrem = new PMREMGenerator(renderer);
     this.wardrobe = new Wardrobe(Math.min(4, anisotropy), options.light);
@@ -197,9 +199,9 @@ export class ReplayView {
     // the tiles face away from the tower
     const tiles = turned(start.turn, [0, 0, 1]);
     this.padTurn = Math.atan2(-tiles[2], tiles[0]);
-    const eye = this.fromPad([-14.5, 0, 9.5]);
+    const eye = this.fromPad([-19, 0, 8.6]);
     this.towerEye = (() => {
-      const [x, y, z] = outOf(this.pad, [eye[0], 124.5, eye[2]]);
+      const [x, y, z] = outOf(this.pad, [eye[0], 131, eye[2]]);
       const { at: _, ...axes } = this.pad;
       return { at: [x, y, z], ...axes };
     })();
@@ -296,9 +298,14 @@ export class ReplayView {
     }
     const side = sideAt(this.sides[follow]!, state.t);
     const away = sizeOf(into(here, this.pad.at));
-    const near = camera === "ground" ? ground(this.spots[follow]!, here, subject, reader) : camera === "tower" ? fromTower(this.towerEye, this.spots[follow]!, here, subject, reader) : chase(subject, side, away < 3_000 ? 172 : 0, reader, aspect);
+    const end = endOf(path, follow);
+    const near = camera === "ground" ? ground(this.spots[follow]!, here, subject, reader, Math.max(ease(38, 16, state.t), ease(end - 32, end - 16, state.t))) : camera === "tower" ? fromTower(this.towerEye, this.spots[follow]!, here, subject, reader) : chase(subject, side, away < 3_000 ? 172 : 0, reader, aspect);
     const back = drawnBack(rate);
-    return back > 0 ? between(near, map(path, follow, line, here, state.t, plain, aspect), back) : near;
+    if (back > 0) return between(near, map(path, follow, line, here, state.t, plain, aspect), back);
+    // engines close to the ground and to the camera
+    const engines = state.t < path.parted ? craftAt(path, "stack", state.t).engines : state.engines;
+    const force = this.options.still ? 0 : Math.min(1, engines / 12) * ease(1_500, 120, state.base) * ease(2_600, 300, sizeOf(near.eye));
+    return tremble(near, state.t, force);
   }
 
   /** Draws one moment. `rate` is how many times faster than flown the clock runs, 0 or 1 when it stands. */
@@ -372,7 +379,8 @@ export class ReplayView {
     this.sun.color.setRGB(light[0], light[1], light[2]);
     this.sun.intensity = SUN;
     this.sun.position.set(sunHere[0] * 900, sunHere[1] * 900, sunHere[2] * 900);
-    this.fill.intensity = 0.12 + 0.5 * (1 - Math.min(1, lit * 3));
+    this.fill.intensity = mix(0.85, 0.3, Math.min(1, lit * 3));
+    this.near.environmentIntensity = 1.35;
     const reach = away < 1_500 ? 170 : 90;
     const box = this.sun.shadow.camera;
     this.sun.castShadow = !this.options.light && lit > 0.02 && away < 4_000;
@@ -476,9 +484,9 @@ export class ReplayView {
       }
       const burning = joined && craft === "ship" ? 0 : state.engines;
       const floor = -frameHeight(here, this.pad, state.height);
-      part.flames.light(pickBells(part.draw.bells, burning));
-      const share = burning / Math.max(1, part.draw.bells.length);
-      part.plume.set(share, part.draw.radius * 0.82, pressureAt(state.base), seconds, floor);
+      const lit = pickBells(part.draw.bells, burning);
+      part.flames.light(lit);
+      part.plume.set(Math.max(0, ...lit.map((bell) => Math.hypot(bell.x, bell.z) + bell.exit)), pressureAt(state.base), seconds, floor);
       part.plume.mesh.position.y = Math.min(...part.draw.bells.map((bell) => bell.y), 0) + 0.2;
       if (craft === (joined ? "booster" : "ship") || burning > 0) {
         this.kit.setBurning(burning);
@@ -510,8 +518,8 @@ export class ReplayView {
     (uniforms.uToSun!.value as Vector3).copy(this.sun.position).sub(this.sun.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
     const ends = (["booster", "ship"] as const).filter((craft) => path.tracks[craft]?.ending === "caught").map((craft) => endOf(path, craft));
     const back = ends.find((end) => t > end - 8 && t < end + 60);
-    if (back === undefined) this.cloud.set(t + 1.5, 11, 260, 0.9);
-    else this.cloud.set(t - back + 7.5, 6, 95, 0.5);
+    if (back === undefined) this.cloud.set(t + 1.5, 9, 210, 0.6);
+    else this.cloud.set(t - back + 7.5, 6, 85, 0.42);
     const fire = back === undefined ? ease(-1, 1, t) * ease(16, 5, t) : 0.25 * ease(back - 7, back - 5, t) * ease(back + 0.5, back - 0.5, t);
     uniforms.uFire!.value.setRGB(1.6 * fire, 0.62 * fire, 0.2 * fire);
   }
