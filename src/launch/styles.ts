@@ -53,6 +53,13 @@ export const CSS = `${SHARED}
 @container (max-height: 340px) {
   .stage > canvas.round { width: 46px; height: 46px; }
 }
+/* too low for a picture over the score: the score has it all */
+@container (max-width: 480px) and (max-height: 340px) {
+  .stage:has(.score:not([hidden])) > canvas.round, .stage.flat:has(.score:not([hidden])) > canvas.round { display: none; }
+  .score { left: 6px; right: 6px; bottom: 6px; max-height: calc(100% - 12px); padding: 6px 10px; font-size: 12px; }
+  .score th, .score td { padding-block: 2px; padding-left: 6px; }
+  .score .note { margin-top: 3px; }
+}
 @container (max-width: 340px) {
   .dial { width: 116px; }
   .drop { left: 130px; right: 78px; }
