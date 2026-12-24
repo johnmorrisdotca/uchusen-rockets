@@ -11,6 +11,7 @@ export type ViewDetail = {
   panX?: number;
   panY?: number;
   reason?: string;
+  final?: boolean;
 };
 
 export type BindOptions = {

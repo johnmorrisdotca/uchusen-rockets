@@ -1,4 +1,5 @@
 // A page and a WebGL renderer, as much of them as the flight view uses, for tests that run without a browser. The page has elements, frames, observers and pictures that come when the test says so. The renderer draws nothing, but it goes over a scene as three.js's own does: it counts what is drawn, and holds each shape, material and picture until it is let go.
+import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { type BufferGeometry, type Camera, Frustum, InstancedMesh, type Material, Matrix4, Mesh, type Object3D, Points, type Scene, type ShaderMaterial, Texture } from "three";
 
@@ -16,6 +17,9 @@ export class PageNode extends EventTarget {
   activeElement: PageNode | null = null;
   clientWidth = 0;
   clientHeight = 0;
+  offsetTop = 0;
+  offsetWidth = 0;
+  offsetHeight = 0;
   #text = "";
   readonly #held = new Set<number>();
 
@@ -26,6 +30,7 @@ export class PageNode extends EventTarget {
 
   readonly classList = {
     contains: (name: string): boolean => this.className.split(" ").includes(name),
+    remove: (name: string): void => this.classList.toggle(name, false),
     toggle: (name: string, on: boolean): void => {
       const others = this.className.split(" ").filter((one) => one && one !== name);
       this.className = [...others, ...(on ? [name] : [])].join(" ");
@@ -110,17 +115,40 @@ export class PageNode extends EventTarget {
     this.shadowRoot.host = this;
     return this.shadowRoot;
   }
+  /** The nearest of these, from here up: tags such as `button, select`, or an attribute such as `[lang]`. */
+  /** The pointer is over it, or it has the focus. */
+  over = false;
+  matches(): boolean {
+    return this.over;
+  }
+
   closest(selector: string): PageNode | null {
-    const name = selector.slice(1, -1);
-    for (let at: PageNode | null = this; at; at = at.parentNode) if (at.hasAttribute(name)) return at;
+    const names = selector.split(", ");
+    for (let at: PageNode | null = this; at; at = at.parentNode) if (names.some((name) => (name.startsWith("[") ? at!.hasAttribute(name.slice(1, -1)) : at!.tagName === name))) return at;
     return null;
+  }
+  querySelector(selector: string): PageNode | null {
+    return this.all(selector.slice(1))[0] ?? null;
+  }
+  contains(node: PageNode): boolean {
+    for (let at: PageNode | null = node; at; at = at.parentNode) if (at === this) return true;
+    return false;
+  }
+  getRootNode(): PageNode {
+    return this.parentNode?.getRootNode() ?? this;
   }
   /** The size it was given, from the page's corner. */
   getBoundingClientRect(): { left: number; top: number; width: number; height: number } {
     return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight };
   }
   focus(): void {
-    page.focus = this;
+    page.focus = this.getRootNode().activeElement = this;
+  }
+  blur(): void {
+    page.focus = this.getRootNode().activeElement = null;
+  }
+  click(): void {
+    this.dispatchEvent(new Event("click"));
   }
   setPointerCapture(id: number): void {
     this.#held.add(id);
@@ -300,13 +328,17 @@ export interface Picture {
 export class Renderer {
   readonly domElement = make("canvas") as PageCanvas;
   readonly capabilities = { getMaxAnisotropy: () => 16 };
-  readonly shadowMap = { enabled: false, type: 0 };
+  readonly shadowMap = { enabled: false, type: 0, autoUpdate: true };
   readonly info = { autoReset: true, render: { calls: 0, triangles: 0 }, memory: { geometries: 0, textures: 0 }, reset: () => void Object.assign(this.info.render, { calls: 0, triangles: 0 }) };
   toneMappingExposure = 1;
   ratio = 1;
   readonly sizes: [number, number][] = [];
-  /** The scenes of the last picture, the far one first. */
+  /** The scenes of the last picture, the far one first, and then those of a small picture in it. */
   pictures: Picture[] = [];
+  /** Where on the canvas it draws: from its bottom left corner. */
+  view: number[] = [];
+  /** Only a part of the canvas is drawn on. */
+  cut = false;
   /** What the graphics card would hold now. */
   readonly held = { shapes: new Set<BufferGeometry>(), materials: new Set<Material>(), textures: new Set<Texture>() };
   /** Numbers that are none, by where they were found. */
@@ -326,8 +358,17 @@ export class Renderer {
   setSize(width: number, height: number): void {
     this.sizes.push([width, height]);
   }
+  setViewport(...box: number[]): void {
+    this.view = box;
+  }
+  setScissor(...box: number[]): void {
+    assert.deepEqual(box, this.view);
+  }
+  setScissorTest(on: boolean): void {
+    this.cut = on;
+  }
   clear(): void {
-    this.pictures = [];
+    if (!this.cut) this.pictures = [];
     this.fresh = true;
   }
   clearDepth(): void {

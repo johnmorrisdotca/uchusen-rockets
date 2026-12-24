@@ -336,7 +336,8 @@ describe("the craft", () => {
     const wardrobe = new Wardrobe(4, false);
     const { group, movers } = drawn(draw.pieces, wardrobe, draw.tiled);
     const { min, max } = boxOf(group);
-    near(max.y, draw.height, draw.height * 0.03, "the top");
+    near(max.y, draw.sheds?.height ?? draw.height, draw.height * 0.03, "the top");
+    for (const pieces of draw.sheds?.pieces ?? []) near(boxOf(drawn(pieces, wardrobe, false).group).max.y, draw.height, draw.height * 0.03, "the top with its shells on");
     // a nozzle may stand down into what is under it
     assert.ok(min.y > -5 && min.y < 1, `the foot is at ${min.y}`);
     for (const { geometry } of meshesOf(group)) assert.ok(geometry.getAttribute("position").array.every(Number.isFinite));

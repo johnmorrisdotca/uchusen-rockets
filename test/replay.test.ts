@@ -15,7 +15,7 @@ import { readingAt } from "../src/replay/read.ts";
 import { loadRocket } from "../src/replay/vehicles.ts";
 import { basisText, engineText, eventName, hurryText, lengthText, readTime, speedText, timeText, WORDS } from "../src/replay/words.ts";
 
-type Craft = Exclude<Vehicle, "stack">;
+type Craft = "ship" | "booster";
 const flights = await Promise.all(FLIGHT_PATHS.map(async (entry) => ({ id: entry.id, entry, path: watched(await loadFlightPath(entry.id)), rocket: await loadRocket(entry.rocket, entry.variant) })));
 const flight = (id: string) => flights.find((one) => one.id === id)!;
 /** The craft of a flight that a reader can follow. */
@@ -65,7 +65,7 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
     const misses = missesOfPath(facts, readingsOf(facts), path);
     assert.ok(misses.length > 0);
     for (const miss of misses) {
-      const craft: Craft = miss.vehicle === "stack" ? crafts(path)[0]! : miss.vehicle;
+      const craft: Craft = miss.vehicle === "stack" ? crafts(path)[0]! : (miss.vehicle as Craft);
       const read = readingAt(path, craft, miss.t);
       const state = craftAt(path, miss.vehicle, miss.t, emptyState());
       // the sources' own speed and height: the path's, less how far it is from them
@@ -81,13 +81,14 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
       const start = readingAt(path, follow, 0);
       near(start.height, 0, 0.01, `${follow} on the pad`);
       assert.equal(start.away, 0);
-      assert.equal(start.of, "booster");
+      assert.deepEqual(start.of, ["booster"]);
       const track = trackOf(path, follow)!;
       const end = readingAt(path, follow, endOf(path, follow) + 1);
       assert.equal(end.lost, track.ending === "lost", follow);
       if (track.ending === "caught") near(end.height, follow === "booster" ? 37 : 65, 5, `${follow} in the arms`);
       if (track.ending === "splashdown") near(end.height, 0, 12, `${follow} in the sea`);
       if (track.ending === "landed") near(end.height, 7, 2, `${follow} on the ship`);
+      if (track.ending === "orbit") near(end.speed, 0, 0.1, `${follow} is not followed any further`);
       if (track.ending === "lost") near(end.speed, craftAt(path, follow, endOf(path, follow) - 0.1, emptyState()).speed, 5, `${follow} keeps the speed it had`);
       else assert.ok(end.speed < 5, `${follow} has stopped: ${end.speed}`);
     }
@@ -106,14 +107,13 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
           const state = craftAt(path, follow, t, emptyState());
           const here = frameAt(state.latitude, state.longitude, state.height);
           const subject: Subject = { state, length: height, middle: height / 2 };
-          const reader = { yaw: 0, tilt: 0, zoom: 1 };
           const { board } = rocket[follow];
           const shots: Record<string, Shot> = {
-            chase: chase(subject, sideAt(sides, t), 172, reader, aspect),
-            ground: ground(spots, here, subject, reader, 0.5),
-            tower: fromTower(tower, spots, here, subject, reader),
-            board: onBoard(subject, board[0], board[1], reader),
-            map: map(path, follow, line, here, t, reader, aspect),
+            chase: chase(subject, sideAt(sides, t), 172, aspect),
+            ground: ground(spots, here, subject, 0.5),
+            tower: fromTower(tower, spots, here, subject),
+            board: onBoard(subject, board[0], board[1]),
+            map: map(path, follow, line, here, t, aspect),
           };
           for (const [name, { eye, look, up, fov }] of Object.entries(shots)) {
             const where = `${follow}, ${name} at ${t.toFixed(1)}`;
@@ -135,7 +135,7 @@ describe.each(flights.map((one) => [one.id, one] as const))("%s", (id, { path, r
       const sides = sidesOf(path, follow);
       const { height } = rocket[follow];
       const wayAt = (t: number) => {
-        const { eye, look } = chase({ state: craftAt(path, follow, t, emptyState()), length: height, middle: height / 2 - trackOf(path, follow)!.pivot }, sideAt(sides, t), 0, { yaw: 0, tilt: 0, zoom: 1 }, 1.8);
+        const { eye, look } = chase({ state: craftAt(path, follow, t, emptyState()), length: height, middle: height / 2 - trackOf(path, follow)!.pivot }, sideAt(sides, t), 0, 1.8);
         return unit([look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]]);
       };
       const end = endOf(path, follow);

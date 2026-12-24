@@ -1,6 +1,6 @@
 // Reads the state of a craft from a loaded flight. A state passed in is filled and returned, so a frame loop allocates nothing.
 import { curvature, RAD } from "./earth.ts";
-import type { CraftState, FlightPath, Vehicle } from "./types.ts";
+import type { CraftState, FlightCraft, FlightPath, Track, Vehicle } from "./types.ts";
 
 /**
  * An empty state for `craftAt` to fill, one for each craft that is followed.
@@ -18,8 +18,24 @@ import type { CraftState, FlightPath, Vehicle } from "./types.ts";
  */
 export const emptyState = (): CraftState => ({ t: 0, latitude: 0, longitude: 0, height: 0, base: 0, speed: 0, climb: 0, heading: null, turn: [0, 0, 0, 1], engines: 0, event: null, basis: "calculated", phase: "waiting" });
 
+/** A craft of a flight by its id. Undefined for the stack. */
+export function craftOf(path: FlightPath, id: Vehicle): FlightCraft | undefined {
+  for (const one of path.crafts) if (one.id === id) return one;
+  return undefined;
+}
+
+/** Whether a craft is still joined to the one that carries it. */
+const held = (craft: FlightCraft | undefined, t: number): craft is FlightCraft => craft !== undefined && (craft.parted === null || t < craft.parted);
+
+/** What carries a craft at a time: the stack or another craft while it is joined, and itself once it has separated. */
+export function carrierAt(path: FlightPath, id: Vehicle, t: number): Vehicle {
+  let at = id;
+  for (let craft = craftOf(path, id); held(craft, t); craft = craftOf(path, at)) at = craft.from;
+  return at;
+}
+
 /**
- * A craft's state at a time, in seconds after liftoff. Before the stack parts, the booster and the ship are where the stack has them. Before liftoff and after a path's end the craft stays where it is; after the end `phase` is `ended`, and the track's `ending` says whether there is still a craft to draw. Pass a state to fill and it allocates nothing.
+ * A craft's state at a time, in seconds after liftoff. Until a craft separates it is where the craft it is joined to has it. Before liftoff and after a path's end the craft stays where it is; after the end `phase` is `ended`, and the track's `ending` says whether there is still a craft to draw. Pass a state to fill and it allocates nothing.
  *
  * @param path The flight, from `loadFlightPath`.
  * @param vehicle The craft to follow.
@@ -36,8 +52,14 @@ export const emptyState = (): CraftState => ({ t: 0, latitude: 0, longitude: 0, 
  * ```
  */
 export function craftAt(path: FlightPath, vehicle: Vehicle, t: number, out: CraftState = emptyState()): CraftState {
-  const joined = t < path.parted || !path.tracks[vehicle];
-  const track = joined ? path.tracks.stack : path.tracks[vehicle]!;
+  let [mx, my, mz, share] = [0, 0, 0, 1];
+  let carrier = vehicle;
+  for (let craft = craftOf(path, vehicle); held(craft, t); craft = craftOf(path, carrier)) {
+    [mx, my, mz, share] = [mx + craft.mount[0], my + craft.mount[1], mz + craft.mount[2], share * craft.share];
+    carrier = craft.from;
+  }
+  const joined = carrier !== vehicle;
+  const track: Track = path.tracks[carrier] ?? path.tracks.stack;
   const last = track.t.length - 1;
   const at = Math.min(Math.max(t, track.t[0]!), track.t[last]!);
   let low = 0;
@@ -94,25 +116,25 @@ export function craftAt(path: FlightPath, vehicle: Vehicle, t: number, out: Craf
   out.heading = flat < 0.5 ? null : (Math.atan2(ve, vn) / RAD + 360) % 360;
 
   let pivot = track.pivot;
-  if (joined && vehicle === "ship") {
-    out.latitude += (path.shipOnStack * -2 * (y * z + w * x)) / (size * size) / metresNorth;
-    out.longitude += (path.shipOnStack * 2 * (x * y - w * z)) / (size * size) / metresEast;
-    out.height += path.shipOnStack * noseUp;
-    pivot = path.tracks.ship?.pivot ?? pivot;
+  if (mx || my || mz) {
+    const whole = size * size;
+    out.latitude += (-2 * (mx * (x * z - w * y) + my * (y * z + w * x)) - mz * (whole - 2 * (x * x + y * y))) / whole / metresNorth;
+    out.longitude += (mx * (whole - 2 * (y * y + z * z)) + 2 * (my * (x * y - w * z) + mz * (x * z + w * y))) / whole / metresEast;
+    out.height += my * noseUp + (2 * (mx * (x * y + w * z) + mz * (y * z - w * x))) / whole;
+    pivot = path.tracks[vehicle]?.pivot ?? pivot;
   }
   out.longitude -= 360 * Math.round(out.longitude / 360);
   out.base = out.height - pivot * noseUp;
 
   out.t = t;
-  const own = joined && vehicle === "ship" ? undefined : track;
   out.engines = 0;
-  if (own && at === t) for (let k = 0; k < own.engines.length && own.engines[k]![0] <= t; k++) out.engines = own.engines[k]![1];
+  if (share && at === t) for (let k = 0; k < track.engines.length && track.engines[k]![0] <= t; k++) out.engines = Math.round(track.engines[k]![1] * share);
   out.basis = "calculated";
   for (let k = 0; k < track.basis.length && track.basis[k]![0] <= at; k++) out.basis = track.basis[k]![1];
   out.event = null;
   for (let k = 0; k < path.events.length && path.events[k]!.t <= t; k++) {
     const event = path.events[k]!;
-    if (event.vehicle === vehicle || (event.vehicle === "stack" && event.t <= path.parted)) out.event = event;
+    if (event.vehicle === vehicle || event.vehicle === carrierAt(path, vehicle, event.t - 0.01)) out.event = event;
   }
   out.phase = t < track.t[0]! ? "waiting" : t > track.t[last]! || (vehicle === "stack" && t === track.t[last]!) ? "ended" : joined && vehicle !== "stack" ? "joined" : "flying";
   return out;

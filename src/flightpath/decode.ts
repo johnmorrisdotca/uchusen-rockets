@@ -3,7 +3,7 @@ import type { State } from "../physics/propagate.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import { coast } from "./coast.ts";
 import { curvature, metresToPlace, RAD, SPIN } from "./earth.ts";
-import type { Basis, Ending, FlightEvent, FlightPath, Track, Tumble, Vehicle } from "./types.ts";
+import type { Basis, Ending, FlightCraft, FlightEvent, FlightPath, Track, Tumble, Vehicle } from "./types.ts";
 
 /** The size of one step in each column: seconds, degrees, metres, degrees a second, metres a second, and parts of a turn. */
 export const STEPS = [0.01, 1e-7, 1e-7, 0.01, 1e-8, 1e-8, 0.001, 1e-4, 1e-4, 1e-4, 1e-4] as const;
@@ -25,13 +25,15 @@ export interface PackedFlight {
   readonly shipOnStack: number;
   readonly within: { readonly speed: number; readonly height: number } | null;
   readonly sources: readonly string[];
-  /** Id, name, time, craft, basis, source's number, and the planned time where the flown one is known. */
-  readonly events: readonly (readonly [string, string, number, "k" | "b" | "s", "r" | "p" | "c", number, number?])[];
-  readonly tracks: { readonly stack: PackedTrack; readonly booster?: PackedTrack; readonly ship?: PackedTrack };
+  /** The craft where they are not a booster with a ship on it. What is left out is as the booster has it. */
+  readonly crafts?: readonly (Pick<FlightCraft, "id" | "name" | "nameJa"> & Partial<FlightCraft>)[];
+  /** Id, name, time, craft (a letter for the stack, the booster and the ship), basis, source's number, and the planned time where the flown one is known. */
+  readonly events: readonly (readonly [string, string, number, string, "r" | "p" | "c", number, number?])[];
+  readonly tracks: { readonly stack: PackedTrack; readonly [craft: string]: PackedTrack | undefined };
 }
 
 const BASIS: Record<"r" | "p" | "c", Basis> = { r: "recorded", p: "planned", c: "calculated" };
-const VEHICLE: Record<"k" | "b" | "s", Vehicle> = { k: "stack", b: "booster", s: "ship" };
+const VEHICLE: Readonly<Record<string, Vehicle>> = { k: "stack", b: "booster", s: "ship" };
 
 /** A state of the still frame as a row of a track: degrees, metres and their rates. */
 export function rowOf(state: State, near: number): [t: number, latitude: number, longitude: number, height: number, latitudeRate: number, longitudeRate: number, climb: number] {
@@ -108,16 +110,20 @@ export function openFlight(packed: PackedFlight): FlightPath {
   const stack = openTrack(packed.tracks.stack, 0);
   const parted = stack.t[stack.t.length - 1]!;
   const near = stack.longitude[stack.longitude.length - 1]!;
-  const booster = packed.tracks.booster && openTrack(packed.tracks.booster, near);
-  const ship = packed.tracks.ship && openTrack(packed.tracks.ship, near);
-  const events: FlightEvent[] = packed.events.map(([id, name, t, vehicle, basis, source, planned]) => ({ id, name, t, vehicle: VEHICLE[vehicle], basis: BASIS[basis], source: packed.sources[source]!, ...(planned === undefined ? {} : { planned }) }));
+  const tracks: Record<string, Track> & { stack: Track } = { stack };
+  for (const [id, track] of Object.entries(packed.tracks)) if (track && id !== "stack") tracks[id] = openTrack(track, near);
+  const crafts = (packed.crafts ?? [{ id: "ship", name: "Ship", nameJa: "宇宙船" }, { id: "booster", name: "Booster", nameJa: "ブースター" }]).map(
+    (one): FlightCraft => ({ from: "stack", parted: tracks[one.id]?.t[0] ?? null, ending: (tracks[one.id] ?? stack).ending, mount: [0, one.id === "ship" ? packed.shipOnStack : 0, 0], share: one.id === "ship" ? 0 : 1, ...one }),
+  );
+  const events: FlightEvent[] = packed.events.map(([id, name, t, vehicle, basis, source, planned]) => ({ id, name, t, vehicle: VEHICLE[vehicle] ?? vehicle, basis: BASIS[basis], source: packed.sources[source]!, ...(planned === undefined ? {} : { planned }) }));
   return {
     id: packed.id,
     liftoff: packed.liftoff,
     parted,
-    end: Math.max(parted, ...[booster, ship].map((track) => (track ? track.t[track.t.length - 1]! : 0))),
+    end: Math.max(...Object.values(tracks).map((track) => track.t[track.t.length - 1]!)),
     shipOnStack: packed.shipOnStack,
-    tracks: { stack, ...(booster ? { booster } : {}), ...(ship ? { ship } : {}) },
+    crafts,
+    tracks,
     events,
     within: packed.within,
   };

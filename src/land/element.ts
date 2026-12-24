@@ -5,7 +5,7 @@ import { emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import { POSE_LIMITS, type RocketPose } from "../pose.ts";
-import { broadside, sideAt, sidesOf } from "../replay/cameras.ts";
+import { broadside, sideAt, sidesOf, UNMOVED } from "../replay/cameras.ts";
 import { Pace, type Timeline, timelineOf } from "../replay/clock.ts";
 import { openView } from "../replay/open.ts";
 import { ease, type Frame, frameAt, mix, outOf, unit } from "../replay/place.ts";
@@ -611,7 +611,7 @@ export class UchusenLand extends Base {
       lost,
     };
     view.resize(width, height);
-    view.draw(this.line!, this.state.t, 1, { follow: landing.craft, camera: "chase", reader: { yaw: 0, tilt: 0, zoom: 1 }, hand }, now);
+    view.draw(this.line!, this.state.t, 1, { follow: landing.craft, camera: "chase", reader: UNMOVED, hand }, now);
     const deck = stands.kind === "tower" ? stands.rails : stands.deck;
     this.pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180);
     this.pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);

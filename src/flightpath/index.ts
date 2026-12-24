@@ -2,4 +2,4 @@
 export { FLIGHT_PATHS, loadFlightPath } from "./catalogue.ts";
 export type { FlightPathEntry, FlightPathId } from "./catalogue.ts";
 export { craftAt, emptyState } from "./state.ts";
-export type { Basis, CraftState, Ending, FlightEvent, FlightPath, Track, Tumble, Vehicle } from "./types.ts";
+export type { Basis, CraftState, Ending, FlightCraft, FlightEvent, FlightPath, Track, Tumble, Vehicle } from "./types.ts";
