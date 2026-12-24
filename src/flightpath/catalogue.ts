@@ -3,7 +3,7 @@ import { openFlight, type PackedFlight } from "./decode.ts";
 import type { Ending, FlightPath } from "./types.ts";
 
 /**
- * A flight that has a path: its id (the same as in `FLIGHTS` where that has it), the rocket and variant that flew it, and how its craft ended. A craft with no end here is not followed: Falcon 9's upper stage is not.
+ * A flight that has a path: its id (the same as in `FLIGHTS` where that has it), the rocket and variant that flew it, and how its craft ended. `stack` is there only when the stages never parted. A craft with no end here is not followed on its own: Falcon 9's upper stage is not.
  *
  * @example
  * ```ts
@@ -18,7 +18,7 @@ export interface FlightPathEntry {
   name: string;
   rocket: string;
   variant: string;
-  ends: { booster?: Ending; ship?: Ending };
+  ends: { stack?: Ending; booster?: Ending; ship?: Ending };
 }
 
 const STARSHIP = { rocket: "starship" } as const;
@@ -48,6 +48,8 @@ export const FLIGHT_PATHS = [
   { id: "starship-flight-5", name: "Starship flight 5", ...STARSHIP, variant: "v1", ends: { booster: "caught", ship: "splashdown" } },
   { id: "starship-flight-4", name: "Starship flight 4", ...STARSHIP, variant: "v1", ends: { booster: "splashdown", ship: "splashdown" } },
   { id: "starship-flight-3", name: "Starship flight 3", ...STARSHIP, variant: "v1", ends: { booster: "lost", ship: "lost" } },
+  { id: "starship-flight-2", name: "Starship flight 2", ...STARSHIP, variant: "v1", ends: { booster: "lost", ship: "lost" } },
+  { id: "starship-flight-1", name: "Starship flight 1", ...STARSHIP, variant: "v1", ends: { stack: "lost" } },
   { id: "falcon-9-starlink-2019", name: "Falcon 9 on a drone ship", rocket: "falcon-9", variant: "block-5", ends: { booster: "landed" } },
 ] as const satisfies readonly FlightPathEntry[];
 
@@ -79,6 +81,8 @@ const TRACKS: Record<FlightPathId, () => Promise<{ FLIGHT: PackedFlight }>> = {
   "starship-flight-5": () => import("./tracks/starship-flight-5.ts"),
   "starship-flight-4": () => import("./tracks/starship-flight-4.ts"),
   "starship-flight-3": () => import("./tracks/starship-flight-3.ts"),
+  "starship-flight-2": () => import("./tracks/starship-flight-2.ts"),
+  "starship-flight-1": () => import("./tracks/starship-flight-1.ts"),
   "falcon-9-starlink-2019": () => import("./tracks/falcon-9-starlink-2019.ts"),
 };
 

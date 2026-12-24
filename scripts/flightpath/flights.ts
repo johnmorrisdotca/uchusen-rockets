@@ -55,6 +55,10 @@ export const NAMES: Record<string, string> = {
   flip: "Landing flip",
   splashdown: "Splashdown",
   "ship-caught": "Ship caught",
+  "steering-lost": "Steering lost",
+  "not-parted": "Stages do not part",
+  terminated: "Flight termination set off",
+  "stack-lost": "Stack lost",
   "engines-fail": "Engines begin to fail",
   "signal-lost": "Contact lost",
   "ship-lost": "Ship lost",
@@ -489,6 +493,46 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["ship-lost", 2981, "s", "r", wikipedia(3)],
     ],
     engines: { k: [[2, 33], [167, 3]], b: [[169, 3], [180, 13], [225, 3], [235, 0], [406, 2], [421, 0]], s: [[169, 6], [515, 0]] },
+  },
+  {
+    // the boostback burn died away after it began; the debris was seen by weather radars, and says how fast the booster was still going when it broke up
+    id: "starship-flight-2",
+    liftoffAt: "2023-11-18T13:02:50Z",
+    points: { booster: [[165, null, 70], [200, null, 90]], ship: [[484, 24124, 149]] },
+    like: "starship-flight-3",
+    climb: { pad: PAD_1, ...V1, liftoff: 2, cutoff: 165, staging: 168, shipCutoff: 484, orbit: { apogee: 149, perigee: -1750, inclination: 26.5, within: 3 } },
+    back: { back: { start: 173, most: 215, end: 227 }, landing: { start: 390, end: 408 }, lost: { t: 201, falls: { latitude: 25.6, longitude: -94.35, within: 15 } }, goal: { height: V1.booster.pivot }, ...V1_BOOSTER, ending: "lost" },
+    lost: 485,
+    events: [
+      ["liftoff", 2, "k", "p", wikipedia(2)],
+      ["max-q", 52, "k", "p", wikipedia(2)],
+      ["meco", 165, "k", "r", jonathan(826), 159],
+      ["hot-staging", 168, "k", "r", jonathan(826), 161],
+      ["boostback", 173, "b", "p", wikipedia(2)],
+      ["booster-lost", 201, "b", "r", wikipedia(2)],
+      ["seco", 484, "s", "r", jonathan(826), 513],
+      ["ship-lost", 485, "s", "r", wikipedia(2)],
+    ],
+    engines: { k: [[2, 33], [165, 3]], b: [[168, 3], [173, 12], [201, 0]], s: [[168, 6], [484, 0]] },
+  },
+  {
+    // the stages never parted. Three engines did not light, one more was lost at 27 s and others later: how many is not clear.
+    // it was still burning as it turned over, and how it turned was not recorded: it falls with its nose the way it moves
+    // its orbit is given as 39 by -6340 km, which is 436 m/s over the ground at the top. It left the pad with 30/33 of flight 5's push
+    id: "starship-flight-1",
+    liftoffAt: "2023-04-20T13:33:09Z",
+    points: { booster: [[241, null, 29]], ship: [] },
+    like: "starship-flight-5",
+    climb: { pad: PAD_1, ...V1, liftoff: 5, cutoff: 172, staging: 172, kept: 1, orbit: { apogee: 39, perigee: -6340, inclination: 26.4, within: 3 }, push: 10.9, fall: { t: 241, km: 29, top: 39, speed: 436 } },
+    events: [
+      ["liftoff", 5, "k", "p", wikipedia(1)],
+      ["max-q", 55, "k", "p", wikipedia(1)],
+      ["steering-lost", 85, "k", "r", wikipedia(1)],
+      ["not-parted", 172, "k", "p", wikipedia(1)],
+      ["terminated", 190, "k", "r", wikipedia(1)],
+      ["stack-lost", 241, "k", "r", wikipedia(1)],
+    ],
+    engines: { k: [[5, 30], [27, 29], [241, 0]] },
   },
   {
     id: "falcon-9-starlink-2019",

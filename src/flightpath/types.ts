@@ -107,7 +107,7 @@ export interface FlightPath {
   id: string;
   /** Liftoff, in UTC. */
   liftoff: string;
-  /** Seconds after liftoff that the stack parts. */
+  /** Seconds after liftoff that the stack parts, or is lost if it never does. */
   parted: number;
   /** Seconds after liftoff that the last craft's path ends. */
   end: number;
@@ -115,7 +115,7 @@ export interface FlightPath {
   shipOnStack: number;
   tracks: Readonly<Record<"stack", Track>> & Readonly<Partial<Record<Vehicle, Track>>>;
   events: readonly FlightEvent[];
-  /** The furthest the path lies from any sourced speed (km/h) and height (km). */
+  /** The furthest the path lies from any sourced speed (km/h) and height (km). `speed` is 0 where no speed is known. */
   within: { speed: number; height: number } | null;
 }
 

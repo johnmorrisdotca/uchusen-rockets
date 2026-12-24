@@ -9,7 +9,7 @@ import { missesOfPath, readingsOf } from "../scripts/flightpath/flight.ts";
 import { FLIGHTS } from "../scripts/flightpath/flights.ts";
 
 /** What each flight's sources say of its orbit and its ends, written out here again so that the facts file is not checked against itself. Heights are from the equator's radius. */
-const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number; low: number; inclination: number; within: number }; orbit?: { low: number; high: number; from: number; to: number }; ship?: { latitude: number; longitude: number; within: number }; booster?: { latitude: number; longitude: number; within: number }; ends?: { booster?: number; ship?: number } }>> = {
+const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number; low: number; inclination: number; within: number }; orbit?: { low: number; high: number; from: number; to: number }; ship?: { latitude: number; longitude: number; within: number }; booster?: { latitude: number; longitude: number; within: number }; ends?: { stack?: number; booster?: number; ship?: number }; top?: readonly [vehicle: Vehicle, km: number, within: number]; /** Heights are given as "about", km: how far off they may be. */ about?: number }>> = {
   "starship-flight-16": { cutoff: { at: 800, high: 278, low: -40, inclination: 30.5, within: 8 }, orbit: { low: 264, high: 275, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, ends: { ship: 81_141 } },
   // 272 by 261 km as tracked, and 278 by 276 as another source has it: the path lies between
   "starship-flight-15": { cutoff: { at: 800, high: 275, low: -40, inclination: 30.5, within: 8 }, orbit: { low: 264, high: 276, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.97, longitude: -97, within: 0.3 }, ends: { ship: 81_152 } },
@@ -21,12 +21,12 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
   // the ship's place is the target area, the same as flight 10's
   "starship-flight-11": { cutoff: { at: 800, high: 192, low: -1, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.9, within: 0.4 }, ends: { ship: 3985 } },
   // no source says how far out the booster came down
-  "starship-flight-10": { cutoff: { at: 800, high: 192, low: 2, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 410, ship: 3990 } },
+  "starship-flight-10": { cutoff: { at: 800, high: 192, low: 2, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 410, ship: 3990 }, top: ["booster", 90, 1.5] },
   // its perigee is given as 5 km by the speeds and -15 km by the heights; the ship was lost over the Indian Ocean at 59 km
-  "starship-flight-9": { cutoff: { at: 800, high: 189, low: -5, inclination: 26.5, within: 13 }, ship: { latitude: -26, longitude: 60, within: 10 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 376, ship: 2808 } },
+  "starship-flight-9": { cutoff: { at: 800, high: 189, low: -5, inclination: 26.5, within: 13 }, ship: { latitude: -26, longitude: 60, within: 10 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 376, ship: 2808 }, top: ["booster", 95, 1.5] },
   // both ships broke up on the way: how far each had come was only seen from the ground, over the Bahamas and the Turks and Caicos
   "starship-flight-8": { cutoff: { at: 500, high: 146, low: -3600, inclination: 26.4, within: 15 }, ship: { latitude: 24, longitude: -82, within: 4 }, booster: { latitude: 25.9961, longitude: -97.1544, within: 0.001 }, ends: { booster: 422, ship: 575 } },
-  "starship-flight-7": { cutoff: { at: 510, high: 146, low: -3170, inclination: 26.4, within: 15 }, ship: { latitude: 22.5, longitude: -76, within: 4 }, booster: { latitude: 25.9961, longitude: -97.1544, within: 0.001 }, ends: { booster: 415, ship: 683 } },
+  "starship-flight-7": { cutoff: { at: 510, high: 146, low: -3170, inclination: 26.4, within: 15 }, ship: { latitude: 22.5, longitude: -76, within: 4 }, booster: { latitude: 25.9961, longitude: -97.1544, within: 0.001 }, ends: { booster: 415, ship: 683 }, top: ["booster", 91, 1.5] },
   // the booster came down 32 km from the pad
   "starship-flight-6": { cutoff: { at: 800, high: 190, low: 8, inclination: 26.3, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.95, longitude: -96.835, within: 0.05 }, ends: { booster: 411, ship: 3924 } },
   // where the ship came down is only given as the Indian Ocean
@@ -34,7 +34,11 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
   // north-west of Australia
   "starship-flight-4": { cutoff: { at: 800, high: 213, low: -15, inclination: 26.8, within: 8 }, ship: { latitude: -17, longitude: 106, within: 8 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 444, ship: 3957 } },
   // the ship was lost at 65 km, probably near 26 S and 70 E; its perigee, as given, would have had it lower by then
-  "starship-flight-3": { cutoff: { at: 800, high: 234, low: -50, inclination: 26.5, within: 15 }, ship: { latitude: -26, longitude: 70, within: 3 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 421, ship: 2981 } },
+  "starship-flight-3": { cutoff: { at: 800, high: 234, low: -50, inclination: 26.5, within: 15 }, ship: { latitude: -26, longitude: 70, within: 3 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 421, ship: 2981 }, top: ["booster", 106, 1.5] },
+  // the booster broke up at "about 90 km", and its debris was seen further on, near 25.6 N and 94.35 W; the ship was still over the Gulf
+  "starship-flight-2": { cutoff: { at: 484, high: 149, low: -1750, inclination: 26.5, within: 15 }, ship: { latitude: 24.7, longitude: -87.4, within: 1 }, booster: { latitude: 25.85, longitude: -96, within: 0.4 }, ends: { booster: 201, ship: 485 }, about: 1.6 },
+  // the stages never parted, and the stack was destroyed over the Gulf
+  "starship-flight-1": { ends: { stack: 241 }, top: ["stack", 39, 0.5] },
   // 650 km from the pad and roughly due east of Charleston
   "falcon-9-starlink-2019": { booster: { latitude: 32.7, longitude: -75.78, within: 0.35 }, ends: { booster: 504 } },
 };
@@ -69,7 +73,8 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
     const path = await loaded;
     assert.equal(path.id, id);
     assert.ok(!Number.isNaN(Date.parse(path.liftoff)));
-    for (const vehicle of ["booster", "ship"] as const) assert.equal(path.tracks[vehicle]?.ending, (entry.ends as Record<string, string | undefined>)[vehicle]);
+    const ends: Record<string, string | undefined> = { stack: "parted", ...entry.ends };
+    for (const vehicle of ["stack", "booster", "ship"] as const) assert.equal(path.tracks[vehicle]?.ending, ends[vehicle]);
     const sorted = path.events.map((one) => one.t);
     assert.deepEqual(sorted, sorted.toSorted((a, b) => a - b));
     for (const event of path.events) {
@@ -87,7 +92,7 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
       assert.ok(Math.abs(miss.speed ?? 0) <= path.within.speed, `${miss.vehicle} at ${miss.t}: ${miss.speed} km/h`);
       assert.ok(Math.abs(miss.height ?? 0) <= path.within.height, `${miss.vehicle} at ${miss.t}: ${miss.height} km`);
     }
-    assert.ok(path.within.speed <= LIMITS.speed && path.within.height <= LIMITS.height, JSON.stringify(path.within));
+    assert.ok(path.within.speed <= LIMITS.speed && path.within.height <= (KNOWN[id]?.about ?? LIMITS.height), JSON.stringify(path.within));
     for (const miss of misses) if (at(path, miss.vehicle, miss.t).height < 10_000) assert.ok(Math.abs(miss.height ?? 0) <= LIMITS.low, `${miss.vehicle} at ${miss.t}: ${miss.height} km near the ground`);
   });
 
@@ -139,21 +144,32 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
     }
   });
 
+  test("climbs as high as its source says", async () => {
+    const path = await loaded;
+    const known = KNOWN[id]?.top;
+    if (!known) return;
+    const [vehicle, km, within] = known;
+    const [from, to] = spanOf(path, vehicle);
+    let top = 0;
+    for (let t = from; t < to; t++) top = Math.max(top, at(path, vehicle, t).height / 1000);
+    assert.ok(Math.abs(top - km) < within, `${vehicle} climbs to ${top} km`);
+  });
+
   test("ends as its flight did", async () => {
     const path = await loaded;
     const known = KNOWN[id];
-    for (const vehicle of ["booster", "ship"] as const) {
+    for (const vehicle of ["stack", "booster", "ship"] as const) {
       const track = path.tracks[vehicle];
       if (!track) continue;
       const end = spanOf(path, vehicle)[1];
       if (known?.ends?.[vehicle]) assert.ok(Math.abs(end - known.ends[vehicle]) < 0.01, `${vehicle} ends at ${end}`);
       const state = at(path, vehicle, end);
-      const goal = known?.[vehicle];
+      const goal = vehicle === "stack" ? undefined : known?.[vehicle];
       if (goal) assert.ok(Math.abs(state.latitude - goal.latitude) < goal.within && Math.abs(state.longitude - goal.longitude) < goal.within, `${vehicle} ends at ${state.latitude}, ${state.longitude}`);
       const later = at(path, vehicle, end + 500);
       assert.equal(later.phase, "ended");
       assert.deepEqual([later.latitude, later.longitude, later.height, later.speed, later.engines, later.heading], [state.latitude, state.longitude, state.height, 0, 0, null]);
-      if (track.ending === "lost") continue;
+      if (track.ending === "lost" || track.ending === "parted") continue;
       const close = at(path, vehicle, end - 0.02);
       assert.ok(close.speed < (track.ending === "splashdown" ? 6 : 1), `${vehicle} comes down at ${close.speed} m/s`);
       assert.ok(noseUp(close.turn) > Math.cos(3 * RAD), `${vehicle} is ${Math.acos(noseUp(close.turn)) / RAD} degrees from upright`);
