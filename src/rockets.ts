@@ -416,7 +416,7 @@ export const SLOT_NAMES: Readonly<Record<string, string>> = {
   mount: "Mount",
   arms: "Arms",
   deck: "Deck and hull",
-  pad: "Pad",
+  pad: "Landing pad",
   landed: "Landed first stage",
   "booster-1": "Booster 1",
   "booster-2": "Booster 2",

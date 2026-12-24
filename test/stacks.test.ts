@@ -116,8 +116,11 @@ test("a landing stands on each ship and pad, and only the sourced sizes carry a 
   }
   assert.equal(figureWords(variantOf("droneship", "asog")?.facts.sizes?.["Deck width"], " m"), "40 m, estimated by its source");
   assert.equal(ocisly?.facts.sizes?.["Deck width"].others?.[0].value, 51.82);
-  assert.equal(variantOf("landing-zone", "lz-1")?.facts.diameter.value, 85.95);
-  assert.equal(variantOf("landing-zone", "lz-4")?.facts.diameter.value, null);
+  for (const [id, wide] of [["lz-1", 85.95], ["lz-2", 85.95], ["lz-4", 91.44], ["lz-40", 85.34]] as const) {
+    assert.equal(variantOf("landing-zone", id)?.facts.diameter.value, wide, id);
+    const pad = partEntry(`landing-zone-${id}-pad`)?.pieces().flatMap((piece) => (piece.kind === "lathe" && piece.material === "pad-concrete" ? piece.profile.map(([r]) => r) : []));
+    assert.ok(Math.abs(Math.max(...(pad ?? [])) * 2 - wide) < 0.02, `${id}'s concrete is as wide as its source says`);
+  }
   const ship = build({ rocket: "droneship" });
   const deckTop = ship.boundsOf("deck").max[1];
   const stage = ship.placesOf("together").find((place) => place.slot === "landed");

@@ -1,16 +1,15 @@
-// A drone ship's deck, a landing pad, and a Falcon 9 first stage standing on them with its legs out. The hulls' and the pads' sizes are sourced where the data says so; the legs are judged from photographs.
+// The drone ships and the landing zones, each with a Falcon 9 first stage standing on it, its legs out. The hulls' and the pads' sizes are sourced where the data says so; the legs are judged from photographs.
 import { blank } from "../data/types.ts";
 import { deg } from "../framing.ts";
 import { DRONESHIPS, HULL, SHIP_DECK } from "./droneship.ts";
 import { falconFirstStageBare, FALCON_DRAWS } from "./falcon.ts";
 import { brace } from "./kit.ts";
+import { ZONES } from "./landingzone.ts";
 import type { MaterialName } from "./materials.ts";
 import { shifted } from "./fleet/solids.ts";
 import type { Frame, Piece, Plate } from "./pieces.ts";
 import type { StackBuild, StackPart } from "./stacks.ts";
 
-const PAD_R = 85.95 / 2;
-const PAD_T = 0.4;
 /** How far out the feet stand, and how high the engines are held over them. */
 const FOOT = 10.2;
 const LIFT = 2;
@@ -18,14 +17,6 @@ const STAGE_H = FALCON_DRAWS["block-5"].first.height;
 
 const FLAT = (y: number): Frame => ({ o: [0, y, 0], u: [1, 0, 0], v: [0, 0, 1], w: [0, 1, 0] });
 const box = (material: MaterialName, x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, plain = true): Plate => ({ kind: "plate", material, frame: FLAT((y0 + y1) / 2), outline: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], thickness: y1 - y0, plain });
-const disc = (material: MaterialName, r: number, r0: number, y: number): Piece => ({ kind: "lathe", material, segs: 72, body: true, profile: [[r, y], [r0, y]] });
-
-function pad(): Piece[] {
-  return [
-    { kind: "lathe", material: "concrete", segs: 72, body: true, outline: true, profile: [[PAD_R, 0], [PAD_R, PAD_T], [0.001, PAD_T]], rings: [PAD_T] },
-    disc("white", PAD_R * 0.62, PAD_R * 0.6, PAD_T + 0.03),
-  ];
-}
 
 function landed(): Piece[] {
   const r = FALCON_DRAWS["block-5"].first.radius;
@@ -52,9 +43,11 @@ export const DRONESHIP_BUILDS: readonly StackBuild[] = (["ocisly", "jrti", "asog
   parts: [{ slot: "deck", kind: "deck", name: "Deck and hull", height: SHIP_DECK, diameter: HULL.length, sourcedDiameter: NONE, pieces: DRONESHIPS[variant] }, standing(SHIP_DECK)],
 }));
 
-export const LANDING_ZONE_BUILDS: readonly StackBuild[] = ["lz-1", "lz-4"].map((variant) => ({
+const PAD_FROM = "This package's code. The pad is as wide as its source says; its paint, the ground round it and the road are drawn as far as photographs or the site's plan show them, and the stage's legs are judged from photographs. No mark is drawn. The stage is Stanley Creative's Falcon 9 in the painted look, changed by this package: legs down, and the soot of a flight.";
+
+export const LANDING_ZONE_BUILDS: readonly StackBuild[] = (["lz-1", "lz-2", "lz-4", "lz-40"] as const).map((variant) => ({
   rocket: "landing-zone",
   variant,
-  drawnFrom: "This package's code, a plain round pad at the size the source gives for the Cape's; the stage's legs are judged from photographs. No mark is drawn. The stage is Stanley Creative's Falcon 9 in the painted look, changed by this package: legs down, and the soot of a flight.",
-  parts: [{ slot: "pad", kind: "deck", name: "Landing pad", height: PAD_T, diameter: PAD_R * 2, ...(variant === "lz-4" ? { sourcedDiameter: NONE } : {}), pieces: pad }, standing(PAD_T)],
+  drawnFrom: PAD_FROM,
+  parts: [{ slot: "pad", kind: "deck", name: "Landing pad", height: ZONES[variant].top, diameter: ZONES[variant].diameter, pieces: ZONES[variant].pieces }, standing(ZONES[variant].top)],
 }));

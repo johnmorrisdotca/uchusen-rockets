@@ -224,12 +224,14 @@ Each is drawn with a Falcon 9 Block 5 first stage standing on it, legs out, as i
 | `droneship` `ocisly` Of Course I Still Love You | Deck 46 m wide, its corners cut back. Blue thrusters folded up along the sides, containers in many colours | June 2015 |
 | `droneship` `jrti` Just Read the Instructions | Deck 46 m wide, its sides straight. Thrusters in drums, dark generator houses two containers high | 2016-01-17, first use |
 | `droneship` `asog` A Shortfall of Gravitas | Deck 40 m wide by its source's estimate; about 44 m in photographs, and drawn so. All its equipment under one black housing | 2021-07-09, first sea trials |
-| `landing-zone` `lz-1` Cape Canaveral | 85.95 m across (282 feet) | 2015-12-22, first landing |
-| `landing-zone` `lz-4` Vandenberg | No source; drawn at LZ-1's size | 2018, landings began |
+| `landing-zone` `lz-1` Cape Canaveral | 85.95 m across. Painted dark, with a white ring at its edge and a yellow one inside | 2015-12-22, first landing; retired in 2025 |
+| `landing-zone` `lz-2` Cape Canaveral | 85.95 m across. No photograph seen shows its paint: plain concrete | 2018-02-06, first landing |
+| `landing-zone` `lz-4` Vandenberg | 91.44 m across, as planned. Pale bare concrete on a low mound, and a road 12.19 m wide | 2018-10-07, first landing |
+| `landing-zone` `lz-40` Cape Canaveral | 85.34 m across in a gravel apron of 121.92 m, as planned. No photograph seen shows its surface: plain concrete | 2026-02-13, first landing |
 
 The three ships are built on barges of one kind, 91.44 by 30.48 m and 6.02 m deep, by their owner's list. What stands on them is measured from photographs against that hull.
 
-No name, target mark or logo is drawn: each deck and pad has plain rings.
+No name, target mark or logo is drawn: a deck or pad that is painted has plain rings.
 
 ## Launch tower
 

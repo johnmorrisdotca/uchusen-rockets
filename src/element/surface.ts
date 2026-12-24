@@ -52,6 +52,10 @@ const SEAMED: Skin = { ...STEEL, ring: 1.83, weld: 0.03, pull: 0.035, ringTone: 
 const HEX: Skin = { hex: 0.29, gap: 0.008, hexTone: 0.5, hexLean: 0.05, grain: 0.1, wave: 0.006, waveSize: 6, gloss: 0.95 };
 const PAINT: Skin = { wave: 0.004, waveSize: 4, streak: 0.05, patch: 0.035, grain: 0.12 };
 const DECK: Skin = { wave: 0.006, waveSize: 38, streak: 0.16, patch: 0.3, grain: 0.2, scorch: 0.85, scorchSize: 17, burnt: [0.085, 0.066, 0.05], slab: 6.1, rust: 0.22, bleach: 7.3, gloss: 0.5 };
+/** Poured in square slabs, and burnt where the engines come down. */
+const PAD: Skin = { streak: 0.05, patch: 0.16, waveSize: 52, grain: 0.1, scorch: 0.72, scorchSize: 24, burnt: [0.12, 0.09, 0.066], slab: 9, rust: 0.1, gloss: 0.4 };
+/** Bare ground: patches of two sizes and a coarse grain, and nothing laid on it. */
+const GROUND: Skin = { patch: 0.34, waveSize: 34, streak: 0.12, fine: 0.35, fineSize: 3.2, grain: 0.05, gloss: 0.15 };
 const FOIL: Skin = { wave: 0.45, waveSize: 1.7, fine: 0.5, fineSize: 0.6, patch: 0.06, grain: 0.1 };
 
 /** The skin each material name wears. A name that is not here stays plain. */
@@ -74,6 +78,13 @@ export const SKINS: Readonly<Record<string, Skin>> = {
   "deck-worn": DECK,
   "mark-white": { ...DECK, slab: 0, bleach: 0, scorch: 0.75, scorchSize: 27, rust: 0.12 },
   "mark-yellow": { ...DECK, slab: 0, bleach: 0, scorch: 0.8, scorchSize: 23, rust: 0.12 },
+  "pad-concrete": PAD,
+  // landings wear the paint down to a dusty brown in the middle
+  "pad-paint": { ...PAD, patch: 0.34, scorch: 0.5, scorchSize: 19, burnt: [0.2, 0.16, 0.12], rust: 0.16 },
+  "ground-pale": GROUND,
+  "ground-earth": GROUND,
+  gravel: { ...GROUND, fine: 0.3, fineSize: 2.6, patch: 0.24 },
+  asphalt: { ...GROUND, patch: 0.2, fine: 0.2, streak: 0.18 },
   "hull-barge": { wave: 0.02, waveSize: 24, streak: 0.2, patch: 0.2, grain: 0.15, rust: 0.6, sea: 3, gloss: 0.6 },
 };
 

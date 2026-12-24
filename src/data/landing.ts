@@ -1,9 +1,10 @@
-// Where a booster comes down: the drone ships and the landing zones. A landing is drawn on each with Falcon 9 Block 5's first stage, its legs out. Only the first barge's deck and the Cape's pads have a size in a source read here.
+// Where a booster comes down: the drone ships and the landing zones. A landing is drawn on each with Falcon 9 Block 5's first stage, its legs out. The hulls, the decks and the pads have a size in a source; what stands on them is measured from photographs.
 import { blank, type Figure, type Variant } from "./types.ts";
 
 const A = "wikipedia-asds" as const;
 const L = "wikipedia-lz" as const;
 const V = "wikipedia-slc-4" as const;
+const W = "wikipedia-slc-40" as const;
 const m = (value: number, source: Figure["source"], extra: Partial<Figure> = {}): Figure => ({ value, source, ...extra });
 const said = (value: string, source: Figure<string>["source"], extra: Partial<Figure<string>> = {}): Figure<string> => ({ value, source, ...extra });
 
@@ -28,27 +29,21 @@ export const DRONESHIP_VARIANTS: readonly Variant[] = [
   ship("asog", "A Shortfall of Gravitas", said("2021-07-09", A, { brief: "first sea trials", note: "On the Marmac 302 hull." }), "It needs no tug to reach the landing area. The robot that holds a landed stage lives with the ship's other equipment under one black housing.", m(40, "space-offshore-asog", { brief: "estimated by its source", note: "130 feet. Photographs from above show about 44 metres against the hull's sourced width, and it is drawn so." })),
 ];
 
+const zone = (id: string, name: string, firstLanding: Figure<string>, note: string, diameter: Figure, sizes: NonNullable<Variant["facts"]["sizes"]> = {}): Variant => ({
+  id,
+  rocket: "landing-zone",
+  name,
+  status: "support",
+  firstWord: "In service",
+  firstFlight: firstLanding,
+  slots: ["pad", "landed"],
+  note,
+  facts: { height: blank("A pad on the ground."), diameter, parts: { pad: blank("A pad on the ground."), landed: LANDED }, engines: {}, more: {}, sizes },
+});
+
 export const LANDING_ZONE_VARIANTS: readonly Variant[] = [
-  {
-    id: "lz-1",
-    rocket: "landing-zone",
-    name: "Landing Zone 1, Cape Canaveral",
-    status: "support",
-    firstWord: "In service",
-    firstFlight: said("2015-12-22", L, { brief: "first landing", note: "On the old Launch Complex 13." }),
-    slots: ["pad", "landed"],
-    note: "A plain round concrete pad. Its real pad is marked with a stylised letter from the company's logo, and that is not drawn.",
-    facts: { height: blank("A pad on the ground."), diameter: m(85.95, L, { note: "282 feet." }), parts: { pad: blank("A pad on the ground."), landed: LANDED }, engines: {}, more: {} },
-  },
-  {
-    id: "lz-4",
-    rocket: "landing-zone",
-    name: "Landing Zone 4, Vandenberg",
-    status: "support",
-    firstWord: "In service",
-    firstFlight: said("2018", V, { brief: "landings began" }),
-    slots: ["pad", "landed"],
-    note: "On the old Space Launch Complex 4W. No source read here gives its size, so it is drawn at Landing Zone 1's size, and no mark is drawn.",
-    facts: { height: blank("A pad on the ground."), diameter: blank("No source read here gives it.", "no source"), parts: { pad: blank("A pad on the ground."), landed: LANDED }, engines: {}, more: {} },
-  },
+  zone("lz-1", "Landing Zone 1, Cape Canaveral", said("2015-12-22", L, { brief: "first landing", note: "On the old Launch Complex 13. Its lease ended in July 2025." }), "Retired in August 2025, and used once more in October 2026 for a Falcon Heavy booster. It is drawn as photographs show it from late 2017: painted dark, with a white ring at its edge and a yellow one inside. Its real pad also carries a stylised letter from the company's logo, and that is not drawn.", m(85.95, L, { note: "282 feet." })),
+  zone("lz-2", "Landing Zone 2, Cape Canaveral", said("2018-02-06", L, { brief: "first landing", note: "One of Falcon Heavy's two side boosters, on its first flight." }), "About 310 metres northwest of Landing Zone 1, for Falcon Heavy's second side booster. No photograph seen here shows how it is painted, so it is drawn as plain concrete. No mark or logo is drawn.", m(85.95, L, { note: "282 feet, given for both pads. The same article also calls this one smaller, with no size." })),
+  zone("lz-4", "Landing Zone 4, Vandenberg", said("2018-10-07", V, { brief: "first landing" }), "On the old Space Launch Complex 4W, close by the pad the rocket leaves from. A photograph from the air shows pale bare concrete on a low mound; the mound's height is judged from it. Its real pad carries the company's logo, and that is not drawn.", m(91.44, "faa-slc-4w-landing", { note: "300 feet, as planned in 2016." }), { "Road width": m(12.19, "faa-slc-4w-landing", { brief: "as planned", note: "Widened to approximately 40 feet." }) }),
+  zone("lz-40", "Landing Zone 40, Cape Canaveral", said("2026-02-13", W, { brief: "first landing", note: "Crew-12's first stage." }), "Beside Space Launch Complex 40, in place of Landing Zones 1 and 2. It is drawn from the plan in its environmental assessment: a round pad in a gravel apron that a road cuts off on the west. No photograph seen here shows its surface, so its concrete is plain, with no mark or logo.", m(85.34, "faa-slc-40-landing", { note: "280 feet, as planned in 2025." }), { "Apron diameter": m(121.92, "faa-slc-40-landing", { brief: "as planned", note: "400 feet: the pad and 60 feet of gravel round it." }) }),
 ];
