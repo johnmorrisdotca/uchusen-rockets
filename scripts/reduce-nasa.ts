@@ -24,7 +24,7 @@ import { applyMove, readBinaryStl } from "./read-stl.ts";
 import { skipsEmptyPart } from "./recipe-parts.ts";
 import { bakeSheets } from "./sheets.ts";
 import { packModel } from "./pack-models.ts";
-import { solarTiles } from "./solar-cells.ts";
+import { solarTiles, type Tile } from "./solar-cells.ts";
 import { trimSpecks } from "./trim-specks.ts";
 import { weld } from "./weld.ts";
 import { acquireBrowserLock } from "@johnmorrisdotca/kazoku-ui/testing";
@@ -302,6 +302,16 @@ function withoutOutsidePictures(bytes: Uint8Array): Uint8Array {
 function drawPanels(buckets: Map<string, Triangles>, { of, cell, line }: NonNullable<NasaRecipe["panels"]>): void {
   const blank = (): Triangles => ({ positions: [], normals: [], uvs: [] });
   const [cells, lines] = [blank(), blank()];
+  const put = (tiles: readonly Tile[], facing: readonly number[]) => {
+    for (const tile of tiles) {
+      const to = tile.line ? lines : cells;
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        to.positions.push(...tile.corners[k]);
+        to.normals.push(...facing);
+        to.uvs.push(0, 0);
+      }
+    }
+  };
   for (const [name, t] of [...buckets]) {
     if (!of.test(name)) continue;
     // the boxes, found by the corners their triangles share: the file stores them mixed together
@@ -323,6 +333,18 @@ function drawPanels(buckets: Map<string, Triangles>, { of, cell, line }: NonNull
       if (!box.length) continue;
       const places = box.flatMap((i) => [i, i + 1, i + 2]);
       const corners = places.map((i) => t.positions.slice(i * 3, i * 3 + 3));
+      // a single flat face, turned any way: its corner that is nearest square, and the two beside it
+      const own = [...new Map(corners.map((c) => [c.map((v) => v.toFixed(3)).join(), c])).values()] as [number, number, number][];
+      if (own.length === 4) {
+        const from = own[0];
+        const far = own.slice(1).sort((p, q) => Math.hypot(...p.map((v, k) => v - from[k])) - Math.hypot(...q.map((v, k) => v - from[k])));
+        const sides = far.slice(0, 2).map((p) => p.map((v, k) => v - from[k]) as [number, number, number]);
+        const [u, v] = Math.hypot(...sides[0]) > Math.hypot(...sides[1]) ? sides : [sides[1], sides[0]];
+        const facing = t.normals.slice(places[0] * 3, places[0] * 3 + 3);
+        put(solarTiles(from, u, v, [Math.max(1, Math.round(Math.hypot(...u) / cell[0])), Math.max(1, Math.round(Math.hypot(...v) / cell[1]))], line), facing);
+        for (const i of places) for (let k = 0; k < 3; k++) t.positions[i * 3 + k] = corners[0][k];
+        continue;
+      }
       const min = [0, 1, 2].map((k) => Math.min(...corners.map((c) => c[k])));
       const max = [0, 1, 2].map((k) => Math.max(...corners.map((c) => c[k])));
       const [thin, short, long] = [0, 1, 2].sort((a, b) => max[a] - min[a] - (max[b] - min[b]));
@@ -331,14 +353,7 @@ function drawPanels(buckets: Map<string, Triangles>, { of, cell, line }: NonNull
       for (const side of [min[thin], max[thin]]) {
         const from = min.map((v, k) => (k === thin ? side : v)) as [number, number, number];
         const facing = [0, 1, 2].map((k) => (k === thin ? (side === max[thin] ? 1 : -1) : 0));
-        for (const tile of solarTiles(from, along(long), along(short), [count(long, cell[0]), count(short, cell[1])], line)) {
-          const to = tile.line ? lines : cells;
-          for (const k of [0, 1, 2, 0, 2, 3]) {
-            to.positions.push(...tile.corners[k]);
-            to.normals.push(...facing);
-            to.uvs.push(0, 0);
-          }
-        }
+        put(solarTiles(from, along(long), along(short), [count(long, cell[0]), count(short, cell[1])], line), facing);
       }
       // a broad face's own triangles are folded to a point, which leaves them out
       for (let f = 0; f < places.length; f += 3) {

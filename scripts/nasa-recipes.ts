@@ -284,11 +284,11 @@ function issPartOf(centre: readonly number[], piece: PieceBox): NasaPart | null 
 // Voyager Probe (A), file up +y. The high-gain antenna is a disc of 0.100 in x and z: scaled to the sourced 3.7 m. The record's marked face is its own material and is left out. One model serves Voyager 1 and Voyager 2.
 // Turned so the long boom, which runs to +z in the file, lies across +x.
 const VOYAGER_SCALE = 3.7 / 0.1;
-const VOYAGER: NasaPart = { id: "craft", triangles: 4_500, error: 0.04, place: placer([0, -0.04972575, 0], VOYAGER_SCALE, VOYAGER_SCALE, 90) };
+const VOYAGER: NasaPart = { id: "craft", triangles: 14_000, error: 0.006, place: placer([0, -0.04972575, 0], VOYAGER_SCALE, VOYAGER_SCALE, 90) };
 
 // Juno (B), one mesh and no picture. The two farthest array tips are 25.3437 apart: scaled to the sourced 20 m span. It carries no mark.
 const JUNO_SCALE = 20 / 25.3437;
-const JUNO: NasaPart = { id: "craft", triangles: 6_000, error: 0.4, place: placer([0, -2.475, 0], JUNO_SCALE, JUNO_SCALE, 0) };
+const JUNO: NasaPart = { id: "craft", triangles: 16_000, error: 0.01, place: placer([0, -2.475, 0], JUNO_SCALE, JUNO_SCALE, 0) };
 
 // James Webb (B). The sunshield runs 20.996 of the file's units on its long side: scaled to the sourced 21.197 m. No picture.
 const JWST_SCALE = 21.197 / 20.996;
@@ -339,7 +339,7 @@ const PARKER: NasaPart = { id: "craft", triangles: 5_000, error: 0.02, place: pl
 
 // Cassini (A). The high-gain antenna is 4.009 of the file's units across: scaled to the sourced 4 m.
 const CASSINI_SCALE = 4 / 4.009;
-const CASSINI: NasaPart = { id: "craft", triangles: 6_000, error: 0.06, place: placer([0, -8.2711, 0], CASSINI_SCALE, CASSINI_SCALE, 0) };
+const CASSINI: NasaPart = { id: "craft", triangles: 14_000, error: 0.01, place: placer([0, -8.2711, 0], CASSINI_SCALE, CASSINI_SCALE, 0) };
 
 // Mir. The base block's wide section is 187 of the file's units across: scaled to NASA SP-4225's 4.15 m. The file has the base block down its y, its node and Kristall towards +y: turned over, so the base block stands on its node at y 0 with Kvant above it, as this package's plain shape does, and Kristall hangs below. The arrangement, Kristall on the front port with its arrays drawn in and two modules at the sides, is that of 1995.
 const MIR_SCALE = 4.15 / 187.3;
@@ -369,11 +369,11 @@ const GALILEO_SCALE = 11 / 232.1289;
 const GALILEO: NasaPart = { id: "craft", triangles: 13_000, error: 0.004, place: placer([0, -45.4269, 0], GALILEO_SCALE, GALILEO_SCALE, 0) };
 
 // Pioneer. The high-gain antenna is already 2.74 of the file's units across, the sourced diameter, so the scale is 1.
-const PIONEER: NasaPart = { id: "craft", triangles: 4_000, error: 0.02, place: placer([0, -6.7781, 0], 1, 1, 0) };
+const PIONEER: NasaPart = { id: "craft", triangles: 9_000, error: 0.004, place: placer([0, -6.7781, 0], 1, 1, 0) };
 
 // New Horizons, file up +y, the dish on top. The high-gain antenna is 1.888 of the file's units across: scaled to the sourced 2.1 m. The file's clear cube (a box of 1 unit round the origin) is left out.
 const NEW_HORIZONS_SCALE = 2.1 / 1.888;
-const NEW_HORIZONS: NasaPart = { id: "craft", triangles: 6_000, error: 0.01, place: placer([0, -0.404, 0], NEW_HORIZONS_SCALE, NEW_HORIZONS_SCALE, 0) };
+const NEW_HORIZONS: NasaPart = { id: "craft", triangles: 9_000, error: 0.004, place: placer([0, -0.404, 0], NEW_HORIZONS_SCALE, NEW_HORIZONS_SCALE, 0) };
 // Europa Clipper. The solar arrays already span 30.5004 of the file's units: scaled to the mission page's about 30 m. The lowest point is y -9.0107.
 const EUROPA_SPAN = 30.5004;
 const EUROPA_SCALE = 30 / EUROPA_SPAN;
@@ -585,26 +585,68 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     files: [`${FOLDER}/voyager-a.glb`],
     title: "Voyager Probe (A)",
     source: "https://science.nasa.gov/3d-resources/voyager-probe-a/",
-    changes: "the record's marked face removed; reduced from 29,911 triangles; rescaled so the high-gain antenna is the sourced 3.7 m; plain colours kept",
+    changes: "the record is a plain gold disc with no mark; reduced from 29,911 triangles; rescaled so the high-gain antenna is the sourced 3.7 m; its bronze blankets and struts changed to the black of NASA's photographs of the flight craft",
     parts: [VOYAGER],
-    partOf: (_centre, material) => (material === "VoyagerDiskEmblem" ? null : VOYAGER),
+    partOf: () => VOYAGER,
+    // black blankets and struts, a white dish and pale louvres (NASA's PIA21736 and PIA21740)
+    finishes: {
+      VoyagerDish: ["white", "#dcdad3"],
+      VoyagerDishRods: ["white", "#c9c7c0"],
+      VoyagerDishGold: ["gold-foil", "#c79a45"],
+      VoyagerDiskEmblem: ["satin", "#d6a53d"],
+      VoyagerBase: ["dark-foil", "#1b1b1d"],
+      VoyagerRing: ["dark-foil", "#202022"],
+      VoyagerMidTriangle: ["dark-foil", "#1b1b1d"],
+      VoyagerBronzeDetail: ["dark-foil", "#1e1e20"],
+      "VoyagerBronzeDetail-sm": ["dark-foil", "#1e1e20"],
+      VoyagerDetailGold: ["white", "#a8946a"],
+      VoyagerGreyDetail: ["engine-metal", "#55575a"],
+      "VoyagerGreyDetail-sm": ["engine-metal", "#6b6d70"],
+      VoyagerSilverDetail: ["engine-metal", "#c9cacb"],
+      "VoyagerSilverDetail-sm": ["engine-metal", "#8d8f92"],
+      "VoyagerWhiteDetail-sm": ["white", "#d2d0c9"],
+      "Default.003": ["engine-metal", "#8d8f92"],
+    },
     looseWeld: true,
     freeBorders: true,
-    atlas: 128,
-    quality: 0.62,
   },
   {
     id: "juno",
     files: [`${FOLDER}/juno-b.glb`],
     title: "Juno (B)",
     source: "https://science.nasa.gov/3d-resources/juno-b/",
-    changes: "reduced from 29,856 triangles; rescaled so the arrays' tip-to-tip is the sourced 20 m; plain colours kept. It carried no mark to remove.",
+    changes: "reduced from 29,856 triangles; rescaled so the arrays' tip-to-tip is the sourced 20 m; its yellow body and blue arrays changed to the silver-grey blankets and dark cells of NASA's photographs. It carried no mark to remove.",
     parts: [JUNO],
     partOf: () => JUNO,
+    // silver-grey blankets, the dish's cover too, and brown-black cells (NASA's KSC-2011-3270)
+    finishes: {
+      "GPMcore-SolarFaces1": ["solar", "#291e21"],
+      "GPMcore-SolarFaces2": ["solar", "#201718"],
+      "GPMcore-SolarFaces3": ["solar", "#261b1e"],
+      "GPMcore-SolarFaces4": ["solar", "#22191a"],
+      "GPMcore-SolarFaces5": ["solar", "#23191c"],
+      "GPMcore-SolarFaces6": ["solar", "#281d20"],
+      "GPMcore-SolarFaces7": ["solar", "#251b1d"],
+      "GPMcore-SolarFaces8": ["solar", "#22191b"],
+      "JUNO-solar-face": ["solar", "#221a1a"],
+      "JUNO-solar-edge": ["engine-metal", "#6d6a66"],
+      "JUNO-Main-gold-sm": ["foil", "#bcb8af"],
+      "JUNO-bronze-sm": ["foil", "#99917f"],
+      "JUNO-white-sm": ["white", "#cfcdc6"],
+      "JUNO-black-bottom-sm": ["dark-foil", "#1c1c1e"],
+      "JUNO-black-fl": ["dark-foil", "#1f1f21"],
+      "JUNO-black-sm": ["dark-foil", "#1f1f21"],
+      "Main Dish": ["foil", "#c6c3bb"],
+      "Main Dish-black": ["soot", "#1c1c1e"],
+      "Stereo-Detail1-bronze": ["kapton", "#8f7347"],
+      "Stereo-Detail2-dkgrey": ["engine-metal", "#5a5c5f"],
+      "Stereo-Detail3-white": ["white", "#d2d0c9"],
+      "Stereo-Detail4-silver": ["engine-metal", "#96989b"],
+      "Stereo-Detail6-gold": ["kapton", "#b58a45"],
+      Default: ["engine-metal", "#8d8f92"],
+    },
     looseWeld: true,
     freeBorders: true,
-    atlas: 128,
-    quality: 0.62,
   },
   {
     id: "jwst",
@@ -656,14 +698,22 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     files: [`${FOLDER}/cassini-a.glb`],
     title: "Cassini-Huygens (A)",
     source: "https://science.nasa.gov/3d-resources/cassini/",
-    changes: "its pictures left out and plain colours kept; reduced from 25,736 triangles; rescaled so the high-gain antenna is the sourced 4 m. It carried no mark to remove.",
+    changes: "its pictures left out; reduced from 25,736 triangles; rescaled so the high-gain antenna is the sourced 4 m; its foil the amber of NASA's photographs. It carried no mark to remove.",
     parts: [CASSINI],
     partOf: (_centre, material) => (material === "(none)" ? null : CASSINI),
-    colours: { dish_AO: [0.75, 0.75, 0.72], foil_gold: [0.72, 0.48, 0.12], foil_gold_2: [0.72, 0.48, 0.12], tex_01: [0.55, 0.55, 0.52] },
+    // the amber foil of NASA's KSC-97PC1096, the dish's white and the boxes' black
+    finishes: {
+      dish_AO: ["white", "#dcdad3"],
+      foil_gold: ["kapton", "#b8772d"],
+      foil_gold_2: ["kapton", "#b8772d"],
+      black_krinkle: ["dark-foil", "#1f1e20"],
+      plastic_dark: ["soot", "#2b2c2e"],
+      plastic_white: ["white", "#d6d4cd"],
+      aluminum: ["engine-metal", "#a2a4a7"],
+      tex_01: ["engine-metal", "#8b8d90"],
+    },
     looseWeld: true,
     freeBorders: true,
-    atlas: 128,
-    quality: 0.62,
   },
   {
     id: "mir",
@@ -706,38 +756,47 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     files: [`${FOLDER}/pioneer.glb`],
     title: "Pioneer 10",
     source: "https://science.nasa.gov/3d-resources/pioneer/",
-    changes: "its pictures left out and plain colours kept; reduced from 8,189 triangles; the high-gain antenna is already the sourced 2.74 m. One model for Pioneer 10 and 11. It carried no mark to remove.",
+    changes: "its pictures left out; the high-gain antenna is already the sourced 2.74 m; its foils and metals coloured from NASA's photographs. One model for Pioneer 10 and 11. It carried no mark to remove.",
     parts: [PIONEER],
     partOf: (_centre, material) => (material === "(none)" ? null : PIONEER),
-    colours: {
-      dish_AO: [0.72, 0.72, 0.7],
-      Tex_black: [0.08, 0.08, 0.08],
-      other_AO: [0.6, 0.6, 0.58],
-      Pioneer_tex_01: [0.7, 0.7, 0.68],
-      pioneer_tex_02: [0.25, 0.25, 0.24],
-      foil_gold: [0.72, 0.48, 0.12],
-      foil_silver: [0.75, 0.75, 0.76],
-      RTG_AO_new: [0.35, 0.35, 0.33],
+    // bare aluminium behind the dish, silver and yellow foil round the body (NASA's ARC-1972-AC72-2135)
+    finishes: {
+      dish_AO: ["blasted", "#b9b9b6"],
+      norm_trans: ["foil", "#b4b4b2"],
+      Tex_black: ["soot", "#242426"],
+      other_AO: ["white", "#c9c7bd"],
+      Pioneer_silver_01: ["engine-metal", "#9b9da0"],
+      Pioneer_silver_02: ["engine-metal", "#9b9da0"],
+      Pioneer_tex_01: ["engine-metal", "#a9abad"],
+      pioneer_tex_02: ["engine-metal", "#5c5e61"],
+      foil_gold: ["gold-foil", "#cfa035"],
+      foil_silver: ["foil", "#c2c3c4"],
+      RTG_AO_new: ["soot", "#3a3a3c"],
     },
     looseWeld: true,
     freeBorders: true,
-    atlas: 128,
-    quality: 0.62,
   },
   {
     id: "new-horizons",
     files: [`${FOLDER}/new-horizons.glb`],
     title: "New Horizons",
     source: "https://science.nasa.gov/resource/new-horizons-3d-model/",
-    changes: "its pictures left out and plain colours kept, so the flag one carried is removed; its clear box left out; reduced from 8,268 triangles; rescaled so the high-gain antenna is the sourced 2.1 m; the loose pieces under 7 cm left out. No lettering or logo is drawn.",
+    changes: "its pictures left out, so the flag one carried is removed; its clear box left out; reduced from 8,268 triangles; rescaled so the high-gain antenna is the sourced 2.1 m; the loose pieces under 7 cm left out; its foil and its black generator coloured from NASA's photographs. No lettering or logo is drawn.",
     parts: [NEW_HORIZONS],
     partOf: (_centre, material) => (material === "transparent" ? null : NEW_HORIZONS),
-    colours: { AO_dish: [0.78, 0.78, 0.76], AO_1: [0.7, 0.7, 0.7], foil_gold: [0.72, 0.48, 0.12], tex_01: [0.55, 0.55, 0.54], tex_02: [0.22, 0.22, 0.24] },
+    // yellow-gold foil and a black generator, the drum that reaches out past z 0.95 (NASA's KSC-05pd2460 and KSC-05pd2462)
+    sort: (material, centre) => ((material === "tex_01" || material === "AO_1") && centre[2] > 0.95 ? "generator" : material),
+    finishes: {
+      foil_gold: ["gold-foil", "#e2b838"],
+      AO_dish: ["white", "#dcdad3"],
+      AO_1: ["soot", "#232325"],
+      generator: ["soot", "#262628"],
+      tex_01: ["white", "#cbc9c2"],
+      tex_02: ["engine-metal", "#54565a"],
+    },
     trimBelow: SPECK_FLOOR,
     looseWeld: true,
     freeBorders: true,
-    atlas: 128,
-    quality: 0.62,
   },
   {
     id: "europa-clipper",
@@ -789,14 +848,40 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     files: [`${FOLDER}/skylab.glb`],
     title: "Skylab",
     source: "https://data.nasa.gov/dataset/nasa-3d-models-skylab",
-    changes: "Reduced from 25,292 triangles; rescaled so the round body is the sourced 6.70 m and stood on the workshop's far end. Looked at from three sides of the source and two sides of the result: the file has no pictures and no lettering. The gold is the solar arrays. It carried no mark to remove.",
+    changes: "Reduced from 25,292 triangles; rescaled so the round body is the sourced 6.70 m and stood on the workshop's far end; coloured as in NASA's photographs from orbit, the workshop's middle the gold that showed after its shield tore off, the docked Apollo silver, and the solar arrays drawn with cells. The file has no pictures and no lettering. It carried no mark to remove.",
     parts: [SKYLAB],
     partOf: () => SKYLAB,
+    // gold where the shield was lost, black paint, and Apollo's silver (NASA's sl4-143-4706, sl2-04-248 and S74-17457)
+    sort: (material, [x, y, z]) => {
+      const out = Math.hypot(y - 33.57, z - 1.49);
+      if (!/^(lambert3SG|blinn5SG)$/.test(material) || x < 2.42 || x > 11.35 || out < 3.5 || out > 4.5) return material;
+      return x > 4.62 ? "bare" : "blinn5SG";
+    },
+    panels: { of: /^(lambert4SG|blinn17SG)$/, cell: [0.93, 0.93], line: 0.05 },
+    finishes: {
+      bare: ["satin", "#dba458"],
+      cell: ["solar", "#211b26"],
+      line: ["engine-metal", "#8a7a5c"],
+      lambert4SG: ["solar", "#211b26"],
+      blinn17SG: ["solar", "#211b26"],
+      lambert3SG: ["white", "#cdc9bd"],
+      lambert7SG: ["white", "#232325"],
+      blinn5SG: ["white", "#232325"],
+      blinn7SG: ["white", "#d6d3ca"],
+      blinn4SG: ["white", "#cdc9bd"],
+      initialShadingGr: ["white", "#bdb8aa"],
+      anisotropic1SG: ["engine-metal", "#a2a4a7"],
+      blinn11SG: ["blasted", "#b6b8ba"],
+      blinn14SG: ["satin", "#b6b8ba"],
+      blinn13SG: ["engine-metal", "#6f6b62"],
+      apollohorns_blin: ["engine-metal", "#8b8579"],
+      apollohorns_bli1: ["engine-metal", "#4a4a4c"],
+      blinn15SG: ["engine-metal", "#6f7174"],
+      blinn16SG: ["engine-metal", "#a2a4a7"],
+    },
     looseWeld: true,
     freeBorders: true,
     trimBelow: SPECK_FLOOR,
-    atlas: 128,
-    quality: 0.62,
   },
   {
     id: "crawler",
