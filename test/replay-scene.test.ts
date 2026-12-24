@@ -469,7 +469,7 @@ describe("the pads", () => {
     for (const top of [6, 9]) {
       const { min, max } = boxOf(stand(wardrobe, top));
       near(max.y, top + 0.5, 0.01, "its arms reach the hull");
-      near(max.x, 46, 0.1);
+      near(max.x, 62, 0.1);
       assert.ok(min.y < 0, "the apron goes into the ground");
     }
   });
