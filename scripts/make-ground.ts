@@ -111,8 +111,8 @@ async function make(job: Job): Promise<string> {
       count++;
       for (let k = 0; k < 3; k++) mean[k]! += rgb[i * 3 + k]!;
     }
-  const goal = job.at[1] < -90 ? [140, 130, 98] : [104, 112, 78];
-  const gain = sheet === "region" ? [1.45, 1.4, 1.5] : goal.map((one, k) => (one / (mean[k]! / count)) ** 0.75);
+  const goal = job.at[1] < -90 ? [130, 130, 94] : [104, 112, 78];
+  const gain = sheet === "region" ? [1.36, 1.42, 1.42] : goal.map((one, k) => (one / (mean[k]! / count)) ** 0.85);
   const DEPTHS = [[0, 92, 146, 142], [500, 66, 124, 130], [2_500, 42, 96, 112], [9_000, 28, 74, 98], [40_000, 19, 55, 82], [150_000, 14, 44, 72], [1e10, 14, 44, 72]] as const;
   const depth = (far: number, k: 1 | 2 | 3) => {
     const at = Math.max(1, DEPTHS.findIndex((one) => one[0] >= far));
@@ -140,6 +140,8 @@ async function make(job: Job): Promise<string> {
     } else {
       wet = c[2]! > c[0]! + 12;
       for (let k = 0; k < 3; k++) c[k]! *= gain[k]!;
+      // Landsat's bare ground is pinker than the aerial photographs': brought to their tan and green
+      if (sheet === "coast" && c[0]! > c[1]!) [c[0], c[2]] = [c[1]! + (c[0]! - c[1]!) * 0.3, Math.min(c[2]!, c[1]! * 0.8)];
     }
     // the view tells water from land by its colour: only water is bluer than it is red
     const level = (c[0]! + c[2]!) / 2;
