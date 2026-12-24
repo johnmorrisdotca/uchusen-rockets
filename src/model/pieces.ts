@@ -478,7 +478,7 @@ function quadBox(mesh: PartMesh, piece: Plate): void {
     put(sides, na, nb, -half, nx, ny, nz);
     put(sides, na, nb, half, nx, ny, nz);
     put(sides, a, b, half, nx, ny, nz);
-    if (right) sides.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    if (ccw === right) sides.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
     else sides.indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
   }
 }
@@ -545,7 +545,7 @@ function plateBody(mesh: PartMesh, piece: Plate): void {
       out.positions.push(frame.o[0] + frame.u[0] * a + frame.v[0] * b + frame.w[0] * c, frame.o[1] + frame.u[1] * a + frame.v[1] * b + frame.w[1] * c, frame.o[2] + frame.u[2] * a + frame.v[2] * b + frame.w[2] * c);
       out.normals.push(normal[0], normal[1], normal[2]);
     }
-    if (right) out.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    if (ccw === right) out.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
     else out.indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
   }
 }

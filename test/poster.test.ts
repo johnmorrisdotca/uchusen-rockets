@@ -46,21 +46,23 @@ test("the poster is one coloured sheet, with one scale line and the fleet band",
   assert.match(poster.svg, /SPX fleet, at 1\/\d+ the scale above/);
   assert.match(poster.svg, /#dad8d0/);
   assert.match(poster.svg, /#d17a3c/);
-  assert.match(poster.svg, /To add later: /);
   assert.deepEqual(poster.later, []);
-  assert.ok(poster.height > poster.width);
+  assert.doesNotMatch(poster.svg, /To add later/, "no empty list on the sheet");
+  // paper's shape, however many rockets there are
+  assert.ok(Math.abs(poster.height / poster.width - Math.SQRT2) < 0.01, `${poster.width} x ${poster.height}`);
   assert.deepEqual(poster.later, laterNames());
   const fitted = fitSheet(poster.width, poster.height, SHEETS.a1);
-  assert.equal(fitted.height, SHEETS.a1.long);
+  assert.ok(fitted.height > SHEETS.a1.long * 0.99 && fitted.width > SHEETS.a1.short * 0.99, "it fills an A1 sheet both ways");
 });
 
 test("a label carries the height and its unit, and the words that go with a figure stay for the card", () => {
   const webb = posterCraft().find((one) => one.name === "James Webb Space Telescope");
   assert.equal(webb?.height, "4.8 m");
   assert.equal(heightLabel({ value: 146.3, source: "x", brief: "approximately" } as never), "146.3 m");
+  assert.equal(heightLabel({ value: 0.773176, source: "x" } as never), "0.77 m");
   assert.equal(heightLabel({ value: null, source: null } as never), "No source");
   for (const one of posterCraft()) assert.ok(one.height.length <= 12, `${one.name}: ${one.height}`);
   // a cell is never narrower than the longest line of its label
   const long = { ...posterCraft()[0], name: "Short", height: "123456789012 m" };
-  assert.ok(cellOf(long, 3.2) >= long.height.length * 4.6);
+  assert.ok(cellOf(long, 3.2) >= long.height.length * 5);
 });

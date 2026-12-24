@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
-import { LOOK_NAMES, MAKERS, VIEW_NAMES } from "../src/index.ts";
+import { LOOK_NAMES, MAKERS, ROCKETS, VIEW_NAMES } from "../src/index.ts";
 import { WORDS } from "../demo/words.ts";
 import { FLIGHT_PATHS } from "../src/flightpath/catalogue.ts";
 import { WORDS as SHOWN } from "../src/replay/words.ts";
@@ -39,6 +39,16 @@ test("every word the demo looks up exists in both languages: the makers, looks a
   }
   const missing = [...wanted].filter((key) => !(key in WORDS.en) || !(key in WORDS.ja));
   assert.deepEqual(missing, [], `the demo asks for words it does not have: ${missing.join(", ")}`);
+});
+
+test("every craft's size labels, first words and part names have a word in both languages", () => {
+  const key = (prefix: string, text: string) => `${prefix}_${text.toLowerCase().replaceAll(" ", "_")}`;
+  const wanted = Object.values(ROCKETS).flatMap((rocket) => rocket.variants).flatMap((variant) => [
+    ...Object.keys(variant.facts.sizes ?? {}).map((label) => key("size", label)),
+    key("first", variant.firstWord ?? "First flew"),
+    ...variant.slots.map((slot) => `slot_${slot}`),
+  ]);
+  assert.deepEqual([...new Set(wanted)].filter((one) => !(one in WORDS.en) || !(one in WORDS.ja)), []);
 });
 
 test("no way for a flight to end lacks a word, on its button, in its sentence or on the picture", () => {

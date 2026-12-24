@@ -1953,6 +1953,8 @@ export class RocketViewer {
         part.modelState = "ready";
         // The model is fully there before the canvas fades in, so the fade shows the painted rocket and not a brighter stand-in that then dips.
         this.useModel(part, this.look === "painted");
+        // the stand-in was drawn while the model was on its way: its shapes leave the graphics memory until something asks for them again
+        part.code.traverse((node) => (node as Mesh).geometry?.dispose());
         void this.prepare(true).then(() => this.reportPainted());
         this.wake();
       })

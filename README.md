@@ -72,7 +72,7 @@ Every size on a rocket names its source, and a size no source gives is left blan
 
 Uchusen Rockets works on a phone or a tablet as well as on a computer, in the browser, and it is free: the code is MIT-licensed, and nothing is installed or signed up for. A class can [fly a journey](https://johnmorrisdotca.github.io/uchusen-rockets/journey.html), set [every rocket beside a person and a building](https://johnmorrisdotca.github.io/uchusen-rockets/#compare) to see how big they are, or open [the poster](https://johnmorrisdotca.github.io/uchusen-rockets/poster.html), print [a rocket to colour, a rocket to cut out or a to-scale line-up](https://johnmorrisdotca.github.io/uchusen-rockets/kids.html) on A4 or US Letter in English or Japanese, and then look at where a size comes from: each one links its source. [The scale guide](docs/guides/scale-lineups.md), [the printable sheets guide](docs/guides/printable-sheets.md) and [the journey guide](docs/guides/journey.md) say what each page shows, and [the embed guide](docs/guides/embed-on-your-site.md) shows how to put a rocket on your own page. The painted models are other people's work under Creative Commons licences, credited in [NOTICE.md](NOTICE.md) and at the foot of each demo page.
 
-Uchusen Rockets は、パソコンだけでなく、スマートフォンやタブレットのブラウザーでも無料で使えます。コードは MIT ライセンスで、インストールや登録は不要です。授業では、[旅を飛ばし](https://johnmorrisdotca.github.io/uchusen-rockets/journey.html)、大きさが分かるように[すべてのロケットを人と建物の横に並べ](https://johnmorrisdotca.github.io/uchusen-rockets/#compare)、[ポスター](https://johnmorrisdotca.github.io/uchusen-rockets/poster.html)を開き、[色を塗るロケット、切り抜くロケット、同じ縮尺の並び](https://johnmorrisdotca.github.io/uchusen-rockets/kids.html)を英語か日本語で A4 か US レターに印刷して、寸法がどこから来たかを調べられます。どの寸法にも出典へのリンクがあります。各ページの内容は[縮尺のガイド](docs/guides/ja/scale-lineups.md)、[印刷用シートのガイド](docs/guides/ja/printable-sheets.md)、[ジャーニーのガイド](docs/guides/ja/journey.md)に、自分のページにロケットを置く方法は[埋め込みのガイド](docs/guides/ja/embed-on-your-site.md)にあります。塗装モデルは、クリエイティブ・コモンズのライセンスで公開されたほかの人の作品で、[NOTICE.md](NOTICE.md) と各デモページの下部に出典を示しています。
+Uchusen Rockets は、パソコンだけでなく、スマートフォンやタブレットのブラウザーでも無料で使えます。コードは MIT ライセンスで、インストールや登録は不要です。授業では、[地球から火星への旅をたどり](https://johnmorrisdotca.github.io/uchusen-rockets/journey.html)、大きさが分かるように[すべてのロケットを人と建物の横に並べ](https://johnmorrisdotca.github.io/uchusen-rockets/#compare)、[ポスター](https://johnmorrisdotca.github.io/uchusen-rockets/poster.html)を開き、[色を塗るロケット、切り抜くロケット、同じ縮尺の並び](https://johnmorrisdotca.github.io/uchusen-rockets/kids.html)を英語か日本語で A4 か US レターに印刷して、寸法がどこから来たかを調べられます。どの寸法にも出典へのリンクがあります。各ページの内容は[縮尺のガイド](docs/guides/ja/scale-lineups.md)、[印刷用シートのガイド](docs/guides/ja/printable-sheets.md)、[ジャーニーのガイド](docs/guides/ja/journey.md)に、自分のページにロケットを置く方法は[埋め込みのガイド](docs/guides/ja/embed-on-your-site.md)にあります。塗装モデルは、クリエイティブ・コモンズのライセンスで公開されたほかの人の作品で、[NOTICE.md](NOTICE.md) と各デモページの下部に出典を示しています。
 
 <p align="center"><img alt="Block 3 of the rocket as a painted 3D view, stainless steel with black tiles, beside its controls and its sizes, each with a source." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/main-painted.jpg" width="820"></p>
 
@@ -283,7 +283,7 @@ Each guide has a Japanese twin in [docs/guides/ja](docs/guides/ja).
 
 ## How to cite / 引用方法
 
-> Morris, J. (2026). *Uchusen Rockets* (version 0.47.0) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
+> Morris, J. (2026). *Uchusen Rockets* (version 0.48.0) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
 
 
 

@@ -1509,6 +1509,24 @@ test("the sources list every painted model and its licence", async ({ page, brow
   expect(problems).toEqual([]);
 });
 
+test("after a craft of one part the next one is whole again, and a part the reader chose stays chosen", async ({ page }) => {
+  const problems = watch(page);
+  await page.goto(`${URL}?rocket=new-shepard&variant=landed`);
+  await foldPicker(page);
+  await expect(hero(page)).toHaveAttribute("show", "first-stage");
+  await press(page, "variant-new-shepard");
+  await expect(hero(page)).toHaveAttribute("show", "together");
+  await press(page, "variant-landed");
+  await expect(hero(page)).toHaveAttribute("show", "first-stage");
+  await press(page, "rocket-new-glenn");
+  await expect(hero(page)).toHaveAttribute("show", "together");
+  await press(page, "show-first-stage");
+  await press(page, "rocket-new-shepard");
+  await expect(hero(page)).toHaveAttribute("data-variant", "new-shepard");
+  await expect(hero(page)).toHaveAttribute("show", "first-stage");
+  expect(problems).toEqual([]);
+});
+
 test("a maker first, then only that maker's rockets, kept in the address; a hostile address gives way", async ({ page, browserName }) => {
   const problems = watch(page);
   const rockets = page.locator('[data-testid^="rocket-"]:visible');

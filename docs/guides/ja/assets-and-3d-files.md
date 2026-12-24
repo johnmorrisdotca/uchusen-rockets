@@ -49,6 +49,8 @@ const { scene } = await loader.loadAsync("/static/uchusen-assets/models/starship
 
 デコーダーは WebAssembly を使います。コンテンツセキュリティポリシーのあるページでは、`script-src 'wasm-unsafe-eval'` で許可してください。圧縮したファイルを読めないソフトで使うときは、`npx @gltf-transform/cli copy starship-v3-ship.glb plain.glb` で圧縮していないファイルを作れます。ここにあるほかの `.glb` と、`build` で作る `.glb` は圧縮していません。
 
+配布している `.glb` と `.svg` は、見た目は `build` の出力と同じですが、ファイルサイズを小さくしてあります。重複する頂点は1つにまとめ、使わないグラデーションは省き、パスは短い表記にしています。そのため、`build` の出力とはバイト単位では一致しません。
+
 ## 自分で作る
 
 `build` は、Node でもブラウザーでも、依存なしで同じバイト列を作ります。同じ記述からは必ず同じバイト列ができます。現在時刻も乱数も使いません。

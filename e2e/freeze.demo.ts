@@ -2015,6 +2015,9 @@ const counted = async (page: Page, { cheap = false } = {}) => {
  * `frames` page frames long, not a set time, and its length is read from the page's own clock, so a slow machine measures a longer stretch and not a different rate.
  */
 const expectPaced = async (page: Page, { schedulers, ceiling = 30, frames = 120 }: { schedulers: number; ceiling?: number; frames?: number }) => {
+  // the first frames after a page opens also carry its labels' own redraws; a loop too many crowds every frame after them as well
+  const opened = (await usage(page)).pageFrames;
+  await expect.poll(async () => (await usage(page)).pageFrames - opened, { timeout: 120_000 }).toBeGreaterThanOrEqual(30);
   await forget(page, schedulers);
   const from = { usage: await usage(page), pace: await paceOf(page) };
   await expect.poll(async () => (await usage(page)).pageFrames - from.usage.pageFrames, { timeout: 120_000 }).toBeGreaterThanOrEqual(frames);

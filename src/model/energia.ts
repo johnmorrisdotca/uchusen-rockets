@@ -45,8 +45,8 @@ export const ENERGIA_BUILDS: readonly StackBuild[] = [
     variant: "energia",
     drawnFrom: "This package's code, from the sourced whole, core, boosters and width over them; where the boosters stand, their tops and covers, the core's nose, the engines' size, the paint and the small parts of the painted look's own models are judged from photographs and drawings. No licensed model is used, and no name or mark is drawn.",
     parts: [
-      { slot: "first-stage", kind: "first-stage", name: "Block Ts, the core, Energia", height: CORE, diameter: R * 2, sourcedDiameter: ENERGIA_CORE_DIAMETER, painted: painted("first-stage"), pieces: core },
-      ...SIDES.map(([x, z], i) => ({ slot: `booster-${i + 1}`, kind: "liquid-booster" as const, name: `Block A ${i + 1}, booster, Energia`, height: BOOST, diameter: BOOST_R * 2, place: { x, z }, sourcedDiameter: ENERGIA_BOOSTER_DIAMETER, painted: painted(x < 0 ? "booster-left" : "booster-right"), pieces: () => booster(Math.sign(x)) })),
+      { slot: "first-stage", kind: "first-stage", name: "Block Ts, the core, Energia", height: CORE, diameter: R * 2, sourcedDiameter: ENERGIA_CORE_DIAMETER, alsoTrueTo: ["buran"], painted: painted("first-stage"), pieces: core },
+      ...SIDES.map(([x, z], i) => ({ slot: `booster-${i + 1}`, kind: "liquid-booster" as const, name: `Block A ${i + 1}, booster, Energia`, height: BOOST, diameter: BOOST_R * 2, place: { x, z }, sourcedDiameter: ENERGIA_BOOSTER_DIAMETER, alsoTrueTo: ["buran"], painted: painted(x < 0 ? "booster-left" : "booster-right"), pieces: () => booster(Math.sign(x)) })),
     ],
   },
 ];

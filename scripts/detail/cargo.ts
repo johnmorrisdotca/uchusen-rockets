@@ -11,7 +11,7 @@ import { type Detail, mottle } from "./paint.ts";
 const [COPPER, YELLOW, OLIVE] = ["#c07a2e", "#d59a24", "#7f7a22"];
 
 /** An engine's bell with its mouth at `y`, dark inside. */
-function nozzle(part: Part, [x, z]: readonly [number, number], y: number, r: number, long: number, colour: string): void {
+export function nozzle(part: Part, [x, z]: readonly [number, number], y: number, r: number, long: number, colour: string): void {
   part.turn("engine-metal", { at: [x, z], profile: [[r, y], [r * 0.86, y + long * 0.25], [r * 0.5, y + long * 0.62], [r * 0.34, y + long * 0.8], [r * 0.5, y + long]], colour, segs: 20 });
   part.turn("soot", { at: [x, z], profile: [[r * 0.4, y + long * 0.7], [r * 0.84, y + long * 0.24], [r, y]], colour: "#2a2826", segs: 20 });
 }

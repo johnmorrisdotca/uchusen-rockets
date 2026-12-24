@@ -2,15 +2,29 @@
 
 ## [Unreleased]
 
-- In the flight view you can follow every craft. When the craft separate, a small picture shows another one live, and a button swaps the two. Every landing is seen: a coast is played fast only while neither picture has something to show. 飛行の画面で、どの機体も追えるようになりました。機体が切りはなされると、小さい画面に別の機体の今の様子が出ます。ボタンを押すと、大小の画面が入れかわります。どちらかの画面に見せるものがある間は早送りしないので、どの着陸も見られます。
-- Turn, move and zoom the large and the small picture of a flight separately, each with its own camera. The small one can be made larger and moved to the other corner. 飛行の大小の画面を、別々に回したり、ずらしたり、拡大したりできるようになりました。カメラも画面ごとに選べます。小さい画面は、大きくしたり、反対側のすみに移したりできます。
-- Look around during a flight: the camera flies along with the craft and turns in any direction, and one button turns it back. 飛行中に、まわりを見回せるようになりました。カメラは機体と一緒に飛びながら、どの方向にも向けられます。ボタン1つで、もとの機体に戻ります。
-- The second stage of the Falcon 9 flight now has a path to orbit. It is calculated from the published times and orbit. ファルコン9の飛行に、第2段が軌道に乗るまでの道すじを加えました。公開された時刻と軌道から計算したものです。
-- Fixed: `seek()` with a time that is not a number gave a black picture. 修正：数でない時刻を `seek()` に渡すと、画面が真っ黒になっていました。
-- Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。
 - A landing that you lose now ends the way it was flown: the rocket breaks up on the deck, falls over, tips into the sea or hits the tower, with a fire as large as the propellant left. Running out of propellant is its own way to lose, with a warning in time. 自分で操縦した着陸に失敗すると、そのときの速さや傾きのとおりの結末になります。ロケットは、甲板で壊れたり、倒れたり、海へ落ちたり、タワーにぶつかったりします。火の大きさは、残った推進剤で変わります。推進剤がなくなって失敗することもあり、その前に知らせます。
 - After a lost landing, a look back says until when it could still be saved and what would have done it, and a button starts there again. 着陸に失敗したあと、いつまでなら間に合ったかと、何をすれば助かったかを振り返りで伝えます。ボタンを押すと、その少し前からもう一度始められます。
 - In the flight view the small picture no longer covers the followed craft when you make it larger: the craft moves to the free part. 飛行の画面で、小さい画面を大きくしても、大きい画面の機体が隠れなくなりました。機体は、空いている側に移ります。
+
+## [0.48.0] - 2026-12-24
+
+- Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。
+- In the flight view you can follow every craft. When the craft separate, a small picture shows another one live, and a button swaps the two. Every landing is seen: a coast is played fast only while neither picture has something to show. 飛行の画面で、どの機体も追いかけられるようになりました。機体が切りはなされると、小さい画面に別の機体の今の様子が出ます。ボタンを押すと、大小の画面が入れかわります。どちらかの画面に見せるものがある間は早送りしないので、どの着陸も見られます。
+- Turn, move and zoom the large and the small picture of a flight separately, each with its own camera. The small one can be made larger and moved to the other corner. 飛行の大小の画面を、別々に回したり、ずらしたり、拡大したりできるようになりました。カメラも画面ごとに選べます。小さい画面は、大きくしたり、反対側のすみに移したりできます。
+- Look around during a flight: the camera flies along with the craft and turns in any direction, and one button turns it back. 飛行中に、まわりを見回せるようになりました。カメラは機体と一緒に飛びながら、どの方向にも向けられます。ボタン1つで、もとの見え方に戻せます。
+- The second stage of the Falcon 9 flight now has a path to orbit. It is calculated from the published times and orbit. ファルコン9の飛行に、第2段が軌道に乗るまでの道すじを加えました。公開された時刻と軌道から計算したものです。
+- Added Shenzhou and Tianzhou, China's crew and cargo ships, each in line, thick-line and painted looks. 中国の有人宇宙船「神舟」と補給船「天舟」を追加しました。どちらも、線画、太い線、塗装の3つの見た目があります。
+- Added the X-37B spaceplane, in line, thick-line and painted looks. 無人の宇宙往還機 X-37B を追加しました。線画、太い線、塗装の3つの見た目があります。
+- Added Buran, alone and on Energia, in line, thick-line and painted looks. ブランを追加しました。単独の姿と、エネルギアに載せた姿があり、どちらも、線画、太い線、塗装の3つの見た目があります。
+- Added eight craft that land on the Moon, each in line, thick-line and painted looks: Surveyor, Luna 9 (open on the Moon and in flight), Lunokhod 1 (alone and on Luna 17's stage), Chang'e 5, Vikram and SLIM, and two that have not flown yet, Blue Moon Mark 1 and Starship HLS. No Starship HLS has been built, so it is drawn from its maker's pictures. 月に着陸する探査機と宇宙船を8種類追加しました。サーベイヤー、ルナ9号（月面で開いた姿と、飛行中の姿）、ルノホート1号（単独の姿と、ルナ17号の降下段に載った姿）、嫦娥5号、ヴィクラム、SLIM、Blue Moon Mark 1、Starship HLS です。Blue Moon Mark 1 と Starship HLS は、まだ飛んでいません。どれも、線画、太い線、塗装の3つの見た目があります。Starship HLS は実物がまだないため、メーカーの画像をもとに描いています。
+- Fixed: the covers on Energia's boosters are nearly as pale as the boosters, and its front fitting stands where Buran's front joint is, as photographs show. 修正：エネルギアのブースターのカバーを、写真のとおり、ブースターに近い明るい色にしました。前の取り付け金具も、ブランの前の結合部がある位置に移しました。
+- The Japanese Rockets page now has every size and part name in Japanese. ロケットのページを日本語で表示したとき、寸法の項目名と部品の名前がすべて日本語になるようにしました。
+- Fixed: some walls of 24 craft were lit from the wrong side, and were missing in their exported 3D files: among them the drone ships, Bob, Doug, Shannon, Megan, the Space Shuttle, Buran, the X-37B, the launch tower and Starship. 修正：24種類のモデルで、一部の壁に反対側から光が当たったように見え、同梱の3Dファイルや書き出した3Dファイルではその壁が抜けていた問題を直しました。ドローン船、Bob、Doug、Shannon、Megan、スペースシャトル、ブラン、X-37B、発射塔、スターシップなどです。
+- Fixed: the poster keeps the shape of A1 paper, however many craft are on it. 修正：ポスターは、載せる機体が何機になっても、A1の用紙と同じ縦横比になります。
+- Fixed: the note about the thickness of the painted Earth's air was behind the rocket. It is now in front of it. 修正：地球の大気の厚さについての説明が、ロケットの後ろに隠れないようにしました。
+- Fixed: the simple shapes shown while a painted model loads leave the graphics memory once the model is in. A page with many painted craft uses less of it. 修正：塗装モデルの読み込み中に表示する簡単な形を、読み込みが終わったらグラフィックスメモリから消すようにしました。塗装モデルが多いページでは、使うメモリが減ります。
+- Fixed: `seek()` with a time that is not a number gave a black picture. 修正：`seek()` に数値でない時刻を渡すと画面が真っ黒になる問題を直しました。
+- The package is about 5 MB smaller to download. The drawings and the ready-made `.glb` files are written in a shorter form and look the same. パッケージのダウンロードサイズが約5 MB小さくなりました。SVG の図と同梱の `.glb` ファイルを、よりコンパクトに書き出すようにしました。見た目は変わりません。
 
 ## [0.47.0] - 2026-12-24
 

@@ -122,6 +122,7 @@ test("every variant lights what a source says it has and the drawing shows, and 
 test("the parts that have engines in their data and no bell in their drawing stay dark, and nothing joins them without a decision", () => {
   // No source read here gives the size of a Draco or SuperDraco thruster, the service propulsion engine, the A-7, or the engines of Orion, Starliner, Progress, HTV and ATV, so none is drawn and none burns: a bell's size is never estimated.
   // Thrusters and the service engine also burn in orbit, not in the stacked picture a flame is drawn for. Add a part here only with a reason; give it a sourced bell and take it out when a source gives one.
+  // The landers for the Moon burn theirs on the way down, not in the standing picture.
   const dark: string[] = [];
   for (const rocket of Object.values(ROCKETS))
     for (const variant of rocket.variants) {
@@ -133,6 +134,9 @@ test("the parts that have engines in their data and no bell in their drawing sta
   assert.deepEqual(dark.sort(), [
     "apollo-soyuz/apollo-soyuz/csm",
     "atv/atv/craft",
+    "blue-moon-mark-1/blue-moon-mark-1/craft",
+    "change-5/change-5/ascent",
+    "change-5/change-5/descent",
     "dragon/cargo-dragon-2/capsule",
     "dragon/dragon-1/capsule",
     "dragon/dragon-2/capsule",
@@ -141,10 +145,15 @@ test("the parts that have engines in their data and no bell in their drawing sta
     "htv/htv/craft",
     "jupiter-c/jupiter-c/tail",
     "jupiter-c/jupiter-c/tub",
+    "luna-9/flight/craft",
     "lunar-module/lunar-module/ascent",
     "orion/orion/craft",
     "progress-ms/progress-ms/craft",
+    "slim/slim/craft",
     "starliner/starliner/craft",
+    "starship-hls/starship-hls/craft",
+    "surveyor/surveyor/craft",
+    "vikram/vikram/craft",
   ]);
   for (const key of ["dragon/dragon-1", "dragon/dragon-2", "dragon/cargo-dragon-2", "apollo-soyuz/apollo-soyuz", "jupiter-c/jupiter-c"]) {
     const [rocket, variant] = key.split("/");
