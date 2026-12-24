@@ -8,7 +8,7 @@ const m = (value: number, source: Figure["source"], extra: Partial<Figure> = {})
 const said = (value: string, source: Figure<string>["source"], extra: Partial<Figure<string>> = {}): Figure<string> => ({ value, source, ...extra });
 
 const LANDED = blank("Falcon 9 Block 5's first stage, as its own part: its legs' span has no figure for this version in a source read here.");
-const BARGE = "The barge it is built on, one of three the same.";
+const BARGE = "The barge it is built on, one of three the same. Its owner's list was read only through a search engine's quote of it.";
 
 const ship = (id: string, name: string, firstUse: Figure<string>, note: string, deckWidth: Figure): Variant => ({
   id,

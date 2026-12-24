@@ -41,6 +41,8 @@ export interface Skin {
   rust?: number;
   /** The height of the water line on the part. */
   sea?: number;
+  /** Over this height the walls have weathered to grey and the roofs paler still. */
+  bleach?: number;
 }
 
 const STEEL: Skin = { wave: 0.009, waveSize: 6, streak: 0.07, patch: 0.03, grain: 0.07 };
@@ -49,7 +51,7 @@ const SEAMED: Skin = { ...STEEL, ring: 1.83, weld: 0.03, pull: 0.035, ringTone: 
 /** A little under 30 cm across the flats on the tank section (Ringwatchers, "Just Don't Melt: Flight 5's Upgraded Heat Shield"). */
 const HEX: Skin = { hex: 0.29, gap: 0.008, hexTone: 0.5, hexLean: 0.05, grain: 0.1, wave: 0.006, waveSize: 6, gloss: 0.95 };
 const PAINT: Skin = { wave: 0.004, waveSize: 4, streak: 0.05, patch: 0.035, grain: 0.12 };
-const DECK: Skin = { wave: 0.006, waveSize: 38, streak: 0.16, patch: 0.3, grain: 0.2, scorch: 0.85, scorchSize: 17, burnt: [0.085, 0.066, 0.05], slab: 6.1, rust: 0.22, gloss: 0.5 };
+const DECK: Skin = { wave: 0.006, waveSize: 38, streak: 0.16, patch: 0.3, grain: 0.2, scorch: 0.85, scorchSize: 17, burnt: [0.085, 0.066, 0.05], slab: 6.1, rust: 0.22, bleach: 7.3, gloss: 0.5 };
 const FOIL: Skin = { wave: 0.45, waveSize: 1.7, fine: 0.5, fineSize: 0.6, patch: 0.06, grain: 0.1 };
 
 /** The skin each material name wears. A name that is not here stays plain. */
@@ -70,8 +72,8 @@ export const SKINS: Readonly<Record<string, Skin>> = {
   "gold-foil": FOIL,
   kapton: FOIL,
   "deck-worn": DECK,
-  "mark-white": { ...DECK, slab: 0, scorch: 0.75, scorchSize: 27, rust: 0.12 },
-  "mark-yellow": { ...DECK, slab: 0, scorch: 0.8, scorchSize: 23, rust: 0.12 },
+  "mark-white": { ...DECK, slab: 0, bleach: 0, scorch: 0.75, scorchSize: 27, rust: 0.12 },
+  "mark-yellow": { ...DECK, slab: 0, bleach: 0, scorch: 0.8, scorchSize: 23, rust: 0.12 },
   "hull-barge": { wave: 0.02, waveSize: 24, streak: 0.2, patch: 0.2, grain: 0.15, rust: 0.6, sea: 3, gloss: 0.6 },
 };
 
@@ -182,7 +184,7 @@ uniform vec4 skinRing;
 uniform vec4 skinWave;
 uniform vec4 skinWear;
 uniform vec4 skinHex;
-uniform vec2 skinHeat;
+uniform vec3 skinHeat;
 uniform vec4 skinGround;
 uniform vec4 skinBurn;
 uniform float skinSea;
@@ -332,6 +334,7 @@ const FRAGMENT_SKIN = /* glsl */ `
       float wide = max(0.06, pixel);
       tone *= 1.0 - 0.45 * (1.0 - smoothstep(0.5 * wide, 1.1 * wide, (0.5 - max(f.x, f.y)) * skinGround.z)) * 0.06 / wide;
     }
+    if (skinHeat.z > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.105, 0.104, 0.1), smoothstep(-0.2, 0.2, p.y - skinHeat.z) * (level ? 0.35 + 0.5 * broad.b : 0.12 + 0.3 * broad.b));
     if (skinGround.w > 0.0) {
       vec2 runScale = waveScale * vec2(2.0, 0.9);
       float run = textureLod(skinNoise, at * runScale + 0.21, log2(max(pixel * runScale.x * 256.0, 1.0))).a;
@@ -374,7 +377,7 @@ export function dress(material: MeshStandardMaterial, skin: Skin, noise: DataTex
     skinWave: { value: new Vector4(skin.wave ?? 0, skin.waveSize ?? 4, skin.fine ?? 0, skin.fineSize ?? 1) },
     skinWear: { value: new Vector4(skin.streak ?? 0, skin.patch ?? 0, skin.grain ?? 0, skin.soot ?? 0) },
     skinHex: { value: new Vector4(skin.hex ?? 0, skin.gap ?? 0, skin.hexTone ?? 0, skin.hexLean ?? 0) },
-    skinHeat: { value: [skin.heat ?? 0, skin.gloss ?? 1] },
+    skinHeat: { value: [skin.heat ?? 0, skin.gloss ?? 1, skin.bleach ?? 0] },
     skinGround: { value: new Vector4(skin.scorch ?? 0, skin.scorchSize ?? 1, skin.slab ?? 0, skin.rust ?? 0) },
     skinBurn: { value: new Vector4(...(skin.burnt ?? [0, 0, 0]), skin.scorch || skin.slab || skin.rust ? 1 : 0) },
     skinSea: { value: skin.sea ?? 0 },

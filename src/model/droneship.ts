@@ -32,6 +32,18 @@ const mark = (material: MaterialName, r0: number, r1: number, quarters = false):
   return [0, 1, 2, 3].map((i) => ({ ...ring, arc: () => [(i * Math.PI) / 2 + 0.035, ((i + 1) * Math.PI) / 2 - 0.035] as const }));
 };
 
+/** The bright worn edges of a dark box: round its top and down its corners. */
+const edges = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, w = 0.12): Piece[] => {
+  const corners = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as const;
+  return corners.flatMap(([x, z], i): Piece[] => {
+    const [a, b] = corners[(i + 1) % 4];
+    return [beam("pipe-steel", [x, y1, z], [a, y1, b], w), beam("pipe-steel", [x, y0, z], [x, y1, z], w)];
+  });
+};
+
+/** A door with its frame, let into a wall that faces along z. */
+const door = (x: number, y: number, z: number, wide = 1.1, tall = 2.1): Piece[] => [span("pipe-steel", x - wide / 2 - 0.1, x + wide / 2 + 0.1, y, y + tall + 0.1, z - 0.05, z + 0.05), span("dark", x - wide / 2, x + wide / 2, y + 0.05, y + tall, z - 0.09, z + 0.09)];
+
 /** Four walls leaning in from one rectangle up to a smaller one, and a roof. */
 export function hipped(material: MaterialName, [x0, x1, z0, z1]: readonly number[], y0: number, [a0, a1, b0, b1]: readonly number[], y1: number): Piece[] {
   const low: Vec3[] = [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]];
@@ -46,7 +58,7 @@ export function hipped(material: MaterialName, [x0, x1, z0, z1]: readonly number
     const tall = Math.hypot(...rise);
     const v: Vec3 = [rise[0] / tall, rise[1] / tall, rise[2] / tall];
     const frame: Frame = { o: a, u, v, w: [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]] };
-    out.push({ kind: "plate", material, frame, outline: [[0, 0], [long, 0], [across(c), tall], [across(d), tall]], thickness: 0.12, plain: true });
+    out.push({ kind: "plate", material, frame, outline: [[0, 0], [long, 0], [across(c), tall], [across(d), tall]], thickness: 0.12, plain: true }, beam("pipe-steel", a, d, 0.14), beam("pipe-steel", d, c, 0.14));
   }
   return out;
 }
@@ -62,6 +74,7 @@ export function container(material: MaterialName, x: number, z: number, long: nu
     if (alongX) out.push(span(material, at - 0.14, at + 0.14, y + 0.25, y + tall - 0.15, z0 - 0.06, z1 + 0.06));
     else out.push(span(material, x0 - 0.06, x1 + 0.06, y + 0.25, y + tall - 0.15, at - 0.14, at + 0.14));
   }
+  if (material === "deck-worn") out.push(...edges(x0, x1, z0, z1, y + 0.1, y + tall));
   if (!grille) return out;
   const end = 0.32 * Math.max(long, wide);
   out.push(alongX ? span("dark", x0 + 0.2, x0 + end, y + 0.6, y + tall - 0.4, z0 - 0.09, z1 + 0.09) : span("dark", x0 - 0.09, x1 + 0.09, y + 0.6, y + tall - 0.4, z0 + 0.2, z0 + end));
@@ -94,7 +107,7 @@ export function railing(a: Vec3, b: Vec3, tall = 1.1, step = 2): Piece[] {
 }
 
 /** A shield across the ship that keeps the flames off what is behind it, leaning over from the landing deck. `way` is 1 at the garage's end. */
-const shield = (x: number, z0: number, z1: number, tall: number, way: 1 | -1, lean = 1.9): Piece => ({ kind: "plate", material: "deck-worn", frame: { o: [0, 0, (z0 + z1) / 2], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] }, outline: [[x, TOP], [x + way * 0.5, TOP], [x + way * (lean + 0.5), SHIP_DECK + tall], [x + way * lean, SHIP_DECK + tall]], thickness: z1 - z0, plain: true });
+const shield = (x: number, z0: number, z1: number, tall: number, way: 1 | -1, lean = 1.9): Piece[] => [beam("pipe-steel", [x + way * lean, SHIP_DECK + tall, z0], [x + way * lean, SHIP_DECK + tall, z1], 0.14), { kind: "plate", material: "deck-worn", frame: { o: [0, 0, (z0 + z1) / 2], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] }, outline: [[x, TOP], [x + way * 0.5, TOP], [x + way * (lean + 0.5), SHIP_DECK + tall], [x + way * lean, SHIP_DECK + tall]], thickness: z1 - z0, plain: true }];
 
 function barge(): Piece[] {
   const out: Piece[] = [
@@ -171,7 +184,7 @@ function ocisly(): Piece[] {
   const [FROM, TO] = [-28.4, 35.3];
   const out: Piece[] = [...barge(), ...landingDeck([[FROM, H], [-18, 23], [18, 23], [31, H], [TO, H]]), ...mark("mark-white", 18, 19.4), ...mark("mark-yellow", 10.6, 11.7, true)];
   // the garage's end: a shield, and beside it the robot's shelter under a canopy
-  out.push(shield(TO, -13.4, 2.4, 3.9, 1, 2.4), shield(TO, 12, 13.4, 3.9, 1, 2.4));
+  out.push(...shield(TO, -13.4, 2.4, 3.9, 1, 2.4), ...shield(TO, 12, 13.4, 3.9, 1, 2.4));
   out.push(span("dark", TO + 3, TO + 3.4, TOP, SHIP_DECK + 2.6, 2.4, 12), span("deck-worn", TO - 2.6, TO + 4, SHIP_DECK + 2.6, SHIP_DECK + 2.8, 2.2, 12.2, true), span("deck-worn", TO + 0.3, TO + 4, SHIP_DECK + 2.8, SHIP_DECK + 3.9, 2.4, 12));
   for (const z of [2.6, 11.8]) out.push(beam("deck-worn", [TO + 0.6, SHIP_DECK, z], [TO - 2.4, SHIP_DECK + 2.6, z], 0.2));
   out.push(...container("mark-white", TO + 5.5, 6.4, 2.6, 12.2, 3.4), ...container("mark-white", TO + 5.5, -7.4, 2.5, 12.2, 2.7));
@@ -181,7 +194,7 @@ function ocisly(): Piece[] {
   for (const z of [6, 8.6]) out.push(...railing([STERN - 4.2, TOP + 2.59, z - 1], [STERN - 4.2, TOP + 2.59, z + 1], 1.2, 1), ...railing([STERN - 2, TOP + 2.59, z - 1], [STERN - 2, TOP + 2.59, z + 1], 1.2, 1));
   out.push(...railing([STERN - 0.3, TOP, -H + 1.5], [STERN - 0.3, TOP, H - 1.5]));
   // the other end: a lower shield, with containers and a dish behind it
-  out.push(shield(FROM, -12.6, 12.6, 2.7, -1, 1.3));
+  out.push(...shield(FROM, -12.6, 12.6, 2.7, -1, 1.3));
   out.push(...container("mark-white", BOW + 7, 8.6, 2.44, 6.1), ...container("mark-white", BOW + 4, 9.4, 2.44, 5), ...container("mark-yellow", BOW + 7, 2.8, 2.44, 3), ...container("deck-worn", BOW + 5.4, -1.6, 3.4, 3, 2.1), ...container("mark-yellow", BOW + 7, -5.6, 2.44, 3.2, 2.2), ...container("mark-white", BOW + 6.8, -10.4, 2.44, 4.6), ...container("blue", BOW + 3.2, -6.6, 2, 3.2, 1.9), dome(BOW + 3.4, 3, TOP + 0.3), cyl("mark-white", [BOW + 3.4, 3], 0.6, TOP, TOP + 0.5, 16));
   out.push(...railing([BOW + 0.4, TOP, -H + 1.8], [BOW + 0.4, TOP, H - 1.8]));
   for (const s of SIDES) out.push(...foldedThruster(TO + 2.2, 1, s), ...foldedThruster(FROM - 1.2, -1, s));
@@ -208,6 +221,9 @@ function drumThruster(x: number, s: 1 | -1): Piece[] {
 /** A generator house two containers high, with coolers and exhausts on its roof. */
 function generatorHouse(x: number, z: number, wide: number, coolers: number): Piece[] {
   const out: Piece[] = [...container("deck-worn", x, z, 3, wide, 2.59, TOP, false), ...container("deck-worn", x, z, 3, wide, 2.59, TOP + 2.65), span("dark", x - 1.6, x + 1.6, TOP + 0.7, TOP + 2.1, z - wide / 2 + 0.5, z + wide / 2 - 0.5)];
+  for (const s of SIDES) out.push(...door(x - 0.6, TOP, z + (s * wide) / 2, 1), ...door(x - 0.6, TOP + 2.65, z + (s * wide) / 2, 1));
+  for (let i = 0; i < 6; i++) out.push(span("pipe-steel", x - 1.66, x + 1.66, TOP + 0.75 + i * 0.24, TOP + 0.8 + i * 0.24, z - wide / 2 + 0.5, z + wide / 2 - 0.5));
+  out.push(...railing([x + 1.5, TOP + 5.24, z - wide / 2], [x + 1.5, TOP + 5.24, z + wide / 2], 1.1, 1.5));
   for (let i = 0; i < coolers; i++) {
     const at = z - wide / 2 + (wide * (i + 0.5)) / coolers;
     out.push(span("mark-white", x - 1.2, x + 0.8, TOP + 5.25, TOP + 6.9, at - 0.8, at + 0.8, true), cyl("dark", [x - 0.2, at], 0.55, TOP + 6.9, TOP + 7, 16), span("dark", x - 1.24, x + 0.84, TOP + 5.6, TOP + 6.5, at - 0.55, at + 0.55));
@@ -220,14 +236,14 @@ function jrti(): Piece[] {
   const [FROM, TO] = [-28.4, 35.3];
   const out: Piece[] = [...barge(), ...landingDeck([[FROM, H], [FROM, 23], [TO - 2.5, 23], [TO, H]], false), ...mark("mark-white", 18.2, 19.3), ...mark("mark-yellow", 9.9, 11.7, true)];
   // the garage's end: a sloping shield with the robot's shelter let into it, the nitrogen tubes over it and the generators behind
-  out.push(shield(TO, -13.6, -4.2, 3.6, 1, 2.8), shield(TO, 5.2, 13.6, 3.6, 1, 2.8));
+  out.push(...shield(TO, -13.6, -4.2, 3.6, 1, 2.8), ...shield(TO, 5.2, 13.6, 3.6, 1, 2.8));
   out.push(span("dark", TO + 2.6, TO + 3, TOP, SHIP_DECK + 2.4, -4.2, 5.2), span("deck-worn", TO + 0.8, TO + 3.4, SHIP_DECK + 2.4, SHIP_DECK + 3.6, -4.2, 5.2, true));
   for (let i = 0; i < 4; i++) out.push(pipe("mark-white", [TO + 4.3 + (i % 2) * 1.05, TOP + 2.9 + Math.floor(i / 2) * 1.05, -6], [TO + 4.3 + (i % 2) * 1.05, TOP + 2.9 + Math.floor(i / 2) * 1.05, 6.2], 0.48, 14, true));
   for (const z of [-5, 0, 5.2]) out.push(span("deck-worn", TO + 3.6, TO + 6, TOP, TOP + 2.4, z - 0.2, z + 0.2), span("deck-worn", TO + 3.6, TO + 6, TOP + 2.2, TOP + 2.42, z - 0.4, z + 0.4));
   out.push(...generatorHouse(STERN - 4.6, -6.4, 9, 3), ...container("deck-worn", STERN - 4.4, 3.4, 3, 7), ...container("deck-worn", TO + 5.2, 10.6, 5.6, 2.44), ...container("deck-worn", STERN - 4.3, 10.6, 5.6, 2.44), ...container("mark-white", TO + 5.2, -10.8, 5.6, 2.44), dome(STERN - 4.4, 1.6, TOP + 2.59), ...lattice(STERN - 4.4, 5.4, TOP + 2.59, TOP + 8.4));
   out.push(...duct([[STERN - 1.4, TOP + 0.2, -12.6], [STERN - 1.4, TOP + 1.7, -12.6], [STERN - 1.4, TOP + 1.7, 12.6], [STERN - 1.4, TOP + 0.2, 12.6]], 0.5));
   // the other end: a plain shield, dark houses and coolers
-  out.push(shield(FROM, -13.6, 13.6, 3.4, -1, 1.6));
+  out.push(...shield(FROM, -13.6, 13.6, 3.4, -1, 1.6));
   out.push(...generatorHouse(BOW + 6.4, 2.8, 8.4, 4), ...container("mark-white", BOW + 6.6, -4.2, 2.44, 3.4, 4.6), ...container("deck-worn", BOW + 7, -10.2, 5.8, 2.6), ...container("deck-worn", BOW + 6.6, 10.4, 6, 2.6), ...container("deck-worn", BOW + 2.9, 9.2, 2.2, 6, 2.2), ...container("mark-yellow", BOW + 2.8, -3.8, 2, 4.4, 1.8, TOP, false), dome(BOW + 2.8, 1, TOP + 1.2), cyl("mark-white", [BOW + 2.8, 1], 0.6, TOP, TOP + 1.4, 16));
   for (const z of [-1.6, 4.4, 7]) out.push(beam("pipe-steel", [BOW + 7.4, TOP + 5.2, z], [BOW + 7.4, TOP + 9.4, z], 0.1));
   out.push(...railing([BOW + 0.4, TOP, -H + 1.8], [BOW + 0.4, TOP, H - 1.8]), ...railing([STERN - 0.3, TOP, -H + 1.8], [STERN - 0.3, TOP, H - 1.8]));
@@ -252,9 +268,12 @@ function asog(): Piece[] {
   out.push(span("deck-worn", 41, back, TOP, low - 0.2, -10.4, 10.4, true), span("deck-worn", TO + 0.6, 41, low - 0.4, low, -10.4, 10.4));
   out.push(...hipped("deck-worn", [TO + 0.4, 42.2, -10.8, 10.8], low, [TO + 3.4, 38.6, -7.6, 7.6], roof));
   out.push(span("dark", TO + 3, TO + 3.3, TOP, low - 0.4, -10.4, 10.4));
+  out.push(...railing([back - 0.3, low - 0.2, -10], [back - 0.3, low - 0.2, 10]));
   for (const z of [-10.2, -5.2, 5.2, 10.2]) out.push(span("deck-worn", TO, TO + 0.5, TOP, low, z - 0.3, z + 0.3));
   for (const s of SIDES) {
     out.push(span("deck-worn", TO + 0.1, TO + 0.4, SHIP_DECK, low - 0.1, s > 0 ? 5.4 : -10, s > 0 ? 10 : -5.4));
+    out.push(...edges(TO, back, s > 0 ? 10.4 : -14.9, s > 0 ? 14.9 : -10.4, TOP, low), ...railing([TO + 0.4, low, s * 14.7], [back - 0.4, low, s * 14.7]), ...door(TO + 14.6, TOP, s * 14.9), ...door(TO + 21.4, TOP, s * 14.9));
+    for (let i = 0; i < 5; i++) out.push(span("dark", TO + 16.4, TO + 19.8, TOP + 0.8 + i * 0.34, TOP + 1 + i * 0.34, s > 0 ? 14.88 : -14.98, s > 0 ? 14.98 : -14.88));
     out.push(span("dark", TO + 4, TO + 11, TOP + 0.3, TOP + 2.2, s > 0 ? 14.8 : -14.95, s > 0 ? 14.95 : -14.8), dome(back - 1.4, s * 13.2, low), span("blue", 39.6, 41.4, low, low + 1.7, s * 6.2 - 1.7, s * 6.2 + 1.7, true), span("dark", 39.5, 41.5, low + 0.4, low + 1.3, s * 6.2 - 1.2, s * 6.2 + 1.2));
   }
   out.push(pipe("mark-white", [37.6, roof + 0.7, -5.6], [37.6, roof + 0.7, 5.6], 0.7, 18, true));
@@ -265,10 +284,10 @@ function asog(): Piece[] {
   for (const [x, z, tall] of [[30.6, -5.2, 2.6], [30.6, 1.8, 3.4], [33.4, 5.6, 2.2], [35.2, -2.4, 1.8]] as const) out.push(beam("pipe-steel", [x, roof, z], [x, roof + tall, z], 0.09));
   for (const z of [-1.6, 0.2]) out.push(span("mark-white", 32, 32.9, roof + 0.35, roof + 0.45, z - 0.35, z + 0.35), beam("pipe-steel", [32.4, roof, z], [32.4, roof + 0.4, z], 0.1));
   // the bow: a ribbed shield with a box and a floodlight at each end, a mast, and the frame the tow line runs over
-  out.push(span("deck-worn", FROM - 0.9, FROM, TOP, SHIP_DECK + 3.2, -14.8, 14.8, true));
+  out.push(span("deck-worn", FROM - 0.9, FROM, TOP, SHIP_DECK + 3.2, -14.8, 14.8, true), beam("pipe-steel", [FROM, SHIP_DECK + 3.2, -9.6], [FROM, SHIP_DECK + 3.2, 9.6], 0.14));
   for (let z = -13.8; z <= 13.9; z += 1.2) out.push(span("deck-worn", FROM - 1.4, FROM - 0.9, TOP, SHIP_DECK + 3.1, z - 0.12, z + 0.12));
   for (const s of SIDES) {
-    out.push(span("deck-worn", FROM - 3.8, FROM, TOP, SHIP_DECK + 3.2, s > 0 ? 9.6 : -14.8, s > 0 ? 14.8 : -9.6, true));
+    out.push(span("deck-worn", FROM - 3.8, FROM, TOP, SHIP_DECK + 3.2, s > 0 ? 9.6 : -14.8, s > 0 ? 14.8 : -9.6, true), ...edges(FROM - 3.8, FROM, s > 0 ? 9.6 : -14.8, s > 0 ? 14.8 : -9.6, TOP, SHIP_DECK + 3.2), ...door(FROM - 1.9, TOP, s * 14.8));
     out.push(span("mark-white", FROM + 0.02, FROM + 0.12, SHIP_DECK + 2.3, SHIP_DECK + 2.9, s * 12.4 - 0.6, s * 12.4 + 0.6));
     out.push(beam("pipe-steel", [BOW + 1, TOP, s * 4.2], [BOW + 0.4, TOP + 3.4, s * 2], 0.24), beam("pipe-steel", [FROM - 1.5, TOP, s * 4.2], [BOW + 0.4, TOP + 3.4, s * 2], 0.18));
   }
