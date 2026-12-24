@@ -320,7 +320,8 @@ export class ReplayView {
           () => undefined,
         );
     }
-    if (path.events.some((event) => event.id === "entry")) {
+    const home = path.tracks.ship;
+    if (home && craftAt(path, "ship", home.t[home.t.length - 1]!).height < 100_000) {
       this.glow = new EntryGlow(rocket.ship.hull, rocket.ship.height * 1.25);
       this.parts.ship!.body.add(this.glow.mesh);
     }
