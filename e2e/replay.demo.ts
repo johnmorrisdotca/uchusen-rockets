@@ -284,3 +284,14 @@ test("on a phone the picture comes first, and nothing runs off the side", async 
   expect(stage.y + stage.height).toBeLessThanOrEqual(grid.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("on a desk the picture, every flight and every control fit one screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(NO_WEBGL);
+  for (const lang of ["en", "ja"]) {
+    await page.goto(`${URL}?lang=${lang}&t=60`);
+    await expect(event(page, "liftoff")).toBeVisible();
+    const all = (await page.locator(".rp").boundingBox())!;
+    expect(all.y + all.height, lang).toBeLessThanOrEqual(900);
+  }
+});
