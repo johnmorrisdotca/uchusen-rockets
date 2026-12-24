@@ -303,7 +303,7 @@ test("the Titan II GLV is NASA's two stage lengths with the Gemini entry's space
   const report = check({ rocket: "titan-ii-glv", variant: "glv" });
   assert.ok(report.ok && !report.custom, report.issues.map((issue) => issue.message).join(" "));
   assert.ok(Math.abs((report.size?.height ?? 0) - (21.395 + 5.669 + 5.61)) < 1e-6, String(report.size?.height));
-  assert.equal(report.credits.length, 0, "no licensed model is used");
+  assert.deepEqual(report.credits.map((credit) => credit.id), ["nasa-gemini"], "the spacecraft alone is NASA's model");
   assert.match(glv?.note ?? "", /32\.674 m/);
   assert.match(glv?.note ?? "", /109 ft/);
   assert.match(glv?.note ?? "", /undrawn/);

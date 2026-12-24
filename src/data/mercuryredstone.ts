@@ -14,12 +14,12 @@ export const MERCURY_REDSTONE_VARIANTS: readonly Variant[] = [
     firstFlight: { value: "1960-11-21", source: S, note: "The article's first launch. It counts that launch as the one failure. Freedom 7, the first crewed Mercury, flew later and is not this date." },
     slots: ["first-stage", "capsule", "escape-tower"],
     partIds: { capsule: "mercury-redstone-capsule" },
-    note: "The launch vehicle with the Mercury spacecraft in its payload slot, the same capsule the Mercury entry already draws. The article gives the whole as 25.41 m and does not say that figure leaves the spacecraft out, so the spacecraft and its tower are taken as inside it. The booster is what 25.41 m leaves after the spacecraft's 7.9 m with its tower, and the tower is what 7.9 m leaves after the capsule's 3.3 m. The stage block gives no length of its own. Jupiter-C's numbers are not used. The black and white bands and the engine's size are judged from photographs. The fins have no size in a source read here, so they are not drawn, and no name or mark is drawn.",
+    note: "The launch vehicle with the Mercury spacecraft in its payload slot, the same capsule the Mercury entry already draws. The article gives the whole as 25.41 m and does not say that figure leaves the spacecraft out, so the spacecraft and its tower are taken as inside it. The booster is what 25.41 m leaves after the spacecraft's 7.9 m with its tower, and the tower is what 7.9 m leaves after the capsule's 3.3 m. The stage block gives no length of its own. Jupiter-C's numbers are not used. The black and white bands and the engine's size are judged from photographs. The four fins and their rudders are measured from figure 4-1 of NASA's report on the project, TM X-53107, which draws them and gives the tail unit's 9.27 feet but not their span. No name or mark is drawn.",
     facts: {
       height: m(25.41, S, { note: "83.38 feet, which the article shows as 25.41 m." }),
       diameter: m(1.78, S, { note: "5.83 feet, which the article shows as 1.78 m." }),
       parts: {
-        "first-stage": blank("No source read here gives the booster's length: it is what the 25.41 m leaves after the spacecraft's 7.9 m with its escape tower, 17.51 m."),
+        "first-stage": blank("Not given beside the whole used here: it is what the 25.41 m leaves after the spacecraft's 7.9 m with its escape tower, 17.51 m. NASA's report TM X-53107 gives the booster 59.00 feet, 17.98 m, against a whole of its own."),
         capsule: m(3.3, SHIP, { note: "10.8 feet, the spacecraft without its escape tower, from the spacecraft's own article." }),
         "escape-tower": blank("No source read here gives the tower's length: the spacecraft's article gives 7.9 m with the tower and 3.3 m without it, and their difference, 4.6 m, is drawn."),
       },
