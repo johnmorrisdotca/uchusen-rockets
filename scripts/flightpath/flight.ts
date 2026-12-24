@@ -9,13 +9,13 @@ import type { State } from "../../src/physics/propagate.ts";
 import { addScaled, cross, dot, scale, type Vec3 } from "../../src/physics/vector.ts";
 import { type ClimbFacts, fitClimb, flyFall, flyShip, flyStack, type Reading, shipOnStack, stackHeading } from "./ascent.ts";
 import { fitReturn, flyReturn, type ReturnFacts } from "./booster.ts";
-import { type FlightFacts, NAMES } from "./flights.ts";
+import { type FlightFacts, NAMES, SIDE_BY_SIDE, type Side } from "./flights.ts";
 import { type AnyLeg, packLegs } from "./record.ts";
 import { type DescentFacts, fitDescent, flyDescent, type Leg } from "./ship.ts";
 import { type Control, fly, type Here, hereAt } from "./sim.ts";
 import { ease, type Values } from "./solve.ts";
 
-export interface Fitted {
+export interface Fitted extends Partial<Record<Side, Values>> {
   climb?: Values;
   back?: Values;
   descent?: Values;
@@ -74,13 +74,14 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
   };
   /** The heat shield turns with the nose in the upright plane of a heading, and faces that way when the craft stands. */
   const steadied = (nose: Control["nose"], along: number) => (here: Here): Vec3 => cross(nose(here), addScaled(scale(here.east, Math.cos(along)), here.north, -Math.sin(along)));
-  const together: AnyLeg[] = [{ kind: "flown", states: stack, control, belly: steadied(control.nose, heading) }];
+  const apart = climb.sides ? stack.findIndex((one) => one.t >= climb.sides!.parted) : stack.length - 1;
+  const together: AnyLeg[] = [{ kind: "flown", states: stack.slice(0, apart + 1), control, belly: steadied(control.nose, heading) }];
   if (climb.fall) {
     const states = [parting];
     const fall = flyFall(climbFacts, parting, control, 1, (one) => states.push(one));
     together.push({ kind: "flown", states, control: fall.control, belly: steadied(fall.control.nose, heading) });
   }
-  const tracks: { stack: PackedTrack; booster?: PackedTrack; ship?: PackedTrack } = {
+  const tracks: { stack: PackedTrack; booster?: PackedTrack; ship?: PackedTrack } & Partial<Record<Side, PackedTrack>> = {
     stack: { pivot: climb.booster.pivot, ending: climb.fall ? "lost" : "parted", basis: basisOf(facts, read, "k"), engines: facts.engines.k, legs: pack("stack", together) },
   };
 
@@ -91,7 +92,23 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
     const v = fitted.back;
     const states: State[] = [parting];
     const flown = flyReturn(back, v, 1, (one) => states.push(one));
-    tracks.booster = { pivot: climb.booster.pivot, ending, basis: basisOf(facts, read, "b"), engines: facts.engines.b ?? [], legs: pack("booster", [{ kind: "flown", states, control: flown.control, belly: steadied(flown.control.nose, heading) }]) };
+    tracks.booster = { pivot: climb.booster.pivot, ending, basis: basisOf(facts, read, "b"), engines: facts.engines.b ?? [], legs: pack("booster", [...(climb.sides ? [{ kind: "flown", states: stack.slice(apart), control, belly: steadied(control.nose, heading) } as const] : []), { kind: "flown", states, control: flown.control, belly: steadied(flown.control.nose, heading) }]) };
+  }
+  for (const [i, side] of (["side-left", "side-right"] as const).entries()) {
+    const home = facts.sides?.[side];
+    if (!home) continue;
+    const { ending, ...rest } = home;
+    const from0 = stack[apart]!;
+    const here = hereAt(from0);
+    const nose = control.nose(here);
+    // it leaves sideways, at two metres a second, from where it hung on the core
+    const out = scale(addScaled(scale(here.east, Math.cos(heading)), here.north, -Math.sin(heading)), i ? -1 : 1);
+    const start: State = { t: from0.t, position: addScaled(from0.position, out, SIDE_BY_SIDE), velocity: addScaled(from0.velocity, out, 2) };
+    const back: ReturnFacts = { ...rest, ...(last[side] ? { from: last[side] } : {}), start, heading, elevation: Math.asin(dot(nose, here.up)), readings: [], ...(log ? { log: `${log} ${side}` } : {}) };
+    fitted[side] ??= fitReturn(back);
+    const states: State[] = [start];
+    const flown = flyReturn(back, fitted[side]!, 1, (one) => states.push(one));
+    tracks[side] = { pivot: climb.booster.pivot, ending, basis: basisOf(facts, read, side), engines: facts.engines[side] ?? [], legs: pack(side, [{ kind: "flown", states, control: flown.control, belly: steadied(flown.control.nose, heading) }]) };
   }
 
   const upTo = facts.inOrbit;
@@ -164,7 +181,7 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
 }
 
 /** Where the height and the speed are read off the webcast at least every 25 s, or an end or a time is known: from when, and what they rest on. */
-function basisOf(facts: FlightFacts, read: Readings, vehicle: "k" | "b" | "s"): [number, "r" | "p" | "c"][] {
+function basisOf(facts: FlightFacts, read: Readings, vehicle: "k" | "b" | "s" | Side): [number, "r" | "p" | "c"][] {
   const staging = facts.climb.fall?.t ?? facts.climb.staging;
   const list = (vehicle === "s" ? read.ship : read.booster).filter(([t]) => (vehicle === "k" ? t <= staging : t > staging));
   const spans: [from: number, to: number, basis: "r" | "p"][] = [];

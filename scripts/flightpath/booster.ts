@@ -15,7 +15,7 @@ export interface ReturnFacts {
   heading: number;
   elevation: number;
   /** The boostback burn: most engines lit, most of them out again, and the last out. Left out when it makes none. */
-  back?: { start: number; most: number; end: number; /** Starts for its push at the first and the last, m/s^2. */ push?: readonly [number, number] };
+  back?: { start: number; most: number; end: number; /** The part of its push that it keeps from the parting to the burn: left out, 0.12. */ idle?: number; /** Starts for its push at the first and the last, m/s^2. */ push?: readonly [number, number]; /** Starts for the way its nose points in the turn, degrees from level ahead. */ turn?: readonly number[] };
   /** A burn to slow down on the way into the air, engines first. */
   brake?: { start: number; end: number };
   /** The landing burn, when only the last engines are left, and the end. */
@@ -109,7 +109,8 @@ export function returnControl(facts: ReturnFacts, v: Values): Control {
       if (brake && t >= brake.start - 1 && t <= brake.end + 1) return v.brake! * ease(t, brake.start - 1, brake.start + 1) * (1 - ease(t, brake.end - 1, brake.end + 1));
       if (!back || t > back.end + 1) return 0;
       const strength = Math.max(0, v.back! + ((v.backEnd! - v.back!) * (t - back.start)) / (back.end - back.start));
-      return strength * (0.12 * ease(t, t0 + 2, t0 + 5) + 0.88 * ease(t, back.start - 1, back.start + 1.5) * (1 - ease(t, back.most, back.most + 5))) * (1 - ease(t, back.end - 1, back.end + 1));
+      const idle = back.idle ?? 0.12;
+      return strength * (idle * ease(t, t0 + 2, t0 + 5) + (1 - idle) * ease(t, back.start - 1, back.start + 1.5) * (1 - ease(t, back.most, back.most + 5))) * (1 - ease(t, back.end - 1, back.end + 1));
     },
     body: () => ({ axial: (v.drag! * facts.base) / kilos, side: (2.5 * facts.base + 50) / kilos, flat: (0.72 * facts.flank) / kilos }),
   };
@@ -151,7 +152,7 @@ function aside(facts: ReturnFacts, state: State): number {
 export function fitReturn(facts: ReturnFacts): Values {
   const loose = facts.loose ?? { kmh: 40, km: 0.4 };
   const at = facts.goal;
-  const knobs = returnKnobs({ ...(facts.back?.push ? { back: facts.back.push[0], backEnd: facts.back.push[1] } : {}), ...facts.from }, facts.back !== undefined, facts.landing.burn).filter((knob) => facts.brake || knob.key !== "brake");
+  const knobs = returnKnobs({ ...(facts.back?.turn ? Object.fromEntries(TURN.map((s, i) => [`turn${s}`, facts.back!.turn![i]!])) : {}), ...(facts.back?.push ? { back: facts.back.push[0], backEnd: facts.back.push[1] } : {}), ...facts.from }, facts.back !== undefined, facts.landing.burn).filter((knob) => facts.brake || knob.key !== "brake");
   let held: Values = Object.fromEntries(knobs.map((knob) => [knob.key, knob.start]));
   const landing = (key: string) => key.startsWith("burn") || key.startsWith("lean");
   const swings = (v: Values) => {

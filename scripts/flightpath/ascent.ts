@@ -40,6 +40,8 @@ export interface ClimbFacts {
   coastTo?: { t: number; km: number; far: number; within: number };
   /** The stages never parted: from `staging`, when it lost control, the whole stack falls until it is lost at `t`. Its height then and at the top, km, and its speed over the ground at the top, m/s. */
   fall?: { t: number; km: number; top: number; speed: number };
+  /** Two side boosters: when their engines stop, and when they leave the core, which flies on to `staging`. */
+  sides?: { cutoff: number; parted: number };
   /** Its push for its weight at liftoff, m/s^2, where that can be told from the engines that lit. */
   push?: number;
   stack: readonly Reading[];
@@ -61,7 +63,7 @@ const STACK_AT = [6, 14, 25, 38, 55, 75, 100, 122, 145];
 const LEAN = [0, 1.5, 5, 12, 25, 39, 50, 58, 62];
 const PUSH_AT = [0, 10, 20, 32, 45, 60, 80, 110, 140];
 
-export const stackKnobs = (from: Values = {}): Knob[] => [
+export const stackKnobs = (from: Values = {}, sides = false): Knob[] => [
   { key: "push", start: from.push ?? 14, spread: 1.5 },
   { key: "burn", start: from.burn ?? 205, spread: 20 },
   ...PUSH_AT.slice(1).map((at) => ({ key: `throttle${at}`, start: from[`throttle${at}`] ?? 1, spread: 0.08 })),
@@ -70,6 +72,8 @@ export const stackKnobs = (from: Values = {}): Knob[] => [
   { key: "lean25", start: 5, spread: 1.5 },
   ...STACK_AT.slice(3).map((at, i) => ({ key: `lean${at}`, start: from[`lean${at}`] ?? LEAN[i + 3]!, spread: 6 })),
   { key: "heading", start: from.heading ?? 98, spread: 2 },
+  // the core's push for its weight when its side boosters leave it, m/s^2, and the seconds that would burn all of that weight
+  ...(sides ? [{ key: "core", start: from.core ?? 26, spread: 2 }, { key: "coreBurn", start: from.coreBurn ?? 125, spread: 10 }] : []),
 ];
 
 export const stackHeading = (values: Values) => values.heading! * RAD;
@@ -78,18 +82,25 @@ export const stackHeading = (values: Values) => values.heading! * RAD;
 export function flyStack(facts: ClimbFacts, values: Values, longest: number, seen?: (state: State) => void): { state: State; control: Control; leanEnd: number } {
   const stretch = (facts.staging - facts.liftoff) / 140;
   const lean = curve(STACK_AT.map((at) => at * stretch), [0, ...STACK_AT.slice(1).map((at) => values[`lean${at}`]!)]);
-  const throttle = curve(PUSH_AT.map((at) => at * stretch), [1, ...PUSH_AT.slice(1).map((at) => values[`throttle${at}`]!)]);
-  const { liftoff, cutoff } = facts;
+  const { liftoff, cutoff, sides } = facts;
+  const throttle = curve(PUSH_AT.map((at) => at * (sides ? (sides.cutoff - liftoff) / 140 : stretch)), [1, ...PUSH_AT.slice(1).map((at) => values[`throttle${at}`]!)]);
   const heading = stackHeading(values);
   const left = (t: number) => 1 - Math.min(t - liftoff, cutoff - liftoff) / values.burn!;
+  // with the empty side boosters still on, the core has their weight to push as well
+  const whole = (t: number) => (values.push! * throttle(t - liftoff) * (1 - (1 - (facts.kept ?? 0.09)) * ease(t, cutoff - 1.5, cutoff + 1))) / left(t);
+  const alone = (t: number, { parted }: NonNullable<ClimbFacts["sides"]>) => ((values.core! * (0.65 + 0.35 * ease(t, parted, parted + 5))) / (1 - Math.max(0, t - parted) / values.coreBurn!)) * (1 - ease(t, cutoff - 1.5, cutoff + 1));
   const control: Control = {
     nose: (here) => pointing(here, heading, (90 - lean(here.t - liftoff + 2)) * RAD),
-    thrust: (t) => (values.push! * throttle(t - liftoff) * (1 - (1 - (facts.kept ?? 0.09)) * ease(t, cutoff - 1.5, cutoff + 1))) / left(t),
+    thrust: (t) => {
+      if (!sides || t < sides.cutoff - 1.5) return whole(t);
+      const before = whole(sides.cutoff - 1.5);
+      return before + (alone(t, sides) - before) * ease(t, sides.cutoff - 1.5, sides.cutoff + 1);
+    },
     body: ({ t }) => ({ axial: 1.22e-5 / left(t), side: 3e-5 / left(t), flat: 0 }),
   };
   const start = standing(facts.pad.latitude, facts.pad.longitude, facts.pad.base + facts.booster.pivot, liftoff);
   seen?.(start);
-  const state = fly(fly(start, cutoff - 2, longest, control, seen), facts.staging, 0.25, control, seen);
+  const state = fly(fly(sides ? fly(start, sides.parted, longest, control, seen) : start, cutoff - 2, longest, control, seen), facts.staging, 0.25, control, seen);
   return { state, control, leanEnd: lean(facts.staging - liftoff + 2) };
 }
 
@@ -181,7 +192,7 @@ export function fitClimb(facts: ClimbFacts, kept = false): Values {
     const parts: string[] = [];
     let marked = 0;
     const { values } = solve(
-      [...(which === "ship" ? [] : stackKnobs(from)), ...(withShip ? shipKnobs(from) : [])],
+      [...(which === "ship" ? [] : stackKnobs(from, facts.sides !== undefined)), ...(withShip ? shipKnobs(from) : [])],
       (some) => {
         const v = { ...from, ...some };
         const misses: number[] = [];
@@ -201,6 +212,8 @@ export function fitClimb(facts: ClimbFacts, kept = false): Values {
           }
         mark("attack");
         misses.push(...bends(STACK_AT, [0, ...STACK_AT.slice(1).map((at) => v[`lean${at}`]!)], 1.5), ...bends(PUSH_AT, [1, ...PUSH_AT.slice(1).map((at) => v[`throttle${at}`]!)], 0.05));
+        // nine engines burn off so much of the weight in a second, and no more
+        if (facts.sides) misses.push((v.core! - 26) / 2, (v.coreBurn! - 125) / 10);
         misses.push(...STACK_AT.slice(2).map((at, i) => Math.max(0, v[`lean${STACK_AT[i + 1]}`]! - v[`lean${at}`]!) / 0.5));
         mark("stack bends");
         if (facts.coastTo) {

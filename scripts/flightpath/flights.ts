@@ -6,7 +6,8 @@ import type { PackedFlight } from "../../src/flightpath/decode.ts";
 import type { Tumble } from "../../src/flightpath/types.ts";
 
 type Letter = "r" | "p" | "c";
-export type EventFact = readonly [id: string, t: number, vehicle: "k" | "b" | "s", basis: Letter, source: string, planned?: number];
+export type Side = "side-left" | "side-right";
+export type EventFact = readonly [id: string, t: number, vehicle: "k" | "b" | "s" | Side, basis: Letter, source: string, planned?: number];
 type Steps = readonly (readonly [number, number])[];
 
 export interface FlightFacts {
@@ -26,6 +27,8 @@ export interface FlightFacts {
   /** The last reading of the ship that its climb is fitted to. */
   shipReadingsTo?: number;
   back?: Omit<ReturnFacts, "start" | "heading" | "elevation" | "readings" | "from" | "log"> & { ending: "caught" | "landed" | "splashdown" | "lost" };
+  /** The way home of each side booster. */
+  sides?: Record<Side, NonNullable<FlightFacts["back"]>>;
   descent?: Omit<DescentFacts, "start" | "readings" | "from" | "log"> & { ending: "caught" | "splashdown" | "lost" };
   /** The ship was lost in its climb, or soon after its engines had stopped: when. It coasts from the one to the other. */
   lost?: number;
@@ -36,7 +39,7 @@ export interface FlightFacts {
   /** How a craft that lost its steering turned over, only where a source says that it did. */
   tumble?: Tumble & { vehicle: "stack" | "booster" | "ship" };
   events: readonly EventFact[];
-  engines: { k: Steps; b?: Steps; s?: Steps };
+  engines: { k: Steps; b?: Steps; s?: Steps } & Partial<Record<Side, Steps>>;
 }
 
 export const NAMES: Record<string, string> = {
@@ -79,6 +82,16 @@ export const NAMES: Record<string, string> = {
   "second-ignition": "Second stage's engine lights",
   fairing: "Fairing drops away",
   "in-orbit": "Engine cuts off, in orbit",
+  "side-cutoff": "Side boosters' engines cut off",
+  "side-separation": "Side boosters separate",
+  "side-turn": "Burn back to land",
+  "side-turn-end": "Burn back ends",
+  "side-entry": "Side booster's entry burn",
+  "side-entry-end": "Side booster's entry burn ends",
+  "side-burn": "Side booster's landing burn",
+  "side-landing": "Side booster lands",
+  "core-cutoff": "Core's engines cut off",
+  "core-separation": "Upper stage separates",
 };
 
 const mission = (flight: number) => `https://content.spacex.com/api/spacex-website/missions/starship-flight-${flight}`;
@@ -87,6 +100,7 @@ const wikipedia = (flight: number) => `https://en.wikipedia.org/wiki/Starship_fl
 const jonathan = (issue: number) => `https://planet4589.org/space/jsr/back/news.${issue}.txt`;
 const FLIGHT_14 = "https://en.wikipedia.org/wiki/Starship_flight_14";
 const STARLINK = "https://spaceflightnow.com/2019/11/11/launch-timeline-for-falcon-9-launch-of-starlink-satellites/";
+const HEAVY = "https://spaceflightnow.com/2019/04/10/launch-timeline-for-falcon-heavys-second-flight/";
 const later = (seconds: number) => `The planned time, moved ${seconds} s later to fit the times that were flown`;
 const sooner = (seconds: number) => `The planned time, moved ${seconds} s earlier to fit the times that were flown`;
 /** End over end, with some roll: where a source says only that a ship tumbled. */
@@ -108,6 +122,13 @@ const CAUGHT = { booster: 84, ship: 111.5 };
 const AT_SEA = { latitude: 25.96, longitude: -96.85, within: 5 };
 const V3_BOOSTER = { mass: 340e3, base: 63.6, flank: 650 };
 const V1_BOOSTER = { mass: 310e3, base: 63.6, flank: 640 };
+
+/** Between the middles of a Falcon Heavy's core and of each side booster, metres: the shapes stand so far apart. */
+export const SIDE_BY_SIDE = 4.25;
+/** The Cape's landing pads are about 3 m over the sea, and the legs hold the engines 2 m over them. */
+const PAD_TOP = 21;
+const SIDE_ENGINES: Steps = [[154, 0], [171, 3], [225, 0], [371, 3], [389, 0], [444, 1], [471, 0]];
+const HOME = { back: { start: 171, most: 224, end: 225, idle: 0, push: [34, 54], turn: [60, 110, 150, 160, 160] }, brake: { start: 371, end: 389 }, landing: { start: 444, end: 471, burn: [18, 18, 18, 18, 18, 18], least: 15 }, mass: 30e3, base: 10.5, flank: 165, ending: "landed" } as const;
 
 export const FLIGHTS: readonly FlightFacts[] = [
   {
@@ -585,5 +606,54 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["in-orbit", 529, "s", "p", STARLINK],
     ],
     engines: { k: [[0, 9], [153, 0]], b: [[156, 0], [380, 3], [401, 0], [477, 1], [504, 0]], s: [[156, 0], [164, 1], [529, 0]] },
+  },
+  {
+    id: "falcon-heavy-arabsat-6a",
+    liftoffAt: "2019-04-11T22:35:00Z",
+    guide: "falcon-heavy-2018.json",
+    climb: {
+      pad: { latitude: 28.60839, longitude: -80.60433, base: 6 }, booster: { length: 47.7, pivot: 16 }, ship: { length: 22.3, pivot: 8 },
+      // the core meets the air at about 70 km, so far out that three engines can slow it down on the way that is left to its ship
+      liftoff: 0, cutoff: 211, staging: 215, kept: 0, heading: 90, guided: 2, sides: { cutoff: 150, parted: 154 }, coastTo: { t: 420, km: 66, far: 820, within: 4 },
+      // no source gives the first orbit it reached: a low one, nearly round, as it takes to coast to the equator
+      shipCutoff: 528, cutoffHeight: 170, orbit: { apogee: 200, perigee: 170, inclination: 28.6, within: 15 },
+    },
+    inOrbit: 600,
+    crafts: [
+      { id: "side-left", name: "Side booster 1", nameJa: "横のブースター1", mount: [-SIDE_BY_SIDE, 0, 0], share: 1 / 3 },
+      { id: "side-right", name: "Side booster 2", nameJa: "横のブースター2", mount: [SIDE_BY_SIDE, 0, 0], share: 1 / 3 },
+      { id: "booster", name: "Centre core", nameJa: "中央のブースター", share: 1 / 3 },
+      { id: "ship", name: "Upper stage", nameJa: "上段", from: "booster", parted: 215, share: 0 },
+    ],
+    // the drone ship held 990 km east of the Cape. Others give 967 and 970 km
+    back: { brake: { start: 420, end: 448 }, landing: { start: 561, end: 588, burn: [18, 18, 18, 18, 18, 18], least: 15 }, goal: { latitude: 28.18, longitude: -70.52, height: 21.9, within: 2 }, mass: 34e3, base: 10.5, flank: 175, ending: "landed" },
+    sides: {
+      "side-left": { ...HOME, goal: { latitude: 28.48583, longitude: -80.54444, height: PAD_TOP } },
+      "side-right": { ...HOME, goal: { latitude: 28.4878, longitude: -80.54668, height: PAD_TOP } },
+    },
+    events: [
+      ["liftoff", 0, "k", "r", "https://en.wikipedia.org/wiki/Arabsat-6A"],
+      ["max-q", 69, "k", "p", HEAVY],
+      ["side-cutoff", 150, "k", "p", HEAVY],
+      ["side-separation", 154, "k", "p", HEAVY],
+      ...(["side-left", "side-right"] as const).flatMap((side): EventFact[] => [
+        ["side-turn", 171, side, "p", HEAVY],
+        ["side-turn-end", 225, side, "c", "Calculated: the burn that turns it round and brings it to the pad with three engines"],
+        ["side-entry", 371, side, "p", HEAVY],
+        ["side-entry-end", 389, side, "c", "Calculated, from the speed it can have in the air below"],
+        ["side-burn", 444, side, "c", "The planned landing, less the 27 s that stopping with one engine takes"],
+        ["side-landing", 471, side, "p", HEAVY],
+      ]),
+      ["core-cutoff", 211, "b", "p", HEAVY],
+      ["core-separation", 215, "b", "p", HEAVY],
+      ["second-ignition", 222, "s", "p", HEAVY],
+      ["fairing", 247, "s", "p", HEAVY],
+      ["entry-burn", 420, "b", "p", HEAVY],
+      ["entry-burn-end", 448, "b", "c", "Calculated, from the way it still has to go to the ship"],
+      ["in-orbit", 528, "s", "p", HEAVY],
+      ["landing-burn", 561, "b", "c", "The planned landing, less the 27 s that stopping with one engine takes"],
+      ["landing", 588, "b", "p", HEAVY],
+    ],
+    engines: { k: [[0, 27], [150, 9]], b: [[154, 9], [211, 0], [420, 3], [448, 0], [561, 1], [588, 0]], s: [[215, 0], [222, 1], [528, 0]], "side-left": SIDE_ENGINES, "side-right": SIDE_ENGINES },
   },
 ];
