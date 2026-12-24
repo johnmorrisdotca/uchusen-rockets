@@ -11,7 +11,7 @@ import { blank, type Figure } from "./types.ts";
  * console.log(MAKERS.spacex, Object.keys(MAKERS).length);
  * ```
  */
-export const MAKERS = { spacex: "SpaceX", nasa: "NASA", "blue-origin": "Blue Origin", "rocket-lab": "Rocket Lab", ula: "United Launch Alliance", europe: "Europe", japan: "Japan", russia: "Russia", "us-army": "US Army", "us-navy": "US Navy", ussr: "USSR", china: "China", fleet: "SPX", sites: "Sites" } as const;
+export const MAKERS = { spacex: "SpaceX", nasa: "NASA", "blue-origin": "Blue Origin", "rocket-lab": "Rocket Lab", ula: "United Launch Alliance", boeing: "Boeing", europe: "Europe", japan: "Japan", russia: "Russia", "us-army": "US Army", "us-navy": "US Navy", ussr: "USSR", china: "China", fleet: "SPX", sites: "Sites" } as const;
 /**
  * The id of a group in `MAKERS`.
  *
@@ -85,6 +85,10 @@ export const MADE_BY: Readonly<Record<string, MadeBy>> = {
   skylab: { maker: "nasa", madeBy: { value: "NASA", source: "nasa-nssdca-skylab", note: "NASA's catalogue page names NASA's Office of Manned Space Flight as the funding agency. The contractors are not recorded here." } },
   mir: { maker: "ussr", madeBy: { value: "USSR", source: "nasa-sp-4225", note: "NASA SP-4225 records the 1986 launch and, writing in 1995, calls the station the centre of the Russian manned space program. It names no design bureau for the base block." } },
   "tiangong-1": { maker: "china", madeBy: { value: "CASTC", source: "space40-2011-053a", note: "The catalogue names China Aerospace Science and Technology Corp. and the China Research Institute of Space Technology as the manufacturers, and the China Manned Space Flight Engineering Office as an operator." } },
+  orion: { maker: "nasa", madeBy: { value: "NASA; its crew module built by Lockheed Martin, its service module supplied by ESA and built by Airbus", source: "nasa-orion-guide" } },
+  starliner: { maker: "boeing", madeBy: { value: "Boeing", source: "boeing-starliner-notebook" } },
+  "soyuz-ms": { maker: "russia", madeBy: { value: "RSC Energia, for Roscosmos", source: "nasa-iss-guide-2015" } },
+  "progress-ms": { maker: "russia", madeBy: { value: "RSC Energia, for Roscosmos", source: "nasa-iss-guide-2015" } },
   "sputnik-1": { maker: "ussr", madeBy: { value: "USSR", source: "nasa-history-sputnik-chronology", note: "NASA's chronology lists Sputnik 1 as a launch of the USSR. It names no design bureau." } },
   "fleet-ship-01": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
   "fleet-atc": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },

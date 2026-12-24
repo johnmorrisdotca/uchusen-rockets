@@ -82,7 +82,7 @@ test("a country shown through ESA says whether its page names it; ESA's own list
   assert.equal(ESA_MEMBER_STATES.source, "esa-member-states");
   for (const code of ESA_MEMBER_STATES.value ?? []) assert.ok((COUNTRY_CODES as readonly string[]).includes(code), code);
   assert.ok(!ESA_MEMBER_STATES.value?.includes("CA"));
-  for (const id of ["hubble", "jwst", "sls", "cassini"]) {
+  for (const id of ["hubble", "jwst", "sls", "orion", "cassini"]) {
     const through = partnersOf(id).filter((partner) => partner.via);
     // Italy is Cassini's own partner through ASI, and is listed once
     const expected: readonly string[] = (ESA_MEMBER_STATES.value ?? []).filter((code) => !(id === "cassini" && code === "IT"));
@@ -94,7 +94,7 @@ test("a country shown through ESA says whether its page names it; ESA's own list
 });
 
 test("every country of an ESA group has the same line, in both languages", () => {
-  for (const id of ["hubble", "jwst", "sls", "cassini", "iss", "space-shuttle", "ariane-6"]) {
+  for (const id of ["hubble", "jwst", "sls", "orion", "cassini", "iss", "space-shuttle", "ariane-6"]) {
     const through = partnersOf(id).filter((partner) => partner.via);
     assert.equal(new Set(through.map((partner) => partner.contribution.en)).size, 1, id);
     assert.equal(new Set(through.map((partner) => partner.contribution.ja)).size, 1, id);

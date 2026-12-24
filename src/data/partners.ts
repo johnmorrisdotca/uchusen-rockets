@@ -156,6 +156,10 @@ const SPECIFIC: Readonly<Record<string, readonly Partner[]>> = {
     one("US", { en: "The rocket and the Orion capsule, used by NASA", ja: "NASA が使うロケットとオリオン宇宙船", fr: "La fusée et la capsule Orion, utilisées par la NASA" }, "wikipedia-sls"),
     ...through(ESA_MEMBERS, { en: "Through ESA: the European Service Module of Orion, built by Airbus Defence and Space", ja: "ESA を通じて、エアバス・ディフェンス・アンド・スペース社が製造したオリオンの欧州サービスモジュール", fr: "Par l’intermédiaire de l’ESA\u00a0: le module de service européen d’Orion, construit par Airbus Defence and Space" }, "wikipedia-esm", "esa-member-states", false, TODAY),
   ],
+  orion: [
+    one("US", { en: "The crew module, used by NASA", ja: "NASA が使うクルーモジュール", fr: "Le module d’équipage, utilisé par la NASA" }, "nasa-orion-guide"),
+    ...through(ESA_MEMBERS, { en: "Through ESA: the European Service Module, built by Airbus Defence and Space", ja: "ESA を通じて、エアバス・ディフェンス・アンド・スペース社が製造した欧州サービスモジュール", fr: "Par l’intermédiaire de l’ESA\u00a0: le module de service européen, construit par Airbus Defence and Space" }, "esa-orion-service-module", "esa-member-states", false, TODAY),
+  ],
   cassini: [
     one("US", { en: "The orbiter, built and run by NASA's Jet Propulsion Laboratory", ja: "NASA ジェット推進研究所が製造・運用した周回機", fr: "L’orbiteur, construit et exploité par le Jet Propulsion Laboratory de la NASA" }, "wikipedia-cassini-huygens"),
     one("IT", { en: "The Italian Space Agency (ASI) provided the high-gain antenna, the radar and the radio science subsystem", ja: "イタリア宇宙機関（ASI）が高利得アンテナ、レーダー、電波科学サブシステムを提供", fr: "L’Agence spatiale italienne (ASI) a fourni l’antenne à grand gain, le radar et le sous-système de radioscience" }, "wikipedia-cassini-huygens", "Italy is also an ESA Member State, and is listed once, here."),

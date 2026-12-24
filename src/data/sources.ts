@@ -230,6 +230,12 @@ export const SOURCES = {
   "nasa-crawler-fact-sheet": { title: "Crawler-Transporters fact sheet", publisher: "NASA", url: "https://www.nasa.gov/wp-content/uploads/2021/04/combined_crawler-transporters_fact_sheet_final.pdf", date: "2021-04", read: "direct", licence: "Public domain (a US government work)" },
   "space40-2011-053a": { title: "2011-053A, TG-1 (Tiangong-1)", publisher: "Library of the Czech Academy of Sciences", url: "https://www.lib.cas.cz/space.40/2011/053A.HTM", date: "2026-11-19", read: "direct" },
   "esa-tiangong-1": { title: "Tiangong-1 frequently asked questions", publisher: "European Space Agency, Space Debris Office", url: "https://blogs.esa.int/rocketscience/2018/03/26/tiangong-1-frequently-asked-questions-2/", date: "2026-11-19", read: "direct" },
+  "nasa-orion-service-module": { title: "Orion's Service Module (leaflet: a wing about 2 by 7 metres, three panels)", publisher: "NASA", url: "https://www.nasa.gov/wp-content/uploads/2018/07/orion_smonline.pdf", date: "2026-12-23", read: "direct", licence: "Public domain (a US government work)" },
+  "esa-orion-service-module": { title: "European Service Module (4 metres long, a span of 19 metres)", publisher: "European Space Agency", url: "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Orion/European_Service_Module", date: "2026-12-23", read: "direct" },
+  "boeing-starliner-notebook": { title: "CST-100 Starliner Reporter's Notebook", publisher: "Boeing", url: "https://www.boeing.com/space/starliner/launch/documents/Starliner_Notebook.pdf", date: "2026-12-23", read: "direct" },
+  "nasa-iss-guide-2015": { title: "International Space Station Utilization Guide, 2015 edition (NP-2015-05-022-JSC), the pages on visiting craft", publisher: "NASA", url: "https://www.nasa.gov/wp-content/uploads/2017/09/np-2015-05-022-jsc-iss-guide-2015-update-111015-508c.pdf", date: "2026-12-23", read: "direct", licence: "Public domain (a US government work)" },
+  "russianspaceweb-soyuz-ms": { title: "Soyuz MS (its first flight and what changed)", publisher: "RussianSpaceWeb", url: "https://www.russianspaceweb.com/soyuz-ms.html", date: "2026-12-23", read: "direct" },
+  "russianspaceweb-progress-ms": { title: "Progress MS (its first flight and what changed)", publisher: "RussianSpaceWeb", url: "https://www.russianspaceweb.com/progress-ms.html", date: "2026-12-23", read: "direct" },
 } as const satisfies Record<string, Source>;
 
 /**

@@ -120,7 +120,7 @@ test("every variant lights what a source says it has and the drawing shows, and 
 });
 
 test("the parts that have engines in their data and no bell in their drawing stay dark, and nothing joins them without a decision", () => {
-  // No source read here gives the size of a Draco or SuperDraco thruster, the service propulsion engine or the A-7, so none is drawn and none burns: a bell's size is never estimated.
+  // No source read here gives the size of a Draco or SuperDraco thruster, the service propulsion engine, the A-7, or the engines of Orion, Starliner and Progress, so none is drawn and none burns: a bell's size is never estimated.
   // Thrusters and the service engine also burn in orbit, not in the stacked picture a flame is drawn for. Add a part here only with a reason; give it a sourced bell and take it out when a source gives one.
   const dark: string[] = [];
   for (const rocket of Object.values(ROCKETS))
@@ -140,6 +140,9 @@ test("the parts that have engines in their data and no bell in their drawing sta
     "jupiter-c/jupiter-c/tail",
     "jupiter-c/jupiter-c/tub",
     "lunar-module/lunar-module/ascent",
+    "orion/orion/craft",
+    "progress-ms/progress-ms/craft",
+    "starliner/starliner/craft",
   ]);
   for (const key of ["dragon/dragon-1", "dragon/dragon-2", "dragon/cargo-dragon-2", "apollo-soyuz/apollo-soyuz", "jupiter-c/jupiter-c"]) {
     const [rocket, variant] = key.split("/");

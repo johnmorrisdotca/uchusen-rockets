@@ -370,6 +370,18 @@ flight5.variant; // "v1"
 
 `mir`: one form, `mir`. The base block, 13.13 m long and 4.15 m across, and Kvant, 5.8 m long and 4.15 m across, docked at the aft port, from NASA SP-4225, Mir Hardware Heritage (NTRS 19950016829), sections 2.9.1 and 3.5.1, read 2026-11-19. The launch date 1986-02-19 is that book's section heading and its timeline. The height, 18.93 m, is the sum of those two lengths, this package's own. The base block's launch mass, 20,400 kg, is the mass kept; Kvant's 11,000 kg is recorded beside it. Kvant 2 and Kristall, each 13.73 m by 4.35 m, are recorded and left out of the line looks, because the book puts them on two of four lateral ports and does not say which. Spektr, Priroda, the solar arrays and the forward node's own length are left out of the line looks, which are this package's own tubes. The painted look is NASA's model at the base block's 4.15 m: the station as it stood from 10 June to 17 July 1995, when Space Shuttle Atlantis docked, 37.4 m from end to end: Kristall on the front port, Kvant 2 and Spektr at the sides and a Soyuz on Kvant (NASA's Mir Mission Chronicle, TP-98-207890, https://www.nasa.gov/wp-content/uploads/2023/07/mirfinal.pdf, read 2026-12-23). Priroda came in April 1996 and is not on it, so it is not the finished station. No name or mark is drawn. Maker `ussr`, country blank. Slot: `craft`.
 
+## Crew and cargo ships
+
+`orion`: one form, `orion`. Orion with its European service module, as it flies after the launch. 8.13 m long, this package's own sum of the crew module's 11 feet and the service module's 15.7 feet, and 16.5 feet (5.03 m) across, from NASA's Orion reference guide. ESA gives a span of 19 m across the wings, and NASA's leaflet on the service module gives four wings of three panels, each wing about 2 by 7 m. First flown on 2022-11-16 as Artemis I. The service module's body width, the engine bell, the windows, the thrusters and the paint are judged from the photographs of Artemis I. The launch escape tower and the covers that fall on the way up are not drawn. Maker `nasa`; its country is a blank, because ESA supplies the service module, and `partnersOf("orion")` lists the countries.
+
+`starliner`: one form, `starliner`. Boeing's crew ship with its nose cover open, 16.5 feet (5.03 m) tall and 15 feet (4.57 m) across, first flown on 2019-12-20, from Boeing's reporter's notebook. The four thruster pods stand out from the 15 feet, and Boeing gives no size for them. Where the two modules meet, the pods, the windows, the hatch and the paint are judged from NASA's photographs. Maker `boeing`, country the United States.
+
+`soyuz-ms`: one form, `soyuz-ms`. The crew ship alone, 7 m long and 2.72 m at its widest, with a span of 10.6 m, first flown on 2016-07-07. The length and the span are NASA's space station guide of 2015, one year before the MS: the hull did not change. The 7 m leave out the docking probe, which stands about 1 m above them in the model. The heights of its three modules are measured on the guide's side drawing. Maker `russia`, country Russia.
+
+`progress-ms`: one form, `progress-ms`. The cargo ship, 7.4 m long and 2.72 m at its widest, with a span of 10.7 m, first flown on 2015-12-21. The length and the span are the same guide's, and the widths are NASA SP-4225's for Progress-M. The probe stands above the length, as on Soyuz. The heights of its three modules are judged from photographs. Maker `russia`, country Russia.
+
+All four were read 2026-12-23. The painted look of each is this package's own model at the same sizes as its line looks. No name, flag or mark is drawn. Slot: `craft`.
+
 ## Still to come
 
 `PLANNED_ROCKETS` lists rockets with no mesh yet, with sourced facts and no shape. It is empty: Ariane 6 now has a shape.
