@@ -53,6 +53,42 @@ import { GEMINI_VARIANTS } from "../data/gemini.ts";
 import { GEMINI_BUILDS } from "./gemini.ts";
 import { MERCURY_VARIANTS } from "../data/mercury.ts";
 import { MERCURY_BUILDS } from "./mercury.ts";
+import { SATURN_IB_VARIANTS } from "../data/saturnib.ts";
+import { SATURN_IB_BUILDS } from "./saturnib.ts";
+import { NEW_SHEPARD_VARIANTS } from "../data/newshepard.ts";
+import { NEW_SHEPARD_BUILDS } from "./newshepard.ts";
+import { ATLAS_LV_3B_VARIANTS } from "../data/atlasmercury.ts";
+import { ATLAS_LV_3B_BUILDS } from "./atlasmercury.ts";
+import { VOSTOK_K_VARIANTS } from "../data/vostokk.ts";
+import { VOSTOK_K_BUILDS } from "./vostokk.ts";
+import { PROTON_VARIANTS } from "../data/proton.ts";
+import { PROTON_BUILDS } from "./proton.ts";
+import { ENERGIA_VARIANTS } from "../data/energia.ts";
+import { ENERGIA_BUILDS } from "./energia.ts";
+import { LONG_MARCH_2F_VARIANTS } from "../data/longmarch2f.ts";
+import { LONG_MARCH_2F_BUILDS } from "./longmarch2f.ts";
+import { H2A_VARIANTS } from "../data/h2a.ts";
+import { H2A_BUILDS } from "./h2a.ts";
+import { H2B_VARIANTS } from "../data/h2b.ts";
+import { H2B_BUILDS } from "./h2b.ts";
+import { DELTA_II_VARIANTS } from "../data/deltaii.ts";
+import { DELTA_II_BUILDS } from "./deltaii.ts";
+import { LVM3_VARIANTS } from "../data/lvm3.ts";
+import { LVM3_BUILDS } from "./lvm3.ts";
+import { PSLV_VARIANTS } from "../data/pslv.ts";
+import { PSLV_BUILDS } from "./pslv.ts";
+import { VEGA_C_VARIANTS } from "../data/vegac.ts";
+import { VEGA_C_BUILDS } from "./vegac.ts";
+import { ANTARES_VARIANTS } from "../data/antares.ts";
+import { ANTARES_BUILDS } from "./antares.ts";
+import { FIREFLY_ALPHA_VARIANTS } from "../data/fireflyalpha.ts";
+import { FIREFLY_ALPHA_BUILDS } from "./fireflyalpha.ts";
+import { PEGASUS_VARIANTS } from "../data/pegasus.ts";
+import { PEGASUS_BUILDS } from "./pegasus.ts";
+import { NEUTRON_VARIANTS } from "../data/neutron.ts";
+import { NEUTRON_BUILDS } from "./neutron.ts";
+import { LONG_MARCH_3B_VARIANTS } from "../data/longmarch3b.ts";
+import { LONG_MARCH_3B_BUILDS } from "./longmarch3b.ts";
 import { MERCURY_REDSTONE_VARIANTS } from "../data/mercuryredstone.ts";
 import { MERCURY_REDSTONE_BUILDS } from "./mercuryredstone.ts";
 import { JUPITER_C_VARIANTS } from "../data/jupiterc.ts";
@@ -274,8 +310,8 @@ entries.push(
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Rockets drawn wholly by this package's code, from their tables
 
-const stackFacts = [...ROADSTER_VARIANTS, ...FALCON_HEAVY_VARIANTS, ...DRONE_VARIANTS, ...ATC_VARIANTS, ...HUBBLE_VARIANTS, ...ROMAN_VARIANTS, ...ISS_VARIANTS, ...TIANGONG_VARIANTS, ...JUPITER_C_VARIANTS, ...MERCURY_VARIANTS, ...MERCURY_REDSTONE_VARIANTS, ...GEMINI_VARIANTS, ...APOLLO_SOYUZ_VARIANTS, ...LUNAR_MODULE_VARIANTS, ...STARBASE_VARIANTS, ...DRAGON_VARIANTS, ...TOWER_VARIANTS, ...DRONESHIP_VARIANTS, ...LANDING_ZONE_VARIANTS, ...SOYUZ_VARIANTS, ...NEW_GLENN_VARIANTS, ...ELECTRON_VARIANTS, ...VULCAN_VARIANTS, ...ARIANE_5_VARIANTS, ...ARIANE_6_VARIANTS, ...ATLAS_V_VARIANTS, ...DELTA_IV_HEAVY_VARIANTS, ...H3_VARIANTS, ...LONG_MARCH_5_VARIANTS, ...N1_VARIANTS, ...TITAN_II_GLV_VARIANTS, ...SLS_VARIANTS, ...FALCON_1_VARIANTS, ...SATURN_V_VARIANTS, ...SHUTTLE_VARIANTS, ...SHIP_02_VARIANTS, ...VOYAGER_VARIANTS, ...JUNO_VARIANTS, ...JWST_VARIANTS, ...PARKER_VARIANTS, ...CASSINI_VARIANTS, ...GALILEO_VARIANTS, ...PIONEER_VARIANTS, ...NEW_HORIZONS_VARIANTS, ...EUROPA_VARIANTS, ...VIKING_LANDER_VARIANTS, ...CRAWLER_VARIANTS, ...AGENA_VARIANTS, ...FREEDOM_VARIANTS, ...STARLINK_VARIANTS, ...LAGEOS_VARIANTS, ...SPUTNIK_VARIANTS, ...EXPLORER_VARIANTS, ...VANGUARD_VARIANTS, ...SKYLAB_VARIANTS, ...MIR_VARIANTS, ...TIANGONG_1_VARIANTS];
-const stacks: readonly StackBuild[] = [...ROADSTER_BUILDS, ...DRONE_BUILDS, ...ATC_BUILDS, ...HUBBLE_BUILDS, ...ROMAN_BUILDS, ...ISS_BUILDS, ...TIANGONG_BUILDS, ...JUPITER_C_BUILDS, ...MERCURY_BUILDS, ...MERCURY_REDSTONE_BUILDS, ...GEMINI_BUILDS, ...APOLLO_SOYUZ_BUILDS, ...LUNAR_MODULE_BUILDS, ...STARBASE_BUILDS, ...DRAGON_INSIDE_BUILDS, ...TOWER_BUILDS, ...DRONESHIP_BUILDS, ...LANDING_ZONE_BUILDS, ...SOYUZ_BUILDS, ...NEW_GLENN_BUILDS, ...ELECTRON_BUILDS, ...VULCAN_BUILDS, ...ARIANE_5_BUILDS, ...ARIANE_6_BUILDS, ...ATLAS_V_BUILDS, ...DELTA_IV_HEAVY_BUILDS, ...H3_BUILDS, ...LONG_MARCH_5_BUILDS, ...N1_BUILDS, ...TITAN_II_GLV_BUILDS, ...SLS_BUILDS, ...FALCON_1_BUILDS, ...SATURN_V_BUILDS, ...SHUTTLE_BUILDS, ...SHIP_02_BUILDS, ...VOYAGER_BUILDS, ...JUNO_BUILDS, ...JWST_BUILDS, ...PARKER_BUILDS, ...CASSINI_BUILDS, ...GALILEO_BUILDS, ...PIONEER_BUILDS, ...NEW_HORIZONS_BUILDS, ...EUROPA_BUILDS, ...VIKING_LANDER_BUILDS, ...CRAWLER_BUILDS, ...AGENA_BUILDS, ...FREEDOM_BUILDS, ...STARLINK_BUILDS, ...LAGEOS_BUILDS, ...SPUTNIK_BUILDS, ...EXPLORER_BUILDS, ...VANGUARD_BUILDS, ...SKYLAB_BUILDS, ...MIR_BUILDS, ...TIANGONG_1_BUILDS];
+const stackFacts = [...ROADSTER_VARIANTS, ...FALCON_HEAVY_VARIANTS, ...DRONE_VARIANTS, ...ATC_VARIANTS, ...HUBBLE_VARIANTS, ...ROMAN_VARIANTS, ...ISS_VARIANTS, ...TIANGONG_VARIANTS, ...JUPITER_C_VARIANTS, ...MERCURY_VARIANTS, ...MERCURY_REDSTONE_VARIANTS, ...GEMINI_VARIANTS, ...APOLLO_SOYUZ_VARIANTS, ...LUNAR_MODULE_VARIANTS, ...STARBASE_VARIANTS, ...DRAGON_VARIANTS, ...TOWER_VARIANTS, ...DRONESHIP_VARIANTS, ...LANDING_ZONE_VARIANTS, ...SOYUZ_VARIANTS, ...NEW_GLENN_VARIANTS, ...ELECTRON_VARIANTS, ...VULCAN_VARIANTS, ...ARIANE_5_VARIANTS, ...ARIANE_6_VARIANTS, ...ATLAS_V_VARIANTS, ...DELTA_IV_HEAVY_VARIANTS, ...H3_VARIANTS, ...LONG_MARCH_5_VARIANTS, ...N1_VARIANTS, ...TITAN_II_GLV_VARIANTS, ...LONG_MARCH_3B_VARIANTS, ...NEUTRON_VARIANTS, ...PEGASUS_VARIANTS, ...FIREFLY_ALPHA_VARIANTS, ...ANTARES_VARIANTS, ...VEGA_C_VARIANTS, ...PSLV_VARIANTS, ...LVM3_VARIANTS, ...DELTA_II_VARIANTS, ...H2B_VARIANTS, ...H2A_VARIANTS, ...LONG_MARCH_2F_VARIANTS, ...ENERGIA_VARIANTS, ...PROTON_VARIANTS, ...VOSTOK_K_VARIANTS, ...ATLAS_LV_3B_VARIANTS, ...NEW_SHEPARD_VARIANTS, ...SATURN_IB_VARIANTS, ...SLS_VARIANTS, ...FALCON_1_VARIANTS, ...SATURN_V_VARIANTS, ...SHUTTLE_VARIANTS, ...SHIP_02_VARIANTS, ...VOYAGER_VARIANTS, ...JUNO_VARIANTS, ...JWST_VARIANTS, ...PARKER_VARIANTS, ...CASSINI_VARIANTS, ...GALILEO_VARIANTS, ...PIONEER_VARIANTS, ...NEW_HORIZONS_VARIANTS, ...EUROPA_VARIANTS, ...VIKING_LANDER_VARIANTS, ...CRAWLER_VARIANTS, ...AGENA_VARIANTS, ...FREEDOM_VARIANTS, ...STARLINK_VARIANTS, ...LAGEOS_VARIANTS, ...SPUTNIK_VARIANTS, ...EXPLORER_VARIANTS, ...VANGUARD_VARIANTS, ...SKYLAB_VARIANTS, ...MIR_VARIANTS, ...TIANGONG_1_VARIANTS];
+const stacks: readonly StackBuild[] = [...ROADSTER_BUILDS, ...DRONE_BUILDS, ...ATC_BUILDS, ...HUBBLE_BUILDS, ...ROMAN_BUILDS, ...ISS_BUILDS, ...TIANGONG_BUILDS, ...JUPITER_C_BUILDS, ...MERCURY_BUILDS, ...MERCURY_REDSTONE_BUILDS, ...GEMINI_BUILDS, ...APOLLO_SOYUZ_BUILDS, ...LUNAR_MODULE_BUILDS, ...STARBASE_BUILDS, ...DRAGON_INSIDE_BUILDS, ...TOWER_BUILDS, ...DRONESHIP_BUILDS, ...LANDING_ZONE_BUILDS, ...SOYUZ_BUILDS, ...NEW_GLENN_BUILDS, ...ELECTRON_BUILDS, ...VULCAN_BUILDS, ...ARIANE_5_BUILDS, ...ARIANE_6_BUILDS, ...ATLAS_V_BUILDS, ...DELTA_IV_HEAVY_BUILDS, ...H3_BUILDS, ...LONG_MARCH_5_BUILDS, ...N1_BUILDS, ...TITAN_II_GLV_BUILDS, ...LONG_MARCH_3B_BUILDS, ...NEUTRON_BUILDS, ...PEGASUS_BUILDS, ...FIREFLY_ALPHA_BUILDS, ...ANTARES_BUILDS, ...VEGA_C_BUILDS, ...PSLV_BUILDS, ...LVM3_BUILDS, ...DELTA_II_BUILDS, ...H2B_BUILDS, ...H2A_BUILDS, ...LONG_MARCH_2F_BUILDS, ...ENERGIA_BUILDS, ...PROTON_BUILDS, ...VOSTOK_K_BUILDS, ...ATLAS_LV_3B_BUILDS, ...NEW_SHEPARD_BUILDS, ...SATURN_IB_BUILDS, ...SLS_BUILDS, ...FALCON_1_BUILDS, ...SATURN_V_BUILDS, ...SHUTTLE_BUILDS, ...SHIP_02_BUILDS, ...VOYAGER_BUILDS, ...JUNO_BUILDS, ...JWST_BUILDS, ...PARKER_BUILDS, ...CASSINI_BUILDS, ...GALILEO_BUILDS, ...PIONEER_BUILDS, ...NEW_HORIZONS_BUILDS, ...EUROPA_BUILDS, ...VIKING_LANDER_BUILDS, ...CRAWLER_BUILDS, ...AGENA_BUILDS, ...FREEDOM_BUILDS, ...STARLINK_BUILDS, ...LAGEOS_BUILDS, ...SPUTNIK_BUILDS, ...EXPLORER_BUILDS, ...VANGUARD_BUILDS, ...SKYLAB_BUILDS, ...MIR_BUILDS, ...TIANGONG_1_BUILDS];
 for (const build of stacks)
   for (const part of build.parts) {
     const { height, diameter } = facts(stackFacts, build.variant, part.slot);
@@ -318,6 +354,12 @@ for (const build of stacks)
       pieces: capsule.pieces,
     });
   }
+}
+
+// The Atlas LV-3B carries the same spacecraft and the same escape tower, again as records of their own
+for (const [slot, from] of [["capsule", "mercury-redstone-capsule"], ["escape-tower", "mercury-redstone-redstone-escape-tower"]] as const) {
+  const home = entries.find((entry) => entry.record.id === from);
+  if (home) entries.push({ record: { ...home.record, id: `atlas-lv-3b-${slot}`, rocket: slot === "capsule" ? home.record.rocket : "atlas-lv-3b", trueTo: ["mercury"] }, pieces: home.pieces });
 }
 
 // Falcon Heavy's test flight with a second-generation Roadster: its side boosters are the same pieces and the same painted model as Falcon Heavy's own, one record each so a painted model stays true to the two versions at most

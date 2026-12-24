@@ -175,6 +175,151 @@ The extended fairing is 63.2 m, and the CZ-5B has no second stage. Neither is li
 
 The launch-vehicle article gives the whole, the diameter, one Rocketdyne A-7 and the payload as the Mercury spacecraft, read 2026-11-13, and that name is the variant's payload figure. It gives no stage length. The capsule is the part already drawn for Friendship 7. The spacecraft's article gives 3.3 m without the tower and 7.9 m with it. The launch-vehicle article does not say whether 25.41 m includes that spacecraft, and the drawing takes it as included. The black and white bands and the engine's size are judged from photographs. The four fins and their rudders are measured from figure 4-1 of NASA's report on the project, TM X-53107, which draws them and gives the tail unit's 9.27 feet but not their span. No name or mark is drawn. That report ( https://ntrs.nasa.gov/citations/19670028606 ) gives the booster 59.00 feet, 17.98 m; the 17.51 m the article's whole leaves is what is drawn. In the painted look the booster and the tower are this package's own models. Jupiter-C's numbers are not used.
 
+## Saturn IB
+
+| Variant | Whole | First stage, with the interstage | Second stage | Adapter | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- |
+| `skylab` | 68.12 m (station 2681.859) | 30.14 m (station 1186.804); the S-IB alone is 24.44 m | 12.09 m, its engine hanging below that | 9.45 m | 6.61 m; 12.41 m over the fins | 1966-02-26 |
+
+The lengths are worked from the stations, in inches, of figure 1-1 in NASA's Skylab Saturn IB Flight Manual. The stages part above the interstage, so the interstage is drawn with the first stage. The adapter, the Apollo spacecraft and the escape tower are the Saturn V entry's parts, which come to 3 cm less than the stations. The arrangement of the foot and the paint are judged from photographs, and no flag or lettering is drawn.
+
+## Atlas LV-3B
+
+| Variant | Whole | Booster section | Atlas | Capsule | Escape tower | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `mercury` | 29.06 m (95.33 feet) | not given: 4.3 m is drawn | not given: the whole leaves 21.16 m with the booster section | 3.3 m, the existing Mercury capsule | not given: 4.6 m, as on the Mercury-Redstone | 3.05 m; 4.88 m over the booster engines' fairings | 1960-07-29 |
+
+All the engines light on the ground. The two outer ones drop off with their skirt and the middle one burns on, so the booster section is a part of its own. The cone, the pods, the engines' size and the bare steel are judged from photographs, and no name or mark is drawn.
+
+## New Shepard
+
+| Variant | Whole | Booster | Capsule | Across | First flew |
+| --- | --- | --- | --- | --- | --- |
+| `new-shepard` | 19.2 m (63 feet) | not given: 15.8 m is drawn | not given: 3.4 m is drawn | 3.81 m (12.5 feet) | 2015-04-29 |
+| `landed` | not given | the booster alone, on its legs, its brakes out | none | 3.81 m | landed 2015-11-23 |
+
+The maker's page could not be read, so the sizes are its article's. The split between the booster and the capsule and every shape are judged from photographs. No lettering, feather or emblem is drawn.
+
+## Vostok-K
+
+| Variant | Whole | Block A | Boosters | Block E | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `vostok-k` | 38.36 m; the page also gives 41 m, and Wikipedia 30.84 m | 28.75 m, 2.95 m across, with the open frame | four, 19.8 m, 2.68 m across | not given: 1.86 m is drawn above the frame | not given: 7.75 m is drawn; 2.7 m across | 10.3 m over the fins | 1960-12-22 |
+
+The sizes are from the table on Russian Space Web's page about the rocket. The spacecraft under the fairing is not drawn, only the round opening over its hatch. How the 9.61 m above Block A is shared, the lean of the boosters and the paint are judged from photographs, and no name or mark is drawn.
+
+## Proton-M
+
+| Variant | Whole | First stage | Second stage | Third stage | Breeze M | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `breeze-m` | 58.2 m; the guide says about 60 m | 21.18 m | 17.05 m | 4.11 m | 2.65 m, 4 m across | 15.255 m, 4.35 m across | 7.4 m over the outer tanks, 4.1 m above | 2001-04-07 |
+
+The widths, the Breeze M and the fairing are from the launch company's planner's guide, and the three lower stages' lengths from the article. The guide's drawing gives the fairing's outline and puts the Breeze M's first 0.583 m below it and the rest inside it, so the parts add to 58.18 m. The six outer tanks do not come off in flight. The noses, the open frame, the engines' size and the paint are judged from photographs, and no name, flag or mark is drawn.
+
+## Energia
+
+| Variant | Whole | Core | Boosters | Across | First flew |
+| --- | --- | --- | --- | --- | --- |
+| `energia` | 58.765 m | 58.765 m, 7.75 m across | four, 39.46 m, 3.92 m across | 17.65 m over the boosters | 1987-05-15 |
+
+The load rode on the core's back, and that place is empty here. Where the boosters stand, their slanted tops, the covers over their parachutes, the core's nose and the paint are judged from photographs and drawings, and no name or mark is drawn.
+
+## H-IIA
+
+| Variant | Whole | First stage | Boosters | Second stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `202` | 53 m | 37.2 m | two, 15.1 m, 2.5 m across | 9.2 m, of which 3.8 m shows | 12 m, 4.07 m across | 4 m | 2001-08-29 |
+
+The sizes are from JAXA's pamphlet. The lengths overlap: the second stage's engine and lower tank hang inside the first stage's black top. The 204, the 2022 and the 2024 are not listed. The boosters' place and struts, the bands and the paint are judged from photographs, and no name, flag or mark is drawn.
+
+## H-IIB
+
+| Variant | Whole | First stage | Boosters | Second stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `h2b` | 56.6 m | 38 m | four, 15.1 m, 2.5 m across; its own table says 15 m | 11 m, 4 m across, of which 3.6 m shows | 15 m, 5.1 m across | 5.2 m, the first stage | 2009-09-10 |
+
+The sizes are from JAXA's table of its test flight. It carried the HTV cargo ship, which is not drawn. The boosters' place and struts, the fairing's outline, the bands and the paint are judged from photographs, and no name, flag or mark is drawn.
+
+## Delta II
+
+| Variant | Whole | First stage | Motors | Interstage | Second stage | Third stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `7925-95` | 38.9 m | 26.1 m | nine GEM-40, 13 m, 1.016 m across | not given: the whole leaves 4.312 m | 6 m | Star-48B, 2.032 m, 1.245 m across | 8.488 m, 2.896 m across | 2.44 m | 1990-11-26 |
+
+The widths, the third stage's motor and the fairing are from the maker's planner's guide, whose drawing gives the fairing's outline, and the rest from the article. The second and third stages are hidden until the interstage and the fairing go. The motors' nozzles lean out by 10 degrees and three are longer than the rest: both are drawn straight and alike. The motors' place and the paint are judged from the guide's figures and photographs, and no name, flag or mark is drawn.
+
+## LVM3
+
+| Variant | Whole | Core stage | Boosters | Upper stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `lvm3` | 43.5 m | 21.4 m, hung 1.75 m above the boosters' feet | two, 26.22 m, 3.2 m across; the rocket's page says 25 m | 13.5 m, of which 9.45 m shows | not given: 10.9 m is drawn; 5 m across | 4 m | 2017-06-05 |
+
+The sizes are from ISRO's page and the brochure of the LVM3-M5 flight. How high the core hangs is read from ISRO's drawing of the 2014 rocket. How much of the upper stage shows, the fairing's length and outline and the paint are judged from that drawing and photographs, and no name, flag or mark is drawn.
+
+## PSLV
+
+| Variant | Whole | First stage | Strap-on motors | Second stage | Ring | Third stage | Fourth stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `xl` | 44.4 m; the rocket's page says 44 m | 20 m | six, 12 m, 1 m across | 12.8 m | not given: the whole leaves 3.3 m | 3.6 m, 2 m across | 3 m, 1.34 m across | 8.3 m, 3.2 m across | 2.8 m | 2008-10-22 |
+
+The sizes are from ISRO's page of the PSLV-C30 flight, and the fairing's from the article. The third stage is hidden in the ring and the fourth in the fairing. The forms with four, two or no strap-on motors are not listed. The motors' place, the fairing's outline and the paint are judged from photographs, and no name, flag or mark is drawn.
+
+## Vega-C
+
+| Variant | Whole | First stage | Second stage | Third stage | Fourth stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `vega-c` | 34.8 m; ESA's page says nearly 35 m | P120C, 13.5 m | Zefiro 40, 7.6 m, 2.3 m across | Zefiro 9, 3.9 m, 1.9 m across | AVUM+, 2.04 m, 2 m across, of which 0.8 m shows | over 9 m, ESA says: 9 m is drawn; 3.3 m across | 3.4 m | 2022-07-13 |
+
+The whole and the fairing are ESA's, and the motors are their maker's; the article gives slightly other lengths, and both are kept. The two rings between the stages have no sourced length: 2.6 m and 1.4 m are drawn. They, the fairing's outline and the paint are judged from ESA's drawing and a photograph of a model on show, and no name, flag or mark is drawn.
+
+## Antares
+
+| Variant | Whole | First stage | Cylinder | Second stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `230` | 42.5 m | 27.6 m | not given: the whole leaves 6.6 m | CASTOR 30XL, hidden, not given: 6.2 m is drawn | 8.3 m | 3.9 m | 2016-10-17 |
+
+The sizes are from the maker's guide of 2018, whose drawing gives the fairing's outline, and the whole is from the article. The first Antares flew on 2013-04-21. The 110, the 120, the 130 and the 330 that is to follow are not listed. The second stage and the paint are judged from the guide's figures and photographs, and no name, flag or mark is drawn.
+
+## Firefly Alpha
+
+| Variant | Whole | First stage | Second stage | Payload segment | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- |
+| `alpha` | 29.48 m; the maker's page says 31.7 m | 18.9 m | 5.37 m | 5.21 m, 2.2 m across | 1.82 m | 2021-09-03 |
+
+The sizes are from the maker's guide, and the body's width from the article. The fairing's outline and the paint are judged from the guide's figure and photographs, and no name, flag or mark is drawn.
+
+## Pegasus
+
+| Variant | Whole | First stage | Ring | Second stage | Third stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `pegasus-xl` | 16.939 m; the article says 17.6 m | 9.535 m, with a wing of 6.706 m | 0.805 m | 3.11 m | 1.899 m, 0.97 m across | 4.413 m | 1.27 m | 1994-06-27 |
+
+An aircraft carries it up and drops it. It is drawn standing on its nozzle and without the aircraft, and its wing faces the front. The lengths are the stations of the maker's guide, whose three views give the wing's and the fins' outlines. The first Pegasus, which was shorter and flew on 1990-04-05, is not listed. The paint and small parts are judged from photographs, and no name, flag or mark is drawn.
+
+## Neutron
+
+| Variant | Whole | First stage | Second stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- |
+| `neutron` | 42.8 m | not given alone: 36.1 m is drawn | 11.5 m, 4.9 m across, inside the first stage | not given: 6.7 m is drawn | 7 m | not yet |
+
+Announced and not flown, as read on 2026-12-23: in October 2026 its maker put the first flight off to 2027. The sizes are Wikidata's, which cites the maker's payload guide. The rocket may change before it flies. The design has changed over the years, and this is the shape the maker showed on 27 July 2023. On that picture the hull is 5.95 m across under the fairing and 6.7 m near its foot, so only the foot is opened out to the sourced 7 m. Wikidata's 5 m for the fairing is from papers of 2021 and 2022. The strakes, the wings, the legs and the paint are judged from the same picture, and no name, flag or mark is drawn.
+
+## Long March 3B
+
+| Variant | Whole | First stage | Boosters | Second stage | Third stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `3b-e` | 56.3 m | 24.76 m | four, 16.1 m, 2.25 m across | 12.92 m, of which 10.32 m shows | 12.38 m, 3 m across, of which 11.62 m shows | not given: 9.6 m is drawn, 4 m across | 3.35 m | 2007-05-13 |
+
+The sizes are from the article. The first 3B, 54.8 m tall, flew on 1996-02-14 and is not listed. How far the upper stages sit in those below, the fairing, the boosters' place and fins and the paint are judged from a drawing and photographs, and no name, flag or mark is drawn.
+
+## Long March 2F
+
+| Variant | Whole | First stage | Boosters | Second stage | Fairing | Escape tower | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cz-2f` | 58.34 m, the crewed form | 23.7 m | four, 15.33 m, 2.25 m across | 15.52 m | not given: 12.5 m is drawn; 3.8 m across | not given: 6.62 m is drawn | 3.35 m, the core | 1999-11-19 |
+
+The form with no escape tower, the CZ-2F/T, is 52.03 m and is not listed. How the 19.12 m above the second stage is shared, the outlines and the paint are judged from photographs, and no name, flag or mark is drawn.
+
 ## N1
 
 | Variant | Whole | Block A | Block B | Block V | Block G | Block D | Payload, shroud and escape tower | First flew |
@@ -212,8 +357,9 @@ The parts add to 17 m, and no source read here says what the other metre is: it 
 | Variant | Whole | Block A, the core | Booster | Block I, third stage | Across | First flew |
 | --- | --- | --- | --- | --- | --- | --- |
 | `soyuz-2` | 46.3 m | 27.1 m, 2.95 m across | 19.6 m, 2.68 m across | 6.7 m, 2.66 m across | 10.3 m over the fins | 2004-11-08 |
+| `soyuz-fg` | 49.5 m (ESA); NASA gives 49.3 m and Wikipedia 51 m | the same | the same | the same | 10.3 m over the fins | 2001-05-20 |
 
-The fairing's length is what the whole leaves, here a plain one. The waist and the boosters' lean are judged from photographs.
+On the `soyuz-2` the fairing's length is what the whole leaves, here a plain one. The `soyuz-fg` is the form that carried crews: a shroud of 9.2 m with four folded panels and an escape tower of 6.5 m share what its whole leaves, judged from photographs. The waist and the boosters' lean are judged from photographs.
 
 ## Drone ships and landing zones
 

@@ -26,6 +26,24 @@ import { LUNAR_MODULE_VARIANTS } from "./data/lunarmodule.ts";
 import { APOLLO_SOYUZ_VARIANTS } from "./data/apollosoyuz.ts";
 import { GEMINI_VARIANTS } from "./data/gemini.ts";
 import { MERCURY_VARIANTS } from "./data/mercury.ts";
+import { SATURN_IB_VARIANTS } from "./data/saturnib.ts";
+import { NEW_SHEPARD_VARIANTS } from "./data/newshepard.ts";
+import { ATLAS_LV_3B_VARIANTS } from "./data/atlasmercury.ts";
+import { VOSTOK_K_VARIANTS } from "./data/vostokk.ts";
+import { PROTON_VARIANTS } from "./data/proton.ts";
+import { ENERGIA_VARIANTS } from "./data/energia.ts";
+import { LONG_MARCH_2F_VARIANTS } from "./data/longmarch2f.ts";
+import { H2A_VARIANTS } from "./data/h2a.ts";
+import { H2B_VARIANTS } from "./data/h2b.ts";
+import { DELTA_II_VARIANTS } from "./data/deltaii.ts";
+import { LVM3_VARIANTS } from "./data/lvm3.ts";
+import { PSLV_VARIANTS } from "./data/pslv.ts";
+import { VEGA_C_VARIANTS } from "./data/vegac.ts";
+import { ANTARES_VARIANTS } from "./data/antares.ts";
+import { FIREFLY_ALPHA_VARIANTS } from "./data/fireflyalpha.ts";
+import { PEGASUS_VARIANTS } from "./data/pegasus.ts";
+import { NEUTRON_VARIANTS } from "./data/neutron.ts";
+import { LONG_MARCH_3B_VARIANTS } from "./data/longmarch3b.ts";
 import { MERCURY_REDSTONE_VARIANTS } from "./data/mercuryredstone.ts";
 import { JUPITER_C_VARIANTS } from "./data/jupiterc.ts";
 import { ISS_VARIANTS } from "./data/iss.ts";
@@ -203,6 +221,24 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   "long-march-5": { id: "long-march-5", name: "Long March 5", status: "built", ...MADE_BY["long-march-5"], variants: LONG_MARCH_5_VARIANTS, defaultVariant: "cz-5" },
   n1: { id: "n1", name: "N1", status: "built", ...MADE_BY["n1"], variants: N1_VARIANTS, defaultVariant: "n1" },
   "titan-ii-glv": { id: "titan-ii-glv", name: "Titan II GLV", status: "built", ...MADE_BY["titan-ii-glv"], variants: TITAN_II_GLV_VARIANTS, defaultVariant: "glv" },
+  "saturn-ib": { id: "saturn-ib", name: "Saturn IB", status: "built", ...MADE_BY["saturn-ib"], variants: SATURN_IB_VARIANTS, defaultVariant: "skylab" },
+  "new-shepard": { id: "new-shepard", name: "New Shepard", status: "built", ...MADE_BY["new-shepard"], variants: NEW_SHEPARD_VARIANTS, defaultVariant: "new-shepard" },
+  "atlas-lv-3b": { id: "atlas-lv-3b", name: "Atlas LV-3B (Mercury-Atlas)", status: "built", ...MADE_BY["atlas-lv-3b"], variants: ATLAS_LV_3B_VARIANTS, defaultVariant: "mercury" },
+  "vostok-k": { id: "vostok-k", name: "Vostok-K", status: "built", ...MADE_BY["vostok-k"], variants: VOSTOK_K_VARIANTS, defaultVariant: "vostok-k" },
+  proton: { id: "proton", name: "Proton-M", status: "built", ...MADE_BY["proton"], variants: PROTON_VARIANTS, defaultVariant: "breeze-m" },
+  energia: { id: "energia", name: "Energia", status: "built", ...MADE_BY["energia"], variants: ENERGIA_VARIANTS, defaultVariant: "energia" },
+  "long-march-2f": { id: "long-march-2f", name: "Long March 2F", status: "built", ...MADE_BY["long-march-2f"], variants: LONG_MARCH_2F_VARIANTS, defaultVariant: "cz-2f" },
+  h2a: { id: "h2a", name: "H-IIA", status: "built", ...MADE_BY["h2a"], variants: H2A_VARIANTS, defaultVariant: "202" },
+  h2b: { id: "h2b", name: "H-IIB", status: "built", ...MADE_BY["h2b"], variants: H2B_VARIANTS, defaultVariant: "h2b" },
+  "delta-ii": { id: "delta-ii", name: "Delta II", status: "built", ...MADE_BY["delta-ii"], variants: DELTA_II_VARIANTS, defaultVariant: "7925-95" },
+  lvm3: { id: "lvm3", name: "LVM3", status: "built", ...MADE_BY["lvm3"], variants: LVM3_VARIANTS, defaultVariant: "lvm3" },
+  pslv: { id: "pslv", name: "PSLV", status: "built", ...MADE_BY["pslv"], variants: PSLV_VARIANTS, defaultVariant: "xl" },
+  "vega-c": { id: "vega-c", name: "Vega-C", status: "built", ...MADE_BY["vega-c"], variants: VEGA_C_VARIANTS, defaultVariant: "vega-c" },
+  antares: { id: "antares", name: "Antares", status: "built", ...MADE_BY["antares"], variants: ANTARES_VARIANTS, defaultVariant: "230" },
+  "firefly-alpha": { id: "firefly-alpha", name: "Firefly Alpha", status: "built", ...MADE_BY["firefly-alpha"], variants: FIREFLY_ALPHA_VARIANTS, defaultVariant: "alpha" },
+  pegasus: { id: "pegasus", name: "Pegasus", status: "built", ...MADE_BY["pegasus"], variants: PEGASUS_VARIANTS, defaultVariant: "pegasus-xl" },
+  neutron: { id: "neutron", name: "Neutron", status: "built", ...MADE_BY["neutron"], variants: NEUTRON_VARIANTS, defaultVariant: "neutron" },
+  "long-march-3b": { id: "long-march-3b", name: "Long March 3B", status: "built", ...MADE_BY["long-march-3b"], variants: LONG_MARCH_3B_VARIANTS, defaultVariant: "3b-e" },
   "soyuz": { id: "soyuz", name: "Soyuz", status: "built", ...MADE_BY["soyuz"], variants: SOYUZ_VARIANTS, defaultVariant: "soyuz-2" },
   "lunar-module": { id: "lunar-module", name: "Apollo lunar module", status: "built", ...MADE_BY["lunar-module"], variants: LUNAR_MODULE_VARIANTS, defaultVariant: "lunar-module" },
   "apollo-soyuz": { id: "apollo-soyuz", name: "Apollo and Soyuz", status: "built", ...MADE_BY["apollo-soyuz"], variants: APOLLO_SOYUZ_VARIANTS, defaultVariant: "apollo-soyuz" },
@@ -356,6 +392,13 @@ export const SLOT_NAMES: Readonly<Record<string, string>> = {
   "fifth-stage": "Fifth stage",
   payload: "Payload and escape tower",
   "aft-shroud": "Aft shroud",
+  "upper-interstage": "Upper interstage",
+  "booster-9": "Booster 9",
+  "booster-8": "Booster 8",
+  "booster-7": "Booster 7",
+  "booster-6": "Booster 6",
+  "booster-5": "Booster 5",
+  "booster-section": "Booster section",
   "equipment-section": "Equipment section",
   "forward-shell": "Forward shell",
   "light-shield": "Light shield",

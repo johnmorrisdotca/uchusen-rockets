@@ -11,7 +11,7 @@ const WORDS = {
   methane: /CH4|methane/i,
   hydrogen: /LH2|hydrogen/i,
   solid: /APCP|ammonium perchlorate/i,
-  hypergolic: /Aerozine/i,
+  hypergolic: /Aerozine|UDMH/i,
 } as const;
 
 test("each engine's propellant names its page, and the flame's colour follows from that page's words", () => {
