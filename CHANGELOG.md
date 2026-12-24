@@ -7,6 +7,7 @@
 - The ground round the launch pads in the flight view now has its true shape and reaches further. Before, the photographs were squeezed from north to south. 飛行の画面で、発射台のまわりの地面が正しい形になり、より遠くまで写るようになりました。これまでは、写真が南北に縮んでいました。
 - Add a craft of your own: `addCraft`, from the new `craft` entry, takes a craft that you describe in code. The same element then shows it, in the same three looks, beside real rockets at true size. `standRocket` puts a real rocket at any place on it, and a part can swing out and turn. 自分の機体を加えられるようになりました。新しい `craft` エントリーの `addCraft` に、コードで書いた機体を渡すと、同じ要素、同じ3つの見た目で表示でき、本物のロケットと実寸で並べられます。`standRocket` を使うと、機体の好きな場所に本物のロケットを立てられます。部品を開いたり、回したりすることもできます。
 - Fixed: a close look set with `lookAt` keeps its place when the picture changes size, for example when you turn a phone. 修正：スマートフォンの向きを変えるなどして表示の大きさが変わっても、`lookAt` で決めたカメラの位置が変わらなくなりました。
+- Fixed: the flight view keeps a Falcon's whole upper stage in the picture, its nozzle too. 修正：飛行の画面で、ファルコンの第2段が、ノズルの先まで画面に収まるようになりました。
 
 ## [0.48.0] - 2026-12-24
 
