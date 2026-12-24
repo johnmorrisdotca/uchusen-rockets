@@ -37,7 +37,7 @@ console.log(assetPathOf({ rocket: "falcon-9", variant: "block-5", view: "side" }
 
 ## Load a painted model yourself
 
-The files in `models/` are packed with `EXT_meshopt_compression`, which makes them about half the size. The element unpacks them by itself. With your own `GLTFLoader`, give it the decoder that comes with three.js, or the file does not load:
+The files in `models/` are packed with `EXT_meshopt_compression`, which makes them half the size or less. The `<uchusen-rocket>` element unpacks them by itself. With your own `GLTFLoader`, give it the decoder that comes with three.js, or the file does not load:
 
 ```ts no-run
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
