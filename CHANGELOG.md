@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add a craft of your own: `addCraft`, from the new `craft` entry, takes a craft that you describe in code. The same element then shows it, in the same three looks, beside real rockets at true size. `standRocket` puts a real rocket at any place on it, and a part can swing out and turn. 自分の機体を加えられるようになりました。新しい `craft` エントリーの `addCraft` に、コードで書いた機体を渡すと、同じ要素、同じ3つの見た目で表示でき、本物のロケットと実寸で並べられます。`standRocket` を使うと、機体の好きな場所に本物のロケットを立てられます。部品を開いたり、回したりすることもできます。
+
 ## [0.48.0] - 2026-12-24
 
 - Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。

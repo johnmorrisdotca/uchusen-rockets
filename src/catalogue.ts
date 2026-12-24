@@ -20,7 +20,8 @@ export interface RocketFilters {
   readonly tag?: RocketTagId | readonly RocketTagId[];
 }
 
-const rockets = Object.values(ROCKETS);
+// read at each call, so a craft added later is found too
+const rockets = () => Object.values(ROCKETS);
 
 /**
  * Find model families by name, ID, maker or kind, in English, Japanese or French.
@@ -36,7 +37,7 @@ const rockets = Object.values(ROCKETS);
  * ```
  */
 export function findRockets(query = "", filters: RocketFilters = {}): RocketEntry[] {
-  return catalogueMatches(rockets.filter((rocket) =>
+  return catalogueMatches(rockets().filter((rocket) =>
     (filters.maker === undefined || rocket.maker === filters.maker) && hasTag(rocket.tags, filters.tag)
   ), query, (rocket) => ({
     words: [rocket.name, rocket.id, MAKERS[rocket.maker], ...rocket.variants.flatMap((variant) => [variant.name, variant.id])],
@@ -44,11 +45,14 @@ export function findRockets(query = "", filters: RocketFilters = {}): RocketEntr
   }));
 }
 
-const variants = rockets.flatMap((rocket) => rocket.variants.map((variant) => ({ rocket, variant })));
-const representativeVariants = [
-  ...variants.filter(({ rocket, variant }) => variant.id === rocket.defaultVariant),
-  ...variants.filter(({ rocket, variant }) => variant.id !== rocket.defaultVariant),
-];
+/** Every variant, each family's default first. */
+function representativeVariants(): { rocket: RocketEntry; variant: TaggedVariant }[] {
+  const variants = rockets().flatMap((rocket) => rocket.variants.map((variant) => ({ rocket, variant })));
+  return [
+    ...variants.filter(({ rocket, variant }) => variant.id === rocket.defaultVariant),
+    ...variants.filter(({ rocket, variant }) => variant.id !== rocket.defaultVariant),
+  ];
+}
 
 /**
  * Find individual model variants, with equally ranked default variants first.
@@ -64,7 +68,7 @@ const representativeVariants = [
  * ```
  */
 export function findRocketVariants(query = "", filters: RocketFilters = {}): { rocket: RocketEntry; variant: TaggedVariant }[] {
-  return catalogueMatches(representativeVariants.filter(({ rocket, variant }) =>
+  return catalogueMatches(representativeVariants().filter(({ rocket, variant }) =>
     (filters.maker === undefined || rocket.maker === filters.maker) && hasTag(variant.tags, filters.tag)
   ), query, ({ rocket, variant }) => ({
     words: [variant.name, variant.id, rocket.name, rocket.id, MAKERS[rocket.maker]],

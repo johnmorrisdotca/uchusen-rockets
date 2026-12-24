@@ -22,17 +22,8 @@ export interface Source {
   licence?: string;
 }
 
-/**
- * Every source a figure can name, by id. A figure carries only an id; look the id up here for the page it came from.
- *
- * @example
- * ```ts
- * import { SOURCES } from "@johnmorrisdotca/uchusen-rockets";
- *
- * console.log(Object.keys(SOURCES).length > 20, SOURCES["wikipedia-starship"].url);
- * ```
- */
-export const SOURCES = {
+/** This package's own sources. */
+const OWN = {
   "uchusen-design": { title: "The SPX fleet of this package: original ships and modules, drawn by its own code", publisher: "SPX", url: "https://github.com/johnmorrisdotca/uchusen-rockets", date: "2026-11-04", read: "direct", licence: "MIT" },
   "wikipedia-starship": { title: "SpaceX Starship (the block table and infobox, read as raw wikitext)", publisher: "Wikipedia", url: "https://en.wikipedia.org/wiki/SpaceX_Starship", date: "2026-10-31", read: "direct", licence: "CC BY-SA 4.0" },
   "wikipedia-super-heavy": { title: "SpaceX Super Heavy", publisher: "Wikipedia", url: "https://en.wikipedia.org/wiki/SpaceX_Super_Heavy", date: "2026-10-31", read: "direct", licence: "CC BY-SA 4.0" },
@@ -343,6 +334,18 @@ export const SOURCES = {
   "nasa-hls-iac-2025": { title: "Update on NASA's Human Landing System Program (slides, NTRS 20250008728)", publisher: "NASA", url: "https://ntrs.nasa.gov/citations/20250008728", date: "2026-12-24", read: "direct", licence: "Public domain (a US government work)" },
   "nasa-hls-2028": { title: "NASA, Partners Accelerate Lander Development for 2028 Moon Missions", publisher: "NASA", url: "https://www.nasa.gov/missions/artemis/nasa-partners-accelerate-lander-development-for-2028-moon-missions/", date: "2026-12-24", read: "direct", licence: "Public domain (a US government work)" },
 } as const satisfies Record<string, Source>;
+
+/**
+ * Every source a figure can name, by id. A figure carries only an id; look the id up here for the page it came from.
+ *
+ * @example
+ * ```ts
+ * import { SOURCES } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * console.log(Object.keys(SOURCES).length > 20, SOURCES["wikipedia-starship"].url);
+ * ```
+ */
+export const SOURCES: typeof OWN & { readonly [id: `guest-${string}`]: Source } = OWN;
 
 /**
  * The id of a source in `SOURCES`.

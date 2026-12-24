@@ -83,6 +83,7 @@ writeFileSync(
   join(project, "esm.mjs"),
   `import { check, ROCKETS } from ${JSON.stringify(pkg.name)};
 import { build } from ${JSON.stringify(`${pkg.name}/build`)};
+import { addCraft, standRocket } from ${JSON.stringify(`${pkg.name}/craft`)};
 import { planTrip } from ${JSON.stringify(`${pkg.name}/journey`)};
 import { elementsOf } from ${JSON.stringify(`${pkg.name}/physics`)};
 import { craftAt, loadFlightPath } from ${JSON.stringify(`${pkg.name}/flightpath`)};
@@ -108,6 +109,10 @@ if (craftAt(await loadFlightPath("starship-flight-16"), "ship", 60).height < 500
 const rocket = build({ rocket: "starship", variant: "v3" });
 if (rocket.svg() !== ${JSON.stringify(rocket.svg())}) throw new Error("the installed package drew another rocket");
 if (rocket.glb().bytes.length !== ${rocket.glb().bytes.length}) throw new Error("the installed package made another mesh");
+const none = { value: null, source: null };
+const { slots, parts } = standRocket("guest", "one", "falcon-9", { at: [0, 0, 0] });
+addCraft({ id: "guest", name: "Guest", madeBy: none, variants: [{ id: "one", rocket: "guest", name: "Guest", status: "fictional", firstFlight: none, slots, facts: { height: none, diameter: none, parts: {}, engines: {}, more: {} } }], parts });
+if (!check({ rocket: "guest" }).ok || !build({ rocket: "guest" }).svg().startsWith("<svg")) throw new Error("a craft from outside");
 const require = createRequire(import.meta.url);
 const asset = require.resolve(${JSON.stringify(`${pkg.name}/assets/models/starship-v3-ship.glb`)});
 if (!asset.endsWith("starship-v3-ship.glb")) throw new Error("the asset's address");

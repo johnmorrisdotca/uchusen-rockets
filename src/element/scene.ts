@@ -1204,7 +1204,7 @@ export class RocketViewer {
       this.textures.push(this.noise);
     }
     if (skin.ring && name === "steel") material.color.set(MATERIALS["steel-seamed"].color);
-    dress(material, skin, this.noise, lightSkin());
+    dress(material, skin, this.noise, lightSkin(), (MATERIALS[name as MaterialName] as MaterialSpec | undefined)?.paint);
   }
 
   /** Tells each point of a dressed shape where it stands on its part. A flap's own swing is left out, so its skin stays with it. */
