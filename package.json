@@ -200,7 +200,7 @@
     "@gltf-transform/functions": "4.5.1",
     "@johnmorrisdotca/chikyu-earth": "0.79.1",
     "@johnmorrisdotca/hata": "1.37.0",
-    "@johnmorrisdotca/kazoku-ui": "1.12.1",
+    "@johnmorrisdotca/kazoku-ui": "1.15.0",
     "@johnmorrisdotca/wakusei-planets": "1.5.1",
     "@playwright/test": "1.64.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
