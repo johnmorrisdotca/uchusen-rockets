@@ -121,6 +121,7 @@ export const SOURCES = {
   "space-offshore-jrti": { title: "Just Read the Instructions", publisher: "Space Offshore", url: "https://space-offshore.com/just-read-the-instructions", date: "2026-12-23", read: "direct" },
   "space-offshore-asog": { title: "A Shortfall of Gravitas", publisher: "Space Offshore", url: "https://space-offshore.com/a-shortfall-of-gravitas", date: "2026-12-23", read: "direct" },
   "mcdonough-barges": { title: "Ocean barges (the owner's list: MARMAC 302 to 304, 300 by 100 feet and 19 feet 9 inches; read only through a search engine's quote)", publisher: "McDonough Marine Service", url: "https://www.mcdonoughmarine.com/ocean-barges.html", date: "2026-12-23", read: "search" },
+  "wikipedia-lpv-1": { title: "Jacklyn (LPV1)", publisher: "Wikipedia", url: "https://en.wikipedia.org/wiki/Jacklyn_(LPV1)", date: "2026-12-23", read: "direct", licence: "CC BY-SA 4.0" },
   "wikipedia-lz": { title: "Landing Zones 1 and 2", publisher: "Wikipedia", url: "https://en.wikipedia.org/wiki/Landing_Zones_1_and_2", date: "2026-11-02", read: "direct", licence: "CC BY-SA 4.0" },
   "wikipedia-slc-4": { title: "Vandenberg Space Launch Complex 4", publisher: "Wikipedia", url: "https://en.wikipedia.org/wiki/Vandenberg_Space_Launch_Complex_4", date: "2026-11-02", read: "direct", licence: "CC BY-SA 4.0" },
   "wikipedia-slc-40": { title: "Cape Canaveral Space Launch Complex 40", publisher: "Wikipedia", url: "https://en.wikipedia.org/wiki/Cape_Canaveral_Space_Launch_Complex_40", date: "2026-12-23", read: "direct", licence: "CC BY-SA 4.0" },

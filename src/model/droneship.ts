@@ -17,7 +17,7 @@ const SIDES = [1, -1] as const;
 type Point = readonly [number, number];
 
 /** A thin square bar: a rail, a brace, a mast. */
-const beam = (material: MaterialName, a: Vec3, b: Vec3, width: number, drawn = false): Plate => strut(material, a, b, width, width, drawn ? {} : { only: "mesh" });
+export const beam = (material: MaterialName, a: Vec3, b: Vec3, width: number, drawn = false): Plate => strut(material, a, b, width, width, drawn ? {} : { only: "mesh" });
 /** A bent duct: straight runs with a ball at each corner. */
 const duct = (points: readonly Vec3[], r: number): Piece[] => points.slice(1).flatMap((b, i): Piece[] => {
   const ball: Piece[] = i + 2 < points.length ? [revolve("mark-white", [b[0], b[2]], Array.from({ length: 6 }, (_, k): Point => [r * Math.sin((k / 5) * Math.PI), b[1] - r * Math.cos((k / 5) * Math.PI)]), 12)] : [];
@@ -42,7 +42,7 @@ const edges = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: n
 };
 
 /** A door with its frame, let into a wall that faces along z. */
-const door = (x: number, y: number, z: number, wide = 1.1, tall = 2.1): Piece[] => [span("pipe-steel", x - wide / 2 - 0.1, x + wide / 2 + 0.1, y, y + tall + 0.1, z - 0.05, z + 0.05), span("dark", x - wide / 2, x + wide / 2, y + 0.05, y + tall, z - 0.09, z + 0.09)];
+export const door = (x: number, y: number, z: number, wide = 1.1, tall = 2.1): Piece[] => [span("pipe-steel", x - wide / 2 - 0.1, x + wide / 2 + 0.1, y, y + tall + 0.1, z - 0.05, z + 0.05), span("dark", x - wide / 2, x + wide / 2, y + 0.05, y + tall, z - 0.09, z + 0.09)];
 
 /** Four walls leaning in from one rectangle up to a smaller one, and a roof. */
 export function hipped(material: MaterialName, [x0, x1, z0, z1]: readonly number[], y0: number, [a0, a1, b0, b1]: readonly number[], y1: number): Piece[] {

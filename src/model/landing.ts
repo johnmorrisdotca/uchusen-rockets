@@ -4,8 +4,10 @@ import { deg } from "../framing.ts";
 import { DRONESHIPS, HULL, SHIP_DECK } from "./droneship.ts";
 import { falconFirstStageBare, FALCON_DRAWS } from "./falcon.ts";
 import { brace } from "./kit.ts";
+import { JACKLYN, jacklyn } from "./jacklyn.ts";
 import { ZONES } from "./landingzone.ts";
 import type { MaterialName } from "./materials.ts";
+import { newGlennLanded, NEW_GLENN_FIRST, NEW_GLENN_FOOT, NEW_GLENN_LIFT } from "./newglenn.ts";
 import { shifted } from "./fleet/solids.ts";
 import type { Frame, Piece, Plate } from "./pieces.ts";
 import type { StackBuild, StackPart } from "./stacks.ts";
@@ -36,12 +38,22 @@ const NONE = blank("No source read here gives it.");
 const standing = (y: number): StackPart => ({ slot: "landed", kind: "first-stage", name: LANDED_NAME, height: STAGE_H + LIFT, diameter: FOOT * 2, place: { x: 0, z: 0, y }, sourcedDiameter: NONE, painted: { file: "falcon-9-block-5-landed.glb", credit: "stanley-falcon-9" }, pieces: landed });
 const SHIP_FROM = "This package's code. Its hull is the size its owner gives; the deck, walls and equipment are this ship's own, measured from photographs against that hull. No name, mark or logo is drawn. The stage on it is Stanley Creative's Falcon 9 in the painted look, changed by this package: legs down, and the soot of a flight.";
 
-export const DRONESHIP_BUILDS: readonly StackBuild[] = (["ocisly", "jrti", "asog"] as const).map((variant) => ({
+const JACKLYN_BUILD: StackBuild = {
+  rocket: "droneship",
+  variant: "jacklyn",
+  drawnFrom: "This package's code. The hull is the size its source gives; the houses, masts and equipment are measured from one photograph from the air against that hull. Its stern is not in that photograph, so it is plain. The legs of the New Glenn first stage on it are judged from pictures of its landings. No name, mark or logo is drawn.",
+  parts: [
+    { slot: "deck", kind: "deck", name: "Deck and hull", height: JACKLYN.depth, diameter: JACKLYN.length, sourcedDiameter: NONE, pieces: jacklyn },
+    { slot: "landed", kind: "first-stage", name: "First stage, New Glenn, landed with its legs out", height: NEW_GLENN_FIRST + NEW_GLENN_LIFT, diameter: NEW_GLENN_FOOT * 2, place: { x: 0, z: 0, y: JACKLYN.depth }, sourcedDiameter: NONE, painted: { file: "new-glenn-landed.glb", credit: null }, pieces: newGlennLanded },
+  ],
+};
+
+export const DRONESHIP_BUILDS: readonly StackBuild[] = [...(["ocisly", "jrti", "asog"] as const).map((variant): StackBuild => ({
   rocket: "droneship",
   variant,
   drawnFrom: SHIP_FROM,
   parts: [{ slot: "deck", kind: "deck", name: "Deck and hull", height: SHIP_DECK, diameter: HULL.length, sourcedDiameter: NONE, pieces: DRONESHIPS[variant] }, standing(SHIP_DECK)],
-}));
+})), JACKLYN_BUILD];
 
 const PAD_FROM = "This package's code. The pad is as wide as its source says; its paint, the ground round it and the road are drawn as far as photographs or the site's plan show them, and the stage's legs are judged from photographs. No mark is drawn. The stage is Stanley Creative's Falcon 9 in the painted look, changed by this package: legs down, and the soot of a flight.";
 

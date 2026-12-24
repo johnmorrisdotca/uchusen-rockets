@@ -79,6 +79,8 @@ export const SKINS: Readonly<Record<string, Skin>> = {
   "gold-foil": FOIL,
   kapton: FOIL,
   "deck-worn": DECK,
+  "deck-grey": { ...DECK, scorch: 0.8, scorchSize: 16, soft: 1, bleach: 0, rust: 0.12 },
+  "house-white": { ...PAINT, rust: 0.05 },
   "mark-white": { ...DECK, slab: 0, bleach: 0, scorch: 0.75, scorchSize: 27, rust: 0.12 },
   "mark-yellow": { ...DECK, slab: 0, bleach: 0, scorch: 0.8, scorchSize: 23, rust: 0.12 },
   "pad-concrete": PAD,
@@ -88,6 +90,7 @@ export const SKINS: Readonly<Record<string, Skin>> = {
   "ground-earth": GROUND,
   gravel: { ...GROUND, fine: 0.3, fineSize: 2.6, patch: 0.24 },
   asphalt: { ...GROUND, patch: 0.2, fine: 0.2, streak: 0.18 },
+  "hull-black": { wave: 0.01, waveSize: 24, streak: 0.12, patch: 0.14, grain: 0.15, rust: 0.14, sea: 2.4, gloss: 0.6 },
   "hull-barge": { wave: 0.02, waveSize: 24, streak: 0.2, patch: 0.2, grain: 0.15, rust: 0.6, sea: 3, gloss: 0.6 },
 };
 

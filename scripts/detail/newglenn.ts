@@ -1,5 +1,6 @@
 // New Glenn in detail: the bronze blankets on its aft section, the strakes, the forward fins and the seven engines, judged from NASA's photographs of its second flight. No lettering, no feather.
-import { chance, type Part, polar, shade } from "./kit.ts";
+import { NEW_GLENN_FOOT, NEW_GLENN_LIFT } from "../../src/model/newglenn.ts";
+import { along, chance, type Part, polar, shade, type V3 } from "./kit.ts";
 import { crown, type Detail, fairing, GREY, LINE, mottle, patch, WHITE, well } from "./paint.ts";
 
 const R = 3.5;
@@ -50,6 +51,36 @@ function firstStage(part: Part): void {
   }
 }
 
+/** The first stage standing on its six legs, as pictures of its second flight's landing show them: each a wide lower beam and a strut that meet at the foot, folded out of a bay in the aft section. */
+function landed(part: Part): void {
+  firstStage(part);
+  part.lift(NEW_GLENN_LIFT);
+  const LEG = "#c3c2bb";
+  for (let i = 0; i < 6; i++) {
+    const az = i * 60 + 30;
+    const side = polar(1, 0, az + 90);
+    const [low, high] = [NEW_GLENN_LIFT + 0.7, NEW_GLENN_LIFT + 4.9];
+    const across = (at: V3, by: number): V3 => [at[0] + side[0] * by, at[1], at[2] + side[2] * by];
+    part.beam("soot", polar(AFT - 0.06, low - 0.3, az), polar(AFT - 0.06, high + 0.3, az), 1.75, 0.2, side, "#191816");
+    const foot = polar(NEW_GLENN_FOOT, 0.35, az);
+    // the lower beam: two rails, a plate between them, and cross members
+    for (const by of [-0.55, 0.55]) part.beam("white", across(polar(AFT, low, az), by), across(foot, by * 0.45), 0.26, 0.4, side, LEG);
+    part.beam("white", polar(AFT + 0.2, low - 0.05, az), foot, 1, 0.12, side, shade(LEG, 0.8), 0.5);
+    for (let k = 1; k < 5; k++) {
+      const at = along(polar(AFT, low, az), [foot[0] - polar(AFT, low, az)[0], foot[1] - low, foot[2] - polar(AFT, low, az)[2]], k / 5);
+      part.beam("white", across(at, -0.55 * (1 - k * 0.11)), across(at, 0.55 * (1 - k * 0.11)), 0.16, 0.44, [0, 1, 0], LEG);
+    }
+    // the strut: two arms from the hull that join and run on as one to the foot
+    const top = polar(AFT, high, az);
+    const joint = along(top, [foot[0] - top[0], foot[1] - top[1], foot[2] - top[2]], 0.5);
+    for (const by of [-0.7, 0.7]) part.beam("white", across(top, by), joint, 0.24, 0.26, side, LEG);
+    part.pipe("white", [joint, along(foot, [0, 1, 0], 0.15)], 0.17, "#d8d8d4", 10);
+    part.beam("white", across(along(top, [0, -0.9, 0], 1), -0.45), across(along(top, [0, -0.9, 0], 1), 0.45), 0.16, 0.3, [0, 1, 0], LEG);
+    // the foot
+    part.beam("white", polar(NEW_GLENN_FOOT - 0.55, 0.14, az), polar(NEW_GLENN_FOOT + 0.45, 0.14, az), 1.05, 0.28, side, shade(LEG, 0.7));
+  }
+}
+
 function secondStage(part: Part): void {
   part.turn("white", { profile: [[R, 0], [R, SECOND]], segs: 72, step: 4, colour: WHITE, tone: mottle(43, 0.018, 30, 5) });
   for (const y of [0.12, SECOND - 0.12]) part.band("white", R, y - 0.1, y + 0.1, 0.04, shade(WHITE, 0.92), { segs: 72 });
@@ -65,6 +96,7 @@ function secondStage(part: Part): void {
 const changes = "Made by this package's own code. No model was used. Its paint and small parts are judged from photographs, and no lettering or emblem is drawn.";
 export const NEW_GLENN: readonly Detail[] = [
   { file: "new-glenn-first-stage", title: "First stage, New Glenn", changes, make: firstStage },
+  { file: "new-glenn-landed", title: "First stage, New Glenn, landed", changes, make: landed },
   { file: "new-glenn-second-stage", title: "Second stage, New Glenn", changes, make: secondStage },
   {
     file: "new-glenn-fairing",
