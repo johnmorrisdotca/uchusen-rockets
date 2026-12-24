@@ -209,6 +209,16 @@ The pictures in `models/ground/` (`dist/assets/ground/` in the package) are made
 
 The outline of the world's land in `src/replay/world.ts` is [Natural Earth](https://www.naturalearthdata.com)'s, at 1:110 million, public domain.
 
+## The ground of the landing on the Moon (public domain)
+
+`models/ground/tranquility.bin`, `tranquility-near.webp` and `tranquility-middle.webp` (`dist/assets/ground/` in the package) are made by `scripts/make-moon-ground.ts` from what NASA's Lunar Reconnaissance Orbiter measured round the place where Apollo 11 landed, read 2026-12-24. The heights are cut into three sheets, one inside the other; in the pictures the light that the slopes gave is taken out again. What is finer than the measured heights (small craters, single blocks and stones, the grain) is made up by `src/moon/ground.ts`. None of the agencies endorses this project.
+
+| Files | Source | Licence | Credit |
+|---|---|---|---|
+| Heights, 2 m and 8 m apart | Lunar Reconnaissance Orbiter Camera, terrain model NAC_DTM_APOLLO11, from NASA's Planetary Data System, https://pds.mcp.nasa.gov/data/store/img/lunar_reconnaissance_orbiter/pds4/lroc/lro-l-lroc-5-rdr/LROLRC_2001/DATA/SDP/NAC_DTM/APOLLO11/ | Public domain: https://lroc.im-ldi.com/about/terms | NASA/GSFC/Intuitive Machines (made by Arizona State University; Robinson and others 2010, Henriksen and others 2017) |
+| Both pictures: how bright the ground is | Lunar Reconnaissance Orbiter Camera, mosaic NAC_ROI_APOLLO11HIB_E006N0235, from the same archive | Public domain, as above | NASA/GSFC/Intuitive Machines |
+| Heights, 240 m apart | Lunar Orbiter Laser Altimeter, LDEM_128 (LRO-L-LOLA-4-GDR-V1.0), https://imbrium.mit.edu/DATA/LOLA_GDR/CYLINDRICAL/IMG/ | CC0, as NASA's mission data without a restrictive notice: https://science.data.nasa.gov/about/license | NASA/GSFC, LOLA science team |
+
 ## Facts
 
 Sizes are plain facts, each with its source in `src/data/sources.ts` and on the demo page. A figure is blank where no source gives one. Where sources disagree, the data keeps the one chosen and names the others.
