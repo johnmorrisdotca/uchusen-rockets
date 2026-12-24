@@ -50,7 +50,8 @@ test("every part has the one record: size, origin's joints and where its shape c
     assert.ok(record.height > 0 && record.diameter > 0, record.id);
     assert.ok(record.drawnFrom.length > 5, record.id);
     if (record.joints.top) assert.equal(record.joints.top.y, record.height, record.id);
-    if (record.joints.bottom) assert.ok(record.joints.bottom.y >= 0 && record.joints.bottom.y < record.height, record.id);
+    // on the part: at its very top where a stage hangs by its rim inside the one below, as Neutron's does
+    if (record.joints.bottom) assert.ok(record.joints.bottom.y >= 0 && record.joints.bottom.y <= record.height, record.id);
     if (record.sourced.height.value !== null && record.trueTo.length) assert.equal(record.height, record.sourced.height.value, `${record.id}: drawn to its source`);
     if (record.sourced.diameter.value !== null && record.trueTo.length) assert.equal(record.diameter, record.sourced.diameter.value, `${record.id}: drawn to its source`);
   }
