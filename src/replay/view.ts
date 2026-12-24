@@ -14,7 +14,7 @@ import { drawn, drop, type Mover, moves, painted, turnParts, Wardrobe } from "./
 import { Cloud, EntryGlow, Plume, Wisps } from "./effects.ts";
 import { Floodlight } from "./floodlight.ts";
 import { FROM_TOWER_1, padMap, siteOf, wrapGround } from "./ground.ts";
-import { awayFrom, type Box, colourOf, type Mark } from "./marks.ts";
+import { type Aside, awayFrom, type Box, colourOf, type Mark } from "./marks.ts";
 import { add, ease, type Frame, frameAt, heightOf, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
 import { armsAt, glowAt, HELD, poseAt, pressureAt } from "./pose.ts";
 import { DECK, droneShip, LaunchTower, ON_DECK, stand, tanks } from "./site.ts";
@@ -42,6 +42,8 @@ export interface Looking {
   reader: Reader;
   /** The reader asked for the tower while the craft was already high: the tower's camera is kept, else it is the ground's for as long as the craft is out of the tower's reach. */
   kept?: boolean;
+  /** Where the craft stands in the picture, if not in its middle. On board it changes nothing. */
+  aside?: Aside;
   /** The followed craft is flown by hand: this is where it is, in place of its path. */
   hand?: ByHand;
 }
@@ -528,7 +530,10 @@ export class ReplayView {
     const { width, height } = box;
     const aspect = width / height;
     const subject: Subject = { state, ...this.spanAt(follow, t) };
-    const shot = hand?.shot ?? this.shot(path, line, here, subject, looking, rate, aspect);
+    const shot = { ...(hand?.shot ?? this.shot(path, line, here, subject, looking, rate, aspect)) };
+    const aside = looking.camera === "board" ? undefined : looking.aside;
+    if (aside) shot.fov = (2 * Math.atan(Math.tan((shot.fov / 2) * RAD) * aside.wide)) / RAD;
+    const half = Math.tan((shot.fov / 2) * RAD);
     const { sun, turn } = sunAt(Date.parse(path.liftoff) + t * 1000);
     const sunHere = turnInto(here, sun);
     const eye = outOf(here, shot.eye);
@@ -537,6 +542,7 @@ export class ReplayView {
     this.camera.position.set(...shot.eye);
     this.camera.up.set(...shot.up);
     this.camera.lookAt(...shot.look);
+    if (aside) this.camera.rotateX(-Math.atan(2 * aside.y * half)).rotateY(Math.atan(2 * aside.x * half * aspect));
     this.camera.fov = shot.fov;
     this.camera.aspect = aspect;
     const away = sizeOf(shot.eye);
@@ -549,7 +555,6 @@ export class ReplayView {
 
     // what is far
     const { uniforms } = this.sky;
-    const half = Math.tan((shot.fov / 2) * RAD);
     uniforms.uHalf.value.set(half * aspect, half);
     uniforms.uTurn.value.setFromMatrix4(this.camera.matrixWorld);
     this.look(eye, here, sun);

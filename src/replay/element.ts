@@ -6,7 +6,7 @@ import { type CameraName, type Reader, UNMOVED } from "./cameras.ts";
 import { type Bar, barAt, barOf, endOf, flyers, hurryAt, Pace, RUN_OUT, step, type Timeline, timelineOf, timeOnBar, watched } from "./clock.ts";
 import type { FlatMap } from "./flat.ts";
 import { bindHands, type Hands } from "./hands.ts";
-import { craftUnder } from "./marks.ts";
+import { type Aside, asideAt, asideOf, craftUnder, MIDDLE } from "./marks.ts";
 import { media, openView } from "./open.ts";
 import { goneAt, type InsetSize, Overlay, SIZES } from "./overlay.ts";
 import { ease, mix } from "./place.ts";
@@ -172,6 +172,8 @@ export class UchusenReplay extends Base {
   private measure: ResizeObserver | null = null;
   private turn = 0;
   private views: Record<Picture, Held> = { large: still(), small: still() };
+  /** Where the followed craft stands in the large picture: it makes room for the small one, over a moment. */
+  private aside: { from: Aside; to: Aside; at: Aside; since: number } = { from: MIDDLE, to: MIDDLE, at: MIDDLE, since: Number.NEGATIVE_INFINITY };
   /** The craft that the small picture's view was set up for. */
   private setFor: string | null = null;
   private overlay!: Overlay;
@@ -730,7 +732,7 @@ export class UchusenReplay extends Base {
     for (const held of Object.values(this.views)) this.settle(held, now);
     this.paint(now, rate);
     if (this.state.event?.id !== event || this.beside !== second) this.tell();
-    if (this.running || this.views.large.back || this.views.small.back) this.frame = requestAnimationFrame(this.tick);
+    if (this.running || this.views.large.back || this.views.small.back || this.aside.at !== this.aside.to) this.frame = requestAnimationFrame(this.tick);
   };
 
   private paint(now: number, rate: number): void {
@@ -750,9 +752,18 @@ export class UchusenReplay extends Base {
     const moment = { t: this.t, width: clientWidth, height: clientHeight, follow, second, live: this.flat ? [] : this.live(), open: this.inset, moved: this.moved, secondMoved: this.isMoved("small"), secondCamera: this.secondCamera, size: this.insetSize, side: this.insetSide };
     this.overlay.lay(moment);
     const { box } = this.overlay;
-    view.draw(this.line!, this.t, rate, { follow, camera: this.camera, reader: this.views.large.reader, kept: this.kept }, now, second && box ? { looking: { follow: second, camera: this.secondCamera, reader: this.views.small.reader }, box } : undefined);
+    view.draw(this.line!, this.t, rate, { follow, camera: this.camera, reader: this.views.large.reader, kept: this.kept, aside: this.room(this.flat ? MIDDLE : asideOf(second ? box : null, this.overlay.top, moment), now) }, now, second && box ? { looking: { follow: second, camera: this.secondCamera, reader: this.views.small.reader }, box } : undefined);
     this.frames++;
     this.overlay.place({ ...moment, marks: view.marks }, now);
+  }
+
+  /** Moves the craft of the large picture to its place there: smoothly, or at once if the reader prefers reduced motion. */
+  private room(to: Aside, now: number): Aside {
+    const { aside } = this;
+    if (to.x !== aside.to.x || to.y !== aside.to.y || to.wide !== aside.to.wide) Object.assign(aside, { from: aside.at, to, since: media("(prefers-reduced-motion: reduce)") ? Number.NEGATIVE_INFINITY : now });
+    const s = ease(0, 450, now - aside.since);
+    aside.at = s < 1 ? asideAt(aside.from, aside.to, s) : aside.to;
+    return aside.at;
   }
 
   /** The numbers and words of this moment. */

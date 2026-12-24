@@ -81,6 +81,8 @@ const ICONS = { swap: "M7 4 3 8l4 4M3 8h11M13 12l4 4-4 4M17 16H6", fold: "M5 5l1
 export class Overlay {
   /** Where the small picture goes, or null. */
   box: Box | null = null;
+  /** Where the numbers end, in dots from the top. */
+  top = 0;
   private stage: HTMLElement;
   private asks: Asks;
   private nodes: { tags: HTMLElement; stack: HTMLElement; inset: HTMLElement; swap: HTMLElement; name: HTMLElement; numbers: HTMLElement; tools: HTMLElement; back: HTMLElement; out: HTMLElement; in: HTMLElement; camera: HTMLSelectElement; size: HTMLElement; side: HTMLElement; row: HTMLElement; fold: HTMLElement; centre: HTMLElement; offer: HTMLElement };
@@ -235,7 +237,8 @@ export class Overlay {
     const small = Math.min(300, Math.max(width * 0.3, Math.min(170, width * 0.44)), (height * 0.46) / 0.75);
     // as large as it can be beside the followed craft, or under it where the screen is narrow, with room for its controls: under the numbers, or on a wide screen's right side only under the line that says what they rest on
     const read = this.stage.querySelector<HTMLElement>(".read");
-    const free = side === "right" && width >= 560 ? BASIS : read ? read.offsetTop + read.offsetHeight : 0;
+    this.top = read ? read.offsetTop + read.offsetHeight : 0;
+    const free = side === "right" && width >= 560 ? BASIS : this.top;
     const under = height - free - TOOLS - GAP - row;
     const large = Math.max(small, Math.min(Math.max(width / 2 - 24, Math.min(width - 2 * GAP, (height / 2 - 30 - GAP - row) / 0.75)), under / 0.75));
     const wide = Math.round(size === "large" ? large : size === "medium" ? (small + large) / 2 : small);

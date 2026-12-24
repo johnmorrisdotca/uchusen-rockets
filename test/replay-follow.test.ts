@@ -518,6 +518,34 @@ describe("the element", () => {
     assert.equal(part("size").hidden, true);
   });
 
+  test("the large picture's craft moves over into what a large small picture leaves free, and back", async () => {
+    for (const calm of [false, true]) {
+      if (calm) page.media.add("(prefers-reduced-motion: reduce)");
+      const { replay, part, at } = await element({ flight: "starship-flight-16" });
+      const ship = () => (replay as unknown as { view: { marks: { craft: string; x: number; y: number }[] } }).view.marks.find(({ craft }) => craft === "ship")!;
+      at(200);
+      for (let i = 0; i < 40; i++) page.frame();
+      const [{ x, y }, { frames }] = [ship(), replay];
+      assert.ok(Math.abs(x - 0.5) < 0.06, `with the small one small it is in the middle: ${x}`);
+      replay.setAttribute("inset-size", "large");
+      page.frame();
+      const first = ship().x;
+      for (let i = 0; i < 40; i++) page.frame();
+      const { left } = part("inset").style;
+      const free = Number.parseFloat(left!) / part("stage").clientWidth;
+      assert.ok(Math.abs(ship().x - free / 2) < 0.08 && Math.abs(ship().y - y) < 0.05, `${ship().x} is not in the middle of ${free}`);
+      assert.equal(Math.abs(first - ship().x) < 0.001, calm, "smoothly, or at once");
+      assert.ok(calm ? replay.frames - frames <= 2 : replay.frames - frames < 35, `${replay.frames - frames} pictures, and then it rests`);
+      press(part("side"));
+      for (let i = 0; i < 40; i++) page.frame();
+      assert.ok(ship().x > 0.6, "on the other side of a small picture that stands on the left");
+      replay.setAttribute("inset", "off");
+      for (let i = 0; i < 40; i++) page.frame();
+      assert.ok(Math.abs(ship().x - x) < 0.001, "and back");
+      page.body.replaceChildren();
+    }
+  });
+
   test("a space bar that moves the view still presses the button it is on", async () => {
     const { replay, part, at } = await element({ flight: "starship-flight-16" });
     at(200);
