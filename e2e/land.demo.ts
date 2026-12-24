@@ -27,6 +27,22 @@ const off = (page: Page): Promise<readonly [number, number]> =>
     const { lands, sides } = node as unknown as { lands: [number, number]; sides: Record<"right" | "away", [number, number]> };
     return [lands[0] * sides.right[0] + lands[1] * sides.right[1], lands[0] * sides.away[0] + lands[1] * sides.away[1]] as const;
   });
+/** Flies to the end with the arrow keys, and waits for the score. */
+const steered = async (page: Page) => {
+  const held = new Set<string>();
+  const hold = async (key: string, on: boolean) => {
+    if (on === held.has(key)) return;
+    held[on ? "add" : "delete"](key);
+    await page.keyboard[on ? "down" : "up"](key);
+  };
+  for (let i = 0; i < 600 && (await read(page, (node) => node.score)) === null; i++) {
+    const [x, y] = await off(page);
+    for (const [key, on] of [["ArrowRight", x < -7], ["ArrowLeft", x > 7], ["ArrowUp", y < -7], ["ArrowDown", y > 7]] as const) await hold(key, on);
+    await page.clock.runFor(100);
+  }
+  for (const key of held) await page.keyboard.up(key);
+  await page.clock.runFor(2_000);
+};
 /** How far a ship still lies, radians. */
 const lies = (page: Page): Promise<number> => read(page, (node) => (node as unknown as { fly: { lie: number } }).fly.lie);
 const hide = (page: Page, hidden: boolean) =>
@@ -57,19 +73,7 @@ test("flown with the arrow keys it lands on the deck, and the score says how eac
   await expect(part(page, ".said")).toHaveText("Press Start");
   await button(page, "go").click();
   await expect(button(page, "go")).toHaveText("Pause");
-  const held = new Set<string>();
-  const hold = async (key: string, on: boolean) => {
-    if (on === held.has(key)) return;
-    held[on ? "add" : "delete"](key);
-    await page.keyboard[on ? "down" : "up"](key);
-  };
-  for (let i = 0; i < 600 && (await read(page, (node) => node.score)) === null; i++) {
-    const [x, y] = await off(page);
-    for (const [key, on] of [["ArrowRight", x < -7], ["ArrowLeft", x > 7], ["ArrowUp", y < -7], ["ArrowDown", y > 7]] as const) await hold(key, on);
-    await page.clock.runFor(100);
-  }
-  for (const key of held) await page.keyboard.up(key);
-  await page.clock.runFor(2_000);
+  await steered(page);
   const score = await read(page, (node) => node.score);
   expect(score).toBeGreaterThan(60);
   const panel = part(page, ".score");
@@ -155,6 +159,40 @@ test("another landing is chosen with its button, and it has its own words, its o
   await expect(page).not.toHaveURL(/landing=/);
 });
 
+test("the ship to land on is chosen with its button: the stage lands on that one, and its score is kept beside the old one", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.addInitScript(() => localStorage.getItem("uchusen-land.best") ?? localStorage.setItem("uchusen-land.best", JSON.stringify({ "falcon-9:both": 88 })));
+  await page.clock.install();
+  await page.goto(URL);
+  await ready(page);
+  const ship = () => read(page, (node) => {
+    const { field } = node as unknown as { field: { landing: { stands: { clear: [[number, number]] } } } | null };
+    return `${node.ship} ${field?.landing.stands.clear[0][0]} ${node.playing}`;
+  });
+  expect(await ship()).toBe("ocisly -28.4 false");
+  await button(page, "go").click();
+  await button(page, "ship").getByText("A Shortfall of Gravitas", { exact: true }).click();
+  await expect.poll(ship).toBe("asog -34.5 false");
+  await expect(page).toHaveURL(/ship=asog/);
+  await page.reload();
+  await ready(page);
+  expect(await ship()).toBe("asog -34.5 false");
+  await button(page, "go").click();
+  await steered(page);
+  const score = await read(page, (node) => node.score);
+  expect(score).toBeGreaterThan(60);
+  await expect(part(page, ".score")).toContainText("Your best with this assist");
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("uchusen-land.best")))!)).toEqual({ "falcon-9:both": 88, "falcon-9:asog:both": score });
+  // a tower has no ships, and the choice is still there afterwards
+  await button(page, "landing").getByText("Super Heavy", { exact: true }).click();
+  await expect(button(page, "ship")).toBeHidden();
+  await button(page, "landing").getByText("Falcon 9", { exact: true }).click();
+  await expect.poll(ship).toBe("asog -34.5 false");
+  await button(page, "ship").getByText("Of Course I Still Love You", { exact: true }).click();
+  await expect.poll(ship).toBe("ocisly -28.4 false");
+  await expect(page).not.toHaveURL(/ship=/);
+});
+
 test("a ship lies flat until the reader stands it up with F, and only a ship has that button", async ({ page }) => {
   await page.addInitScript(NO_WEBGL);
   await page.clock.install();
@@ -234,7 +272,7 @@ for (const [name, width, height] of [["a desk", 1440, 900], ["a small desk", 128
       // on a small phone the header leaves the screen first
       await button(page, "assist").scrollIntoViewIfNeeded();
       await button(page, "land").scrollIntoViewIfNeeded();
-      for (const id of ["land", "go", "again", "landing", "assist"]) {
+      for (const id of ["land", "go", "again", "landing", "ship", "assist"]) {
         const box = (await button(page, id).boundingBox())!;
         expect(box.y, `${id}, ${lang}`).toBeGreaterThanOrEqual(0);
         // a page scrolls by whole dots, and a row may end between two

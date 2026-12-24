@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - A landing that you lose now ends the way it was flown: the rocket breaks up on the deck, falls over, tips into the sea or hits the tower, with a fire as large as the propellant left. Running out of propellant is its own way to lose, with a warning in time. 自分で操縦した着陸に失敗すると、そのときの速さや傾きに合わせた終わり方になります。ロケットは、甲板で壊れたり、倒れたり、海へ落ちたり、タワーにぶつかったりします。火の大きさは、残った推進剤で変わります。推進剤がなくなって失敗することもあり、その前に知らせます。
+- When you land a Falcon 9 yourself, you now choose the drone ship: Of Course I Still Love You, Just Read the Instructions, A Shortfall of Gravitas, or the first Just Read the Instructions, of 2015. Each has its own deck and keeps its own best score. ファルコン9を自分で着陸させるとき、ドローン船を選べるようになりました。Of Course I Still Love You、Just Read the Instructions、A Shortfall of Gravitas と、2015年の初代 Just Read the Instructions の4隻です。甲板の形は船ごとに違い、最高点も船ごとに残ります。
 - After a lost landing, a look back says when the last moment to save it was and what would have done it, and a button starts there again. 着陸に失敗したあと、助かる最後のチャンスがいつだったかと、何をすれば助かったかを振り返りで伝えます。ボタンを押すと、その少し前からもう一度始められます。
 - In the flight view the small picture no longer covers the followed craft when you make it larger: the craft moves to the free part. 飛行の画面で、小さい画面を大きくしても、大きい画面で追いかけている機体が隠れなくなりました。機体は、空いている側に移ります。
 - Added Return On Investment, the landing barge being built for Neutron, with Neutron standing on its deck. It is drawn from the maker's own picture. Neutron の着陸用の船 Return On Investment を追加しました。まだ建造中なので、メーカーの画像をもとに描いています。甲板には、Neutron が立っています。
@@ -12,6 +13,8 @@
 - Added Liberty Star and Freedom Star, the ships that brought the Space Shuttle's boosters back from the sea. スペースシャトルのブースターを海から持ち帰った船、Liberty Star と Freedom Star を追加しました。
 - Added the first Just Read the Instructions, the drone ship of SpaceX's first two landing attempts, in 2015. SpaceX の最初のドローン船、2015年当時の Just Read the Instructions を追加しました。
 - The note on each ship now says where its name comes from. 船の説明に、名前の由来を加えました。
+- The code of the 3D flight view is about half as large, because a drone ship is loaded only when it is needed. 飛行の3D画面のコードが、約半分の大きさになりました。ドローン船の形を、必要なときだけ読み込むようにしたためです。
+- Fixed: in a landing by hand the free deck of Of Course I Still Love You was 2.7 m too long, and a rocket could go through the walls at the ends of the deck. 修正：自分で操縦する着陸で、Of Course I Still Love You の降りられる甲板が、実際より2.7 m長くなっていました。また、甲板の端にある壁を、ロケットが通り抜けることがありました。
 
 ## [0.48.0] - 2026-12-24
 

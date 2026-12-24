@@ -3,7 +3,7 @@ import { cross, type Vec3 } from "../physics/vector.ts";
 import { add, dot, mix, sizeOf, turned, unit } from "../replay/place.ts";
 import type { Fly } from "./fly.ts";
 import type { Loss } from "./judge.ts";
-import { type Field, leftIn, noseOf, onDeck, onShip, type Pair, turnOf } from "./places.ts";
+import { type Field, leftIn, noseOf, onDeck, onShip, type Pair, turnOf, wallAt } from "./places.ts";
 
 /** A part of the hull that moves as one piece. Metres, seconds and radians, from the middle of the place to land at sea level. */
 export interface Chunk {
@@ -68,10 +68,13 @@ const [BOUNCE, DRAGS] = [0.06, 0.55];
 /** An even spread of numbers from 0 to 1, always the same. */
 const part = (i: number): number => Math.abs((Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1);
 
-/** How high what is under a place is: the deck, the launch mount, the ground, or no floor where the sea is. */
+/** How high what is under a place is: the deck or what stands at its ends, the launch mount, the ground, or no floor where the sea is. */
 function floorAt(field: Field, [x, y, z]: Vec3): number {
   const { stands } = field.landing;
-  if (stands.kind === "deck") return y < stands.deck + 1 && y > stands.deck - 2.5 && onShip(field, x, z) ? stands.deck : Number.NEGATIVE_INFINITY;
+  if (stands.kind === "deck") {
+    const top = stands.deck + wallAt(field, x, z)[0];
+    return y < top + 1 && y > stands.deck - 2.5 && onShip(field, x, z) ? top : Number.NEGATIVE_INFINITY;
+  }
   return Math.hypot(x, z) < stands.mount[0] && y > stands.mount[1] - 2.5 ? stands.mount[1] : 0;
 }
 
@@ -84,9 +87,10 @@ export function wreckOf(field: Field, before: Fly, fly: Fly, loss: Loss, { tall,
   let spin = cross(noseOf(field, before), nose).map((one) => one * 60) as unknown as Vec3;
   const over: Vec3 = [nose[0], 0, nose[2]];
   let speed = fly.velocity;
+  const hard = stands.kind === "deck" && (loss === "too-fast" || (loss === "struck" && sizeOf(speed) > field.landing.limits.speed));
   // all the legs give way when it comes down too hard, and those on the side to which it leans
-  const legs = stands.kind === "deck" && loss !== "missed" ? field.feet.map(([east, south]) => ({ out: 1, broken: loss === "too-fast" || (loss === "tipped" && east * nose[0] + south * nose[2] > 0) })) : [];
-  if (loss === "too-fast" && stands.kind === "deck") {
+  const legs = stands.kind === "deck" && loss !== "missed" ? field.feet.map(([east, south]) => ({ out: 1, broken: hard || (loss === "tipped" && east * nose[0] + south * nose[2] > 0) })) : [];
+  if (hard) {
     // the legs take what they are made for
     const left = Math.sqrt(Math.max(4, speed[1] ** 2 - field.landing.limits.speed ** 2));
     speed = [speed[0] * 0.6, -left, speed[2] * 0.6];
@@ -101,9 +105,9 @@ export function wreckOf(field: Field, before: Fly, fly: Fly, loss: Loss, { tall,
   }
   const whole: Chunk = { from: 0, to: tall, mid, at: add(fly.position, nose, mid - field.pivot), turn: turnOf(field, fly), speed, spin };
   const wreck: Wreck = { field, loss, tall, radius, n: 0, chunks: [whole], bursts: [], legs, fuel: leftIn(field.landing, fly), fire: null };
-  if (loss === "struck") {
+  if (loss === "struck" && stands.kind === "tower") {
     // it breaks where the arm or the tower met it
-    const up = stands.kind === "tower" ? (stands.rails - (fly.position[1] - field.pivot * nose[1])) / Math.max(0.2, nose[1]) : 0;
+    const up = (stands.rails - (fly.position[1] - field.pivot * nose[1])) / Math.max(0.2, nose[1]);
     const at = Math.min(0.82, Math.max(0.2, up / tall));
     burst(wreck, add(whole.at, nose, at * tall - mid), 0.45);
     split(wreck, whole, [at], 2.5);
@@ -172,13 +176,25 @@ function fall(wreck: Wreck, chunk: Chunk): { hit: number; where: Vec3; high: num
     }
     if (chunk.from === 0) for (const [i, { out, broken }] of legs.entries()) if (!broken && out > 0.04) points.push(turned(chunk.turn, foot(field, i, out, chunk.mid)));
   }
-  let sunk = 0;
+  let [sunk, into] = [0, 0];
+  const [east, south] = field.along;
   for (const [i, off] of points.entries()) {
     const p = add(chunk.at, off);
     const floor = floorAt(field, p);
     if (p[1] > floor) continue;
-    sunk = Math.max(sunk, floor - p[1]);
     const moves = add(chunk.speed, cross(chunk.spin, off));
+    // what comes along the deck against the face of what stands at its end is stopped there
+    const [, behind] = wallAt(field, p[0], p[2]);
+    if (behind && Math.abs(behind) < floor - p[1]) {
+      if (Math.abs(behind) > Math.abs(into)) into = behind;
+      const on = (moves[0] * east + moves[2] * south) * Math.sign(behind);
+      if (on <= 0) continue;
+      if (i < 5 && on > hit) [hit, where, high] = [on, p, i / 4];
+      const back = (-(1 + BOUNCE) * on * Math.sign(behind)) / (1 + (off[1] ** 2 + (off[2] * east - off[0] * south) ** 2) / ease2);
+      shove(chunk, off, [back * east, 0, back * south], ease2);
+      continue;
+    }
+    sunk = Math.max(sunk, floor - p[1]);
     if (moves[1] >= 0) continue;
     if (i < 5 && -moves[1] > hit) [hit, where, high] = [-moves[1], p, i / 4];
     const up = (-(1 + BOUNCE) * moves[1]) / (1 + (off[0] ** 2 + off[2] ** 2) / ease2);
@@ -188,7 +204,7 @@ function fall(wreck: Wreck, chunk: Chunk): { hit: number; where: Vec3; high: num
   }
   // it does not turn about its own length
   chunk.spin = add(chunk.spin, nose, -dot(chunk.spin, nose));
-  chunk.at = add(add(chunk.at, chunk.speed, BEAT), [0, 1, 0], sunk * 0.25);
+  chunk.at = add(add(chunk.at, chunk.speed, BEAT), [-into * east, sunk, -into * south], 0.25);
   const [x, y, z, w] = chunk.turn;
   const [a, b, c] = chunk.spin.map((one) => (one * BEAT) / 2) as [number, number, number];
   const turn = [x + a * w + b * z - c * y, y + b * w + c * x - a * z, z + c * w + a * y - b * x, w - a * x - b * y - c * z] as const;
@@ -263,5 +279,6 @@ function beat(wreck: Wreck): void {
 /** The mark that the fire leaves on the deck or on the ground: where, and how wide it has got. */
 export function scarOf({ field, fire, n }: Wreck): { at: Vec3; wide: number } | null {
   if (!fire) return null;
-  return { at: [fire.at[0], field.landing.stands.kind === "deck" ? fire.at[1] : 0, fire.at[2]], wide: Math.min(16, fire.wide * 1.7) * Math.min(1, (n * BEAT - fire.t) / 1.5) };
+  const { stands } = field.landing;
+  return { at: [fire.at[0], stands.kind === "deck" ? Math.min(stands.deck, fire.at[1]) : 0, fire.at[2]], wide: Math.min(16, fire.wide * 1.7) * Math.min(1, (n * BEAT - fire.t) / 1.5) };
 }

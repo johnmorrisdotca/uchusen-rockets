@@ -1,4 +1,5 @@
 // <uchusen-land>: the last part of a real landing, flown by hand, with a score. This file has the controls, the clock and the words. The scene is the flight view's, and loads with three.js when the element is on screen. It asks for no frames while it stands still, is off screen or is in a hidden tab.
+import type { ShipId } from "../data/decks.ts";
 import { loadFlightPath } from "../flightpath/catalogue.ts";
 import { metresToPlace, RAD } from "../flightpath/earth.ts";
 import { emptyState } from "../flightpath/state.ts";
@@ -18,7 +19,7 @@ import { onPicture, shotOf, sidesFrom, VIEWS } from "./camera.ts";
 import { scarOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
 import { type Advice, adviceAt, countsFor, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
-import { type Landing, type LandingId, landingOf, leastOf, powerAt, wayTo } from "./landings.ts";
+import { type Landing, type LandingId, landingOf, leastOf, powerAt, shipsOf, wayTo } from "./landings.ts";
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
 import { CSS } from "./styles.ts";
@@ -55,11 +56,13 @@ const ASSIST_WORDS: Readonly<Record<Assist, WordKey>> = { both: "both", upright:
  */
 export interface LandState {
   landing: string;
+  /** The ship that it lands on, or null at a tower. */
+  ship: string | null;
   assist: Assist;
   phase: "loading" | "ready" | "flying" | "paused" | "over";
   /** Out of 100, once it is over. */
   score: number | null;
-  /** The best score of this landing with this help, in this browser. */
+  /** The best score of this landing on this ship with this help, in this browser. */
   best: number | null;
   /** It was started again from a look back, so its score is not kept as a best one. */
   retried: boolean;
@@ -100,6 +103,7 @@ const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as ty
  * Attributes:
  *
  * - `landing`: which landing. `falcon-9` is the first stage of a real flight, onto a drone ship. `super-heavy` is the booster of the fifth Starship flight, into the arms of the launch tower. `starship` is the ship of the sixteenth, which falls lying flat, stands up and comes down into the arms.
+ * - `ship`: the ship that `falcon-9` lands on. `ocisly` (the default) is Of Course I Still Love You, `jrti` Just Read the Instructions, `asog` A Shortfall of Gravitas and `jrti-2015` the first Just Read the Instructions, of 2015. Each has its own deck.
  * - `assist`: `both` (the default), `upright`, `power` or `none`.
  * - `lang`: `en` or `ja`.
  * - `assets`: the folder with this package's assets.
@@ -116,7 +120,7 @@ const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as ty
  * ```
  */
 export class UchusenLand extends Base {
-  static readonly observedAttributes = ["landing", "assist", "lang"];
+  static readonly observedAttributes = ["landing", "ship", "assist", "lang"];
 
   /** How many frames the element has drawn. */
   frames = 0;
@@ -204,7 +208,7 @@ export class UchusenLand extends Base {
 
   attributeChangedCallback(name: string, before: string | null, after: string | null): void {
     if (!this.shadowRoot || before === after) return;
-    if (name === "landing") void this.fetch();
+    if (name === "landing" || (name === "ship" && this.ship)) void this.fetch();
     else {
       this.name();
       if (name === "assist") this.reset();
@@ -218,6 +222,12 @@ export class UchusenLand extends Base {
 
   get landing(): LandingId {
     return landingOf(this.getAttribute("landing")).id as LandingId;
+  }
+
+  /** The ship it lands on, or null at a tower. */
+  get ship(): ShipId | null {
+    const ships = shipsOf(this.landing);
+    return ships.find((one) => one === this.getAttribute("ship")) ?? ships[0] ?? null;
   }
 
   get assist(): Assist {
@@ -466,13 +476,14 @@ export class UchusenLand extends Base {
     this.path = this.field = this.fly = null;
     this.reset();
     this.name();
-    const landing: Landing = landingOf(this.landing);
+    const { ship } = this;
+    const landing = landingOf(this.landing, ship);
     this.nodes.said.textContent = say(this.language, "loading");
     try {
       const { loadRocket } = await import("../replay/vehicles.ts");
       const { FLIGHT_PATHS } = await import("../flightpath/catalogue.ts");
       const entry = FLIGHT_PATHS.find((one) => one.id === landing.flight)!;
-      const [path, rocket] = await Promise.all([loadFlightPath(entry.id), loadRocket(entry.rocket, entry.variant)]);
+      const [path, rocket] = await Promise.all([loadFlightPath(entry.id), loadRocket(entry.rocket, entry.variant, ship ?? undefined)]);
       if (turn !== this.turn) return;
       const track = path.tracks[landing.craft]!;
       const tower = landing.stands.kind === "tower" ? awayFromTower(path) : null;
@@ -620,7 +631,7 @@ export class UchusenLand extends Base {
   private finish(): void {
     const { landing } = this.field!;
     this.result = scoreOf(this.fly!.touch!, landing);
-    this.record = !this.retried && keepBest(this.landing, this.assist, this.result.total);
+    this.record = !this.retried && keepBest(this.landing, this.assist, this.result.total, this.ship);
     const { loss } = this.result;
     if (!loss) this.dust ??= { from: this.fly!.n, until: null, at: this.under() };
     if (this.dust) this.dust.until = this.fly!.n;
@@ -828,7 +839,7 @@ export class UchusenLand extends Base {
       if (known) cell("td", real === undefined || real === null ? "" : measureText(key, real, language), null, row);
       cell("td", countsFor(key, loss) ? `${points[key]} / ${landing.points[key].most}` : "–", null, row);
     }
-    const best = bestOf(landing.id, assist);
+    const best = bestOf(landing.id, assist, this.ship);
     const how = [say(language, "assist", { name: say(language, ASSIST_WORDS[assist]) }), ...(this.retried ? [say(language, "retried")] : best ? [this.record ? say(language, "first") : say(language, "best", { n: best })] : [])];
     nodes.score.setAttribute("aria-label", this.say(result));
     nodes.score.replaceChildren(
@@ -862,8 +873,8 @@ export class UchusenLand extends Base {
 
   /** Tells the page when something other than the flight's own numbers has changed. */
   private tell(): void {
-    const { landing, assist } = this;
-    const detail: LandState = { landing, assist, phase: !this.fly ? "loading" : this.result ? "over" : this.running ? "flying" : this.started ? "paused" : "ready", score: this.score, best: bestOf(landing, assist), retried: this.retried };
+    const { landing, ship, assist } = this;
+    const detail: LandState = { landing, ship, assist, phase: !this.fly ? "loading" : this.result ? "over" : this.running ? "flying" : this.started ? "paused" : "ready", score: this.score, best: bestOf(landing, assist, ship), retried: this.retried };
     const key = JSON.stringify(detail);
     if (key === this.told) return;
     this.told = key;

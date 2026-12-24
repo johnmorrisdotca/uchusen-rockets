@@ -1,4 +1,4 @@
-// The decks that a stage can land on, with what a landing flown by hand needs of each: the same measures as `stands` of a landing in `src/land/landings.ts`, so that one can be put there as it is, with the stage's own legs beside it.
+// The decks that a stage can land on, with what a landing flown by hand needs of each: `src/land/landings.ts` puts one there as it is, with the stage's own legs beside it. The first ship of a stage is the one that its landing begins with.
 // All is measured from the ships as they are drawn, against the lengths and widths that their sources give: those are in `landing.ts`. Hardly any source says how deep a ship lies in the water, so most heights over the sea are judged. A page that lands a stage loads this file, so it brings no other with it.
 import type { Deck } from "../land/landings.ts";
 import { blank, type Figure } from "./types.ts";
@@ -17,14 +17,12 @@ export interface LandingDeck extends Omit<Deck, "legs" | "foot"> {
   draught: Figure;
   /** Where the middle of `clear` and `hull` is along the ship as it is drawn: the middle of its rings, or of its free deck when it has none. */
   middle: number;
-  /** What stands at the two ends of the free deck, first where `clear` begins: how high it reaches over the deck within the first three metres. */
-  ends: readonly [number, number];
 }
 
 const BARGE = blank("No source read here gives it. The flight view lays the ship 3 m deep in the water.");
 /** Half the width of the drone ships' hull. */
 const H = 15.24;
-const barge = (own: Pick<LandingDeck, "clear" | "ends"> & Partial<LandingDeck>): LandingDeck => ({ kind: "deck", stage: "falcon-9", deck: 3.92, draught: BARGE, hull: [-40.5, 50.94, H], middle: 0, ...own });
+const barge = (own: Pick<LandingDeck, "clear" | "ends"> & Partial<Pick<LandingDeck, "deck" | "hull">>): LandingDeck & { stage: "falcon-9" } => ({ kind: "deck", stage: "falcon-9", deck: 3.92, draught: BARGE, hull: [-40.5, 50.94, H], middle: 0, ...own });
 
 export const DECKS = {
   // a leaning shield at each end, and at +x the canopy of the robot's shelter, which reaches 2.6 m out over the deck

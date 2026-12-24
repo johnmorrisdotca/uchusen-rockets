@@ -1,9 +1,9 @@
-// The page of the hand landing: which landing, start, pause and start again, and what the computer helps with. The flying, the numbers and the score are the package's <uchusen-land>; the choices are the family's buttons, and the address keeps them.
+// The page of the hand landing: which landing, on which ship, start, pause and start again, and what the computer helps with. The flying, the numbers and the score are the package's <uchusen-land>; the choices are the family's buttons, and the address keeps them.
 import "@johnmorrisdotca/kazoku-ui/choice-buttons/define";
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
 import type { ChoiceButtonsElement } from "@johnmorrisdotca/kazoku-ui/choice-buttons/element";
 import { type LandState, setReplayAssets, type UchusenLand } from "../src/land/index.ts";
-import { LANDINGS } from "../src/land/landings.ts";
+import { LANDINGS, shipsOf } from "../src/land/landings.ts";
 import { WORDS } from "./words.ts";
 
 setReplayAssets(new URL("assets/", document.baseURI).href);
@@ -11,15 +11,17 @@ setReplayAssets(new URL("assets/", document.baseURI).href);
 const chosen = (): "en" | "ja" => ((window as unknown as { uchusenLanguage?: { lang?: string } }).uchusenLanguage?.lang === "ja" ? "ja" : "en");
 const word = (key: string, language = chosen()): string => WORDS[language][key] ?? key;
 const land = document.getElementById("land") as UchusenLand;
-const [landing, assist] = ["landing", "assist"].map((id) => document.getElementById(id)) as [ChoiceButtonsElement, ChoiceButtonsElement];
+const [landing, ship, assist] = ["landing", "ship", "assist"].map((id) => document.getElementById(id)) as [ChoiceButtonsElement, ChoiceButtonsElement, ChoiceButtonsElement];
 const [go, again, helps] = ["go", "again", "helps"].map((id) => document.getElementById(id)!) as [HTMLElement, HTMLElement, HTMLElement];
 const [guide, watch] = ["guide", "watch"].map((id) => document.getElementById(id)) as [HTMLAnchorElement, HTMLAnchorElement];
-const address = createAddressState({ defaults: { landing: LANDINGS[0].id, assist: "both" } });
+const address = createAddressState({ defaults: { landing: LANDINGS[0].id, ship: shipsOf(LANDINGS[0].id)[0]!, assist: "both" } });
 
 function speak(): void {
   const language = chosen();
-  land.lang = landing.lang = assist.lang = language;
+  land.lang = landing.lang = ship.lang = assist.lang = language;
+  ship.hidden = !land.ship;
   landing.words = { group: word("ld_landing") };
+  ship.words = { group: word("ld_ship") };
   assist.words = { group: word("ld_assist") };
   for (const name of ["goal", "counts", "basis"]) {
     const node = document.getElementById(name)!;
@@ -34,10 +36,11 @@ function speak(): void {
 
 const options = (group: string, values: readonly string[]) => values.map((value) => ({ value, label: word(`${group}_${value}`, "en"), labelJa: word(`${group}_${value}`, "ja") }));
 landing.options = options("ldLanding", LANDINGS.map(({ id }) => id));
+ship.options = options("ldShip", shipsOf(LANDINGS[0].id));
 assist.options = options("ldAssist", ["both", "upright", "power", "none"]);
-for (const [name, buttons] of [["landing", landing], ["assist", assist]] as const) {
+for (const [name, buttons] of [["landing", landing], ["ship", ship], ["assist", assist]] as const) {
   if (address.get(name)) land.setAttribute(name, address.get(name)!);
-  buttons.value = land[name];
+  buttons.value = land[name] ?? address.get(name)!;
   buttons.addEventListener("kazoku-choicechange", ((event: CustomEvent<{ value: string; reason: string }>) => {
     if (event.detail.reason !== "user") return;
     land.setAttribute(name, event.detail.value);
