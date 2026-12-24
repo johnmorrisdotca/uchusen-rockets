@@ -119,6 +119,8 @@ export const ROCKET_COUNTRIES: Readonly<Record<string, Figure<CountryCode>>> = {
   neutron: us("wikipedia-neutron"),
   "long-march-3b": { value: "CN", source: "wikipedia-long-march-3b" },
   droneship: us("wikipedia-asds", "Based at Port Canaveral, the Port of Long Beach and the Port of Brownsville."),
+  "recovery-ship": us("wikipedia-mv-shannon", "Registered in the United States."),
+  "china-recovery-ship": { value: "CN", source: "china-in-space-linghangzhe", note: "Built in China, for Chinese rockets." },
   "landing-zone": us("wikipedia-lz", "At Cape Canaveral Space Force Station; Landing Zone 4 is at Vandenberg."),
   "launch-tower": us("wikipedia-starbase", "The tower at Starbase, Texas."),
   starbase: us("wikipedia-starbase"),

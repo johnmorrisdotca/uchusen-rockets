@@ -1,6 +1,7 @@
 // New Glenn from a table of numbers: the whole, the two stages and the width are sourced. The fairing is what the whole leaves; the flared aft section, the strakes and the paint are judged from photographs.
 import { deg } from "../framing.ts";
-import { engineRing, fairingShell, fins, floor, skirt, tube } from "./kit.ts";
+import { shifted } from "./fleet/solids.ts";
+import { brace, engineRing, fairingShell, fins, floor, skirt, tube } from "./kit.ts";
 import { merlin } from "./falcon.ts";
 import type { Piece } from "./pieces.ts";
 import type { StackBuild } from "./stacks.ts";
@@ -25,6 +26,21 @@ function firstStage(): Piece[] {
     ...fins("black", R, [90, 270], [[0, 6.2], [1.25, 7.2], [1.75, 9.4], [1.75, 17.4], [1.35, 20], [0, 24.6]], 0.5),
     ...[45, 135, 225, 315].map((az): Piece => ({ kind: "plate", material: "fin-dark", frame: { o: [R * Math.sin(deg(az)), skirtFrom + 2, R * Math.cos(deg(az))], u: [Math.sin(deg(az)), 0, Math.cos(deg(az))], v: [0, 1, 0], w: [Math.cos(deg(az)), 0, -Math.sin(deg(az))] }, outline: [[0, 0], [1, 0], [1, 2.6], [0, 2.6]], thickness: 1.9, plain: false })),
   ];
+}
+
+/** How far out its feet stand and how high its engines are held over them, judged from pictures of its landings. */
+export const NEW_GLENN_FOOT = 9.2;
+export const NEW_GLENN_LIFT = 0.9;
+export const NEW_GLENN_FIRST = FIRST;
+
+/** The first stage on its six legs. */
+export function newGlennLanded(): Piece[] {
+  const out = shifted(firstStage(), 0, NEW_GLENN_LIFT, 0);
+  for (let i = 0; i < 6; i++) {
+    const az = i * 60 + 30;
+    out.push(brace("white", [4.3, NEW_GLENN_LIFT + 0.7, az], [NEW_GLENN_FOOT, 0.35, az], 0.9), brace("white", [4.3, NEW_GLENN_LIFT + 4.9, az], [NEW_GLENN_FOOT, 0.45, az], 0.35));
+  }
+  return out;
 }
 
 function secondStage(): Piece[] {
