@@ -304,7 +304,7 @@ describe("the score", () => {
 
   test("is a hundred for a landing with nothing wrong, and falls evenly with each thing that counts", () => {
     assert.equal(MEASURES.reduce((sum, key) => sum + POINTS[key].most, 0), 100);
-    assert.deepEqual(scoreOf(perfect, falcon), { result: "landed", total: 100, points: { speed: 40, distance: 25, tilt: 20, left: 15 }, touch: perfect });
+    assert.deepEqual(scoreOf(perfect, falcon), { result: "landed", loss: null, total: 100, points: { speed: 40, distance: 25, tilt: 20, left: 15 }, touch: perfect });
     assert.equal(scoreOf({ ...perfect, speed: 6 }, falcon).points.speed, 20);
     assert.equal(scoreOf({ ...perfect, distance: 13.5 }, falcon).points.distance, 13);
     assert.equal(scoreOf({ ...perfect, tilt: 5.25 }, falcon).points.tilt, 10);

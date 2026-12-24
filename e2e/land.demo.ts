@@ -87,6 +87,30 @@ test("flown with the arrow keys it lands on the deck, and the score says how eac
   expect(errors).toEqual([]);
 });
 
+test("after a loss it says until when it could be saved, and the button starts there again", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.clock.install();
+  await page.goto(URL);
+  await ready(page);
+  await button(page, "go").click();
+  const lose = async () => {
+    for (let i = 0; i < 200 && (await read(page, (node) => node.score)) === null; i++) await page.clock.runFor(500);
+    for (let i = 0; i < 40 && !(await part(page, ".back button").isVisible()); i++) await page.clock.runFor(500);
+  };
+  await lose();
+  const panel = part(page, ".score");
+  await expect(panel).toContainText("missed the deck");
+  await expect(panel).toContainText(/It could still be saved [\d.]+ s before the end/);
+  await part(page, ".back button").click();
+  await expect(button(page, "go")).toHaveText("Pause");
+  await expect(panel).toBeHidden();
+  const { n, stage } = await read(page, (node) => ({ n: (node as unknown as { fly: { n: number } }).fly.n, stage: node.shadowRoot!.activeElement?.className ?? "" }));
+  expect(n, "well after the start").toBeGreaterThan(300);
+  expect(stage, "the keys go to the picture").toContain("stage");
+  await lose();
+  await expect(panel).toContainText("Started again from a look back");
+});
+
 test("the help is chosen with the family's buttons, starts it again and stays in the address", async ({ page }) => {
   await page.addInitScript(NO_WEBGL);
   await page.goto(URL);
@@ -194,7 +218,7 @@ test("in 3D nothing is drawn before the start, in a pause, in a hidden tab or af
   // nobody steers: it goes into the sea
   await expect.poll(() => read(page, (node) => node.score), { timeout: 120_000 }).toBe(0);
   await expect(part(page, ".score")).toContainText("missed the deck");
-  await page.waitForTimeout(6_000);
+  await page.waitForTimeout(9_000);
   await quiet(page, "after the end");
   const { calls } = await read(page, (node) => node.cost);
   expect(calls).toBeLessThan(120);

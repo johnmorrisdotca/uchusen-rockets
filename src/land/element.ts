@@ -5,21 +5,24 @@ import { emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import { POSE_LIMITS, type RocketPose } from "../pose.ts";
-import { broadside, sideAt, sidesOf, UNMOVED } from "../replay/cameras.ts";
+import { broadside, type Shot, sideAt, sidesOf, UNMOVED } from "../replay/cameras.ts";
 import { Pace, type Timeline, timelineOf } from "../replay/clock.ts";
 import { openView } from "../replay/open.ts";
-import { ease, type Frame, frameAt, mix, outOf, unit } from "../replay/place.ts";
+import { add, ease, type Frame, frameAt, mix, outOf, turned } from "../replay/place.ts";
 import type { Rocket } from "../replay/vehicles.ts";
 import type { ByHand, ReplayView } from "../replay/view.ts";
+import type { Lost } from "../replay/wreck.ts";
+import { enough, type Log, type Look, lookBack, lookText } from "./back.ts";
 import { bestOf, keepBest } from "./best.ts";
 import { onPicture, shotOf, sidesFrom, VIEWS } from "./camera.ts";
+import { scarOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
-import { type Advice, adviceAt, MEASURES, type Score, type Sides, scoreOf } from "./judge.ts";
+import { type Advice, adviceAt, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
 import { type Landing, type LandingId, landingOf, leastOf, powerAt, wayTo } from "./landings.ts";
-import { awayFromTower, axisOf, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, tiltOf } from "./places.ts";
+import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
 import { CSS } from "./styles.ts";
-import { adviceText, degreesText, kiloText, type Language, measureText, metresText, paceText, powerText, say, sayAt, type WordKey } from "./words.ts";
+import { adviceText, degreesText, kiloText, type Language, measureText, metresText, paceText, powerText, say, sayAt, secondsText, type WordKey } from "./words.ts";
 
 /**
  * What the computer helps with in a landing flown by hand: it holds the craft upright, it gives the power to stop in time, both or neither.
@@ -58,33 +61,41 @@ export interface LandState {
   score: number | null;
   /** The best score of this landing with this help, in this browser. */
   best: number | null;
+  /** It was started again from a look back, so its score is not kept as a best one. */
+  retried: boolean;
 }
 
 /** The part of the lever, from its lower end, where the engine is off. */
 const OFF = 0.14;
 /** How far down the engines first blow up dust or spray, metres still to go, and how wide and thick it is: on a deck, and on the ground far under the arms of a tower. */
 const DUST = { deck: { from: 45, wide: 40, thick: 0.3 }, tower: { from: 90, wide: 85, thick: 0.42 } } as const;
-/** Seconds the picture goes on after the end, for the smoke. */
-const AFTER = 6;
 /** Seconds after the end that the score comes. */
 const SCORE_AT = 1.6;
+/** The score of a lost craft waits until so many seconds after its first fire or splash, or so many after the touchdown. */
+const [SEEN, LATEST] = [2.2, 7];
+/** Seconds the picture goes on after the score, for the smoke. */
+const AFTER = { landed: 4.4, lost: 8 } as const;
+/** A new try begins so many seconds before the last moment from which a lost craft could be saved. This package's own choice: at the moment itself no hand is quick enough. */
+const LEAD = 3;
+/** The look back works for so many milliseconds at a time while the picture moves, for so many once it stands, and rests for so many in between. */
+const [WORK, MORE, REST] = [4, 12, 12];
 /** How far to the side of the arms' own line the camera stands in front of a tower, degrees, so that the tower is not behind the craft. A ship is seen from its side, where its flip shows best. */
 const BESIDE = { booster: 24, ship: 62 } as const;
 /** How far the arms swing in the flight view itself, degrees. */
 const SWING = 14;
 const STEERING: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
-/** The shortest turn from upright to a direction, after another turn. */
-function upTo([x, y, z]: Vec3, [p, q, r, s]: readonly [number, number, number, number]): [number, number, number, number] {
-  const size = Math.hypot(z, x, 1 + y);
-  const [a, b, c] = [z / size, -x / size, (1 + y) / size];
-  return [c * p + a * s - b * q, c * q + b * p - a * r, c * r + b * s + a * q, c * s - a * p - b * r];
-}
+const make = (tag: string, text: string, className = ""): HTMLElement => {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+};
 
 const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
 
 /**
- * The `<uchusen-land>` element: the last part of a real landing, flown by hand in the browser, with a score out of 100. The arrow keys steer, W and S set the power, F stands up a ship that falls lying flat. P pauses and R starts again. A stick, a lever and a button on the picture do the same for a thumb or a mouse. Without WebGL it is flown on two flat pictures.
+ * The `<uchusen-land>` element: the last part of a real landing, flown by hand in the browser, with a score out of 100. The arrow keys steer, W and S set the power, F stands up a ship that falls lying flat. P pauses and R starts again. A stick, a lever and a button on the picture do the same for a thumb or a mouse. After a loss it looks back for the last moment from which the craft could still be saved, and a button starts again from there. Without WebGL it is flown on two flat pictures.
  *
  * Attributes:
  *
@@ -143,6 +154,17 @@ export class UchusenLand extends Base {
   private lever = 0;
   /** The reader has asked for the flip. */
   private stand = false;
+  /** Every step so far, and where the lever was at each. */
+  private log: Log = { flies: [], inputs: [], help: HELP.both };
+  private levers: number[] = [];
+  /** The propellant left as a part of what the way down still needs. */
+  private spares = Number.POSITIVE_INFINITY;
+  private wreck: Wreck | null = null;
+  /** What the look back has found: nothing yet while it is looking. */
+  private look: Look | null | undefined;
+  private looking: ReturnType<typeof setTimeout> | undefined;
+  private scoreAt = SCORE_AT;
+  private retried = false;
   private told = "";
   private state = emptyState();
   private nodes!: Record<"stage" | "read" | "advice" | "deck" | "lands" | "stick" | "knob" | "lever" | "flip" | "fire" | "hold" | "need" | "hint" | "said" | "score", HTMLElement> & { numbers: Record<"height" | "down" | "aside" | "tilt" | "left", readonly [HTMLElement, HTMLElement]> };
@@ -164,6 +186,7 @@ export class UchusenLand extends Base {
 
   disconnectedCallback(): void {
     this.turn++;
+    clearTimeout(this.looking);
     this.pause();
     this.watch?.disconnect();
     this.measure?.disconnect();
@@ -243,17 +266,39 @@ export class UchusenLand extends Base {
     this.play();
   }
 
+  /** Starts a lost landing again a little before the last moment from which it could still be saved, and flies at once. Its score is not kept as a best one. */
+  retry(): void {
+    const { look, log, levers } = this;
+    if (!look) return;
+    const n = Math.max(0, look.n - LEAD / STEP);
+    this.reset();
+    this.take({ ...log, flies: log.flies.slice(0, n + 1), inputs: log.inputs.slice(0, n) }, levers.slice(0, n));
+    this.stand = this.fly!.flips;
+    this.retried = true;
+    this.play();
+  }
+
+  /** Goes on from the end of a log. */
+  private take(log: Log, levers: number[]): void {
+    [this.log, this.levers] = [log, levers];
+    this.fly = log.flies.at(-1)!;
+    this.was = log.flies.at(-2) ?? this.fly;
+    this.lever = levers.at(-1) ?? 0;
+    this.lands = comesDown(this.field!, this.fly, this.loose);
+  }
+
   /** Back to the start, waiting. */
   private reset(): void {
-    this.running = this.started = this.record = false;
-    this.result = this.dust = this.advice = null;
+    this.running = this.started = this.record = this.retried = false;
+    this.result = this.dust = this.advice = this.wreck = null;
+    this.look = undefined;
+    clearTimeout(this.looking);
+    this.scoreAt = SCORE_AT;
+    this.spares = Number.POSITIVE_INFINITY;
     this.since = this.spare = this.lever = 0;
     this.stand = false;
     this.letGo();
-    if (this.field && this.path) {
-      this.fly = this.was = begin(this.field, this.path);
-      this.lands = comesDown(this.field, this.fly, this.loose);
-    }
+    if (this.field && this.path) this.take({ flies: [begin(this.field, this.path)], inputs: [], help: HELP[this.assist] }, []);
     this.nodes.score.hidden = true;
     this.redraw();
     this.tell();
@@ -478,7 +523,7 @@ export class UchusenLand extends Base {
   private tick = (now: number): void => {
     this.frame = 0;
     if (!this.awake || !this.fly || !this.field) return;
-    const moving = this.running || (this.result !== null && this.since < AFTER);
+    const moving = this.moving;
     // a fast screen asks twice as often as anyone can see: 60 pictures a second are enough
     if (moving && this.last && now - this.last < this.pace.least) {
       this.frame = requestAnimationFrame(this.tick);
@@ -487,14 +532,42 @@ export class UchusenLand extends Base {
     if (moving && this.last) {
       const passed = Math.min(0.1, (now - this.last) / 1000);
       if (this.running) this.pass(passed);
-      else this.since += passed;
+      else {
+        this.since += passed;
+        this.crash();
+      }
       if (this.pace.add(now - this.last) && this.view && "ease" in this.view) this.view.ease();
-      if (this.result && this.since >= SCORE_AT && this.nodes.score.hidden) this.tally();
+      if (this.result && this.since >= this.scoreAt && this.nodes.score.hidden) this.tally();
     }
     this.last = now;
     this.paint(now);
-    if (this.running || (this.result !== null && this.since < AFTER)) this.frame = requestAnimationFrame(this.tick);
+    if (this.moving) this.frame = requestAnimationFrame(this.tick);
   };
+
+  /** The next picture will not be the same as this one. */
+  private get moving(): boolean {
+    return this.running || (this.result !== null && this.since < this.scoreAt + AFTER[this.wreck ? "lost" : "landed"]);
+  }
+
+  /** Goes on with what becomes of a lost craft. */
+  private crash(): void {
+    const { wreck } = this;
+    if (!wreck) return;
+    const [first] = wreckAt(wreck, this.since).bursts;
+    if (first) this.scoreAt = Math.min(LATEST, Math.max(SCORE_AT, first.t + SEEN));
+  }
+
+  /** Looks back a piece at a time, so that the picture goes on meanwhile. */
+  private search(work: ReturnType<typeof lookBack>): void {
+    this.looking = setTimeout(() => {
+      const end = performance.now() + (this.moving ? WORK : MORE);
+      let next = work.next();
+      while (!next.done && performance.now() < end) next = work.next();
+      if (!next.done) return this.search(work);
+      this.look = next.value;
+      if (!this.nodes.score.hidden) this.tally();
+    }, REST);
+  }
 
   /** What the reader asks for now. */
   private input(): Input {
@@ -515,7 +588,12 @@ export class UchusenLand extends Base {
       this.spare -= STEP;
       this.lever = Math.min(1, Math.max(0, this.lever + ((this.keys.has("KeyW") ? 1 : 0) - (this.keys.has("KeyS") ? 1 : 0)) * STEP));
       this.was = this.fly!;
-      this.fly = advance(field, this.was, this.input(), HELP[this.assist]);
+      const input = this.input();
+      this.fly = advance(field, this.was, input, HELP[this.assist]);
+      this.log.flies.push(this.fly);
+      this.log.inputs.push(input);
+      this.levers.push(this.lever);
+      if (this.fly.n % 30 === 0) this.spares = enough(field, this.fly);
       if (this.fly.n % 6 === 0) this.think();
       if (!this.dust && this.fly.power > 0 && clearance(field, this.fly) < DUST[field.landing.stands.kind].from) this.dust = { from: this.fly.n, until: null, at: this.under() };
       if (this.fly.touch) this.finish();
@@ -526,7 +604,7 @@ export class UchusenLand extends Base {
   private think(): void {
     const field = this.field!;
     this.lands = comesDown(field, this.fly!, this.loose);
-    const advice = adviceAt(field, this.fly!, this.lands, this.sides, HELP[this.assist]);
+    const advice = adviceAt(field, this.fly!, this.lands, this.sides, HELP[this.assist], this.spares);
     this.wanted = { say: advice.say, steps: this.wanted.say === advice.say ? this.wanted.steps + 1 : 0 };
     if (!this.advice || this.advice.say === advice.say || this.wanted.steps >= 3) this.advice = advice;
   }
@@ -540,11 +618,25 @@ export class UchusenLand extends Base {
   }
 
   private finish(): void {
-    this.result = scoreOf(this.fly!.touch!, this.field!.landing);
-    this.record = keepBest(this.landing, this.assist, this.result.total);
-    this.dust ??= { from: this.fly!.n, until: null, at: this.under() };
-    this.dust.until = this.fly!.n;
+    const { landing } = this.field!;
+    this.result = scoreOf(this.fly!.touch!, landing);
+    this.record = !this.retried && keepBest(this.landing, this.assist, this.result.total);
+    const { loss } = this.result;
+    if (!loss) this.dust ??= { from: this.fly!.n, until: null, at: this.under() };
+    if (this.dust) this.dust.until = this.fly!.n;
     this.running = false;
+    if (loss) {
+      const { height: tall, radius } = this.rocket![landing.craft];
+      this.wreck = wreckOf(this.field!, this.was!, this.fly!, loss, { tall, radius });
+      this.scoreAt = LATEST;
+      this.search(lookBack(this.field!, this.log));
+      // with less motion there is one picture, of how it ends
+      if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        this.since = LATEST + AFTER.lost;
+        this.crash();
+        this.tally();
+      }
+    }
     this.letGo();
     this.tell();
   }
@@ -574,33 +666,47 @@ export class UchusenLand extends Base {
     if ("show" in view) this.scene(view, width, height, now);
     else {
       nodes.deck.hidden = nodes.lands.hidden = true;
-      view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, field: this.field!, length: this.rocket![this.field!.landing.craft].height, language: this.language });
+      view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, field: this.field!, length: this.rocket![this.field!.landing.craft].height, language: this.language, lost: this.wreck && this.remains(this.wreck).lost });
     }
+  }
+
+  /** What is left of a lost craft, where that is and how it is turned, and the middle of it all. In pieces it has no place of its own any more: then that is their middle. */
+  private remains(wreck: Wreck): { lost: Lost; at: Vec3; turn: Field["stood"]; middle: Vec3 } {
+    const { chunks, bursts, fire, tall, radius } = wreck;
+    const { landing: { stands }, home, along, pivot } = this.field!;
+    const [whole, more] = chunks as [Wreck["chunks"][number], Wreck["chunks"][number]?];
+    const middle = chunks.reduce<Vec3>((sum, { at, turn, from, to, mid }) => add(sum, add(at, turned(turn, [0, 1, 0]), (from + to) / 2 - mid), (to - from) / tall), [0, 0, 0]);
+    const scar = scarOf(wreck);
+    const deck = stands.kind === "deck" ? ([...along, Math.max(...stands.clear.map(([, half]) => half)), stands.hull[2]] as const) : null;
+    return { lost: { home, t: this.since, tall, radius, chunks, bursts, fire, scar: scar && { ...scar, deck } }, at: more ? middle : add(whole.at, turned(whole.turn, [0, 1, 0]), pivot - whole.mid), turn: whole.turn, middle };
   }
 
   /** The 3D picture and the two marks on it. */
   private scene(view: ReplayView, width: number, height: number, now: number): void {
-    const { field, fly, nodes, result } = this;
-    const { landing, home, pivot, stood } = field!;
+    const { field, fly, nodes, result, wreck } = this;
+    const { landing, home, pivot } = field!;
     const { stands } = landing;
     const [all, few] = landing.burning;
-    const { position, lean, lie } = this.now();
-    const nose = noseOf(field!, { lean, lie });
-    const gap = Math.max(0, clearance(field!, { ...fly!, position, lean, lie }));
+    const { position: flown, lean, lie } = this.now();
+    const gap = Math.max(0, clearance(field!, { ...fly!, position: flown, lean, lie }));
+    const left = wreck && this.remains(wreck);
+    const [position, turn] = left ? [left.at, left.turn] : [flown, turnOf(field!, { lean, lie })];
+    const nose = left ? turned(turn, [0, 1, 0]) : noseOf(field!, { lean, lie });
     const [latitude, longitude, high] = metresToPlace(outOf(home, position));
-    const lost = result && result.result !== "landed" ? this.since : null;
-    const [east, south] = field!.along;
     const [u, climb, v] = result ? ([0, 0, 0] as const) : fly!.velocity;
-    Object.assign(this.state, { t: this.path!.tracks[landing.craft]!.t.at(-1)! - landing.from + fly!.n * STEP + this.since, latitude: latitude / RAD, longitude: longitude / RAD, height: high, base: high - pivot * nose[1], speed: Math.hypot(u, climb, v), climb, heading: null, turn: upTo(axisOf(lean), upTo([east * Math.sin(lie), Math.cos(lie), south * Math.sin(lie)], stood)), engines: fly!.power > 0 && !result ? (fly!.power > few / all ? all : few) : 0, phase: "flying" });
+    Object.assign(this.state, { t: this.path!.tracks[landing.craft]!.t.at(-1)! - landing.from + fly!.n * STEP + this.since, latitude: latitude / RAD, longitude: longitude / RAD, height: high, base: high - pivot * nose[1], speed: Math.hypot(u, climb, v), climb, heading: null, turn, engines: fly!.power > 0 && !result ? (fly!.power > few / all ? all : few) : 0, phase: "flying" });
     const aspect = width / height;
     // on a small picture the numbers are across the top. The score comes over the lower part of a narrow one, and over the right of any other
     const small = width <= 640 || height <= 400;
-    const scored = ease(SCORE_AT - 0.6, SCORE_AT + 0.6, this.since);
+    const scored = ease(this.scoreAt - 0.6, this.scoreAt + 0.6, this.since);
     // while the place to land is far below, it is kept over the stick and the lever of a narrow picture
     const foot = small ? (width <= 480 ? mix(0.04, 0.32, gap / (gap + 350)) : 0.04) : 0;
     const covered = [(small ? 80 : 56) / height, width <= 480 ? mix(foot, 0.58, scored) : foot] as const;
     const aside = width <= 480 ? 0 : (scored * Math.min(430, width * 0.6)) / (2 * width);
-    const shot = shotOf({ at: position, nose, gap, view: VIEWS[landing.flip ? "ship" : stands.kind], length: this.rocket![landing.craft].height, pivot, side: this.side, aspect, covered, aside });
+    const view0 = VIEWS[landing.flip ? "ship" : stands.kind];
+    const length = this.rocket![landing.craft].height;
+    const from = { gap, length, pivot, side: this.side, aspect, covered, aside };
+    const shot = left ? this.wreckage(left.middle, position, view0, from) : shotOf({ ...from, at: position, nose, view: view0 });
     const time = fly!.n + this.since / STEP;
     const hand: ByHand = {
       state: this.state,
@@ -608,13 +714,27 @@ export class UchusenLand extends Base {
       shot,
       arms: stands.kind === "tower" ? 1 - ((1 - closedAt(field!, fly!)) * stands.open) / SWING : 0,
       dust: this.dust && { since: (time - this.dust.from) * STEP, lasts: Math.max(5, ((this.dust.until ?? time + 60) - this.dust.from) * STEP), at: this.dust.at, ...DUST[stands.kind] },
-      lost,
+      legs: wreck?.legs.length ? wreck.legs.map(({ out }) => out) : null,
+      lost: left && left.lost,
     };
     view.resize(width, height);
     view.draw(this.line!, this.state.t, 1, { follow: landing.craft, camera: "chase", reader: UNMOVED, hand }, now);
     const deck = stands.kind === "tower" ? stands.rails : stands.deck;
-    this.pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180);
+    this.pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180 && !result);
     this.pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
+  }
+
+  /** The camera on a craft that is lost. It goes on looking as it did, turns from the place to land to where the craft is and then to its fire, and stands farther off for a large one. */
+  private wreckage(whole: Vec3, position: Vec3, view: (typeof VIEWS)["deck" | "tower" | "ship"], from: Omit<Parameters<typeof shotOf>[0], "at" | "nose" | "view">): Shot {
+    const fire = this.wreck!.bursts.find(({ kind }) => kind === "fire");
+    const burns = fire ? ease(fire.t, fire.t + 1.5, this.since) : 0;
+    const middle = fire ? add(whole, add(fire.at, whole, -1), 0.75 * burns) : whole;
+    const [x, y, z] = add(middle, [0, 1, 0], from.pivot - from.length / 2);
+    const wide = fire ? mix(1, Math.max(1, fire.wide / (48 * view.far)), burns) : 1;
+    const away = 1 - ease(0, 2.5, this.since);
+    const { eye, look, ...rest } = shotOf({ ...from, at: [x * away, y, z * away], nose: [0, 1, 0], view: { ...view, low: Math.min(view.low, middle[1] * 0.4, middle[1] - 12), far: view.far * wide } });
+    const off = add([x, y, z], position, -1);
+    return { ...rest, eye: add(eye, off), look: add(look, off) };
   }
 
   /** The flaps of a ship: out while it lies, and each in or out as it tips to that end or that side. They fold as it stands up. */
@@ -651,11 +771,12 @@ export class UchusenLand extends Base {
     set(nodes.numbers.tilt[1], degreesText(result ? 0 : tiltOf(field, fly), language));
     const left = leftIn(field.landing, fly);
     set(nodes.numbers.left[1], kiloText(left, language));
-    nodes.numbers.left[1].classList.toggle("low", left < 1_000);
+    nodes.numbers.left[1].classList.toggle("low", left < 1_000 || this.spares < SPARE);
     const line = this.running && advice;
-    set(nodes.advice, line ? adviceText(advice, language, field.landing.stands.kind) : "");
+    const low = this.spares < SPARE && line && !["low", "out"].includes(line.say) ? `${say(language, "say-low")}${language === "ja" ? "。" : ". "}` : "";
+    set(nodes.advice, line ? low + adviceText(advice, language, field.landing.stands.kind) : "");
     nodes.advice.classList.toggle("good", line !== false && line?.say === "good");
-    nodes.advice.classList.toggle("urgent", line !== false && ["fast", "light", "flip"].includes(line?.say ?? ""));
+    nodes.advice.classList.toggle("urgent", line !== false && ["fast", "light", "flip", "out"].includes(line?.say ?? ""));
     nodes.lands.classList.toggle("good", Math.hypot(...this.lands) <= field.landing.near);
     set(nodes.said, result || this.running ? "" : say(language, this.started ? "paused" : "ready"));
     nodes.hint.hidden = this.started;
@@ -681,12 +802,6 @@ export class UchusenLand extends Base {
     const { language, nodes, assist } = this;
     const { points, result, total, touch } = this.result!;
     const landing: Landing = landingOf(this.landing);
-    const make = (tag: string, text: string, className = ""): HTMLElement => {
-      const node = document.createElement(tag);
-      node.textContent = text;
-      if (className) node.className = className;
-      return node;
-    };
     const known = MEASURES.some((key) => landing.real[key]);
     const table = document.createElement("table");
     const head = table.appendChild(document.createElement("thead")).appendChild(document.createElement("tr"));
@@ -706,22 +821,40 @@ export class UchusenLand extends Base {
       cell("td", `${points[key]} / ${landing.points[key].most}`, null, row);
     }
     const best = bestOf(landing.id, assist);
-    const how = [say(language, "assist", { name: say(language, ASSIST_WORDS[assist]) }), ...(best ? [this.record ? say(language, "first") : say(language, "best", { n: best })] : [])];
+    const how = [say(language, "assist", { name: say(language, ASSIST_WORDS[assist]) }), ...(this.retried ? [say(language, "retried")] : best ? [this.record ? say(language, "first") : say(language, "best", { n: best })] : [])];
     nodes.score.setAttribute("aria-label", this.say(result));
     nodes.score.replaceChildren(
       make("h2", this.say(result)),
       make("p", say(language, "of", { n: total }), "total"),
       make("p", how.join(language === "ja" ? "　" : ". "), "how"),
+      ...(this.wreck ? [this.back(result === "dry")] : []),
       table,
       make("p", `${known ? "" : `${this.say("unknown")} `}${this.say("burn", { n: Math.round(touch.burned), m: landing.burn })}`, "note"),
     );
     nodes.score.hidden = false;
   }
 
+  /** What the look back says, and the button that goes back there. */
+  private back(dry: boolean): HTMLElement {
+    const { language, look, log, field, sides } = this;
+    const box = make("div", "", "back");
+    const lines = look === undefined ? [say(language, "looking")] : lookText(field!, log, look, dry, sides, language);
+    box.append(make("h3", say(language, "look")), ...lines.map((line) => make("p", line)));
+    if (look === undefined) return box;
+    if (look) {
+      const button = make("button", say(language, "again"));
+      button.setAttribute("type", "button");
+      button.addEventListener("click", () => this.retry());
+      box.append(button, make("p", say(language, "again-from", { s: secondsText(Math.min(LEAD, look.n * STEP), language) }), "note"));
+    }
+    box.append(make("p", say(language, "look-how"), "note"));
+    return box;
+  }
+
   /** Tells the page when something other than the flight's own numbers has changed. */
   private tell(): void {
     const { landing, assist } = this;
-    const detail: LandState = { landing, assist, phase: !this.fly ? "loading" : this.result ? "over" : this.running ? "flying" : this.started ? "paused" : "ready", score: this.score, best: bestOf(landing, assist) };
+    const detail: LandState = { landing, assist, phase: !this.fly ? "loading" : this.result ? "over" : this.running ? "flying" : this.started ? "paused" : "ready", score: this.score, best: bestOf(landing, assist), retried: this.retried };
     const key = JSON.stringify(detail);
     if (key === this.told) return;
     this.told = key;

@@ -8,6 +8,9 @@
 - The second stage of the Falcon 9 flight now has a path to orbit. It is calculated from the published times and orbit. ファルコン9の飛行に、第2段が軌道に乗るまでの道すじを加えました。公開された時刻と軌道から計算したものです。
 - Fixed: `seek()` with a time that is not a number gave a black picture. 修正：数でない時刻を `seek()` に渡すと、画面が真っ黒になっていました。
 - Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。
+- A landing that you lose now ends the way it was flown: the rocket breaks up on the deck, falls over, tips into the sea or hits the tower, with a fire as large as the propellant left. Running out of propellant is its own way to lose, with a warning in time. 自分で操縦した着陸に失敗すると、そのときの速さや傾きのとおりの結末になります。ロケットは、甲板で壊れたり、倒れたり、海へ落ちたり、タワーにぶつかったりします。火の大きさは、残った推進剤で変わります。推進剤がなくなって失敗することもあり、その前に知らせます。
+- After a lost landing, a look back says until when it could still be saved and what would have done it, and a button starts there again. 着陸に失敗したあと、いつまでなら間に合ったかと、何をすれば助かったかを振り返りで伝えます。ボタンを押すと、その少し前からもう一度始められます。
+- In the flight view the small picture no longer covers the followed craft when you make it larger: the craft moves to the free part. 飛行の画面で、小さい画面を大きくしても、大きい画面の機体が隠れなくなりました。機体は、空いている側に移ります。
 
 ## [0.47.0] - 2026-12-24
 

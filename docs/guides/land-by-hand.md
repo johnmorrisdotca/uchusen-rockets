@@ -45,7 +45,7 @@ Each control does the same thing at every moment, with every assist and in every
 
 - **Lands here** (over a tower: **Comes down here**) marks where the rocket comes down if nobody steers any more, it stands upright (a ship that lies flat: flips in time) and it brakes in time.
 - **Needed to stop**, beside the lever, shows how much power would bring the rocket down in time if the engine burned from now on. At the top it is almost too late.
-- The line at the top says the most urgent thing: "Too fast", "Flip now", "Too far left", "More power".
+- The line at the top says the most urgent thing: "Too fast", "Flip now", "Too far left", "More power". It also says "Low on propellant" while there is still time. That is when less than 1.2 times what the rest of the way down needs is left, as the package calculates it.
 
 While the rocket falls fast with a weak engine, the air pushes harder than the engine does, and a rocket that leans left moves right. The steering allows for that: left is always left, and the rocket leans whichever way takes it there.
 
@@ -75,7 +75,33 @@ The computer only adds. With `upright` it pulls the rocket back towards upright.
 
 The points fall evenly between the two. A rocket is lost if it is faster than 6 m/s (`falcon-9`) or 4 m/s (the other two), or leans more than 10° or 5°, or stands with a foot over the edge of the deck: tilt and propellant then count for nothing. A rocket that misses the deck or the arms, or hits an arm or the tower, gets 0.
 
+A rocket whose propellant runs out before the end, and that is then lost, is told as "Lost: it ran out of propellant". If the engine goes out just above the deck and the rocket still comes down slowly enough, it has landed.
+
 The best score stays in the reader's browser. Where the browser refuses to store it, it lasts until the page closes.
+
+## When it is lost
+
+The picture goes on from the state the rocket came down in: its speed, its lean, its place and the propellant left.
+
+| How it is lost | What happens |
+| --- | --- |
+| Too fast | the legs fold, the hull breaks on the deck, or falls through the arms, and burns |
+| Leaning too far | it falls over the way it leaned, and burns once it lies |
+| A foot over the edge of the deck | it tips off the deck into the sea |
+| Beside the deck or the arms | it falls into the sea, or on the ground |
+| Against an arm or the tower | it breaks there |
+
+The fire burns on, and its mark stays on the deck or the ground until the next try. Without propellant there is only a small fire. A reader who prefers less motion sees one still picture of the end.
+
+Then comes a short look back. It says until when the rocket could still be saved, and which one thing would have done it: the power, the steering or the flip. The package calculates this by flying the same landing again from earlier and earlier steps, with the computer at that one control and everything else as the reader did it. If the engine was lit much too early or too late, it says that too.
+
+**Try again from here** starts 3 seconds before that moment. A score made that way is marked, and never becomes the best score.
+
+| Figure | Basis |
+| --- | --- |
+| How the rocket falls, tips, slides and floats | calculated: a stiff rod with the rocket's length, width and speed |
+| How wide the ball of fire gets and how long it burns, from the mass of the propellant left | J. B. Gayle and J. W. Bransford, Size and Duration of Fireballs from Propellant Explosions, NASA TM X-53314, 1965. They give a standard error of about 28% for the width and 84% for the time |
+| Where the hull breaks, how fast the pieces fly, the smoke, and the small fire of an empty rocket | no source: this package's own choice |
 
 ## The Falcon 9 landing
 
@@ -157,14 +183,16 @@ import type { LandState, UchusenLand } from "@johnmorrisdotca/uchusen-rockets/la
 
 const land = document.querySelector("uchusen-land") as UchusenLand;
 land.addEventListener("uchusen-land", (event) => {
-  const { phase, assist, score, best } = (event as CustomEvent<LandState>).detail;
-  if (phase === "over") console.log(assist, score, best);
+  const { phase, assist, score, best, retried } = (event as CustomEvent<LandState>).detail;
+  if (phase === "over") console.log(assist, score, best, retried);
 });
 land.play();
 ```
+
+`retried` is true for a landing that was started again from a look back. `retry()` does what **Try again from here** does.
 
 The element has no Start button of its own, so put one on the page that calls `play()`.
 
 ## Performance
 
-The element draws up to 60 frames a second, and 30 if the screen cannot keep up. It draws nothing before the start, while it is paused, off screen or in a hidden tab, or once the smoke has cleared after the landing. It pauses by itself when it leaves the screen or the tab is hidden.
+The element draws up to 60 frames a second, and 30 if the screen cannot keep up. It draws nothing before the start, while it is paused, off screen or in a hidden tab, or some seconds after the score has come. It pauses by itself when it leaves the screen or the tab is hidden.

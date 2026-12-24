@@ -112,6 +112,15 @@ const steer = ({ inside, key }: Seen, dead = 6) => (): void => {
     key(less!, off[i]! > dead ? "keydown" : "keyup");
   }
 };
+/** Lets the craft fall on the middle of the deck from 60 m up, far too fast. */
+const tooFast = ({ land, inside }: Seen): void => {
+  land.play();
+  const { log } = inside as Inside & { log: { flies: Fly[] } };
+  inside.fly = { ...inside.fly!, position: [1, 60, 1], velocity: [0, -40, 0], lean: [0, 0] };
+  log.flies[0] = inside.fly;
+  for (let i = 0; i < 200 && land.score === null; i++) page.frame(1000 / 60);
+  assert.equal(inside.fly!.touch!.on, "deck");
+};
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
 
 beforeEach(() => {
@@ -132,7 +141,7 @@ describe("a landing on the page", () => {
     const seen = await open();
     const { land, told, part, numbers } = seen;
     assert.deepEqual([land.landing, land.assist, land.language, land.playing, land.score], ["falcon-9", "both", "en", false, null]);
-    assert.deepEqual(told.at(-1), { landing: "falcon-9", assist: "both", phase: "ready", score: null, best: null });
+    assert.deepEqual(told.at(-1), { landing: "falcon-9", assist: "both", phase: "ready", score: null, best: null, retried: false });
     assert.equal(part("said").textContent, WORDS.en.ready);
     assert.equal(part("advice").textContent, "");
     assert.equal(part("hint").hidden, false);
@@ -155,7 +164,7 @@ describe("a landing on the page", () => {
     const { touch } = seen.inside.fly!;
     assert.equal(touch!.on, "deck", JSON.stringify(touch));
     assert.ok(land.score! >= 75, `${land.score}`);
-    assert.deepEqual(told.at(-1), { landing: "falcon-9", assist: "both", phase: "over", score: land.score, best: land.score });
+    assert.deepEqual(told.at(-1), { landing: "falcon-9", assist: "both", phase: "over", score: land.score, best: land.score, retried: false });
     assert.equal(land.playing, false);
     assert.equal(part("score").hidden, true, "the score comes when the smoke has begun to clear");
     run(2);
@@ -180,7 +189,7 @@ describe("a landing on the page", () => {
     finish(seen);
     assert.equal(seen.inside.fly!.touch!.on, "sea");
     assert.equal(land.score, 0);
-    run(2);
+    run(3);
     assert.ok(part("score").textContent.includes(WORDS.en.missed));
     const best = told.at(-1)!.best!;
     assert.ok(best >= 75, "the best of this page's earlier landing stays");
@@ -192,7 +201,7 @@ describe("a landing on the page", () => {
     seen.land.setAttribute("assist", "upright");
     seen.land.play();
     finish(seen);
-    run(2);
+    run(3);
     assert.equal(seen.land.score, 0);
     assert.ok(seen.part("score").textContent.includes("Assist: Upright"));
     assert.ok(!/best/i.test(seen.part("score").textContent));
@@ -579,7 +588,7 @@ describe("the pictures", () => {
     const words = picture.children.filter((one) => one.tagName === "text").map((one) => one.textContent);
     assert.deepEqual(words, [WORDS.en.side, WORDS.en.above]);
     assert.ok(part("deck").hidden && part("lands").hidden, "the marks of the 3D picture are not over it");
-    const spot = picture.children.find((one) => one.tagName === "circle")!;
+    const spot = picture.children.filter((one) => one.tagName === "circle").at(-1)!;
     const place = () => [Number(spot.getAttribute("cx")) - 150, 48 - Number(spot.getAttribute("cy"))] as const;
     const off = () => Math.hypot(...place());
     // right is right and away is up
@@ -634,21 +643,48 @@ describe("the pictures", () => {
     assert.deepEqual([renderer.held.shapes.size, renderer.held.materials.size, renderer.held.textures.size], [0, 0, 0]);
   }, 60_000);
 
-  test("a craft that is lost breaks up on the picture", async () => {
+  test("a craft that is lost breaks and burns on the picture, is whole again at the start, and 20 of them take no more of the graphics card than one", async () => {
     page.webgl = true;
     const seen = await open();
-    seen.land.play();
-    finish(seen);
-    const { wardrobe, parts } = (seen.land as unknown as { view: { wardrobe: { loss: { uLeft: { value: number } } }; parts: { booster: { group: { visible: boolean } } } } }).view;
-    run(0.5);
-    assert.ok(wardrobe.loss.uLeft.value < 1 && wardrobe.loss.uLeft.value > 0, `${wardrobe.loss.uLeft.value}`);
-    assert.equal(parts.booster.group.visible, true);
-    run(4);
-    assert.equal(parts.booster.group.visible, false, "nothing of it is left");
-    seen.land.restart();
-    run(0.2);
-    assert.deepEqual([wardrobe.loss.uLeft.value, parts.booster.group.visible], [1, true], "and it is whole again at the start");
+    const { land } = seen;
+    const renderer = renderers.at(-1)!;
+    const { parts } = (land as unknown as { view: { parts: { booster: { group: { visible: boolean } } } } }).view;
+    const remains = () => (land as unknown as { view: { remains: { group: { visible: boolean } } | null } }).view.remains;
+    await until(() => page.frame() + Number(Boolean(remains())) && remains(), "the shapes of a wreck");
+    let [most, held] = [0, [0, 0, 0]];
+    for (let i = 0; i < 20; i++) {
+      land.restart();
+      run(0.1);
+      assert.deepEqual([parts.booster.group.visible, remains()!.group.visible], [true, false], "it is whole at the start");
+      tooFast(seen);
+      run(3, 1000 / 20);
+      assert.deepEqual([parts.booster.group.visible, remains()!.group.visible], [false, true], "in pieces");
+      most = Math.max(most, land.cost.calls);
+      const now = [renderer.held.shapes.size, renderer.held.materials.size, renderer.held.textures.size];
+      if (i) assert.deepEqual(now, held, `crash ${i + 1}`);
+      held = now;
+    }
+    assert.ok(most < 120, `${most} draw calls`);
+    assert.deepEqual([...new Set(renderer.wrong)], [], "numbers that are none");
+    run(20);
+    assert.equal(run(1), 0, "it rests");
+    page.body.replaceChildren();
+    assert.deepEqual([renderer.held.shapes.size, renderer.held.materials.size, renderer.held.textures.size], [0, 0, 0]);
   }, 60_000);
+
+  test("without WebGL the flat picture has the fire, the smoke and the pieces", async () => {
+    const seen = await open();
+    const { land, part } = seen;
+    tooFast(seen);
+    run(2);
+    const [smoke, fire] = part("stage").children[0]!.children.filter((one) => one.tagName === "circle");
+    for (const one of [smoke!, fire!]) assert.ok(Number(one.getAttribute("r")) > 2 && Number(one.getAttribute("cy")) < 92, one.getAttribute("r")!);
+    const ship = part("stage").children[0]!.children.find((one) => one.getAttribute("stroke") === "#ffb347")!;
+    assert.equal(ship.getAttribute("d")!.split("M").length - 1, 3, "three pieces");
+    land.restart();
+    run(0.1);
+    assert.deepEqual([smoke!.getAttribute("r"), ship.getAttribute("d")!.split("M").length - 1], ["0.0", 1]);
+  });
 
   test("when the browser takes WebGL away it opens another picture, and the flat ones after the third time", async () => {
     page.webgl = true;
@@ -675,6 +711,81 @@ describe("the pictures", () => {
     const { y } = marks.find((one) => one.craft === "booster")!;
     assert.ok(y > 0.1 && y < 0.45, `the middle of the craft is ${y} down the picture`);
   }, 60_000);
+});
+
+describe("the look back after a loss", () => {
+  const inBack = (seen: Seen, tag: string): PageNode[] => seen.part("score").all("back")[0]!.children.filter((one) => one.tagName === tag);
+
+  test("says until when it could still be saved, and the button starts there with a score that is not kept", async () => {
+    const seen = await open();
+    const { land, part, told } = seen;
+    const inside = seen.inside as Inside & { look?: { n: number } | null; log: { flies: Fly[] } };
+    land.play();
+    finish(seen);
+    const { best } = told.at(-1)!;
+    run(3);
+    assert.ok(part("score").textContent.includes(WORDS.en.look), part("score").textContent);
+    await until(() => inside.look !== undefined, "the look back");
+    const text = part("score").textContent;
+    for (const words of [/It could still be saved \d+(\.\d)? s before the end, [\d,]+ m above the deck\./, /From there, steering (left|right|towards you|away from you) would have saved it\./, /This starts 3 s before that moment\./]) assert.match(text, words);
+    const { n } = inside.look!;
+    const was = inside.log.flies[n - 180]!;
+    inBack(seen, "button")[0]!.dispatchEvent(new Event("click"));
+    assert.deepEqual(inside.fly, was, "exactly as it was there");
+    assert.deepEqual([land.playing, land.score, part("score").hidden, told.at(-1)!.retried], [true, null, true, true]);
+    finish(seen, steer(seen));
+    run(3);
+    assert.equal(inside.fly!.touch!.on, "deck");
+    assert.ok(land.score! > 60, `${land.score}`);
+    assert.ok(part("score").textContent.includes(WORDS.en.retried));
+    assert.equal(told.at(-1)!.best, best, "the best score stays what it was");
+    // and from the start again everything counts
+    land.restart();
+    assert.equal(told.at(-1)!.retried, false);
+  }, 30_000);
+
+  test("another start stops it, and so does leaving the page", async () => {
+    for (const leave of [(seen: Seen) => seen.land.restart(), () => page.body.replaceChildren()]) {
+      const seen = await open();
+      const inside = seen.inside as Inside & { look?: unknown };
+      seen.land.play();
+      finish(seen);
+      leave(seen);
+      await new Promise((done) => setTimeout(done, 60));
+      assert.equal(inside.look, undefined);
+      page.body.replaceChildren();
+    }
+  });
+
+  test("an engine lit too early runs dry: it is said in time, and it is its own way to lose", async () => {
+    const seen = await open({ assist: "upright" });
+    const { land, part } = seen;
+    const said: string[] = [];
+    const move = steer(seen);
+    land.play();
+    finish(seen, () => {
+      move();
+      (seen.inside as { lever: number }).lever = 0.15;
+      const now = part("advice").textContent;
+      if (now !== said.at(-1)) said.push(now);
+    });
+    const [low, out] = [WORDS.en["say-low"], WORDS.en["say-out"]].map((words) => said.findIndex((one) => one.startsWith(words)));
+    assert.ok(low! >= 0 && out! > low!, JSON.stringify(said));
+    run(6);
+    assert.ok(part("score").textContent.includes(WORDS.en.dry), part("score").textContent);
+    await until(() => inBack(seen, "button")[0], "the look back");
+    assert.match(part("score").textContent, /The engine was lit [\d.]+ s too early\./);
+  }, 30_000);
+
+  test("with less motion there is one picture of how it ended, and the score is there at once", async () => {
+    page.media.add("(prefers-reduced-motion: reduce)");
+    const seen = await open();
+    seen.land.play();
+    finish(seen);
+    assert.equal(seen.part("score").hidden, false);
+    page.frame();
+    assert.equal(run(1), 0);
+  });
 });
 
 test("the element is defined under its name", () => {

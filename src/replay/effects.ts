@@ -1,7 +1,7 @@
 // The fire and the steam of a flight: one long plume behind the engines, clouds where it meets the ground, and the glow of an entry. All of it is a picture, worked out from the time and the air, so that the same moment always looks the same and a jump along the flight needs nothing played through.
 import { AdditiveBlending, BufferGeometry, Color, CustomBlending, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Vector2, Vector3 } from "three";
 
-const NOISE = /* glsl */ `
+export const NOISE = /* glsl */ `
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
   q += dot(q, q.yzx + 33.33);
@@ -17,7 +17,7 @@ float rough(vec2 p) {
   return 0.55 * noise(p) + 0.3 * noise(p * 2.1 + 5.1) + 0.15 * noise(p * 4.7 + 1.7);
 }`;
 
-const OUT = /* glsl */ `
+export const OUT = /* glsl */ `
   #include <tonemapping_fragment>
   #include <colorspace_fragment>`;
 
