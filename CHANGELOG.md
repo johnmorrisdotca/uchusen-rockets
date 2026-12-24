@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Added Shenzhou and Tianzhou, China's crew and cargo ships, each in line, thick-line and painted looks. 中国の有人宇宙船「神舟」と貨物船「天舟」を追加しました。どちらも、細い線、太い線、塗装の3つの見た目があります。
+- Added the X-37B spaceplane, in line, thick-line and painted looks. 無人の宇宙往還機 X-37B を追加しました。細い線、太い線、塗装の3つの見た目があります。
+- Added Buran, alone and on Energia, in line, thick-line and painted looks. ブランを追加しました。単独の姿と、エネルギアに載せた姿があり、どちらも、細い線、太い線、塗装の3つの見た目があります。
+- Fixed: the covers on Energia's boosters are nearly as pale as the boosters, and its front fitting stands where Buran's front joint is, as photographs show. 修正：エネルギアのブースターのカバーを、写真のとおり、ブースターに近い明るい色にしました。前の取り付け金具も、ブランの前の結合部がある位置に移しました。
+
 ## [0.47.0] - 2026-12-24
 
 - Added eighteen rockets, each in line, thick-line and painted looks and with stages that part: Saturn IB with Apollo, New Shepard (flying and landed), Atlas LV-3B with Mercury, Vostok-K, Proton-M, Energia, Long March 2F, Long March 3B, H-IIA, H-IIB, Delta II, LVM3, PSLV-XL, Vega-C, Antares 230, Firefly Alpha, Pegasus XL and Neutron. Neutron is drawn as announced; it has not flown. The Soyuz-FG that carried crews is there too. ロケットを18種類追加しました。どれも、線画、太い線、塗装の見た目があり、段ごとに切り離せます。アポロを載せたサターンIB、New Shepard（飛行中と着陸後）、マーキュリー宇宙船を載せたアトラス LV-3B、ボストークK、プロトンM、エネルギア、長征2号F、長征3号B、H-IIA、H-IIB、デルタII、LVM3、PSLV-XL、Vega-C、Antares 230、Firefly Alpha、Pegasus XL、Neutron です。Neutron はまだ飛んでいないため、発表された姿で描いています。飛行士を運んだソユーズFG も追加しました。
