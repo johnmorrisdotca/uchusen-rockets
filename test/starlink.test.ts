@@ -44,7 +44,7 @@ test("the drawing is the filing's plates, one wing or two, and the code-made mes
   assert.ok(Math.abs(tall(mini) - 4.1) < 0.02);
   assert.equal(mini.parts[0]?.pieces.filter((piece) => piece.kind === "plate" && piece.material === "solar").length, 2);
   for (const built of [v15, mini]) {
-    assert.equal(built.parts[0]?.record.painted, null);
+    assert.equal(built.parts[0]?.record.painted?.file, `starlink-${built.report.variant?.id}-craft.glb`);
     assert.ok(built.svg({ look: "line" }).startsWith("<svg"));
     assert.ok(built.svg({ look: "painted" }).startsWith("<svg"));
     assert.ok(built.glb().bytes.length < 600 * 1024);

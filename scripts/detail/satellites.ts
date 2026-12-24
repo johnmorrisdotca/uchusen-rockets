@@ -3,6 +3,7 @@ import { TIANGONG_1 } from "../../src/data/tiangong1.ts";
 import { VANGUARD_ANTENNA_DIAMETER, VANGUARD_DIAMETER, VANGUARD_SPAN } from "../../src/data/vanguard.ts";
 import { EXPLORER_1 } from "../../src/data/explorer.ts";
 import { LAGEOS_1 } from "../../src/data/lageos.ts";
+import { STARLINK_F9_1, STARLINK_F9_2 } from "../../src/data/starlink.ts";
 import { SPUTNIK_1, SPUTNIK_DIAMETER } from "../../src/data/sputnik.ts";
 import { SPUTNIK_FOOT } from "../../src/model/sputnik.ts";
 import { along, near, type Part, polar, type V3 } from "./kit.ts";
@@ -178,6 +179,90 @@ const bowl = [[0.04, 0], [0.24, 0.045], [0.45, 0.16]] as const;
   part.pipe("engine-metal", [[0, second + 0.1, narrow + 0.62], [0, second + 0.1, narrow + 0.9]], 0.02, "#a9adb1", 8);
 }
 
+/** One Starlink array: panels that fold, a line across the middle of each, and cells on the lit side. */
+function starlinkArray(part: Part, from: number, to: number, high: number, panels: number, halves: number, cells: readonly [number, number]): void {
+  const pitch = (to - from) / panels;
+  for (let i = 0; i < panels; i++) {
+    const [a, b] = [from + i * pitch + Math.sign(pitch) * 0.006, from + (i + 1) * pitch - Math.sign(pitch) * 0.006];
+    part.beam("white", [a, high / 2, 0.015], [b, high / 2, 0.015], high, 0.022, [0, 1, 0], "#a9a69c");
+    for (let j = 0; j < halves; j++)
+      for (const tile of solarTiles([a, (j * high) / halves + 0.012, 0.0275], [b - a, 0, 0], [0, high / halves - 0.024, 0], cells, 0.009)) part.flat(tile.line ? "engine-metal" : "solar", tile.corners, tile.line ? "#7f8796" : "#1d2f66", [0, 0, 1]);
+  }
+}
+
+/** A dish on its arm, open towards the view. */
+function dish(part: Part, [x, y, z]: V3, r: number): void {
+  const at = (ring: number, i: number, off: number): V3 => {
+    const [far, a] = [(r * ring) / 4, (i * Math.PI) / 16];
+    return [x + Math.cos(a) * far, y + Math.sin(a) * far, z + (far * far) / (r * 3.4) + off];
+  };
+  for (let ring = 0; ring < 4; ring++)
+    for (let i = 0; i < 32; i++)
+      for (const face of [1, -1]) {
+        const points = [at(ring, i, face * 0.002), at(ring + 1, i, face * 0.002), at(ring + 1, i + 1, face * 0.002), at(ring, i + 1, face * 0.002)];
+        part.flat("satin", ring ? points : points.slice(0, 3), face > 0 ? "#c9ccd0" : "#8e9195", [0, 0, face]);
+      }
+  part.pipe("engine-metal", [[x, y, z], [x, y, z + r * 0.62]], 0.009, "#a9adb1", 8);
+}
+
+/** F9-1: the bus as the one in the California Science Center, its ribbed side towards the view, and one array of twelve panels. */
+function starlinkF91(part: Part): void {
+  const size = (name: string) => figure(STARLINK_F9_1.facts.sizes?.[name]?.value);
+  const [long, wide, reach, chord] = [size("Bus length"), size("Bus width"), size("Solar array length"), size("Solar array width")];
+  const [half, deep] = [wide / 2, 0.1];
+  const cream = "#e4ddcd";
+  // the plate: its corners stepped in, as the photograph shows
+  const outline: [number, number][] = [[-half + 0.2, 0], [half - 0.3, 0], [half, 0.42], [half, long - 0.3], [half - 0.12, long], [-half + 0.24, long], [-half, long - 0.36], [-half, 0.5]];
+  const plate = (z: number, face: number) => part.flat("white", outline.map(([x, y]): V3 => [x, y, z]), face > 0 ? cream : "#d8d6cf", [0, 0, face]);
+  plate(0.02, 1);
+  plate(0, -1);
+  outline.forEach(([x, y], i) => {
+    const [p, q] = outline[(i + 1) % outline.length];
+    part.beam("white", [x, y, deep / 2], [p, q, deep / 2], 0.014, deep, [q - y, x - p, 0], cream);
+  });
+  // the ribs that stand on it
+  const edge = (y: number): [number, number] => {
+    const xs = outline.flatMap(([x, at], i) => {
+      const [p, q] = outline[(i + 1) % outline.length];
+      return (at - y) * (q - y) < 0 ? [x + ((p - x) * (y - at)) / (q - at)] : [];
+    });
+    return [Math.min(...xs), Math.max(...xs)];
+  };
+  for (let i = 1; i < 11; i++) {
+    const y = (i * long) / 11;
+    const [a, b] = edge(y);
+    part.beam("white", [a, y, 0.055], [b, y, 0.055], 0.01, 0.07, [0, 1, 0], cream);
+  }
+  for (const x of [-0.33, 0, 0.33]) part.beam("white", [x, 0.02, 0.05], [x, long - 0.02, 0.05], 0.01, 0.06, [1, 0, 0], cream);
+  for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) part.beam("white", [a * 0.2, long / 2 + b * 0.22, 0.05], [a * (half - 0.04), long / 2 + b * 0.74, 0.05], 0.01, 0.06, [0, 1, 0], cream);
+  // the grey box in the middle, the two dark struts beside it and the white wiring
+  part.beam("engine-metal", [0.02, long / 2 - 0.2, 0.08], [0.02, long / 2 + 0.2, 0.08], 0.3, 0.1, [1, 0, 0], "#7d8386");
+  for (const turn of [-1, 1]) part.beam("engine-metal", [0.02 - 0.13, long / 2 - turn * 0.18, 0.134], [0.02 + 0.13, long / 2 + turn * 0.18, 0.134], 0.016, 0.012, [0, 1, 0], "#9aa0a3");
+  for (const y of [long / 2 - 0.36, long / 2 - 0.84]) part.pipe("soot", [[-0.2, y, 0.11], [0.22, y, 0.11]], 0.014, "#2b2d30", 10);
+  for (const x of [-0.14, 0.16]) part.pipe("white", [[x, 0.3, 0.095], [x * 1.4, 0.8, 0.1], [x * 0.7, 1.12, 0.1], [x * 1.9, 1.5, 0.1], [x * 1.2, 1.95, 0.1], [x * 1.7, 2.5, 0.095]], 0.007, "#f1ede2", 6);
+  // two silver tanks along the far edge, the thruster and the dark heads of the instruments round the rim
+  for (const x of [-half - 0.035, -half - 0.115]) part.pipe("satin", [[x, 1.62, 0.05], [x, 1.65, 0.05], [x, 2.05, 0.05], [x, 2.08, 0.05]], 0.042, "#c3c1ba", 18);
+  part.pipe("soot", [[-half, long / 2, 0.05], [-half - 0.09, long / 2, 0.05], [-half - 0.13, long / 2, 0.05]], 0.085, "#1c1d1f", 24, 0.1);
+  for (const [x, y] of [[-half - 0.02, 0.36], [-half - 0.02, long - 0.52], [half - 0.05, long + 0.05], [-0.1, -0.01]] as const) {
+    part.ball("soot", [x, y, 0.08], 0.085, "#1f2022", 24);
+    part.beam("soot", [x, y - 0.06, 0.03], [x, y + 0.06, 0.03], 0.12, 0.06, [1, 0, 0], "#2b2d30");
+  }
+  for (const [x, y, arm] of [[-half + 0.06, long + 0.02, long - 0.2], [half - 0.16, 0.075, 0.25]] as const) {
+    part.beam("engine-metal", [x, y, 0.04], [x + (y > 1 ? 0.13 : -0.04), arm, 0.04], 0.05, 0.04, [1, 0, 0], "#b7b0a0");
+    part.beam("engine-metal", [x, y - 0.05, 0.03], [x, y + 0.05, 0.03], 0.1, 0.05, [1, 0, 0], "#b7b0a0");
+    dish(part, [x, y, 0.08], 0.165);
+  }
+  starlinkArray(part, half, half + reach, chord, 12, 2, [4, 8]);
+}
+
+/** F9-2: the filing's plate, and its two arrays with cells. No picture read here shows how its panels fold, so no folds are drawn. */
+function starlinkF92(part: Part): void {
+  const size = (name: string) => figure(STARLINK_F9_2.facts.sizes?.[name]?.value);
+  const [long, wide, reach, chord] = [size("Bus length"), size("Bus width"), size("Solar array length"), size("Solar array width")];
+  part.beam("white", [0, 0, 0.05], [0, long, 0.05], wide, 0.1, [1, 0, 0], "#dedcd4");
+  for (const side of [-1, 1]) starlinkArray(part, (side * wide) / 2, side * (wide / 2 + reach), chord, 1, 1, [48, 16]);
+}
+
 const NONE = "Drawn here from the sourced sizes and judged from photographs. No name or mark is drawn.";
 export const SATELLITES: readonly Detail[] = [
   { file: "sputnik-1-craft", title: "Sputnik 1", changes: NONE, make: sputnik },
@@ -185,4 +270,6 @@ export const SATELLITES: readonly Detail[] = [
   { file: "explorer-1-craft", title: "Explorer 1", changes: NONE, make: explorer },
   { file: "vanguard-1-craft", title: "Vanguard 1", changes: NONE, make: vanguard },
   { file: "tiangong-1-craft", title: "Tiangong-1", changes: NONE, make: tiangong },
+  { file: "starlink-f9-1-craft", title: "Starlink F9-1", changes: NONE, make: starlinkF91 },
+  { file: "starlink-f9-2-craft", title: "Starlink F9-2", changes: "Drawn here from the sizes in the operator's filing. No name or mark is drawn.", make: starlinkF92 },
 ];
