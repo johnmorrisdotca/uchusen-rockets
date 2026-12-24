@@ -81,7 +81,7 @@ async function falcon(variant: string): Promise<Rocket> {
     flame: "kerosene",
     mate: first.height,
     pad: "stand",
-    booster: { pieces: booster, file: `falcon-9-${variant}-first-stage.glb`, height: first.height, radius: r, bells: bellsOf(booster), tiled: false, folding: true, hull: [[r, 0], [r, first.height]], board: [[-r - 0.75, first.height - 7.6, 0.9], [-r - 0.2, 0, 0.3]] },
+    booster: { pieces: booster, file: `falcon-9-${variant}-first-stage.glb`, height: first.height, radius: r, bells: bellsOf(booster), tiled: false, folding: true, hull: [[r, 0], [r, first.height]], board: [[-r - 1.15, first.height - 1.6, 1.5], [-r - 0.35, 0, 0.35]] },
     ship: { pieces: ship, file: null, height: body + fairing.height, radius: r, bells: bellsOf(ship), tiled: false, folding: false, hull: [[r, 0], [r, body]], board: [[-r - 0.6, body - 1, 0.8], [-r, -second.joint, 0.2]] },
   };
 }

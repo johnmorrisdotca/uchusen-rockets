@@ -1,5 +1,5 @@
 // The fire and the steam of a flight: one long plume behind the engines, clouds where it meets the ground, and the glow of an entry. All of it is a picture, worked out from the time and the air, so that the same moment always looks the same and a jump along the flight needs nothing played through.
-import { AdditiveBlending, BufferGeometry, Color, CustomBlending, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Vector3 } from "three";
+import { AdditiveBlending, BufferGeometry, Color, CustomBlending, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Vector2, Vector3 } from "three";
 
 const NOISE = /* glsl */ `
 float hash(vec2 p) {
@@ -194,10 +194,12 @@ uniform float uAge;
 uniform float uBurst;
 uniform float uReach;
 uniform vec3 uWind;
+uniform vec2 uHearth;
 varying vec2 vCorner;
 varying float vAlpha;
 varying float vSeed;
 varying float vLow;
+varying float vFire;
 void main() {
   // each puff is born while the engines blow at the ground, rolls out along it and rises slowly
   float age = uAge - seed.x * uBurst;
@@ -213,6 +215,8 @@ void main() {
   vCorner = position.xy;
   vSeed = seed.z * 37.0;
   vLow = position.y * size + middle.y;
+  vec3 off = middle + vec3(position.x * size * 0.6, position.y * size * 0.8 - uHearth.x, 0.0);
+  vFire = 1.0 / (1.0 + dot(off, off) / (uHearth.y * uHearth.y));
   // a puff that has rolled up to the eye clears away
   vAlpha = smoothstep(30.0, 190.0, -view.z) * step(0.0, age) * smoothstep(0.0, 1.2, age) * (1.0 - smoothstep(life * 0.45, life, age));
   gl_Position = projectionMatrix * view;
@@ -228,6 +232,7 @@ varying vec2 vCorner;
 varying float vAlpha;
 varying float vSeed;
 varying float vLow;
+varying float vFire;
 ${NOISE}
 void main() {
   float r = length(vCorner);
@@ -237,7 +242,7 @@ void main() {
   if (alpha < 0.004) discard;
   vec3 n = normalize(vec3(vCorner + (lumps - 0.5) * 0.9, sqrt(max(0.05, 1.0 - r * r))));
   float lit = 0.5 + 0.5 * dot(n, uToSun);
-  vec3 colour = 0.82 * (uSun * lit * lit + uSky) / 3.14159 + uFire * (1.0 - smoothstep(0.0, 0.8, r));
+  vec3 colour = 0.82 * (uSun * lit * lit + uSky) / 3.14159 + uFire * vFire * (1.0 - smoothstep(0.0, 0.8, r));
   gl_FragColor = vec4(colour, alpha);${OUT}
 }`;
 
@@ -260,12 +265,17 @@ export class Cloud {
       fragmentShader: CLOUD_FRAGMENT,
       transparent: true,
       depthWrite: false,
-      uniforms: { uAge: { value: -1 }, uBurst: { value: 1 }, uReach: { value: 1 }, uThick: { value: 0 }, uWind: { value: new Vector3() }, uSun: { value: new Color() }, uSky: { value: new Color() }, uFire: { value: new Color() }, uToSun: { value: new Vector3(0, 0, 1) } },
+      uniforms: { uAge: { value: -1 }, uBurst: { value: 1 }, uReach: { value: 1 }, uThick: { value: 0 }, uHearth: { value: new Vector2(0, 1e6) }, uWind: { value: new Vector3() }, uSun: { value: new Color() }, uSky: { value: new Color() }, uFire: { value: new Color() }, uToSun: { value: new Vector3(0, 0, 1) } },
     });
     this.mesh = new Mesh(shape, material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 4;
     this.mesh.visible = false;
+  }
+
+  /** Where the fire is that lights the steam: its height, and how far its light reaches, metres. */
+  hearth(high: number, reach: number): void {
+    (this.mesh.material.uniforms.uHearth!.value as Vector2).set(high, reach);
   }
 
   /** `age` is the seconds since the plume first met the ground, `burst` how long it did, `reach` how far the cloud rolls, metres. */
@@ -293,6 +303,7 @@ varying vec2 vCorner;
 varying float vAlpha;
 varying float vSeed;
 varying float vLow;
+varying float vFire;
 void main() {
   // fixed to the world: the same few wisps over and over, every ${WISP_BOX} m, thinning out before one has to jump
   vec2 off = mod(seed.xy * ${WISP_BOX}.0 - uAt.xz + ${WISP_BOX / 2}.0, ${WISP_BOX}.0) - ${WISP_BOX / 2}.0;
@@ -303,6 +314,7 @@ void main() {
   vCorner = position.xy;
   vSeed = seed.z * 37.0;
   vLow = 100.0;
+  vFire = 1.0;
   vAlpha = uMuch * smoothstep(20.0, 160.0, -view.z) * smoothstep(${WISP_BOX / 2}.0, ${(WISP_BOX * 0.3).toFixed(1)}, length(off));
   gl_Position = projectionMatrix * view;
 }`;

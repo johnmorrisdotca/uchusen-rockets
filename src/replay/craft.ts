@@ -3,8 +3,8 @@ import { BufferGeometry, Color, type DataTexture, DoubleSide, Float32BufferAttri
 import { loadModel } from "../element/modelFile.ts";
 import { dress, noiseTexture, placeSkin, skinOf } from "../element/surface.ts";
 import { MATERIALS, type MaterialName } from "../model/materials.ts";
-import { meshOf, type PartMesh, type Piece } from "../model/pieces.ts";
 import { turnOf } from "../model/moves.ts";
+import { meshOf, type PartMesh, type Piece } from "../model/pieces.ts";
 import { anglesOf, type RocketPose } from "../pose.ts";
 import { RAD } from "./place.ts";
 

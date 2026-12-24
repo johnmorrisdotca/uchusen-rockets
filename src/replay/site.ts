@@ -120,13 +120,20 @@ export function tanks(wardrobe: Wardrobe): Group {
   return drawn(farm.pieces(), wardrobe).group;
 }
 
-/** Two walls with the flames let out between them, and what holds the stage over them: only something to stand on, no drawing of a real pad. `top` is where the engines' end is. */
+/** A plain round pad for a rocket that does not leave from Starbase: a concrete apron, and a ring on six legs with the flames let out under it. It is not a model of a real pad. `top` is where the engines' end is. */
 export function stand(wardrobe: Wardrobe, top: number): Group {
-  const box = (material: "concrete" | "dark", x: readonly [number, number], y: readonly [number, number], z: readonly [number, number]): Piece => ({ kind: "plate", material, frame: { o: [0, (y[0] + y[1]) / 2, 0], u: [1, 0, 0], v: [0, 0, 1], w: [0, 1, 0] }, outline: [[x[0], z[0]], [x[1], z[0]], [x[1], z[1]], [x[0], z[1]]], thickness: y[1] - y[0] });
-  const pieces = [1, -1].flatMap((side) => {
-    const across = (from: number, to: number): [number, number] => (side > 0 ? [from, to] : [-to, -from]);
-    return [box("concrete", across(3.2, 7), [0, top - 0.8], [-11, 11]), box("dark", across(1.7, 5), [top - 0.8, top + 0.6], [-1.1, 1.1])];
-  });
+  const ring = top - 0.5;
+  const pieces: Piece[] = [
+    { kind: "lathe", material: "concrete", profile: [[46, -0.6], [46, 0.1], [45.6, 0.3], [0, 0.3]], segs: 96 },
+    // what the flames have blackened, and the cone that turns them outwards
+    { kind: "lathe", material: "soot", profile: [[11, 0.3], [11, 0.34], [2.9, 0.36], [0, ring * 0.45]], segs: 48 },
+    { kind: "lathe", material: "steel", profile: [[2.35, ring - 0.9], [4.3, ring - 0.9], [4.3, ring], [2.35, ring], [2.35, ring - 0.9]], segs: 48 },
+  ];
+  for (let k = 0; k < 6; k++) {
+    const turn = ((k + 0.5) / 6) * 2 * Math.PI;
+    const at = (away: number): [number, number] => [Math.sin(turn) * away, Math.cos(turn) * away];
+    pieces.push({ kind: "lathe", material: "concrete", profile: [[0.62, 0.3], [0.62, ring - 0.9]], at: at(3.6), segs: 16 }, { kind: "lathe", material: "dark", profile: [[0.32, ring], [0.32, top + 0.5], [0, top + 0.5]], at: at(2.6), segs: 10 });
+  }
   return drawn(pieces, wardrobe).group;
 }
 

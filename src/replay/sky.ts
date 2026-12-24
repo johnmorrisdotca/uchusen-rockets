@@ -1,7 +1,7 @@
 // Everything far away, in one look at each pixel: the Earth with its land, sea, cloud and night lights, the air that scatters the Sun's light, the Sun itself. The same shader makes the picture and the reflections on the hull. Distances are kilometres; the eye's height comes in from double-precision numbers, so the horizon is steady from two metres up to a few Earths away.
-import { BufferGeometry, ClampToEdgeWrapping, DataTexture, DataUtils, Float32BufferAttribute, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix3, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SRGBColorSpace, type Texture, Vector2, Vector3 } from "three";
-import { NEAR_REACH } from "./ground.ts";
+import { BufferGeometry, ClampToEdgeWrapping, DataTexture, DataUtils, Float32BufferAttribute, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix3, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SRGBColorSpace, type Texture, Vector2, Vector3, Vector4 } from "three";
 import { AIR_KM, airTable, EARTH_KM, MIE, MIE_KM, RAYLEIGH, RAYLEIGH_KM, TABLE_ANGLES, TABLE_HEIGHTS } from "./air.ts";
+import { NEAR_REACH } from "./ground.ts";
 
 /** Half the drone ship's length and width where the water meets it, metres. */
 const HULL = [42.4, 15.25] as const;
@@ -55,6 +55,8 @@ uniform float uTime;
 // where a craft comes down on the sea, metres from the low clouds' middle; how far the foam reaches there and how much of it there is
 uniform vec2 uSpot;
 uniform vec2 uFoam;
+// engines that burn low over the sea by night: where they are, metres from the low clouds' middle and over the sea, and how bright
+uniform vec4 uBlaze;
 // the way a ship lying there points, or nothing
 uniform vec2 uHull;
 uniform float uHigh;
@@ -245,6 +247,7 @@ void main() {
     float bare = wet * (1.0 - cloud);
     vec3 face = up;
     float crest = 0.0;
+    vec2 blaze = vec2(0.0);
 #ifndef ROUND
     if (bare > 0.0 && ground < 60.0) {
       vec2 p = (uFromLow + uLowTurn * seen * (ground / stretch) * 1000.0).xz;
@@ -256,13 +259,20 @@ void main() {
       face = normalize(up - uEarth * (vec3(slope.x, 0.0, slope.y) * uLowTurn));
       vec2 q = vec2(0.8 * p.x + 0.6 * p.y, 0.8 * p.y - 0.6 * p.x);
       crest = smoothstep(0.34, 0.62, noise(q * vec2(0.05, 0.13) + uTime * 0.05) * rough(q * vec2(0.35, 0.8) - uTime * 0.1)) * (1.0 - smoothstep(0.5, 3.0, dot_)) * bare * 0.35;
+      if (uBlaze.w > 0.0) {
+        vec3 to = vec3(uBlaze.x - p.x, uBlaze.y, uBlaze.z - p.y);
+        float off = dot(to, to) + 30.0;
+        vec3 wave = normalize(vec3(-slope.x, 1.0, -slope.y));
+        vec3 from = to / sqrt(off);
+        blaze = uBlaze.w / off * vec2(max(dot(from, wave), 0.0), pow(max(dot(normalize(from - uLowTurn * seen), wave), 0.0), mix(70.0, 14.0, smoothstep(0.4, 5.0, dot_))));
+      }
       p -= uSpot;
       float far = length(p);
       if (uFoam.y > 0.0 && far < uFoam.x * 1.6) {
         float torn = rough(p * 0.055 + uTime * 0.02);
         float reach = far / uFoam.x + (torn - 0.5) * 0.35;
         float lace = smoothstep(0.32, 0.62, rough(p * 0.16 - uTime * 0.05));
-        crest = max(crest, uFoam.y * bare * (smoothstep(1.0, 0.25, reach) * mix(lace, 1.0, smoothstep(0.7, 0.1, reach)) + 0.7 * exp(-pow((reach - 1.0) * 9.0, 2.0))));
+        crest = max(crest, uFoam.y * bare * (smoothstep(1.0, 0.25, reach) * mix(lace, 1.0, smoothstep(0.7, 0.1, reach)) + 0.7 * lace * exp(-pow((reach - 1.0) * 6.0, 2.0))));
       }
       if (dot(uHull, uHull) > 0.0 && far < 70.0) {
         // the water breaks along the hull, ${HULL[0] * 2} m by ${HULL[1] * 2} m at the waterline
@@ -278,7 +288,8 @@ void main() {
     float glint = pow(max(dot(half_, face), 0.0), mix(90.0, 260.0, smoothstep(0.0, 40.0, ground)));
     vec3 lit = base * (sun * max(high, 0.0) + sky) / 3.14159;
     lit = mix(lit, base * 0.55 * (sun * max(high, 0.0) + sky) / 3.14159 + min(mirror, 0.4) * uLight * mix(vec3(0.075, 0.115, 0.17), vec3(0.035, 0.07, 0.13), sqrt(max(dot(reflect(round, face), up), 0.0))) * smoothstep(-0.1, 0.25, high) + sun * glint * (0.25 + 3.0 * mirror) * mix(1.0, 0.3, smoothstep(1500.0, 9000.0, ground)) * step(0.0, high), bare);
-    lit = mix(lit, vec3(0.6, 0.66, 0.69) * (sun * max(high, 0.0) + sky) / 3.14159, min(crest, 0.92));
+    lit += vec3(1.0, 0.5, 0.2) * bare * (0.012 * blaze.x + (0.05 + mirror) * blaze.y);
+    lit = mix(lit, vec3(0.6, 0.66, 0.69) * (sun * max(high, 0.0) + sky + vec3(1.0, 0.5, 0.2) * blaze.x) / 3.14159, min(crest, 0.92));
     lit = mix(lit, vec3(0.86) * (sun * max(high * 0.85 + 0.1, 0.0) + sky * 1.4) / 3.14159, cloud);
     float night = 1.0 - smoothstep(-0.14, 0.02, high);
     // the sea at night has a little of the sky in it, more the flatter one looks: it can be told from the sky
@@ -345,8 +356,12 @@ void main() {
     float bloom = 0.012 / (1.0 + pow(off / 0.012, 2.0)) + 0.0016 / (1.0 + pow(off / 0.07, 2.0));
     colour += through * uLight * (disc * 60.0 + bloom * 9.0 * uDisc);
   }
-  // for the reflections alone: a little light from the stars and a faint band where the air ends, so that a hull at night still shows its shape
-  colour += uLeast * vec3(0.7, 0.85, 1.15) * (0.3 + 1.6 * exp(-pow((seen.y - 0.05) * 4.5, 2.0)));
+  // a little light from the stars and a faint band where the air ends, so that a hull at night still shows its shape: in the reflections, and low down in the sky itself
+  vec3 least = uLeast * vec3(0.7, 0.85, 1.15) * (0.3 + 1.6 * exp(-pow((seen.y - 0.05) * 4.5, 2.0)));
+#ifndef ROUND
+  least *= vec3(0.55, 0.85, 1.4) * (ground < 0.0 ? 1.0 : 0.5);
+#endif
+  colour += least;
   gl_FragColor = vec4(colour, 1.0);
 #ifndef ROUND
   #include <tonemapping_fragment>
@@ -414,6 +429,7 @@ function uniformsOf() {
     uTime: { value: 0 },
     uSpot: { value: new Vector2() },
     uFoam: { value: new Vector2() },
+    uBlaze: { value: new Vector4() },
     uHull: { value: new Vector2() },
     uHigh: { value: 1 },
     uLift: { value: 0 },

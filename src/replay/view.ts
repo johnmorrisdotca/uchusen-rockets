@@ -1,5 +1,5 @@
 // The picture of the flight view. Two passes: what is far (the Earth, the air, the Sun, stars and the track, in kilometres from the eye), and then, over it, what is near (the craft, the tower, flames, in metres from the followed craft). Every place is worked out in double precision first and only differences go to the graphics card, so nothing shakes. It draws when it is told to and never by itself.
-import { ACESFilmicToneMapping, BoxGeometry, Color, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Scene, ShadowMaterial, CircleGeometry, SphereGeometry, MeshBasicMaterial, SRGBColorSpace, TextureLoader, Vector3, type WebGLRenderTarget, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, BoxGeometry, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type WebGLRenderTarget } from "three";
 import { PartPlumes, PlumeKit } from "../element/plumes.ts";
 import { pickBells } from "../engines.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
@@ -7,7 +7,7 @@ import type { CraftState, Ending, FlightPath, Vehicle } from "../flightpath/type
 import type { Vec3 } from "../physics/vector.ts";
 import { pixelRatioFor } from "../pixels.ts";
 import { darkness, EARTH_KM, hazeBetween, throughAir } from "./air.ts";
-import { between, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, sideAt, type Sides, sidesOf, type Spot, spotsOf, type Subject, tremble } from "./cameras.ts";
+import { between, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, type Sides, type Spot, type Subject, sideAt, sidesOf, spotsOf, tremble } from "./cameras.ts";
 import { endOf, type Timeline, trackOf } from "./clock.ts";
 import { drawn, drop, type Mover, moves, painted, turnParts, Wardrobe } from "./craft.ts";
 import { Cloud, EntryGlow, Plume, Wisps } from "./effects.ts";
@@ -85,6 +85,8 @@ export class ReplayView {
   private camera = new PerspectiveCamera(34, 1, 1, 60_000);
   private sun = new DirectionalLight("#ffffff", 1);
   private fill = new HemisphereLight("#8fb2e8", "#7fa3dc", 0);
+  /** Burning engines close to the ground, as light on what stands there. */
+  private blaze = new PointLight("#ff9b52", 0);
   private around = new Scene();
   private pmrem: PMREMGenerator;
   private reflections: WebGLRenderTarget | null = null;
@@ -112,7 +114,7 @@ export class ReplayView {
   private pad: Frame = frameAt(0, 0, 0);
   private padTurn = 0;
   /** The pad and the places where the craft come down: the low clouds are laid out round the nearest. */
-  private lands: { place: Frame; craft?: "ship" | "booster"; end: number; ending?: Ending }[] = [];
+  private lands: { place: Frame; craft?: "ship" | "booster"; end: number; ending?: Ending; /** When its flame first reached the water. */ wet: number }[] = [];
   /** The sea where a craft comes down, unseen: it only hides what is under water. */
   private water: Mesh<CircleGeometry, MeshBasicMaterial>;
   private towerEye: Frame = frameAt(0, 0, 0);
@@ -168,7 +170,7 @@ export class ReplayView {
     for (let i = 1; i < this.water.geometry.attributes.position!.count; i++) this.water.geometry.attributes.position!.setZ(i, -1.4);
     this.water.renderOrder = -5;
     this.site.add(this.shade);
-    this.near.add(this.sun, this.sun.target, this.fill, this.site, this.wisps.mesh, this.cloud.mesh, this.water);
+    this.near.add(this.sun, this.sun.target, this.fill, this.blaze, this.site, this.wisps.mesh, this.cloud.mesh, this.water);
     if (options.earth) this.pictures(options.earth, anisotropy);
   }
 
@@ -295,9 +297,11 @@ export class ReplayView {
     }
     this.ways = [new Way(path, "ship", "#ffc46b"), new Way(path, "booster", "#7fd0ff")];
     for (const way of this.ways) this.globe.add(way.mesh);
-    this.lands = [{ place: this.pad, end: 0 }, ...(["ship", "booster"] as const).filter((craft) => path.tracks[craft]).map((craft) => {
+    this.lands = [{ place: this.pad, end: 0, wet: 0 }, ...(["ship", "booster"] as const).filter((craft) => path.tracks[craft]).map((craft) => {
       const last = craftAt(path, craft, endOf(path, craft));
-      return { place: frameAt(last.latitude, last.longitude, 0), craft, end: last.t, ending: path.tracks[craft]!.ending };
+      let wet = last.t;
+      while (last.t - wet < 15 && craftAt(path, craft, wet).base < 35) wet -= 0.25;
+      return { place: frameAt(last.latitude, last.longitude, 0), craft, end: last.t, ending: path.tracks[craft]!.ending, wet };
     })];
     if (this.afloat) {
       const last = craftAt(path, "booster", endOf(path, "booster"));
@@ -447,13 +451,13 @@ export class ReplayView {
     uniforms.uLow.value = ease(62, 28, eyeKm);
     uniforms.uTime.value = Math.abs(t) % 5_000;
     const nearest = (among: typeof this.lands) => among.map((one) => ({ one, away: sizeOf(into(here, one.place.at)) })).sort((x, y) => x.away - y.away)[0]!.one;
-    const { place: spot, ending, end } = nearest(this.lands);
+    const { place: spot, ending, end, wet } = nearest(this.lands);
     // one layer of clouds serves the pad and all the sea near it, so that nothing jumps on the way
     const land = nearest(this.lands.filter(({ place }) => place === this.pad || sizeOf(into(this.pad, place.at)) > 200_000)).place;
     const off = into(land, spot.at);
     uniforms.uSpot.value.set(off[0], off[2]);
     // the engines tear the water open, and the foam spreads and thins once they are out
-    if (ending === "splashdown") uniforms.uFoam.value.set(14 + 40 * ease(end - 6, end + 1, t) + 45 * (1 - Math.exp(-Math.max(0, t - end) / 9)), ease(end - 6, end - 2, t) * mix(1, 0.45, ease(end + 3, end + 40, t)));
+    if (ending === "splashdown") uniforms.uFoam.value.set(14 + 40 * ease(wet, end + 1, t) + 45 * (1 - Math.exp(-Math.max(0, t - end) / 9)), ease(wet, wet + 3, t) * mix(1, 0.45, ease(end + 3, end + 40, t)));
     else uniforms.uFoam.value.set(1, 0);
     uniforms.uHull.value.set(ending === "landed" ? Math.cos(this.deckTurn) : 0, ending === "landed" ? -Math.sin(this.deckTurn) : 0);
     this.water.visible = ending !== undefined && ending !== "caught";
@@ -489,6 +493,10 @@ export class ReplayView {
     star.uOver!.value = uniforms.uOver.value;
     (star.uEye!.value as Vector3).set(...turnInto(here, [eye[0] / 1000, eye[1] / 1000, eye[2] / 1000]));
 
+    // how dark it is here, 0 to 1
+    const dark = ease(0.1, -0.1, sunHere[1]);
+    uniforms.uLeast.value = 0.01 * dark * ease(20_000, 5_000, state.height) * (1 - back);
+
     // the light on what is near
     const light = throughAir(state.height / 1000, sunHere[1]);
     const lit = Math.max(...light);
@@ -519,7 +527,8 @@ export class ReplayView {
     this.wardrobe.haze.uRange.value = Math.max(1, away);
     this.reflect(here, sun, sunHere[1], state.height, now);
 
-    this.stand(path, here, t, states, light);
+    this.stand(path, here, t, states, light, dark);
+    this.burn(path, here, t, states, shot.eye, land, dark);
     this.mark(states, here, height);
 
     this.renderer.info.reset();
@@ -572,7 +581,7 @@ export class ReplayView {
   }
 
   /** Stands the craft, the tower, the flames and the glow where they are at this moment. */
-  private stand(path: FlightPath, here: Frame, t: number, states: Record<"ship" | "booster", CraftState>, light: readonly [number, number, number]): void {
+  private stand(path: FlightPath, here: Frame, t: number, states: Record<"ship" | "booster", CraftState>, light: readonly [number, number, number], dark: number): void {
     const joined = t < path.parted;
     this.wardrobe.loss.uLeft.value = 1;
     const seconds = Math.abs(t) % 5_000;
@@ -623,7 +632,7 @@ export class ReplayView {
     for (const { mesh } of [this.cloud, this.wisps]) {
       const { uniforms } = mesh.material;
       uniforms.uSun!.value.setRGB(light[0] * SUN, light[1] * SUN, light[2] * SUN);
-      uniforms.uSky!.value.setRGB(0.32, 0.44, 0.62).multiplyScalar(SUN * 0.32 * Math.max(...light));
+      uniforms.uSky!.value.setRGB(0.32, 0.44, 0.62).multiplyScalar(SUN * (0.32 * Math.max(...light) + 0.05 * dark));
       (uniforms.uToSun!.value as Vector3).copy(this.sun.position).sub(this.sun.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
     }
 
@@ -639,7 +648,23 @@ export class ReplayView {
       set(this.afloat, here, this.sea);
       this.afloat.rotateY(this.deckTurn);
     }
-    this.clouds(here, t);
+    this.clouds(here, t, dark);
+  }
+
+  /** The light that engines burning close to the ground throw on the hull, the tower and the sea. By day the Sun is far brighter. */
+  private burn(path: FlightPath, here: Frame, t: number, states: Record<"ship" | "booster", CraftState>, eye: Vec3, land: Frame, dark: number): void {
+    const craft = t < path.parted || (states.booster.engines > 0 && states.booster.base < states.ship.base) ? "booster" : "ship";
+    const state = states[craft];
+    const strong = dark * Math.sqrt(state.engines / 3) * ease(320, 40, state.base);
+    this.sky.uniforms.uBlaze.value.w = 0;
+    this.blaze.intensity = strong * 2_600;
+    if (!strong) return;
+    // the flame itself is under the engines, where the hull cannot see it: the light comes from the steam and the water round it
+    const at = this.parts[craft]!.group.position;
+    const side = unit([eye[0] - at.x, 0, eye[2] - at.z]);
+    this.blaze.position.set(at.x + side[0] * 24, at.y - state.height + Math.max(5, state.base * 0.8), at.z + side[2] * 24);
+    const under = into(land, frameAt(state.latitude, state.longitude, 0).at);
+    this.sky.uniforms.uBlaze.value.set(under[0], Math.max(5, state.base * 0.5), under[2], strong * 6_000);
   }
 
   /** The upper stage of a rocket whose path is only the first stage's: it goes on ahead along the way the stack pointed when they parted, its engine lit after a few seconds, until it is out of sight. Both only fall in that time, so the first stage's own path is what it is measured from. */
@@ -665,14 +690,14 @@ export class ReplayView {
   }
 
   /** The steam of the launch, and what the last engines blow up where a craft comes down. */
-  private clouds(here: Frame, t: number): void {
+  private clouds(here: Frame, t: number, dark: number): void {
     const { uniforms } = this.cloud.mesh.material;
     (uniforms.uWind!.value as Vector3).set(-2.4, 0, -1.2);
     const big = this.rocket!.pad === "tower" ? 1 : 0.45;
-    const back = this.lands.find(({ end, ending }) => ending !== "lost" && ending !== undefined && t > end - 8 && t < end + 60);
+    const back = this.lands.find(({ end, ending, wet }) => ending !== "lost" && ending !== undefined && t > Math.min(end - 8, wet) && t < end + 60);
     if (!back) this.cloud.set(t + 1.5, 9, 210 * big, 0.6);
     else if (back.ending === "landed") this.cloud.set(t - back.end + 5.5, 5, 40, 0.3);
-    else if (back.ending === "splashdown") this.cloud.set(t - back.end + 6, 6, 62, 0.5);
+    else if (back.ending === "splashdown") this.cloud.set(t - back.wet, back.end - back.wet, 62, 0.5 * mix(1, 0.45, dark * ease(back.end, back.end + 5, t)));
     else this.cloud.set(t - back.end + 7.5, 6, 85, 0.42);
     const place = back?.place ?? this.pad;
     set(this.cloud.mesh, here, back?.ending === "landed" ? { ...place, at: outOf(place, [0, DECK, 0]) } : place);
@@ -681,7 +706,8 @@ export class ReplayView {
       const sun = uniforms.uSun!.value as Color;
       sun.lerp(new Color().setScalar((sun.r + sun.g + sun.b) / 3), 0.55);
     }
-    const fire = back ? 0.25 * ease(back.end - 7, back.end - 5, t) * ease(back.end + 0.5, back.end - 0.5, t) : ease(-1, 1, t) * ease(16, 5, t);
+    const fire = back ? mix(0.25, 2.2, dark) * ease(Math.min(back.wet, back.end - 7), Math.min(back.wet, back.end - 7) + 1.5, t) * ease(back.end + 0.5, back.end - 0.5, t) : ease(-1, 1, t) * ease(16, 5, t);
+    this.cloud.hearth(6, back ? mix(1e6, 16, dark) : 1e6);
     uniforms.uFire!.value.setRGB(1.6 * fire, 0.62 * fire, 0.2 * fire);
   }
 
