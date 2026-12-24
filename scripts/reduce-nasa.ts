@@ -366,6 +366,41 @@ function drawPanels(buckets: Map<string, Triangles>, { of, cell, line }: NonNull
   buckets.set("line", lines);
 }
 
+/** Draws solar panels from their corners: a border, then cells and lines inside it, each tile cut where the panel's own corner is. */
+function drawPlates(buckets: Map<string, Triangles>, { panels, across, edge, line, facing, cuts }: NonNullable<NasaRecipe["plates"]>): void {
+  const fresh = (name: string): Triangles => {
+    const t: Triangles = { positions: [], normals: [], uvs: [] };
+    buckets.set(name, t);
+    return t;
+  };
+  const [cells, lines] = [fresh("cell"), fresh("line")];
+  for (const { from, u, v } of panels) {
+    const border = solarTiles(from, u, v, [1, 1], edge);
+    const [a, b, , d] = (border.find((tile) => !tile.line) as Tile).corners;
+    const side = (p: Tile["corners"][0]) => p.map((c, k) => c - a[k]) as [number, number, number];
+    for (const tile of [...border.filter((one) => one.line), ...solarTiles(a, side(b), side(d), across, line)]) {
+      let shape: (readonly number[])[] = [...tile.corners];
+      for (const { at, out } of cuts) {
+        const past = (p: readonly number[]) => p.reduce((sum, c, k) => sum + (c - at[k]) * out[k], 0);
+        shape = shape.flatMap((p, i) => {
+          const q = shape[(i + 1) % shape.length];
+          const [x, y] = [past(p), past(q)];
+          const kept = x <= 0 ? [p] : [];
+          return x * y < 0 ? [...kept, p.map((c, k) => c + ((q[k] - c) * x) / (x - y))] : kept;
+        });
+      }
+      const to = tile.line ? lines : cells;
+      const turn = facing[2] * (u[0] * v[1] - u[1] * v[0]) + facing[0] * (u[1] * v[2] - u[2] * v[1]) + facing[1] * (u[2] * v[0] - u[0] * v[2]) < 0;
+      for (let k = 1; k + 1 < shape.length; k++)
+        for (const p of turn ? [shape[0], shape[k + 1], shape[k]] : [shape[0], shape[k], shape[k + 1]]) {
+          to.positions.push(...p);
+          to.normals.push(...facing);
+          to.uvs.push(0, 0);
+        }
+    }
+  }
+}
+
 async function runRecipe(recipe: NasaRecipe): Promise<void> {
   const parts = new Map<string, Map<string, Triangles>>();
   const paints = new Map<string, Paint>();
@@ -550,6 +585,10 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
       continue;
     }
     if (recipe.panels) drawPanels(buckets, recipe.panels);
+    if (recipe.plates) {
+      drawPlates(buckets, recipe.plates);
+      for (const name of ["cell", "line"]) paints.set(name, { name, colour: recipe.colours?.[name] ?? [0.72, 0.72, 0.74], image: null });
+    }
     for (const t of buckets.values()) agree(t);
     // with finishes there is no picture: each material's number stands in its corners' coordinates, which keeps the materials apart while the part is simplified
     const kinds = [...buckets.keys()];
@@ -691,7 +730,7 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
 }
 
 try {
-  for (const recipe of [...NASA_RECIPES, ...PART_RECIPES]) if (only.size === 0 || only.has(recipe.id)) await runRecipe(recipe);
+  for (const recipe of [...NASA_RECIPES, ...PART_RECIPES]) if ((only.size === 0 || only.has(recipe.id)) && recipe.parts.some(wanted)) await runRecipe(recipe);
 } finally {
   await browser.close();
 }

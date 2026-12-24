@@ -1,6 +1,8 @@
 // What is taken from each of NASA's models, and how: where each part begins, how its triangles reach this package's convention, which marks are painted out and which materials are left out. Scales come from the sourced sizes.
 // Every mark was found by looking: at the file's pictures, then at the result from every side. These models are NASA's; no logo, insignia, flag or lettering is shipped.
 import type { Finish } from "./detail/kit.ts";
+
+type V3 = readonly [number, number, number];
 import { placer } from "./model-recipes.ts";
 import { starlinkPlaces } from "./starlink-wings.ts";
 import { SPECK_FLOOR } from "./trim-specks.ts";
@@ -71,6 +73,8 @@ export interface NasaRecipe {
   sort?: (material: string, centre: readonly number[], node: string, piece: PieceBox) => string;
   /** Flat panels the file has as plain boxes, square to its axes, to be drawn as cells with lines between them: the materials (after `sort`) that are panels, how long about a cell is and how wide a line, in metres. Their faces take the materials "cell" and "line". */
   panels?: { of: RegExp; cell: readonly [number, number]; line: number };
+  /** Solar panels drawn from their corners, where the file has one plate for many: each runs from `from` along `u` and `v`, in metres where the part stands, `across` cells each way, in a border `edge` wide with lines `line` wide. What lies beyond a `cut` (a point on it and the direction away from the panel) is left out. Their faces take the materials "cell" and "line", which need a colour. */
+  plates?: { panels: readonly { from: V3; u: V3; v: V3 }[]; across: readonly [number, number]; edge: number; line: number; facing: V3; cuts: readonly { at: V3; out: V3 }[] };
   /** A material's picture at this share of its size. */
   pictureScale?: Readonly<Record<string, number>>;
   /** The largest picture a part may have, in pixels on a side. */
@@ -307,6 +311,16 @@ const ROMAN: NasaPart = {
     [n[0], n[1], n[2]] = [n[2], -n[0], -n[1]];
   },
 };
+// The array's plate, from the file's corners: three columns, 68.3 and 69.6 of the file's units wide, each joined at -22.1, which makes six panels of about 2.3 by 3 m. NASA's press kit gives six of about 2 by 3 m. Two corners are cut. They stand 2 cm off the plate's own back, which the file has in the same plane.
+const romanAt = (x: number, z: number): V3 => [z * ROMAN_SCALE, (ROMAN_AFT - x) * ROMAN_SCALE, -60.84 * ROMAN_SCALE];
+const ROMAN_ARRAY: NonNullable<NasaRecipe["plates"]> = {
+  panels: [68.01, -22.1].flatMap((x) => [-103.51, -34.8, 34.8].map((z, i) => ({ from: romanAt(x, z), u: [([68.71, 69.6, 68.71][i] as number) * ROMAN_SCALE, 0, 0] as V3, v: [0, 90.1 * ROMAN_SCALE, 0] as V3 }))),
+  across: [8, 11],
+  edge: 0.03,
+  line: 0.014,
+  facing: [0, 0, -1],
+  cuts: [-1, 1].map((side) => ({ at: romanAt(-112.2, side * 43.11), out: [side * 61.1, 60.4, 0] as V3 })),
+};
 
 // Starlink V3, from the MIT model named in NOTICE.md: the bus, one panel and one yoke, its two wings built by `starlink-wings.ts`. Its metres are kept; it is stood on the thruster's end of the bus, its back towards +Z.
 const STARLINK_V3: NasaPart = {
@@ -500,9 +514,11 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     files: [`${FOLDER}/parts-et.glb`, `${FOLDER}/parts-srb.glb`],
     title: "Shuttle Parts (Hi-Res)",
     source: page("nasa-3d-models-shuttle-parts-hi-res"),
-    changes: "reduced; rescaled to the sourced lengths; stood upright; its materials made into one picture; its pictures shrunk",
+    changes: "reduced; rescaled to the sourced lengths; stood upright; the tank's nose cap made dark and its spike bare metal, as in photographs; its materials made into one picture; its pictures shrunk",
     parts: [EXTERNAL_TANK, SRB],
     partOf: (_centre, _material, _node, file) => (file.endsWith("parts-et.glb") ? EXTERNAL_TANK : SRB),
+    // photographs of the tank's nose show a dark cap with a bare metal spike, where the file has cream
+    colours: { et_top_nose: [0.035, 0.026, 0.02], et_top_nose2: [0.035, 0.026, 0.02], et_top_tip: [0.55, 0.55, 0.56] },
     pictureScale: { [`${FOLDER}/parts-srb.glb/srb all`]: 0.4 },
     atlas: 1536,
     quality: 0.78,
@@ -666,10 +682,12 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     files: [`${FOLDER}/roman-a.glb`],
     title: "Nancy Grace Roman Space Telescope 3D Model (A)",
     source: "https://science.nasa.gov/3d-resources/nancy-grace-roman-space-telescope-a/",
-    changes: "reduced from 301,586 triangles; rescaled so the primary mirror is the sourced 2.4 m; stood on its bus; the cells drawn over the solar array's plate left out and the plate given their near-black blue; its other plain colours kept. The file has no pictures and no lettering: it carried no mark to remove.",
+    changes: "reduced from 301,586 triangles; rescaled so the primary mirror is the sourced 2.4 m; stood on its bus; its solar array's plate drawn as the six panels it stands for, with fewer and larger cells, in the copper brown of NASA's photographs; its other plain colours kept. The file has no pictures and no lettering: it carried no mark to remove.",
     parts: [ROMAN],
-    partOf: (_centre, material) => (/^Afta-solar\d+$/.test(material) ? null : ROMAN),
-    colours: { "Afta-solartop-base": [0.008, 0.011, 0.045] },
+    partOf: (_centre, material) => (/^Afta-solar(\d+|top-base)$/.test(material) ? null : ROMAN),
+    plates: ROMAN_ARRAY,
+    // dark brown cells and copper lines (NASA's KSC-20260821-PH-SPX01_0004)
+    colours: { cell: [0.047, 0.016, 0.01], line: [0.3, 0.162, 0.077] },
     trimBelow: SPECK_FLOOR,
     looseWeld: true,
     freeBorders: true,
@@ -917,12 +935,13 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     files: [`${FOLDER}/redstone-3-freedom-7.glb`],
     title: "Freedom 7",
     source: "https://science.nasa.gov/3d-resources/redstone-3-freedom-7/",
-    changes: "Reduced from 163,880 triangles; rescaled so the length is the early-years table's 2.9 m and the width is its 1.9 m, and stood on the heat shield. Looked at from NASA's picture and from the result: the file has no pictures and no lettering. It carried no mark to remove. NASA's copy leaves its materials all one grey, and that grey is kept.",
+    changes: "Reduced from 163,880 triangles; rescaled so the length is the early-years table's 2.9 m and the width is its 1.9 m, and stood on the heat shield. Looked at from NASA's picture and from the result: the file has no pictures and no lettering. It carried no mark to remove. NASA's copy leaves its materials all one grey, so they are given plain dark colours judged from photographs.",
     parts: [FREEDOM],
     partOf: () => FREEDOM,
     looseWeld: true,
     freeBorders: true,
     trimBelow: SPECK_FLOOR,
+    colours: { Freedom7_blinn2S: [0.03, 0.03, 0.035], Freedom7_lambert: [0.2, 0.2, 0.2], Freedom7_lamber1: [0.09, 0.09, 0.1], Freedom7_blinn5S: [0.09, 0.09, 0.1], blinn3SG: [0.1, 0.1, 0.1], Freedom7_anisotr: [0.02, 0.03, 0.04], Freedom7_lamber2: [0.05, 0.06, 0.07], Freedom7_blinn6S: [0.09, 0.09, 0.1] },
     atlas: 128,
     quality: 0.62,
   },
