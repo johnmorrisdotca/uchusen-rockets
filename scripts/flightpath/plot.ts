@@ -144,10 +144,11 @@ function sheet(facts: FlightFacts, path: FlightPath): string {
   const W = 1800;
   const end = path.end;
   const near = path.tracks.booster ? span("booster")[1] : path.parted;
-  const firstEnd = Math.min(end, Math.max(near, events.find((one) => one.id === "seco")?.t ?? near) + 60);
+  const both = Math.max(near, events.find((one) => one.id === "seco")?.t ?? near) + 60;
+  const firstEnd = end - both > 300 ? both : end;
   let y = 150;
   let out = "";
-  const long = end - firstEnd > 300;
+  const long = end > firstEnd;
   if (long) {
     out += map(70, y, 1660, 640, "Ground track, the whole flight", [-180, 180], [-60, 60], 0, end, false);
     y += 720;
@@ -160,6 +161,11 @@ function sheet(facts: FlightFacts, path: FlightPath): string {
     out += map(940, y, 790, 420, "The ship's last 15 minutes", a2, u2, end - 900, end, true);
   }
   y += 500;
+  if (!long && path.tracks.ship) {
+    const [a3, u3] = frame(ground("ship", 0, end), 1660, 420, 1.2);
+    out += map(70, y, 1660, 420, "The ship's way", a3, u3, 0, end, true);
+    y += 500;
+  }
   out += chart(70, y, 790, 360, "height", 0, firstEnd, "Height of the craft's middle from liftoff, km", crafts, undefined, true) + chart(940, y, 790, 360, "speed", 0, firstEnd, "Speed over the ground from liftoff, km/h");
   y += 440;
   if (long) {
@@ -174,10 +180,10 @@ function sheet(facts: FlightFacts, path: FlightPath): string {
     y += 380;
   };
   if (path.tracks.booster) last("booster", 40);
-  if (long && path.tracks.ship) last("ship", 40);
+  if (path.tracks.ship) last("ship", 40);
   const key = crafts.map((one, i) => `<path d="M${70 + i * 130} 78h28" stroke="${COLOUR[one]}" stroke-width="3"/><text x="${104 + i * 130}" y="83" font-size="15" fill="${INK.text}">${NAME[one]}</text>`).join("");
   const kx = 70 + crafts.length * 130 + 20;
-  const kinds = `${dot(kx, 78, "#191919", false, 2.4)}<text x="${kx + 10}" y="83" font-size="15" fill="${INK.text}">read off the webcast</text>${dot(kx + 190, 78, INK.text, false, 4.5)}<text x="${kx + 202}" y="83" font-size="15" fill="${INK.text}">event, flown time</text>${dot(kx + 350, 78, INK.text, true, 4.5)}<text x="${kx + 362}" y="83" font-size="15" fill="${INK.text}">event, planned time</text>${dot(kx + 525, 78, INK.second, true, 4.5)}<text x="${kx + 537}" y="83" font-size="15" fill="${INK.text}">event, worked out</text>`;
+  const kinds = `${dot(kx, 78, "#191919", false, 2.4)}<text x="${kx + 10}" y="83" font-size="15" fill="${INK.text}">height or speed from a source</text>${dot(kx + 235, 78, INK.text, false, 4.5)}<text x="${kx + 247}" y="83" font-size="15" fill="${INK.text}">event, flown time</text>${dot(kx + 395, 78, INK.text, true, 4.5)}<text x="${kx + 407}" y="83" font-size="15" fill="${INK.text}">event, planned time</text>${dot(kx + 570, 78, INK.second, true, 4.5)}<text x="${kx + 582}" y="83" font-size="15" fill="${INK.text}">event, worked out</text>`;
   const words = `Everything on the lines is calculated between the points. ${path.within ? `Furthest from a reading: ${path.within.speed} km/h and ${path.within.height} km.` : "No reading of height and speed exists for this flight."}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y}" viewBox="0 0 ${W} ${y}" font-family="Helvetica, Arial, sans-serif"><rect width="${W}" height="${y}" fill="${INK.surface}"/><text x="70" y="44" font-size="26" font-weight="700" fill="${INK.text}">${esc(facts.id)}</text>${key}${kinds}<text x="70" y="112" font-size="15" fill="${INK.second}">${esc(words)}</text>${out}</svg>`;
 }

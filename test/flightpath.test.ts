@@ -24,8 +24,17 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
   "starship-flight-10": { cutoff: { at: 800, high: 192, low: 2, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 410, ship: 3990 } },
   // its perigee is given as 5 km by the speeds and -15 km by the heights; the ship was lost over the Indian Ocean at 59 km
   "starship-flight-9": { cutoff: { at: 800, high: 189, low: -5, inclination: 26.5, within: 13 }, ship: { latitude: -26, longitude: 60, within: 10 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 376, ship: 2808 } },
+  // both ships broke up on the way: how far each had come was only seen from the ground, over the Bahamas and the Turks and Caicos
+  "starship-flight-8": { cutoff: { at: 500, high: 146, low: -3600, inclination: 26.4, within: 15 }, ship: { latitude: 24, longitude: -82, within: 4 }, booster: { latitude: 25.9961, longitude: -97.1544, within: 0.001 }, ends: { booster: 422, ship: 575 } },
+  "starship-flight-7": { cutoff: { at: 510, high: 146, low: -3170, inclination: 26.4, within: 15 }, ship: { latitude: 22.5, longitude: -76, within: 4 }, booster: { latitude: 25.9961, longitude: -97.1544, within: 0.001 }, ends: { booster: 415, ship: 683 } },
+  // the booster came down 32 km from the pad
+  "starship-flight-6": { cutoff: { at: 800, high: 190, low: 8, inclination: 26.3, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.95, longitude: -96.835, within: 0.05 }, ends: { booster: 411, ship: 3924 } },
   // where the ship came down is only given as the Indian Ocean
   "starship-flight-5": { cutoff: { at: 800, high: 212, low: -15, inclination: 26.2, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.9961, longitude: -97.1544, within: 0.001 }, ends: { booster: 416, ship: 3940 } },
+  // north-west of Australia
+  "starship-flight-4": { cutoff: { at: 800, high: 213, low: -15, inclination: 26.8, within: 8 }, ship: { latitude: -17, longitude: 106, within: 8 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 444, ship: 3957 } },
+  // the ship was lost at 65 km, probably near 26 S and 70 E; its perigee, as given, would have had it lower by then
+  "starship-flight-3": { cutoff: { at: 800, high: 234, low: -50, inclination: 26.5, within: 15 }, ship: { latitude: -26, longitude: 70, within: 3 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 421, ship: 2981 } },
   // 650 km from the pad and roughly due east of Charleston
   "falcon-9-starlink-2019": { booster: { latitude: 32.7, longitude: -75.78, within: 0.35 }, ends: { booster: 504 } },
 };

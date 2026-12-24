@@ -12,7 +12,7 @@ import { fitReturn, flyReturn, type ReturnFacts } from "./booster.ts";
 import { type FlightFacts, NAMES } from "./flights.ts";
 import { type AnyLeg, packLegs } from "./record.ts";
 import { type DescentFacts, fitDescent, flyDescent, type Leg } from "./ship.ts";
-import { type Control, type Here, hereAt } from "./sim.ts";
+import { type Control, fly, type Here, hereAt } from "./sim.ts";
 import { ease, type Values } from "./solve.ts";
 
 export interface Fitted {
@@ -51,8 +51,11 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
     shipReadings: read.ship.filter(([t]) => t > climb.staging + 1 && t <= (facts.shipReadingsTo ?? Number.POSITIVE_INFINITY)),
     ...(log ? { log: `${log} climb` } : {}),
   };
-  const known = facts.like && new URL(`./fitted/${facts.like}.json`, import.meta.url);
-  const like: Fitted = known && existsSync(known) ? (JSON.parse(readFileSync(known, "utf8")) as Fitted) : {};
+  const fitOf = (id: string | undefined): Fitted => {
+    const known = id && new URL(`./fitted/${id}.json`, import.meta.url);
+    return known && existsSync(known) ? (JSON.parse(readFileSync(known, "utf8")) as Fitted) : {};
+  };
+  const like: Fitted = { ...fitOf(facts.like), ...(facts.climbLike ? { climb: fitOf(facts.climbLike).climb } : {}) };
   // with no readings of its own, its ways down start from the other flight's too
   const from: Fitted = { ...like, ...(facts.readings ? { back: undefined, descent: undefined } : {}), ...last };
   fitted.climb ??= fitClimb({ ...climbFacts, ...(from.climb ? { from: from.climb } : {}) });
@@ -90,7 +93,13 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
     const ship = flyShip(climbFacts, up, start, leanEnd, 2, (one) => rising.push(one));
     const legs: AnyLeg[] = [{ kind: "flown", states: rising, control: ship.control, belly: downrange(heading) }];
     if (facts.lost !== undefined) {
-      if (facts.lost > ship.state.t) legs.push({ kind: "coast", from: ship.state, until: facts.lost });
+      if (facts.lost > ship.state.t) {
+        // no engine and no control: it holds the way it lay, and feels the air as a ship that turns over in it would
+        const control: Control = { ...ship.control, thrust: () => 0, body: () => ({ axial: 4e-4, side: 0, flat: 2e-3 }) };
+        const states = [ship.state];
+        fly(ship.state, facts.lost, 2, control, (one) => states.push(one));
+        legs.push({ kind: "flown", states, control, belly: downrange(heading) });
+      }
       tracks.ship = { pivot: climb.ship.pivot, ending: "lost", basis: basisOf(facts, read, "s"), engines: facts.engines.s ?? [], legs: pack("ship", legs) };
     }
     if (facts.descent) {
