@@ -228,6 +228,8 @@ Each drone ship and pad is drawn with a Falcon 9 Block 5 first stage standing on
 | `recovery-ship` `bob` Bob, `doug` Doug | 85 by 18 m. Twins that tow the drone ships and lift fairings from the sea; Bob's crane is laid towards the bow, Doug's towards the stern | 2021 |
 | `recovery-ship` `shannon` Shannon | 49.85 by 10.97 m. A lifting frame at the stern, a deck for a helicopter, and a Dragon capsule aboard | 2018, with SpaceX |
 | `recovery-ship` `megan` Megan | 52 by 11 m. Shannon's twin | 2016, with SpaceX; retired in 2025 |
+| `china-recovery-ship` `linghangzhe` Linghangzhe | 144 by 50 m. A tall frame over the deck, with wires that catch a stage by its hooks; the frame's height is judged from photographs | 2026-07-10, first catch |
+| `china-recovery-ship` `xingji-guihang` Xingji Guihang | 100 by 42 m and 6.5 m deep. A clear deck between two walls | 2025, delivered |
 | `landing-zone` `lz-1` Cape Canaveral | 85.95 m across. Painted dark, with a white ring at its edge and a yellow one inside | 2015-12-22, first landing; retired in 2025 |
 | `landing-zone` `lz-2` Cape Canaveral | 85.95 m across. No photograph seen shows its paint: plain concrete | 2018-02-06, first landing |
 | `landing-zone` `lz-4` Vandenberg | 91.44 m across, as planned. Pale bare concrete on a low mound, and a road 12.19 m wide | 2018-10-07, first landing |

@@ -79,3 +79,12 @@ export const RECOVERY_SHIP_VARIANTS: readonly Variant[] = [
   helper("shannon", "Shannon", said("2018", "wikipedia-mv-shannon", { brief: "first year with SpaceX", note: "Built in 2009. Called GO Navigator until 2022." }), "It meets a Dragon capsule in the sea. The frame at its stern lifts the capsule aboard, and a helicopter can land on it.", { "Hull length": m(49.85, "wikipedia-mv-shannon"), "Hull width": m(10.97, "wikipedia-mv-shannon"), "Hull depth": m(3.66, "wikipedia-mv-shannon") }, true),
   helper("megan", "Megan", said("2016", "wikipedia-mv-megan", { brief: "first year with SpaceX", note: "Launched in 2010. Called GO Searcher until 2022." }), "Shannon's twin, for the same work. Retired in June 2025. The two are drawn alike but for their length.", { "Hull length": m(52, "wikipedia-mv-megan"), "Hull width": m(11, "wikipedia-mv-megan"), "Hull depth": m(3.66, "wikipedia-mv-megan", { note: "12 feet." }) }, true),
 ];
+
+const B = "baird-interstellar-return" as const;
+const C = "china-in-space-linghangzhe" as const;
+const chinese = (id: string, name: string, firstUse: Figure<string>, note: string, sizes: NonNullable<Variant["facts"]["sizes"]>): Variant => ({ ...helper(id, name, firstUse, note, sizes), rocket: "china-recovery-ship" });
+
+export const CHINA_RECOVERY_SHIP_VARIANTS: readonly Variant[] = [
+  chinese("linghangzhe", "Linghangzhe", said("2026-07-10", "chinadaily-sea-catch", { brief: "first catch", note: "The first stage of Long March 10B, on its first flight. The ship was delivered in late 2025, before its frame was put on." }), "Its name is also given as Pathfinder. It does not have a stage land on its deck: hooks on the stage catch wires stretched across the tall frame, and the wires move on rails to meet it. How high the frame is, and where the wires lie, are judged from photographs.", { "Hull length": m(144, C), "Hull width": m(50, C, { note: "Taken as the width over the orange boxes on its sides." }) }),
+  chinese("xingji-guihang", "Xingji Guihang", said("2025", B, { brief: "delivered", note: "The review of it is from January 2026, after its delivery." }), "Its name means Interstellar Return. It is a barge that holds its own place at sea, made for the first stage of iSpace's Hyperbola-3. Its landing deck lies between two walls that shield what is behind them.", { "Hull length": m(100, B), "Hull width": m(42, B), "Hull depth": m(6.5, B) }),
+];

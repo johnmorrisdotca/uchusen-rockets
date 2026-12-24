@@ -9,7 +9,7 @@ type Point = readonly [number, number];
 const SIDES = [1, -1] as const;
 const SPACE: Frame = { o: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] };
 
-interface Hull {
+export interface Hull {
   length: number;
   beam: number;
   /** Heights: the deck, the top of the dark paint, and the water it floats at. */
@@ -21,20 +21,25 @@ interface Hull {
   /** Where the side starts to round in to the bow, and how far the bow leans out over the water. */
   round: number;
   rake: number;
+  /** The paint under the band and over it. */
+  paint?: readonly [MaterialName, MaterialName];
+  /** A bluff, round bow. */
+  bluff?: boolean;
 }
 
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** A ship's hull as one skin: from the keel up the side, over the bulwark and across the deck. The bow is fine at the water and full at the rail. */
-function hull(h: Hull): Piece[] {
+export function hull(h: Hull): Piece[] {
   const [aft, fore] = [-h.length / 2, h.length / 2];
   const [half, high] = [h.beam / 2, h.top(fore)];
+  const [under, upper] = h.paint ?? ["hull-navy", "house-white"];
   const stem = (y: number) => fore - h.rake * (1 - Math.min(1, y / high)) ** 1.25;
   const wide = (x: number, y: number) => {
     const up = Math.min(1, Math.max(0, (y - 1) / (high - 1)));
     const from = mix(h.round - h.length * 0.1, h.round, up);
     const t = Math.min(1, Math.max(0, (x - from) / (stem(y) - from)));
-    return half * (1 - t ** mix(1.7, 2.3, up)) ** mix(1, 0.55, up);
+    return half * (1 - t ** (h.bluff ? 2.2 : mix(1.7, 2.3, up))) ** (h.bluff ? 0.5 : mix(1, 0.55, up));
   };
   const even = Array.from({ length: 7 }, (_, i) => aft + ((h.round - h.length * 0.1 - aft) * i) / 6);
   const bow = Array.from({ length: 18 }, (_, i) => mix(h.round - h.length * 0.1, fore, Math.sin(((i + 1) / 18) * (Math.PI / 2))));
@@ -61,7 +66,7 @@ function hull(h: Hull): Piece[] {
     }
   };
   const over = ([x, y, z]: Vec3): Vec3 => [x, y, -z];
-  const paint = (row: number): MaterialName => (row < 4 || row === 8 ? "hull-navy" : "house-white");
+  const paint = (row: number): MaterialName => (row < 4 || row === 8 ? under : upper);
   for (let i = 0; i + 1 < columns.length; i++)
     for (let row = 0; row < 9; row++) {
       const [a, b, c, d] = [columns[i][row], columns[i + 1][row], columns[i + 1][row + 1], columns[i][row + 1]];
@@ -69,7 +74,7 @@ function hull(h: Hull): Piece[] {
       face(paint(row), over(d), over(c), over(b), over(a));
     }
   for (let row = 0; row < 8; row++) if (row !== 6 && row !== 7) face(paint(row), columns[0][row], columns[0][row + 1], over(columns[0][row + 1]), over(columns[0][row]));
-  face("house-white", columns[0][6], columns[0][7], over(columns[0][7]), over(columns[0][6]));
+  face(upper, columns[0][6], columns[0][7], over(columns[0][7]), over(columns[0][6]));
   const box: Point[] = [[aft, 0], [stem(0), 0], [fore, high], [aft, h.top(aft)]];
   const out: Piece[] = [...skins].map(([material, facets]): Plate => ({ kind: "plate", material, frame: SPACE, outline: box, thickness: h.beam, sheet: true, plain: true, only: "mesh", facets }));
   // the drawing's own hull: two flat outlines
@@ -77,19 +82,19 @@ function hull(h: Hull): Piece[] {
     const side = stations.filter((x, i) => i % 2 === 0 || x === aft).map((x): Point => [Math.min(x, stem(y)), wide(Math.min(x, stem(y)), y)]);
     return [...side, [stem(y), 0], ...side.map(([x, z]): Point => [x, -z]).reverse()];
   };
-  out.push({ ...slab("hull-navy", plan(h.band), 0, h.band), only: "drawing" }, { ...slab("house-white", plan(h.deck), h.band, h.deck), only: "drawing" });
+  out.push({ ...slab(under, plan(h.band), 0, h.band), only: "drawing" }, { ...slab(upper, plan(h.deck), h.band, h.deck), only: "drawing" });
   return out;
 }
 
 const radome = (x: number, z: number, y: number, r: number): Piece[] => [cyl("house-white", [x, z], r * 0.35, y - r * 2.1, y - r * 0.6, 10), revolve("house-white", [x, z], [[0.001, y - r * 0.95], [r * 0.8, y - r * 0.9], [r * 0.98, y - r * 0.5], [r, y], [r * 0.87, y + r * 0.5], [r * 0.5, y + r * 0.87], [0.001, y + r]], 24)];
-const ball = (x: number, z: number, y: number, r: number): Piece => revolve("house-white", [x, z], Array.from({ length: 11 }, (_, i): Point => [Math.max(0.001, r * Math.sin(0.5 + ((Math.PI - 0.5) * i) / 10)), y - r * Math.cos(0.5 + ((Math.PI - 0.5) * i) / 10)]), 32);
+export const ball = (x: number, z: number, y: number, r: number): Piece => revolve("house-white", [x, z], Array.from({ length: 11 }, (_, i): Point => [Math.max(0.001, r * Math.sin(0.5 + ((Math.PI - 0.5) * i) / 10)), y - r * Math.cos(0.5 + ((Math.PI - 0.5) * i) / 10)]), 32);
 /** Rails round a level outline. */
-const fence = (outline: readonly Point[], y: number, tall = 1.1, step = 1.8, skip = -1): Piece[] => outline.flatMap(([x, z], i) => {
+export const fence = (outline: readonly Point[], y: number, tall = 1.1, step = 1.8, skip = -1): Piece[] => outline.flatMap(([x, z], i) => {
   const [a, b] = outline[(i + 1) % outline.length];
   return i === skip ? [] : railing([x, y, z], [a, y, b], tall, step);
 });
 /** A band of windows round a bridge: the glass, and the white bars between the panes. */
-const windows = (outline: readonly Point[], y0: number, y1: number, pane: number): Piece[] => [
+export const windows = (outline: readonly Point[], y0: number, y1: number, pane: number): Piece[] => [
   slab("glass", outline, y0, y1, [0, 0], true),
   ...outline.flatMap(([x, z], i) => {
     const [a, b] = outline[(i + 1) % outline.length];

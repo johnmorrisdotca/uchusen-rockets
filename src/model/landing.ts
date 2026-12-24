@@ -1,6 +1,7 @@
 // The drone ships and the landing zones, each with a Falcon 9 first stage standing on it, its legs out. The hulls' and the pads' sizes are sourced where the data says so; the legs are judged from photographs.
 import { blank } from "../data/types.ts";
 import { deg } from "../framing.ts";
+import { LINGHANGZHE, linghangzhe, XINGJI, xingjiGuihang } from "./chinaships.ts";
 import { DRONESHIPS, HULL, SHIP_DECK } from "./droneship.ts";
 import { capsule, DRAGON_DRAWS, falconFirstStageBare, FALCON_DRAWS } from "./falcon.ts";
 import { brace } from "./kit.ts";
@@ -77,4 +78,9 @@ export const RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [
     drawnFrom: `${HELPER_FROM} The capsule on it is KUBAHA's Crew Dragon in the painted look.`,
     parts: [shipPart(CAPSULE_TOP, CAPSULE_SHIPS[variant].length, () => capsuleShip(CAPSULE_SHIPS[variant])), { slot: "capsule", kind: "capsule", name: "Capsule, Crew Dragon", height: DRAGON.capsule, diameter: DRAGON.baseRadius * 2, place: { x: NEST.x - CAPSULE_SHIPS[variant].length / 2, z: 0, y: NEST.y }, sourcedDiameter: NONE, painted: { file: "dragon-dragon-2-capsule.glb", credit: "kubaha-dragon-2" }, pieces: () => capsule(DRAGON) }],
   })),
+];
+
+export const CHINA_RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [
+  { rocket: "china-recovery-ship", variant: "linghangzhe", drawnFrom: HELPER_FROM, parts: [shipPart(LINGHANGZHE.top, LINGHANGZHE.length, linghangzhe)] },
+  { rocket: "china-recovery-ship", variant: "xingji-guihang", drawnFrom: HELPER_FROM, parts: [shipPart(XINGJI.top, XINGJI.length, xingjiGuihang)] },
 ];

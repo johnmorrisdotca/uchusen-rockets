@@ -123,6 +123,12 @@ test("a landing stands on each ship and pad, and only the sourced sizes carry a 
     const { min, max } = build({ rocket: "recovery-ship", variant: id }).boundsOf("deck");
     assert.ok(Math.abs(max[0] - min[0] - (sizes?.["Hull length"].value ?? 0)) < 0.5 && Math.abs(max[2] - min[2] - (sizes?.["Hull width"].value ?? 0)) < 1.8, id);
   }
+  for (const id of ["linghangzhe", "xingji-guihang"]) {
+    const sizes = variantOf("china-recovery-ship", id)?.facts.sizes;
+    const { min, max } = build({ rocket: "china-recovery-ship", variant: id }).boundsOf("deck");
+    // Linghangzhe's towing frames reach out over its stern, and its arm's carriage over its side
+    assert.ok(Math.abs(max[0] - min[0] - (sizes?.["Hull length"].value ?? 0)) < 3 && Math.abs(max[2] - min[2] - (sizes?.["Hull width"].value ?? 0)) < 1, id);
+  }
   assert.equal(figureWords(variantOf("droneship", "asog")?.facts.sizes?.["Deck width"], " m"), "40 m, estimated by its source");
   assert.equal(ocisly?.facts.sizes?.["Deck width"].others?.[0].value, 51.82);
   for (const [id, wide] of [["lz-1", 85.95], ["lz-2", 85.95], ["lz-4", 91.44], ["lz-40", 85.34]] as const) {
