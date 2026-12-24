@@ -1,5 +1,5 @@
 // What is known of each flight, for the flight path scripts only. A time is seconds after liftoff. `r` was flown, `p` was published before the launch, `c` is worked out; the source says where from.
-import type { ClimbFacts, Craft } from "./ascent.ts";
+import type { ClimbFacts, Craft, Reading } from "./ascent.ts";
 import type { ReturnFacts } from "./booster.ts";
 import type { DescentFacts } from "./ship.ts";
 
@@ -12,6 +12,10 @@ export interface FlightFacts {
   liftoffAt: string;
   /** The webcast's readings, where there are any. */
   readings?: string;
+  /** Single points from other sources: seconds, km/h and km, the stack's under the booster. */
+  points?: { booster: readonly Reading[]; ship: readonly Reading[] };
+  /** The flight whose climb the fit starts from. */
+  like: string;
   climb: Omit<ClimbFacts, "stack" | "shipReadings" | "from" | "log">;
   /** The last reading of the ship that its climb is fitted to. */
   shipReadingsTo?: number;
@@ -50,6 +54,8 @@ export const NAMES: Record<string, string> = {
 
 const mission = (flight: number) => `https://content.spacex.com/api/spacex-website/missions/starship-flight-${flight}`;
 const webcast = (flight: number) => `https://github.com/egnaro9/flight-replay/blob/master/site/data/ss${flight}.json`;
+const jonathan = (issue: number) => `https://planet4589.org/space/jsr/back/news.${issue}.txt`;
+const wikipedia = (flight: number) => `https://en.wikipedia.org/wiki/Starship_flight_test_${flight}`;
 const later = (seconds: number) => `The planned time, moved ${seconds} s later with the end of the flight`;
 const sooner = (seconds: number) => `The planned time, moved ${seconds} s earlier with the end of the flight`;
 
@@ -58,6 +64,7 @@ const PAD_2 = { latitude: 25.9971, longitude: -97.1581, base: 21 };
 /** The tracked points: 0.36 of the booster's length up and 0.48 of the ship's, near the middle of the mass when little propellant is left. */
 const V3: { booster: Craft; ship: Craft } = { booster: { length: 72.3, pivot: 26 }, ship: { length: 52.1, pivot: 25 } };
 const V1_V2: { booster: Craft; ship: Craft } = { booster: { length: 71, pivot: 25.6 }, ship: { length: 52.1, pivot: 25 } };
+const V1: { booster: Craft; ship: Craft } = { booster: { length: 71, pivot: 25.6 }, ship: { length: 50.3, pivot: 24.1 } };
 /** The heights of the tracked points when the arms hold them: the engines' ends stand 58 m and 86.5 m up. */
 const CAUGHT = { booster: 84, ship: 111.5 };
 const V3_BOOSTER = { mass: 340e3, base: 63.6, flank: 650 };
@@ -68,6 +75,7 @@ export const FLIGHTS: readonly FlightFacts[] = [
     id: "starship-flight-16",
     liftoffAt: "2026-12-21T21:13:57Z",
     readings: "flight-16.json",
+    like: "starship-flight-16",
     climb: { pad: PAD_2, ...V3, liftoff: 0, cutoff: 138, staging: 140, shipCutoff: 488, orbit: { apogee: 278, perigee: -40, inclination: 30.5, within: 2 } },
     back: { back: { start: 145, most: 178, end: 188 }, landing: { start: 376, few: 386, end: 392 }, goal: { ...PAD_2, height: CAUGHT.booster }, ...V3_BOOSTER, ending: "caught" },
     descent: {
@@ -101,6 +109,7 @@ export const FLIGHTS: readonly FlightFacts[] = [
     id: "starship-flight-15",
     liftoffAt: "2026-11-13T22:47:36Z",
     readings: "flight-15.json",
+    like: "starship-flight-16",
     climb: { pad: PAD_2, ...V3, liftoff: 0, cutoff: 139, staging: 141, shipCutoff: 491.5, orbit: { apogee: 275, perigee: -40, inclination: 30.5, within: 8 } },
     back: { back: { start: 146, most: 178, end: 188 }, landing: { start: 376, few: 388, end: 396 }, goal: { height: 60 }, ...V3_BOOSTER, ending: "lost" },
     descent: {
@@ -134,10 +143,12 @@ export const FLIGHTS: readonly FlightFacts[] = [
     id: "starship-flight-11",
     liftoffAt: "2025-10-13T23:23:45Z",
     readings: "flight-11.json",
-    climb: { pad: PAD_1, ...V1_V2, liftoff: 2, cutoff: 159, staging: 161, shipCutoff: 542.5, orbit: { apogee: 192, perigee: -1, inclination: 26.5, within: 3 } },
+    like: "starship-flight-16",
+    climb: { pad: PAD_1, ...V1_V2, liftoff: 2, cutoff: 159, staging: 161, shipFew: 526, shipCutoff: 542.5, orbit: { apogee: 192, perigee: -1, inclination: 26.5, within: 3 } },
     back: { back: { start: 171, most: 210, end: 220 }, landing: { start: 380, few: 390, end: 408, left: 15, burn: [40, 34, 12, 10, 10, 10] }, goal: { height: V1_V2.booster.pivot }, ...V1_BOOSTER, ending: "splashdown" },
     descent: {
-      pushes: [{ key: "relight", start: 2269, end: 2274, change: 15, spread: 8 }], after: { push: "relight", apogee: 192, perigee: 50, within: 3 },
+      // the webcast's speed jumps by 18.6 m/s across it
+      pushes: [{ key: "relight", start: 2269, end: 2274, change: 18.6, spread: 0.5 }],
       air: 2600, entry: 2863, landing: { burn: 3958, flip: 3960, end: 3985 }, goal: { latitude: -19, longitude: 107, height: V1_V2.ship.pivot, within: 10 }, ending: "splashdown",
     },
     events: [
@@ -158,6 +169,31 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["flip", 3960, "s", "p", mission(11)],
       ["splashdown", 3985, "s", "p", mission(11)],
     ],
-    engines: { k: [[2, 33], [159, 3]], b: [[161, 3], [171, 13], [220, 0], [380, 13], [390, 3], [408, 0]], s: [[161, 6], [542.5, 0], [2269, 1], [2274, 0], [3958, 3], [3985, 0]] },
+    engines: { k: [[2, 33], [159, 3]], b: [[161, 3], [171, 13], [220, 0], [380, 13], [390, 3], [408, 0]], s: [[161, 6], [526, 3], [542.5, 0], [2269, 1], [2274, 0], [3958, 3], [3985, 0]] },
+  },
+  {
+    id: "starship-flight-5",
+    liftoffAt: "2024-10-13T12:25:00Z",
+    points: { booster: [[160, null, 69]], ship: [] },
+    like: "starship-flight-11",
+    climb: { pad: PAD_1, ...V1, liftoff: 2, cutoff: 155, staging: 160, shipCutoff: 507, orbit: { apogee: 212, perigee: -15, inclination: 26.2, within: 3 } },
+    back: { back: { start: 165, most: 211, end: 221 }, landing: { start: 390, few: 400, end: 416, left: 25, burn: [40, 34, 14, 11, 10, 10] }, goal: { ...PAD_1, height: CAUGHT.booster }, ...V1_BOOSTER, ending: "caught" },
+    descent: { pushes: [], air: 2500, entry: 2883, landing: { flip: 3915, burn: 3920, end: 3940 }, goal: { height: V1.ship.pivot }, ending: "splashdown" },
+    events: [
+      ["liftoff", 2, "k", "p", wikipedia(5)],
+      ["max-q", 62, "k", "p", wikipedia(5)],
+      ["meco", 155, "k", "p", wikipedia(5)],
+      ["hot-staging", 160, "k", "p", wikipedia(5)],
+      ["boostback", 165, "b", "p", wikipedia(5)],
+      ["boostback-end", 221, "b", "p", wikipedia(5)],
+      ["booster-landing", 390, "b", "p", wikipedia(5)],
+      ["booster-caught", 416, "b", "r", wikipedia(5), 414],
+      ["seco", 507, "s", "p", wikipedia(5)],
+      ["entry", 2883, "s", "p", wikipedia(5)],
+      ["flip", 3915, "s", "p", wikipedia(5)],
+      ["ship-burn", 3920, "s", "p", wikipedia(5)],
+      ["splashdown", 3940, "s", "r", mission(5)],
+    ],
+    engines: { k: [[2, 33], [155, 3]], b: [[160, 3], [165, 13], [211, 3], [221, 0], [390, 13], [400, 3], [416, 0]], s: [[160, 6], [507, 0], [3920, 3], [3940, 0]] },
   },
 ];

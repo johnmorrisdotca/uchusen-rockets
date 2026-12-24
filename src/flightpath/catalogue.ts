@@ -36,6 +36,8 @@ const STARSHIP = { rocket: "starship" } as const;
 export const FLIGHT_PATHS = [
   { id: "starship-flight-16", name: "Starship flight 16", ...STARSHIP, variant: "v3", ends: { booster: "caught", ship: "caught" } },
   { id: "starship-flight-15", name: "Starship flight 15", ...STARSHIP, variant: "v3", ends: { booster: "lost", ship: "caught" } },
+  { id: "starship-flight-11", name: "Starship flight 11", ...STARSHIP, variant: "v2", ends: { booster: "splashdown", ship: "splashdown" } },
+  { id: "starship-flight-5", name: "Starship flight 5", ...STARSHIP, variant: "v1", ends: { booster: "caught", ship: "splashdown" } },
 ] as const satisfies readonly FlightPathEntry[];
 
 /**
@@ -54,6 +56,8 @@ export type FlightPathId = (typeof FLIGHT_PATHS)[number]["id"];
 const TRACKS: Record<FlightPathId, () => Promise<{ FLIGHT: PackedFlight }>> = {
   "starship-flight-16": () => import("./tracks/starship-flight-16.ts"),
   "starship-flight-15": () => import("./tracks/starship-flight-15.ts"),
+  "starship-flight-11": () => import("./tracks/starship-flight-11.ts"),
+  "starship-flight-5": () => import("./tracks/starship-flight-5.ts"),
 };
 
 /**

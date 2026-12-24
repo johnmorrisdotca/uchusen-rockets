@@ -114,6 +114,13 @@ export function missBy(state: State, goal: { latitude?: number; longitude?: numb
   return { place: [dot(off, here.east), dot(off, here.north), dot(off, here.up)], speed: [dot(speed, here.east), dot(speed, here.north), dot(speed, here.up)] };
 }
 
+/** Metres to the left of the launch heading from where it parted. */
+function aside(facts: ReturnFacts, state: State): number {
+  const [a, b] = [hereAt(facts.start), hereAt(state)];
+  const [east, north] = [(b.longitude - a.longitude) * Math.cos(a.latitude) * 6378e3, (b.latitude - a.latitude) * 6378e3];
+  return north * Math.sin(facts.heading) - east * Math.cos(facts.heading);
+}
+
 /** Fits the way back in three rounds: the burn and the fall to the readings, then the landing burn on its own, then all of it together. */
 export function fitReturn(facts: ReturnFacts): Values {
   const loose = facts.loose ?? { kmh: 40, km: 0.4 };
@@ -132,6 +139,8 @@ export function fitReturn(facts: ReturnFacts): Values {
         const read = missesOf(facts.readings, states, loose, 0);
         const { place, speed } = missBy(state, at);
         const end = whole ? [place[2] / (2 * tight), speed[0] / tight, speed[1] / tight, (speed[2] + (at.speed ?? 0)) / tight] : [];
+        // with no place to go back to, it stays near the plane it left in
+        if (at.latitude === undefined && facts.back) end.push(aside(facts, state) / 1000);
         if (at.latitude !== undefined) end.push(...(whole ? [place[0] / (2 * tight), place[1] / (2 * tight)] : [(place[0] + speed[0] * 6) / 200, (place[1] + speed[1] * 6) / 200]));
         if (!whole) end.push((place[2] + speed[2] * 0.4 * (facts.landing.end - facts.landing.start)) / 100);
         const push = BURN.slice(1).map((s) => v[`burn${s}`]!);
