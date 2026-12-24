@@ -428,7 +428,7 @@ export class ReplayView {
     const side = sideAt(this.sides[follow]!, state.t);
     const away = sizeOf(into(here, this.pad.at));
     const end = endOf(path, follow);
-    const near = camera === "ground" ? ground(this.spots[follow]!, here, subject, reader, Math.max(ease(38, 16, state.t), ease(end - 13, end - 7, state.t))) : camera === "tower" ? fromTower(this.towerEye, this.spots[follow]!, here, subject, reader, this.afloat !== null) : chase(subject, side, away < 3_000 && this.rocket?.pad === "tower" ? 172 : 0, reader, aspect);
+    const near = camera === "ground" ? ground(this.spots[follow]!, here, subject, reader, Math.max(ease(38, 16, state.t), ease(end - 13, end - 7, state.t) * ease(6_000, 3_000, state.height))) : camera === "tower" ? fromTower(this.towerEye, this.spots[follow]!, here, subject, reader, this.afloat !== null) : chase(subject, side, away < 3_000 && this.rocket?.pad === "tower" ? 172 : 0, reader, aspect);
     const back = drawnBack(rate);
     if (back > 0) return between(near, map(path, follow, line, here, state.t, plain, aspect), back);
     // engines close to the ground and to the camera
@@ -506,7 +506,8 @@ export class ReplayView {
     this.farCamera.aspect = aspect;
     this.farCamera.near = Math.max(0.5, Math.min(2_000, sizeOf(shot.eye) / 1e6));
     this.farCamera.updateProjectionMatrix();
-    const shown = ease(25_000, 500_000, away);
+    // the ways are for a camera high above: from the ground they would be lines across the sky
+    const shown = ease(25_000, 500_000, away) * ease(6, 60, eyeKm);
     for (const way of this.ways) way.set(t, shown, width, height, this.size.ratio);
     const { east, up, south } = here;
     this.globe.visible = shown > 0.01;

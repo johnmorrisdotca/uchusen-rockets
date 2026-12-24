@@ -108,8 +108,8 @@ void main() {
   // most of the light goes the way the flame goes
   float into_ = smoothstep(-0.25, 1.0, dot(normalize(normalMatrix * vec3(0.0, -1.0, 0.0)), normalize(-view.xyz)));
   vBehind = smoothstep(0.965, 0.995, dot(normalize(normalMatrix * vec3(0.0, -1.0, 0.0)), normalize(-view.xyz)));
-  // far off it is still a spark
-  float size = max(uRadius * (2.0 + 3.6 * into_ * into_), -view.z * 0.004);
+  // far off it is still a spark, a few dots wide however far in the camera has zoomed
+  float size = max(uRadius * (2.0 + 3.6 * into_ * into_), -view.z * 0.022 / projectionMatrix[1][1]);
   view.xy += position.xy * size;
   vCorner = position.xy;
   vStrong = (0.12 + 1.1 * into_ * into_) * (0.94 + 0.06 * sin(uTime * 41.0));
@@ -117,7 +117,9 @@ void main() {
 }`;
 
 const FLARE_FRAGMENT = /* glsl */ `
+uniform float uThin;
 uniform vec3 uHot;
+uniform vec3 uFan;
 uniform vec3 uCool;
 varying vec2 vCorner;
 varying float vStrong;
@@ -126,8 +128,9 @@ void main() {
   float r = length(vCorner);
   float light = exp(-r * r * 26.0) * 2.2 + 0.05 * pow(max(0.0, 1.0 - r), 2.0) / (r + 0.06);
   // from right behind the light is so strong that what stands round the engines, the fins above all, is lost in it
-  float veil = vBehind * smoothstep(0.7, 0.36, r);
-  vec3 colour = mix(uCool, uHot, exp(-r * r * 14.0)) * light * vStrong + mix(uCool, uHot, smoothstep(0.55, 0.12, r)) * veil * (0.5 + 3.0 * exp(-r * r * 22.0));
+  float veil = vBehind * pow(smoothstep(0.75, 0.0, r), 1.6);
+  vec3 cool = mix(uCool, uFan, 0.8 * uThin);
+  vec3 colour = mix(cool, uHot, exp(-r * r * 14.0)) * light * vStrong + mix(cool, uHot, smoothstep(0.6, 0.1, r)) * veil * (0.8 + 3.0 * exp(-r * r * 22.0));
   gl_FragColor = vec4(colour * step(r, 1.0), veil);${OUT}
 }`;
 
@@ -154,8 +157,8 @@ export class Plume {
     const square = new BufferGeometry();
     square.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
     square.setIndex([0, 1, 2, 0, 2, 3]);
-    const { uRadius, uTime, uHot, uCool } = material.uniforms;
-    this.flare = new Mesh(square, new ShaderMaterial({ vertexShader: FLARE_VERTEX, fragmentShader: FLARE_FRAGMENT, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms: { uRadius: uRadius!, uTime: uTime!, uHot: uHot!, uCool: uCool! } }));
+    const { uRadius, uTime, uThin, uHot, uFan, uCool } = material.uniforms;
+    this.flare = new Mesh(square, new ShaderMaterial({ vertexShader: FLARE_VERTEX, fragmentShader: FLARE_FRAGMENT, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms: { uRadius: uRadius!, uTime: uTime!, uThin: uThin!, uHot: uHot!, uFan: uFan!, uCool: uCool! } }));
     this.flare.frustumCulled = false;
     this.flare.renderOrder = 7;
     this.mesh.add(this.flare);

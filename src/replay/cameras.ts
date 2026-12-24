@@ -220,8 +220,9 @@ export function ground(spots: readonly Spot[], here: Frame, subject: Subject, re
   const ahead = into(spot.frame, outOf(here, shot.look));
   const flat = Math.hypot(ahead[0], ahead[2]);
   const up = Math.atan2(ahead[1], flat) / RAD;
-  // from just under the horizon to a craft's length over its nose
-  const [bottom, top] = [-1.2, up + (Math.atan(subject.length / sizeOf(ahead)) / RAD) * 1.1];
+  // from just under the horizon to a craft's length over its nose, or more where it is small: never at the very edge
+  const [bottom, top] = [-1.2, up + Math.max((Math.atan(subject.length / sizeOf(ahead)) / RAD) * 1.1, up * 0.15)];
+  near *= ease(55, 35, up);
   const middle = mix(up, (bottom + top) / 2, near);
   const look = into(here, outOf(spot.frame, [ahead[0], flat * Math.tan(middle * RAD), ahead[2]]));
   return { ...shot, look, fov: mix(shot.fov, Math.max(shot.fov, (top - bottom) / reader.zoom), near) };
