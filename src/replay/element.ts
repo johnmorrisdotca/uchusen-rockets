@@ -2,19 +2,21 @@
 import { FLIGHT_PATHS, type FlightPathId, loadFlightPath } from "../flightpath/catalogue.ts";
 import { carrierAt, craftAt, craftOf, emptyState } from "../flightpath/state.ts";
 import type { Ending, FlightPath } from "../flightpath/types.ts";
+import type { HullCamera } from "../data/hullCameras.ts";
 import { type CameraName, type Reader, UNMOVED } from "./cameras.ts";
 import { type Bar, barAt, barOf, endOf, flyers, hurryAt, Pace, RUN_OUT, step, type Timeline, timelineOf, timeOnBar, watched } from "./clock.ts";
 import type { FlatMap } from "./flat.ts";
 import { bindHands, type Hands } from "./hands.ts";
-import { craftUnder } from "./marks.ts";
+import { hullAt, hullsAt, type OnHull } from "./hull.ts";
+import { type Aside, asideAt, asideOf, craftUnder, MIDDLE } from "./marks.ts";
 import { media, openView } from "./open.ts";
 import { goneAt, type InsetSize, Overlay, SIZES } from "./overlay.ts";
 import { ease, mix } from "./place.ts";
 import { readingAt } from "./read.ts";
 import { CSS } from "./styles.ts";
-import type { Rocket } from "./vehicles.ts";
+import type { CraftDraw, Rocket } from "./vehicles.ts";
 import type { ReplayView } from "./view.ts";
-import { basisText, engineText, eventName, hurryText, type Language, lengthText, nameOf, readTime, say, speedText, timeText } from "./words.ts";
+import { basisText, engineText, eventName, hurryText, type Language, lengthText, lensText, nameOf, readTime, say, speedText, timeText } from "./words.ts";
 
 const CAMERA_NAMES: readonly CameraName[] = ["chase", "ground", "tower", "board", "map"];
 
@@ -81,9 +83,13 @@ export interface ReplayState {
   passed: string | null;
   follow: string;
   camera: CameraName;
+  /** The id of the camera on the hull that the main picture is from, or null while its camera is not `board`. */
+  hullCamera: string | null;
   /** The craft in the small picture now, or null while there is none. */
   second: string | null;
   secondCamera: CameraName;
+  /** The same for the small picture. */
+  secondHullCamera: string | null;
   /** Whether the small picture may open. */
   inset: boolean;
   /** How large the small picture is, and in which lower corner it stands. */
@@ -120,7 +126,7 @@ const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as ty
  *
  * - `flight`: an id from `FLIGHT_PATHS`. The default is the newest flight.
  * - `follow`: the craft in the main picture, such as `ship` or `booster`: an id from `crafts`.
- * - `camera`: `chase`, `ground`, `tower`, `board` or `map`.
+ * - `camera`: `chase`, `ground`, `tower`, `board` or `map`. `board` is the first of the cameras on the craft's hull, and `board:grid-fin` is the one with that id: the ids are in `hullCameras`.
  * - `second`: the craft in the small picture, which opens when the craft separate. The default is another craft than `follow`.
  * - `second-camera`: the camera of the small picture, one of the same five. The default is `chase`.
  * - `inset`: `off` hides the small picture.
@@ -172,19 +178,23 @@ export class UchusenReplay extends Base {
   private measure: ResizeObserver | null = null;
   private turn = 0;
   private views: Record<Picture, Held> = { large: still(), small: still() };
+  /** Where the followed craft stands in the large picture: it makes room for the small one, over a moment. */
+  private aside: { from: Aside; to: Aside; at: Aside; since: number } = { from: MIDDLE, to: MIDDLE, at: MIDDLE, since: Number.NEGATIVE_INFINITY };
   /** The craft that the small picture's view was set up for. */
   private setFor: string | null = null;
   private overlay!: Overlay;
   /** The craft in the two pictures at the last change. */
   private main = "";
   private beside: string | null = null;
-  /** Engines of each craft. */
-  private bells: Record<string, number> = {};
+  /** What each craft is drawn with. */
+  private draws: Record<string, CraftDraw> = {};
+  /** The cameras on the hull at the last change. */
+  private lenses = "";
   /** Several attributes are being changed at once. */
   private busy = false;
   private state = emptyState();
   private told = "";
-  private nodes!: { stage: HTMLElement; line: HTMLElement; done: HTMLElement; ticks: HTMLElement; range: HTMLInputElement; clock: HTMLElement; kind: HTMLElement; why: HTMLElement; said: HTMLElement; swatch: HTMLElement; numbers: Record<"height" | "speed" | "away" | "engines", readonly [HTMLElement, HTMLElement]>; time: HTMLElement };
+  private nodes!: { stage: HTMLElement; line: HTMLElement; done: HTMLElement; ticks: HTMLElement; range: HTMLInputElement; clock: HTMLElement; kind: HTMLElement; why: HTMLElement; lens: HTMLElement; lensOf: Record<"name" | "basis" | "fact", HTMLElement>; said: HTMLElement; swatch: HTMLElement; numbers: Record<"height" | "speed" | "away" | "engines", readonly [HTMLElement, HTMLElement]>; time: HTMLElement };
 
   connectedCallback(): void {
     if (!this.shadowRoot) this.build();
@@ -285,11 +295,34 @@ export class UchusenReplay extends Base {
   }
 
   get camera(): CameraName {
-    return CAMERA_NAMES.find((one) => one === this.getAttribute("camera")) ?? "chase";
+    return this.lens("large")[0];
   }
 
   get secondCamera(): CameraName {
-    return CAMERA_NAMES.find((one) => one === this.getAttribute("second-camera")) ?? "chase";
+    return this.lens("small")[0];
+  }
+
+  /** A picture's camera, and which of those on the hull was asked for. */
+  private lens(picture: Picture): readonly [CameraName, string | null] {
+    const [asked, id] = (this.getAttribute(picture === "large" ? "camera" : "second-camera") ?? "").split(":");
+    return [CAMERA_NAMES.find((one) => one === asked) ?? "chase", id ?? null];
+  }
+
+  /** The camera on the hull that a picture is from now. */
+  private onHull(picture: Picture): OnHull | undefined {
+    const [craft, [camera, id]] = [picture === "large" ? this.follow : this.second, this.lens(picture)];
+    const draw = craft && camera === "board" && !this.flat ? this.draws[craft] : undefined;
+    return draw && hullAt(this.path!, draw, this.t, id);
+  }
+
+  private hulls(craft: string): readonly HullCamera[] {
+    const draw = this.draws[craft];
+    return this.path && draw && !this.flat ? hullsAt(this.path, draw, this.t).map(({ camera }) => camera) : [];
+  }
+
+  /** The cameras on the hull of the craft in the main picture, the most telling first. Set `camera` to `board:` and the id of one to look from it. Empty until the flight has loaded, and on the flat map. */
+  get hullCameras(): readonly HullCamera[] {
+    return this.hulls(this.follow);
   }
 
   /** Whether the small picture may open. */
@@ -422,7 +455,8 @@ export class UchusenReplay extends Base {
 
   /** Swaps the two pictures at the same moment of the flight: each craft takes its camera and its view with it. */
   swap(): void {
-    const { second, follow, camera, secondCamera } = this;
+    const { second, follow } = this;
+    const [camera, secondCamera] = ["camera", "second-camera"].map((name) => this.getAttribute(name) ?? "chase") as [string, string];
     const { large, small } = this.views;
     if (!second) return;
     this.together(() => {
@@ -480,6 +514,8 @@ export class UchusenReplay extends Base {
     const swatch = make("i", "swatch", kindLine);
     const kind = make("span", "", kindLine);
     const why = make("p", "why", how);
+    const lens = make("p", "lens", how);
+    const lensOf = { name: make("b", "", lens), basis: make("span", "", lens), fact: make("span", "why", lens) };
     this.overlay = new Overlay(stage, {
       follow: (craft) => this.setAttribute("follow", craft),
       second: (craft) => this.setAttribute("second", craft),
@@ -491,6 +527,7 @@ export class UchusenReplay extends Base {
         this.play();
       },
       hands: this.hands("small"),
+      hulls: (craft) => this.hulls(craft),
       camera: (camera) => this.setAttribute("second-camera", camera),
       size: (size) => this.setAttribute("inset-size", size),
       side: (side) => this.setAttribute("inset-side", side),
@@ -516,7 +553,7 @@ export class UchusenReplay extends Base {
       if (this.scale) this.seek(timeOnBar(this.scale, Number(range.value) / 1000));
     });
     range.addEventListener("keydown", (event) => this.key(event));
-    this.nodes = { stage, line, done, ticks, range, clock, kind, why, said, swatch, numbers, time };
+    this.nodes = { stage, line, done, ticks, range, clock, kind, why, lens, lensOf, said, swatch, numbers, time };
     this.name();
     this.bar();
   }
@@ -594,7 +631,7 @@ export class UchusenReplay extends Base {
       if (turn !== this.turn) return;
       this.path = watched(path);
       this.rocket = rocket;
-      this.bells = Object.fromEntries(path.crafts.map(({ id }) => [id, drawOf(rocket, id).bells.length]));
+      this.draws = Object.fromEntries(path.crafts.map(({ id }) => [id, drawOf(rocket, id)]));
       this.nodes.said.textContent = "";
       this.t = readTime(this.getAttribute("at")) ?? this.t;
       this.lay();
@@ -729,8 +766,10 @@ export class UchusenReplay extends Base {
     const [event, second] = [this.state.event?.id, this.beside];
     for (const held of Object.values(this.views)) this.settle(held, now);
     this.paint(now, rate);
-    if (this.state.event?.id !== event || this.beside !== second) this.tell();
-    if (this.running || this.views.large.back || this.views.small.back) this.frame = requestAnimationFrame(this.tick);
+    const lenses = `${this.hullCameras.length} ${this.onHull("large")?.camera.id} ${this.onHull("small")?.camera.id}`;
+    if (this.state.event?.id !== event || this.beside !== second || this.lenses !== lenses) this.tell();
+    this.lenses = lenses;
+    if (this.running || this.views.large.back || this.views.small.back || this.aside.at !== this.aside.to) this.frame = requestAnimationFrame(this.tick);
   };
 
   private paint(now: number, rate: number): void {
@@ -747,12 +786,21 @@ export class UchusenReplay extends Base {
     // another craft than the one that the view was set up for is seen as its camera has it
     if (second && this.setFor && second !== this.setFor) this.views.small = still();
     this.setFor = second ?? this.setFor;
-    const moment = { t: this.t, width: clientWidth, height: clientHeight, follow, second, live: this.flat ? [] : this.live(), open: this.inset, moved: this.moved, secondMoved: this.isMoved("small"), secondCamera: this.secondCamera, size: this.insetSize, side: this.insetSide };
+    const moment = { t: this.t, width: clientWidth, height: clientHeight, follow, second, live: this.flat ? [] : this.live(), open: this.inset, moved: this.moved, secondMoved: this.isMoved("small"), secondCamera: this.secondCamera, aboard: Boolean(this.onHull("large")), secondHull: this.onHull("small")?.camera ?? null, size: this.insetSize, side: this.insetSide };
     this.overlay.lay(moment);
     const { box } = this.overlay;
-    view.draw(this.line!, this.t, rate, { follow, camera: this.camera, reader: this.views.large.reader, kept: this.kept }, now, second && box ? { looking: { follow: second, camera: this.secondCamera, reader: this.views.small.reader }, box } : undefined);
+    view.draw(this.line!, this.t, rate, { follow, camera: this.camera, hull: this.lens("large")[1], reader: this.views.large.reader, kept: this.kept, aside: this.room(this.flat ? MIDDLE : asideOf(second ? box : null, this.overlay.top, moment), now) }, now, second && box ? { looking: { follow: second, camera: this.secondCamera, hull: this.lens("small")[1], reader: this.views.small.reader }, box } : undefined);
     this.frames++;
     this.overlay.place({ ...moment, marks: view.marks }, now);
+  }
+
+  /** Moves the craft of the large picture to its place there: smoothly, or at once if the reader prefers reduced motion. */
+  private room(to: Aside, now: number): Aside {
+    const { aside } = this;
+    if (to.x !== aside.to.x || to.y !== aside.to.y || to.wide !== aside.to.wide) Object.assign(aside, { from: aside.at, to, since: media("(prefers-reduced-motion: reduce)") ? Number.NEGATIVE_INFINITY : now });
+    const s = ease(0, 450, now - aside.since);
+    aside.at = s < 1 ? asideAt(aside.from, aside.to, s) : aside.to;
+    return aside.at;
   }
 
   /** The numbers and words of this moment. */
@@ -769,11 +817,18 @@ export class UchusenReplay extends Base {
     set(nodes.numbers.height[1], lengthText(read.height, language));
     set(nodes.numbers.speed[1], speedText(read.speed, language));
     set(nodes.numbers.away[1], lengthText(read.away, language));
-    set(nodes.numbers.engines[1], engineText(read.engines, read.of.reduce((all, id) => all + this.bells[id]!, 0), language));
+    set(nodes.numbers.engines[1], engineText(read.engines, read.of.reduce((all, id) => all + this.draws[id]!.bells.length, 0), language));
     const [name, why] = basisText(read.basis, language);
     set(nodes.kind, name);
     set(nodes.why, why);
     if (nodes.swatch.className !== `swatch ${read.basis}`) nodes.swatch.className = `swatch ${read.basis}`;
+    const lens = this.onHull("large")?.camera;
+    nodes.lens.hidden = !lens;
+    if (lens) {
+      set(nodes.lensOf.name, lens.name[language]);
+      set(nodes.lensOf.basis, lensText(lens.basis, language));
+      set(nodes.lensOf.fact, lens.fact?.[language] ?? say(language, "lensOurs"));
+    }
     const lost = read.lost ? say(language, carrierAt(path, follow, this.t) !== follow ? "lostStack" : follow === "ship" ? "lostShip" : follow === "booster" ? "lostBooster" : "lostCraft").replace("{craft}", nameOf(craftOf(path, follow)!, language)) : null;
     set(nodes.said, lost ?? (rate / this.speed > 1.5 && this.hurry ? hurryText(rate / this.speed, language) : this.flat ? say(language, "flat") : ""));
     const x = barAt(this.scale!, this.t);
@@ -785,7 +840,7 @@ export class UchusenReplay extends Base {
 
   /** Tells the page when something other than the time has changed. */
   private tell(): void {
-    const detail: ReplayState = { flight: this.flight, ready: this.path !== null, playing: this.running, ended: this.line !== null && this.t >= this.line.to, t: this.t, passed: this.passed, follow: this.follow, camera: this.camera, second: this.second, secondCamera: this.secondCamera, inset: this.inset, insetSize: this.insetSize, insetSide: this.insetSide, view: this.viewOf("large"), moved: this.moved, secondView: this.viewOf("small"), secondMoved: this.isMoved("small"), hurry: this.hurry, speed: this.speed, flat: this.flat };
+    const detail: ReplayState = { flight: this.flight, ready: this.path !== null, playing: this.running, ended: this.line !== null && this.t >= this.line.to, t: this.t, passed: this.passed, follow: this.follow, camera: this.camera, hullCamera: this.onHull("large")?.camera.id ?? null, second: this.second, secondCamera: this.secondCamera, secondHullCamera: this.onHull("small")?.camera.id ?? null, inset: this.inset, insetSize: this.insetSize, insetSide: this.insetSide, view: this.viewOf("large"), moved: this.moved, secondView: this.viewOf("small"), secondMoved: this.isMoved("small"), hurry: this.hurry, speed: this.speed, flat: this.flat };
     const { t, ...rest } = detail;
     const key = JSON.stringify(rest) + (this.running ? "" : t.toFixed(1));
     if (key === this.told) return;

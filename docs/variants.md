@@ -364,25 +364,32 @@ On the `soyuz-2` the fairing's length is what the whole leaves, here a plain one
 
 ## Drone ships, recovery ships and landing zones
 
-Each drone ship and pad is drawn with a Falcon 9 Block 5 first stage standing on it, legs out, as its own part (New Glenn's on Jacklyn): `show="deck"` or `show="pad"` leaves it out.
+Each drone ship and pad is drawn with a Falcon 9 Block 5 first stage standing on it, legs out, as its own part (New Glenn's on Jacklyn, Neutron on Return On Investment): `show="deck"` or `show="pad"` leaves it out. The first drone ship, `jrti-2015`, has no stage on it, because neither landing on it left one standing.
 
 | Variant | Size | In service |
 | --- | --- | --- |
 | `droneship` `ocisly` Of Course I Still Love You | Deck 46 m wide, its corners cut back. Blue thrusters folded up along the sides, containers in many colours | June 2015 |
 | `droneship` `jrti` Just Read the Instructions | Deck 46 m wide, its sides straight. Thrusters in drums, dark generator houses two containers high | 2016-01-17, first use |
 | `droneship` `asog` A Shortfall of Gravitas | Deck 40 m wide by its source's estimate; about 44 m in photographs, and drawn so. All its equipment under one black housing | 2021-07-09, first sea trials |
+| `droneship` `jrti-2015` Just Read the Instructions (2015) | The first drone ship. Deck 46 m wide, 52 m with the open frames at its sides, its corners cut out. Yellow kerb, a dark wall at the bow, one thruster down and one swung up | 2015-01-10, first landing attempt; retired in May 2015 |
 | `droneship` `jacklyn` Jacklyn | 115.9 by 45.72 m and 6.706 m deep. White and blue houses at both ends, a wall at the bow against the waves | 2025-11-13, first landing |
+| `droneship` `roi` Return On Investment | 121.92 by 32 m. Black, with a house from side to side at the stern and two low shields at the bow; drawn from the maker's own picture, since no photograph of the finished ship was found | Not yet; still being built in December 2026 |
 | `recovery-ship` `bob` Bob, `doug` Doug | 85 by 18 m. Twins that tow the drone ships and lift fairings from the sea; Bob's crane is laid towards the bow, Doug's towards the stern | 2021 |
 | `recovery-ship` `shannon` Shannon | 49.85 by 10.97 m. A lifting frame at the stern, a deck for a helicopter, and a Dragon capsule aboard | 2018, with SpaceX |
 | `recovery-ship` `megan` Megan | 52 by 11 m. Shannon's twin | 2016, with SpaceX; retired in 2025 |
+| `recovery-ship` `ms-tree` Ms. Tree, `ms-chief` Ms. Chief | 62.5 by 10.4 m. Twins that caught falling fairing halves in a net held up by four arms | 2017 and 2019, with SpaceX; both left in 2021 |
+| `recovery-ship` `youll-thank-me-later` You'll Thank Me Later | 79.25 by 21.95 m. A barge without engines, under a white arched cover, for Starship and Super Heavy lying down | 2025-12-30, first seen at work |
+| `recovery-ship` `liberty-star` Liberty Star, `freedom-star` Freedom Star | 53.6 by 11.3 m and 4.6 m deep. Twins that brought back the Space Shuttle's boosters; one crane is laid down, the other stands up | January 1981, delivered; training ships since |
+| `recovery-ship` `harvey-stone` Harvey Stone | 64.8 by 18 m and 7.8 m deep. The ship that tows Jacklyn. Drawn as in 2024, with the deck, containers and domes that were added for this work | June 2024, with Blue Origin |
 | `china-recovery-ship` `linghangzhe` Linghangzhe | 144 by 50 m. A tall frame over the deck, with wires that catch a stage by its hooks; the frame's height is judged from photographs | 2026-07-10, first catch |
 | `china-recovery-ship` `xingji-guihang` Xingji Guihang | 100 by 42 m and 6.5 m deep. A clear deck between two walls | 2025, delivered |
+| `china-recovery-ship` `tianju` Tianju | 140 by 40 m and 9.6 m deep, its deck 52 m wide. Sails by itself; a wide deck between two rows of walls, and a tall house at the bow. Drawn as at its launch | 2026-11-26, launched at the shipyard |
 | `landing-zone` `lz-1` Cape Canaveral | 85.95 m across. Painted dark, with a white ring at its edge and a yellow one inside | 2015-12-22, first landing; retired in 2025 |
 | `landing-zone` `lz-2` Cape Canaveral | 85.95 m across. No photograph seen shows its paint: plain concrete | 2018-02-06, first landing |
 | `landing-zone` `lz-4` Vandenberg | 91.44 m across, as planned. Pale bare concrete on a low mound, and a road 12.19 m wide | 2018-10-07, first landing |
 | `landing-zone` `lz-40` Cape Canaveral | 85.34 m across in a gravel apron of 121.92 m, as planned. No photograph seen shows its surface: plain concrete | 2026-02-13, first landing |
 
-The first three ships are built on barges of one kind, 91.44 by 30.48 m and 6.02 m deep, by their owner's list. What stands on them is measured from photographs against that hull. Jacklyn's houses are measured in the same way; no photograph seen shows its stern, so that is plain.
+The first four ships are built on barges of one kind, 91.44 by 30.48 m and 6.02 m deep, by their owner's list. What stands on them is measured from photographs against that hull. Jacklyn's houses are measured in the same way; no photograph seen shows its stern, so that is plain.
 
 No name, target mark or logo is drawn: a deck or pad that is painted has plain rings.
 

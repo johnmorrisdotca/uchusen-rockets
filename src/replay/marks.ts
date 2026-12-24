@@ -1,7 +1,7 @@
 // Where the name tags of the craft stand on the picture, and which craft a press on it is for. Pure: no DOM, no three.js.
 import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { CraftState, FlightPath } from "../flightpath/types.ts";
-import { add, frameAt, sizeOf } from "./place.ts";
+import { add, frameAt, mix, sizeOf } from "./place.ts";
 
 /** Where a craft is on the picture: in parts of it, from its top left corner. */
 export interface Mark {
@@ -31,6 +31,35 @@ export interface Box {
   width: number;
   height: number;
 }
+
+/** Where the followed craft stands in a picture: how far from its middle, to the right and up, in parts of its width and height, and how many times more of the scene the picture shows. */
+export interface Aside {
+  x: number;
+  y: number;
+  wide: number;
+}
+export const MIDDLE: Aside = { x: 0, y: 0, wide: 1 };
+
+/** The followed craft takes up about so much of the picture on each side of its middle, as a part of the shorter side. */
+const REACH = 0.22;
+
+/** Puts the followed craft in the middle of what a small picture in a corner leaves free: beside it or over it, whichever is nearer. It stays in the middle of the picture while the small one is clear of it. `top` is where the free part over the small picture begins. */
+export function asideOf(box: Box | null, top: number, { width, height }: Pick<Box, "width" | "height">): Aside {
+  if (!box) return MIDDLE;
+  const reach = REACH * Math.min(width, height);
+  const right = box.x > width - box.x - box.width;
+  const [beside, over] = [right ? width / 2 + reach - box.x : box.x + box.width - width / 2 + reach, height / 2 + reach - box.y];
+  const covers = Math.min(beside, over);
+  if (covers <= 0) return MIDDLE;
+  // it moves more and more as more of it is covered, but no farther than to the middle of the free part
+  const to = (most: number): number => Math.min(Math.max(0, most), covers * 2.2);
+  if (beside <= over) return { x: ((right ? -1 : 1) * to((right ? width - box.x : box.x + box.width) / 2)) / width, y: 0, wide: 1 };
+  const free = [Math.min(top, box.y / 2), box.y] as const;
+  return { x: 0, y: to(height / 2 - (free[0] + free[1]) / 2) / height, wide: Math.max(1, (2.6 * reach) / (free[1] - free[0])) };
+}
+
+/** Between two places in the picture. */
+export const asideAt = (from: Aside, to: Aside, s: number): Aside => ({ x: mix(from.x, to.x, s), y: mix(from.y, to.y, s), wide: mix(from.wide, to.wide, s) });
 
 const COLOURS = ["#ffc46b", "#7fd0ff", "#9fe39a", "#e3a8ff", "#ff9f9f"] as const;
 /** The colour of a craft's way and tag, by its place in the list of craft. */

@@ -374,6 +374,9 @@ export class Renderer {
   clearDepth(): void {
     this.fresh = true;
   }
+  compile(): Set<Material> {
+    return new Set();
+  }
   dispose(): void {
     this.gone = true;
   }

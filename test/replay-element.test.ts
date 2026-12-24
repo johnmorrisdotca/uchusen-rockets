@@ -94,7 +94,7 @@ describe("a flight on the page", () => {
     assert.equal(range.getAttribute("aria-label"), WORDS.en.bar);
     assert.equal(range.getAttribute("aria-valuetext"), `T+0:00, ${eventName(path.events.find((one) => one.id === "liftoff")!, "en")}`);
     const last = told.at(-1)!;
-    assert.deepEqual({ ...last, t: 0 }, { flight: newest.id, ready: true, playing: false, ended: false, t: 0, passed: "liftoff", follow: "ship", second: null, camera: "chase", secondCamera: "chase", inset: true, insetSize: "small", insetSide: "right", view: UNMOVED, moved: false, secondView: UNMOVED, secondMoved: false, hurry: true, speed: 1, flat: true });
+    assert.deepEqual({ ...last, t: 0 }, { flight: newest.id, ready: true, playing: false, ended: false, t: 0, passed: "liftoff", follow: "ship", second: null, camera: "chase", hullCamera: null, secondCamera: "chase", secondHullCamera: null, inset: true, insetSize: "small", insetSide: "right", view: UNMOVED, moved: false, secondView: UNMOVED, secondMoved: false, hurry: true, speed: 1, flat: true });
     assert.deepEqual(replay.cost, { calls: 0, triangles: 0, geometries: 0, textures: 0 });
     // standing still it asks for nothing
     assert.equal(run(1), 0);

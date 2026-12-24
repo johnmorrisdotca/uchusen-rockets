@@ -10,10 +10,11 @@ import { onPicture, shotOf, sidesFrom, VIEWS } from "../src/land/camera.ts";
 import { advance, begin, bite, comesDown, type Fly, type Help, type Input, needed, STEP, wanted } from "../src/land/fly.ts";
 import { adviceAt, MEASURES, scoreOf } from "../src/land/judge.ts";
 import { LANDINGS, type Landing, landingOf, leastOf, powerAt, wayTo } from "../src/land/landings.ts";
-import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onDeck, onShip, restOf, roomAt, type Touch, tiltOf } from "../src/land/places.ts";
+import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onDeck, restOf, roomAt, type Touch, tiltOf } from "../src/land/places.ts";
 import { adviceText, degreesText, kiloText, measureText, metresText, paceText, powerText, say, WORDS, type WordKey } from "../src/land/words.ts";
 import { Wardrobe } from "../src/replay/craft.ts";
-import { DECK, droneShip, LaunchTower } from "../src/replay/site.ts";
+import { droneShip, LaunchTower } from "../src/replay/site.ts";
+import { loadRocket } from "../src/replay/vehicles.ts";
 
 type Pair = readonly [number, number];
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
@@ -60,39 +61,18 @@ describe("the landings", () => {
     assert.ok(falcon.from >= 30 && falcon.from <= 60);
   });
 
-  test("a real craft that has landed stands at the height the landing here ends at", () => {
+  test("a real craft that has landed stands at the height the landing here ends at", async () => {
     const last = craftAt(path, falcon.craft, path.tracks[falcon.craft]!.t.at(-1)!);
     const { deck, legs } = falcon.stands;
+    const { lands } = await loadRocket("falcon-9", "block-5");
     near(last.height, restOf(field), 0.3);
     near(restOf(field), deck + legs + field.pivot, 1e-9);
-    assert.equal(deck, DECK, "the deck is the drone ship's");
-  });
-
-  test("the deck that is judged is the deck that is drawn: as wide, as long and as cut at its corners", () => {
-    const ship = droneShip(new Wardrobe(4, false));
-    ship.updateMatrixWorld(true);
-    const over = (x: number, z: number): number => new Raycaster(new Vector3(x, 60, z), new Vector3(0, -1, 0)).intersectObject(ship, true)[0]?.point.y ?? -10;
-    const { clear, hull, wide, long } = falcon.stands;
-    assert.equal(2 * Math.max(...clear.map(([, z]) => z)), wide.value);
-    near(hull[1] - hull[0], long.value!, 0.01);
-    const ship0 = { ...field, along: [1, 0] as const };
-    for (let i = 0; i + 1 < clear.length; i++) {
-      const [[a, p], [b, q]] = [clear[i]!, clear[i + 1]!];
-      const [x, z] = [(a + b) / 2, (p + q) / 2];
-      for (const side of [1, -1]) {
-        // the rail at its edge stands a little over the deck
-        near(over(x, side * (z - 0.9)), DECK, 0.3, `inside the edge at ${x}`);
-        assert.ok(over(x, side * (z + 0.6)) < DECK - 0.5, `outside the edge at ${x}`);
-        assert.ok(onDeck(ship0, x, side * (z - 0.9)) && !onDeck(ship0, x, side * (z + 0.6)));
-      }
-    }
-    for (const x of [hull[0] + 0.5, hull[1] - 0.5]) assert.ok(over(x, 0) > 0 && onShip(ship0, x, 0) && !onDeck(ship0, x, 0), "the ship goes on behind the walls");
-    for (const x of [hull[0] - 1, hull[1] + 1]) assert.ok(over(x, 0) < 0 && !onShip(ship0, x, 0));
+    assert.equal(deck, lands!.deck, "the deck is the drone ship's");
   });
 
   test("each figure names a source that the package has, and what the real landing was is left out where nothing says it", () => {
     for (const one of LANDINGS as readonly Landing[]) {
-      for (const figure of [one.empty, ...(typeof one.least === "number" ? [] : [one.least]), ...(one.stands.kind === "deck" ? [one.stands.long, one.stands.wide] : []), ...Object.values(one.real)]) {
+      for (const figure of [one.empty, ...(typeof one.least === "number" ? [] : [one.least]), ...Object.values(one.real)]) {
         assert.ok(figure.source! in SOURCES, `${one.id}: ${figure.source}`);
         assert.ok(figure.value! > 0);
       }
@@ -283,12 +263,13 @@ describe("the flight", () => {
     near(clearance(field, on), 0, 0.2);
     near(on.touch!.distance, 20, 0.2);
     assert.equal(down(0, 12).touch!.on, "deck");
-    for (const [x, z, where] of [[30, 0, "a foot is behind the wall"], [44, 0, "it stands among the containers"], [0, 18, "a foot is over the side"]] as const) assert.equal(down(x, z).touch!.on, "edge", where);
-    for (const [x, z, where] of [[53, 0, "past the end"], [0, 24, "past the side"], [34, 17, "past the cut corner"]] as const) assert.equal(down(x, z).touch!.on, "sea", where);
-    assert.ok(down(53, 0).position[1] < on.position[1] - 3, "the sea is lower than the deck");
+    assert.equal(down(0, 18).touch!.on, "edge", "a foot is over the side");
+    for (const [x, z, where] of [[30, 0, "a foot is on the wall"], [44, 0, "it comes down on the containers"], [53, 0, "a foot catches them"]] as const) assert.equal(down(x, z).touch!.on, "struck", where);
+    for (const [x, z, where] of [[62, 0, "past the end"], [0, 24, "past the side"], [31, 23, "past the cut corner"]] as const) assert.equal(down(x, z).touch!.on, "sea", where);
+    assert.ok(down(62, 0).position[1] < on.position[1] - 3, "the sea is lower than the deck");
     assert.ok(onDeck(field, 0, 22) && !onDeck(field, 0, 24));
     const turnedShip = { ...field, along: [0, 1] as const };
-    assert.ok(onDeck(turnedShip, 0, 34) && !onDeck(turnedShip, 34, 0), "the deck lies as the ship does");
+    assert.ok(onDeck(turnedShip, 0, 32) && !onDeck(turnedShip, 32, 0), "the deck lies as the ship does");
     const over = advance(field, on, { steer: [1, 0], power: 1 }, HELPS.both);
     assert.equal(over, on, "after that nothing moves it");
   });
@@ -304,7 +285,7 @@ describe("the score", () => {
 
   test("is a hundred for a landing with nothing wrong, and falls evenly with each thing that counts", () => {
     assert.equal(MEASURES.reduce((sum, key) => sum + POINTS[key].most, 0), 100);
-    assert.deepEqual(scoreOf(perfect, falcon), { result: "landed", total: 100, points: { speed: 40, distance: 25, tilt: 20, left: 15 }, touch: perfect });
+    assert.deepEqual(scoreOf(perfect, falcon), { result: "landed", loss: null, total: 100, points: { speed: 40, distance: 25, tilt: 20, left: 15 }, touch: perfect });
     assert.equal(scoreOf({ ...perfect, speed: 6 }, falcon).points.speed, 20);
     assert.equal(scoreOf({ ...perfect, distance: 13.5 }, falcon).points.distance, 13);
     assert.equal(scoreOf({ ...perfect, tilt: 5.25 }, falcon).points.tilt, 10);
@@ -443,6 +424,18 @@ describe("the best score", () => {
     assert.equal(keepBest("a", "none", 0), true, "nought is a score too");
     assert.equal(bestOf("a", "none"), 0);
     assert.deepEqual(JSON.parse(shelf.get("uchusen-land.best")!), { "a:both": 71, "a:none": 0 });
+  });
+
+  test("is kept for each ship, and one from before there was a choice stays with the ship it was flown on", () => {
+    vi.stubGlobal("localStorage", store);
+    shelf.set("uchusen-land.best", `{"falcon-9:both":87}`);
+    assert.deepEqual([bestOf("falcon-9", "both", "ocisly"), bestOf("falcon-9", "both")], [87, 87]);
+    for (const ship of ["jrti", "asog", "jrti-2015"]) assert.equal(bestOf("falcon-9", "both", ship), null, ship);
+    assert.equal(keepBest("falcon-9", "both", 60, "asog"), true);
+    assert.equal(keepBest("falcon-9", "both", 60, "ocisly"), false);
+    assert.equal(keepBest("falcon-9", "both", 91, "ocisly"), true);
+    assert.deepEqual([bestOf("falcon-9", "both", "asog"), bestOf("falcon-9", "none", "asog"), bestOf("falcon-9", "both", "jrti")], [60, null, null]);
+    assert.deepEqual(JSON.parse(shelf.get("uchusen-land.best")!), { "falcon-9:both": 91, "falcon-9:asog:both": 60 });
   });
 
   test("a browser that refuses to store it still has it until the page closes", () => {

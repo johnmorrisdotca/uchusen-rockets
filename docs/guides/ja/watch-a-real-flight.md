@@ -31,7 +31,7 @@ console.log(FLIGHT_PATHS.map((flight) => flight.id));
 | --- | --- | --- |
 | `flight` | `FLIGHT_PATHS` のid | `starship-flight-16` |
 | `follow` | `ship` や `booster` など、機体のid | その飛行の最初の機体 |
-| `camera` | `chase`、`ground`、`tower`、`board`、`map` | `chase` |
+| `camera` | `chase`、`ground`、`tower`、`board`、`map`、または `board:grid-fin` のように `board:` と機体のカメラのid | `chase` |
 | `second` | 小さい画面に出す機体のid | `follow` とは別の機体 |
 | `second-camera` | `camera` と同じ | `chase` |
 | `inset` | `off` で小さい画面を隠す | 小さい画面を出す |
@@ -48,6 +48,23 @@ console.log(FLIGHT_PATHS.map((flight) => flight.id));
 `coast="fast"` では、エンジンを止めて飛ぶ長い時間を速く再生します。`coast="flown"` では、実際の時間どおりに再生します。
 
 ファルコン9の着陸では、`tower` のカメラはドローン船の上にあります。
+
+## 機体のカメラから見る
+
+`board` では、追いかけている機体に固定したカメラから見ます。機体が回っても、向きを変えても、着陸するときも、カメラは取り付けた場所から動きません。カメラは機体ごとにいくつかあり、大きい画面と小さい画面で別のカメラを選べます。`hullCameras(rocket, variant)` で、このパッケージのどのロケットのカメラも一覧にできます。`replay.hullCameras` は、追いかけている機体で今使えるカメラの一覧です。フェアリングのカメラは、フェアリングが切りはなされたあと、まもなく使えなくなります。
+
+●は、実物の同じ場所に、同じ向きのカメラがあると出典でわかるものです。○は、このパッケージが選んだ位置です。カメラの位置をメートルで書いた出典はありません。そのため、高さ、角度、写る範囲の数値は、どれもこのパッケージがモデルに合わせて決めたものです。
+
+```ts no-run
+import type { UchusenReplay } from "@johnmorrisdotca/uchusen-rockets/replay";
+
+const replay = document.querySelector("uchusen-replay") as UchusenReplay;
+for (const { id, name, basis } of replay.hullCameras) console.log(id, name.ja, basis);
+replay.setAttribute("camera", "board:grid-fin");
+replay.setAttribute("second-camera", "board:ship-engines");
+```
+
+`<uchusen-rocket>` 要素でも、すべてのロケットで同じカメラを使えます。`aboard="grid-fin"` のように指定します。
 
 ## それぞれの機体を追いかける
 

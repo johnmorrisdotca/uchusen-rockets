@@ -174,9 +174,12 @@ test("each craft has its landing and its own row of events, and a tag on the map
   await landings.nth(1).click();
   await expect.poll(() => read(page, (node) => `${node.follow} ${node.playing} ${Math.round(node.end - node.time) > 100}`)).toBe("booster true true");
   await read(page, (node) => node.pause());
-  await event(page, "splashdown").click();
+  await event(page, "splashdown").focus();
+  await page.keyboard.press("Enter");
   await expect.poll(() => read(page, (node) => node.follow)).toBe("ship");
+  await expect(event(page, "splashdown"), "the keyboard stays where it was").toBeFocused();
   await read(page, (node) => node.seek(300));
+  await expect(text(page, 'button.mark[data-craft="booster"]')).toBeVisible();
   await text(page, 'button.mark[data-craft="booster"]').focus();
   await page.keyboard.press("Enter");
   await expect.poll(() => read(page, (node) => `${node.follow} ${node.time}`)).toBe("booster 300");
@@ -427,7 +430,8 @@ test.describe("in 3D", () => {
     expect(large).toEqual(UNMOVED);
     expect([first.zoom! > 1.8, first.nod! > 0, first.yaw! > 5, first.tilt! > 5], JSON.stringify(first)).toEqual([true, true, true, true]);
     await pinch(stage.x + 180, stage.y + 170);
-    await swipe(stage.x + 60, stage.y + 220);
+    // clear of the booster's tag, which is a button
+    await swipe(stage.x + 60, stage.y + 330);
     const second = await views(page);
     expect(second.small).toEqual(first);
     expect([second.large.zoom! > 1.8, second.large.yaw! > 5, second.large.tilt! > 2], JSON.stringify(second.large)).toEqual([true, true, true]);

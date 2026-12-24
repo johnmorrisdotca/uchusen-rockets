@@ -58,6 +58,12 @@ export const CSS = `
 .score th:first-child { text-align: left; padding-left: 0; }
 .score td:last-child { font-weight: 700; }
 .score .note { margin: 8px 0 0; font-size: 12px; opacity: .88; }
+.score .back { margin: 8px 0 10px; padding: 8px 12px 10px; border-radius: 10px; background: rgb(255 209 102 / .12); border: 1px solid rgb(255 209 102 / .5); }
+.score .back h3 { margin: 0 0 2px; font-size: 14px; }
+.score .back p { margin: 0 0 2px; }
+.score .back button { font: inherit; font-weight: 700; min-height: 44px; margin: 6px 0 0; padding: 0 16px; border: 0; border-radius: 9px; background: #ffd166; color: #1a1300; cursor: pointer; }
+.score .back button:focus-visible { outline: 3px solid #9cc4ff; outline-offset: 2px; }
+.score .back .note { margin: 4px 0 0; }
 .stage:has(> svg.plain) { background: #17334d; }
 .stage > svg.plain { left: 150px; width: calc(100% - 240px); top: 100px; height: calc(100% - 140px); }
 .plain text { fill: #f2f5fa; font: 600 5px system-ui, sans-serif; }

@@ -42,14 +42,17 @@ export function shotOf({ at, nose, gap, view, length, pivot, side, aspect, cover
   const away = fit(mix(108, 118, high), mix(104, 80, high), aspect, CLOSE) * (1 + (top + foot) * 0.4) * view.far;
   const eye = add(craft, towards(side, mix(view.steep, 50, high)), away);
   const toCraft = unit(add(craft, eye, -1));
-  const toDeck = unit(add([-at[0], view.low - at[1], -at[2]], eye, -1));
+  const deck = unit(add([-at[0], view.low - at[1], -at[2]], eye, -1));
   // the craft over a quarter of the way down the picture, the deck near its lower end, and as wide a view as that needs
-  const cos = dot(toCraft, toDeck);
-  const apart = Math.acos(Math.min(1, cos));
+  const wanted = Math.acos(Math.min(1, dot(toCraft, deck)));
   const [over, under] = [1 - 2 * mix(top, 1 - foot, 0.27), 2 * mix(top, 1 - foot, mix(0.7, 0.86, high)) - 1];
   let half = Math.tan((CLOSE / 2) * RAD);
   const widest = Math.tan((WIDE / 2) * RAD);
-  while (half < widest && Math.atan(over * half) + Math.atan(under * half) < apart) half *= 1.02;
+  while (half < widest && Math.atan(over * half) + Math.atan(under * half) < wanted) half *= 1.02;
+  // where they are too far apart for that, the craft goes up the picture, but never out of it
+  const apart = Math.min(wanted, Math.atan((1 - 2 * mix(top, 1 - foot, 0.14)) * half) + Math.atan(under * half));
+  const cos = Math.cos(apart);
+  const toDeck = apart < wanted ? add(add([0, 0, 0], toCraft, cos), unit(add(deck, toCraft, -Math.cos(wanted))), Math.sin(apart)) : deck;
   const down = Math.atan(under * half);
   const rise = unit(add(toCraft, toDeck, -cos));
   const look: Vec3 = [0, 1, 2].map((i) => toDeck[i]! * Math.cos(down) + rise[i]! * Math.sin(down)) as unknown as Vec3;

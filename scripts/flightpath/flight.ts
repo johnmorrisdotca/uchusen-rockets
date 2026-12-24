@@ -42,7 +42,7 @@ const downrange = (heading: number) => (here: Here): Vec3 => {
 const toAir = (here: Here): Vec3 => here.along;
 const toEarth = (here: Here): Vec3 => scale(here.up, -1);
 
-export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fitted = {}): { packed: PackedFlight; fitted: Fitted; kept: Record<string, number> } {
+export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fitted = {}, held?: FlightPath): { packed: PackedFlight; fitted: Fitted; kept: Record<string, number> } {
   const read = readingsOf(facts);
   const { climb } = facts;
   const climbFacts: ClimbFacts = {
@@ -86,7 +86,7 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
 
   if (facts.back) {
     const { ending, ...rest } = facts.back;
-    const back: ReturnFacts = { ...rest, ...(from.back ? { from: from.back } : {}), start: parting, heading, elevation: (90 - leanEnd) * RAD, readings: read.booster.filter(([t]) => t > climb.staging + 1 && t <= (rest.lost?.t ?? rest.landing.end)), ...(log ? { log: `${log} booster` } : {}) };
+    const back: ReturnFacts = { ...rest, ...(from.back ? { from: from.back } : {}), ...(held ? { held } : {}), start: parting, heading, elevation: (90 - leanEnd) * RAD, readings: read.booster.filter(([t]) => t > climb.staging + 1 && t <= (rest.lost?.t ?? rest.landing.end)), ...(log ? { log: `${log} booster` } : {}) };
     fitted.back ??= fitReturn(back);
     const v = fitted.back;
     const states: State[] = [parting];

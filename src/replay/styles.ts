@@ -15,6 +15,9 @@ export const CSS = `
 .how p { margin: 0; }
 .how .kind { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; font-size: 15px; }
 .how .why { opacity: .85; font-size: 13px; }
+.how .lens { margin-top: 6px; font-size: 13px; }
+.how .lens > * { display: block; }
+.how .lens b { font-size: 14px; font-weight: 650; }
 .swatch { width: 26px; height: 10px; border-radius: 2px; display: inline-block; }
 .said { left: 50%; bottom: 12px; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: rgb(6 10 18 / .72); font-weight: 600; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; text-align: center; text-shadow: none; }
 .said:empty { display: none; }
@@ -49,7 +52,9 @@ svg:not(.flat) { width: 18px; height: 18px; fill: none; stroke: currentColor; st
 .inset > b, .inset > span { position: absolute; left: 3px; padding: 1px 5px; border-radius: 4px; background: rgb(6 10 18 / .45); }
 .inset > b { top: 4px; max-width: calc(100% - 84px); font-weight: 650; }
 .inset > span { bottom: 4px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: pre-wrap; }
-.inset > span:empty { display: none; }
+.inset > span:empty, .inset > small:empty { display: none; }
+.inset > small { position: absolute; left: 3px; top: 34px; max-width: calc(100% - 16px); padding: 1px 5px; border-radius: 4px; background: rgb(6 10 18 / .45); font-size: 11.5px; line-height: 1.3; white-space: pre-line; }
+.tools select { max-width: 13em; }
 .swap { right: 33px; top: -1.5px; border-radius: 0 0 0 8px; }
 .tools { bottom: 100%; display: flex; flex-wrap: wrap-reverse; gap: 2px; padding-bottom: 2px; pointer-events: none; visibility: hidden; text-shadow: none; }
 .inset:hover .tools, .inset:focus-within .tools { visibility: visible; }
@@ -57,7 +62,7 @@ svg:not(.flat) { width: 18px; height: 18px; fill: none; stroke: currentColor; st
 select { color-scheme: dark; cursor: pointer; }
 .stage button:focus-visible, .stage select:focus-visible { outline: 2px solid #9cc4ff; outline-offset: 2px; }
 .stage button:hover, .stage select:hover { border-color: rgb(255 255 255 / .6); }
-@media (pointer: coarse) { .fold, .centre, .offer button, .row button, .swap, .tools > * { min-height: 44px; min-width: 44px; } .swap { right: 40px; } .swap, .inset:not([hidden]) ~ .fold { border: 0; background: none; } .swap svg, .inset:not([hidden]) ~ .fold svg { box-sizing: content-box; padding: 6px; border-radius: 7px; background: rgb(6 10 18 / .7); } .inset > b { top: auto; bottom: 23px; max-width: calc(100% - 8px); white-space: nowrap; } .tools select { flex: 0 1 auto; font-size: 16px; } }
+@media (pointer: coarse) { .fold, .centre, .offer button, .row button, .swap, .tools > * { min-height: 44px; min-width: 44px; } .swap { right: 40px; } .swap, .inset:not([hidden]) ~ .fold { border: 0; background: none; } .swap svg, .inset:not([hidden]) ~ .fold svg { box-sizing: content-box; padding: 6px; border-radius: 7px; background: rgb(6 10 18 / .7); } .inset > b { top: auto; bottom: 23px; max-width: calc(100% - 8px); white-space: nowrap; } .inset > small { top: auto; bottom: 44px; max-width: calc(100% - 8px); } .tools select { flex: 0 1 auto; font-size: 16px; } }
 .mark.lost i { width: auto; height: auto; margin-left: -7px; border-radius: 0; background: none !important; box-shadow: none; font: 700 24px/0 system-ui, sans-serif; text-shadow: 0 0 4px rgb(5 7 13 / .9); }
 .mark.lost i::before { content: "\\00d7"; }
 .foot { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bar, 64px); padding: 0 18px; background: #0a0f1a; }
@@ -92,6 +97,7 @@ input[type=range]:focus-visible { outline: 2px solid #9cc4ff; outline-offset: 0;
   .back span { display: none; }
   .ticks span { display: none; }
 }
+@container (max-width: 480px) { .how .lens { margin-top: 82px; } }
 @container (max-height: 340px) { .how .why { display: none; } }
 @media (forced-colors: active) { .line b, .ticks i { forced-color-adjust: none; } }
 `;

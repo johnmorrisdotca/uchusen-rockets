@@ -27,6 +27,22 @@ const off = (page: Page): Promise<readonly [number, number]> =>
     const { lands, sides } = node as unknown as { lands: [number, number]; sides: Record<"right" | "away", [number, number]> };
     return [lands[0] * sides.right[0] + lands[1] * sides.right[1], lands[0] * sides.away[0] + lands[1] * sides.away[1]] as const;
   });
+/** Flies to the end with the arrow keys, and waits for the score. */
+const steered = async (page: Page) => {
+  const held = new Set<string>();
+  const hold = async (key: string, on: boolean) => {
+    if (on === held.has(key)) return;
+    held[on ? "add" : "delete"](key);
+    await page.keyboard[on ? "down" : "up"](key);
+  };
+  for (let i = 0; i < 600 && (await read(page, (node) => node.score)) === null; i++) {
+    const [x, y] = await off(page);
+    for (const [key, on] of [["ArrowRight", x < -7], ["ArrowLeft", x > 7], ["ArrowUp", y < -7], ["ArrowDown", y > 7]] as const) await hold(key, on);
+    await page.clock.runFor(100);
+  }
+  for (const key of held) await page.keyboard.up(key);
+  await page.clock.runFor(2_000);
+};
 /** How far a ship still lies, radians. */
 const lies = (page: Page): Promise<number> => read(page, (node) => (node as unknown as { fly: { lie: number } }).fly.lie);
 const hide = (page: Page, hidden: boolean) =>
@@ -57,19 +73,7 @@ test("flown with the arrow keys it lands on the deck, and the score says how eac
   await expect(part(page, ".said")).toHaveText("Press Start");
   await button(page, "go").click();
   await expect(button(page, "go")).toHaveText("Pause");
-  const held = new Set<string>();
-  const hold = async (key: string, on: boolean) => {
-    if (on === held.has(key)) return;
-    held[on ? "add" : "delete"](key);
-    await page.keyboard[on ? "down" : "up"](key);
-  };
-  for (let i = 0; i < 600 && (await read(page, (node) => node.score)) === null; i++) {
-    const [x, y] = await off(page);
-    for (const [key, on] of [["ArrowRight", x < -7], ["ArrowLeft", x > 7], ["ArrowUp", y < -7], ["ArrowDown", y > 7]] as const) await hold(key, on);
-    await page.clock.runFor(100);
-  }
-  for (const key of held) await page.keyboard.up(key);
-  await page.clock.runFor(2_000);
+  await steered(page);
   const score = await read(page, (node) => node.score);
   expect(score).toBeGreaterThan(60);
   const panel = part(page, ".score");
@@ -85,6 +89,30 @@ test("flown with the arrow keys it lands on the deck, and the score says how eac
   await expect.poll(() => read(page, (node) => node.playing)).toBe(true);
   expect(await page.evaluate(() => localStorage.getItem("uchusen-land.best"))).toBe(JSON.stringify({ "falcon-9:both": score }));
   expect(errors).toEqual([]);
+});
+
+test("after a loss it says until when it could be saved, and the button starts there again", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.clock.install();
+  await page.goto(URL);
+  await ready(page);
+  await button(page, "go").click();
+  const lose = async () => {
+    for (let i = 0; i < 200 && (await read(page, (node) => node.score)) === null; i++) await page.clock.runFor(500);
+    for (let i = 0; i < 40 && !(await part(page, ".back button").isVisible()); i++) await page.clock.runFor(500);
+  };
+  await lose();
+  const panel = part(page, ".score");
+  await expect(panel).toContainText("missed the deck");
+  await expect(panel).toContainText(/The last moment to save it was [\d.]+ s before the end/);
+  await part(page, ".back button").click();
+  await expect(button(page, "go")).toHaveText("Pause");
+  await expect(panel).toBeHidden();
+  const { n, stage } = await read(page, (node) => ({ n: (node as unknown as { fly: { n: number } }).fly.n, stage: node.shadowRoot!.activeElement?.className ?? "" }));
+  expect(n, "well after the start").toBeGreaterThan(60);
+  expect(stage, "the keys go to the picture").toContain("stage");
+  await lose();
+  await expect(panel).toContainText("Started again from a look back");
 });
 
 test("the help is chosen with the family's buttons, starts it again and stays in the address", async ({ page }) => {
@@ -121,6 +149,7 @@ test("another landing is chosen with its button, and it has its own words, its o
   await expect(button(page, "watch")).toHaveAttribute("href", "replay.html?flight=starship-flight-5");
   await expect(page).toHaveURL(/landing=super-heavy/);
   await page.reload();
+  await ready(page);
   await expect(part(page, ".read")).toContainText("To the arms");
   expect(await read(page, (node) => `${node.landing} ${node.assist}`)).toBe("super-heavy upright");
   await button(page, "go").click();
@@ -129,6 +158,40 @@ test("another landing is chosen with its button, and it has its own words, its o
   await expect(part(page, ".read")).not.toContainText("To the arms");
   expect(await read(page, (node) => `${node.landing} ${node.assist} ${node.playing}`)).toBe("falcon-9 upright false");
   await expect(page).not.toHaveURL(/landing=/);
+});
+
+test("the ship to land on is chosen with its button: the stage lands on that one, and its score is kept beside the old one", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.addInitScript(() => localStorage.getItem("uchusen-land.best") ?? localStorage.setItem("uchusen-land.best", JSON.stringify({ "falcon-9:both": 88 })));
+  await page.clock.install();
+  await page.goto(URL);
+  await ready(page);
+  const ship = () => read(page, (node) => {
+    const { field } = node as unknown as { field: { landing: { stands: { clear: [[number, number]] } } } | null };
+    return `${node.ship} ${field?.landing.stands.clear[0][0]} ${node.playing}`;
+  });
+  expect(await ship()).toBe("ocisly -28.4 false");
+  await button(page, "go").click();
+  await button(page, "ship").getByText("A Shortfall of Gravitas", { exact: true }).click();
+  await expect.poll(ship).toBe("asog -34.5 false");
+  await expect(page).toHaveURL(/ship=asog/);
+  await page.reload();
+  await ready(page);
+  expect(await ship()).toBe("asog -34.5 false");
+  await button(page, "go").click();
+  await steered(page);
+  const score = await read(page, (node) => node.score);
+  expect(score).toBeGreaterThan(60);
+  await expect(part(page, ".score")).toContainText("Your best with this assist");
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("uchusen-land.best")))!)).toEqual({ "falcon-9:both": 88, "falcon-9:asog:both": score });
+  // a tower has no ships, and the choice is still there afterwards
+  await button(page, "landing").getByText("Super Heavy", { exact: true }).click();
+  await expect(button(page, "ship")).toBeHidden();
+  await button(page, "landing").getByText("Falcon 9", { exact: true }).click();
+  await expect.poll(ship).toBe("asog -34.5 false");
+  await button(page, "ship").getByText("Of Course I Still Love You", { exact: true }).click();
+  await expect.poll(ship).toBe("ocisly -28.4 false");
+  await expect(page).not.toHaveURL(/ship=/);
 });
 
 test("a ship lies flat until the reader stands it up with F, and only a ship has that button", async ({ page }) => {
@@ -171,7 +234,7 @@ test("the Flights page has a button to it, and it has one back", async ({ page }
 });
 
 test("in 3D nothing is drawn before the start, in a pause, in a hidden tab or after the end", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await page.goto(URL);
   await ready(page);
   await page.waitForLoadState("networkidle");
@@ -191,10 +254,16 @@ test("in 3D nothing is drawn before the start, in a pause, in a hidden tab or af
   await quiet(page, "in a hidden tab");
   await hide(page, false);
   await button(page, "again").click();
-  // nobody steers: it goes into the sea
+  await moving();
+  // nobody steers: it goes into the sea. The first thirty seconds pass in one frame: drawn in software, they take minutes
+  await read(page, (node) => { (node as unknown as { spare: number }).spare += 30; });
   await expect.poll(() => read(page, (node) => node.score), { timeout: 120_000 }).toBe(0);
   await expect(part(page, ".score")).toContainText("missed the deck");
-  await page.waitForTimeout(6_000);
+  await expect.poll(async () => {
+    const before = await frames(page);
+    await page.waitForTimeout(1_500);
+    return (await frames(page)) - before;
+  }).toBe(0);
   await quiet(page, "after the end");
   const { calls } = await read(page, (node) => node.cost);
   expect(calls).toBeLessThan(120);
@@ -210,7 +279,7 @@ for (const [name, width, height] of [["a desk", 1440, 900], ["a small desk", 128
       // on a small phone the header leaves the screen first
       await button(page, "assist").scrollIntoViewIfNeeded();
       await button(page, "land").scrollIntoViewIfNeeded();
-      for (const id of ["land", "go", "again", "landing", "assist"]) {
+      for (const id of ["land", "go", "again", "landing", "ship", "assist"]) {
         const box = (await button(page, id).boundingBox())!;
         expect(box.y, `${id}, ${lang}`).toBeGreaterThanOrEqual(0);
         // a page scrolls by whole dots, and a row may end between two

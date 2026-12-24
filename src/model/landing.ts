@@ -2,15 +2,22 @@
 import { blank } from "../data/types.ts";
 import { deg } from "../framing.ts";
 import { LINGHANGZHE, linghangzhe, XINGJI, xingjiGuihang } from "./chinaships.ts";
-import { DRONESHIPS, HULL, SHIP_DECK } from "./droneship.ts";
+import { DRONESHIPS, FIRST_DECK, HULL, SHIP_DECK } from "./droneship.ts";
+import { COVERED_BARGE, coveredBarge } from "./coveredbarge.ts";
 import { capsule, DRAGON_DRAWS, falconFirstStageBare, FALCON_DRAWS } from "./falcon.ts";
 import { brace } from "./kit.ts";
+import { BOOSTER_SHIPS, boosterShip } from "./boosterships.ts";
 import { JACKLYN, jacklyn } from "./jacklyn.ts";
 import { ZONES } from "./landingzone.ts";
 import { capsuleShip, CAPSULE_SHIPS, CAPSULE_TOP, NEST, twin, TWINS } from "./recoveryship.ts";
 import type { MaterialName } from "./materials.ts";
+import { NEUTRON_BARGE, neutronBarge } from "./neutronbarge.ts";
+import { NEUTRON_LANDED, neutronLanded } from "./neutron.ts";
+import { NET_SHIPS, netShip } from "./netship.ts";
 import { newGlennLanded, NEW_GLENN_FIRST, NEW_GLENN_FOOT, NEW_GLENN_LIFT } from "./newglenn.ts";
 import { shifted } from "./fleet/solids.ts";
+import { TIANJU, tianju } from "./tianju.ts";
+import { HARVEY_STONE, harveyStone } from "./towships.ts";
 import type { Frame, Piece, Plate } from "./pieces.ts";
 import type { StackBuild, StackPart } from "./stacks.ts";
 
@@ -38,7 +45,8 @@ function landed(): Piece[] {
 const LANDED_NAME = "First stage, Falcon 9 Block 5, landed with its legs out";
 const NONE = blank("No source read here gives it.");
 const standing = (y: number): StackPart => ({ slot: "landed", kind: "first-stage", name: LANDED_NAME, height: STAGE_H + LIFT, diameter: FOOT * 2, place: { x: 0, z: 0, y }, sourcedDiameter: NONE, painted: { file: "falcon-9-block-5-landed.glb", credit: "stanley-falcon-9" }, pieces: landed });
-const SHIP_FROM = "This package's code. Its hull is the size its owner gives; the deck, walls and equipment are this ship's own, measured from photographs against that hull. No name, mark or logo is drawn. The stage on it is Stanley Creative's Falcon 9 in the painted look, changed by this package: legs down, and the soot of a flight.";
+const BARGE_FROM = "This package's code. Its hull is the size its owner gives; the deck, walls and equipment are this ship's own, measured from photographs against that hull. No name, mark or logo is drawn.";
+const SHIP_FROM = `${BARGE_FROM} The stage on it is Stanley Creative's Falcon 9 in the painted look, changed by this package: legs down, and the soot of a flight.`;
 
 const JACKLYN_BUILD: StackBuild = {
   rocket: "droneship",
@@ -50,12 +58,27 @@ const JACKLYN_BUILD: StackBuild = {
   ],
 };
 
+const NEUTRON_BUILD: StackBuild = {
+  rocket: "droneship",
+  variant: "roi",
+  drawnFrom: "This package's code. The hull is as long as its maker says, and as wide and as deep as the barge it is made from; the houses, masts and paint are measured from the maker's one picture against that hull. The legs of the Neutron on it are judged from the maker's pictures. No name, mark or logo is drawn.",
+  parts: [
+    { slot: "deck", kind: "deck", name: "Deck and hull", height: NEUTRON_BARGE.depth, diameter: NEUTRON_BARGE.length, sourcedDiameter: NONE, pieces: neutronBarge },
+    { slot: "landed", kind: "first-stage", name: "First stage and fairing, Neutron, landed with its legs out", height: NEUTRON_LANDED.height, diameter: NEUTRON_LANDED.foot * 2, place: { x: 0, z: 0, y: NEUTRON_BARGE.depth }, sourcedDiameter: NONE, painted: { file: "neutron-landed.glb", credit: null }, pieces: neutronLanded },
+  ],
+};
+
 export const DRONESHIP_BUILDS: readonly StackBuild[] = [...(["ocisly", "jrti", "asog"] as const).map((variant): StackBuild => ({
   rocket: "droneship",
   variant,
   drawnFrom: SHIP_FROM,
   parts: [{ slot: "deck", kind: "deck", name: "Deck and hull", height: SHIP_DECK, diameter: HULL.length, sourcedDiameter: NONE, pieces: DRONESHIPS[variant] }, standing(SHIP_DECK)],
-})), JACKLYN_BUILD];
+})), {
+  rocket: "droneship",
+  variant: "jrti-2015",
+  drawnFrom: BARGE_FROM,
+  parts: [{ slot: "deck", kind: "deck", name: "Deck and hull", height: FIRST_DECK, diameter: HULL.length, sourcedDiameter: NONE, pieces: DRONESHIPS["jrti-2015"] }],
+}, JACKLYN_BUILD, NEUTRON_BUILD];
 
 const PAD_FROM = "This package's code. The pad is as wide as its source says; its paint, the ground round it and the road are drawn as far as photographs or the site's plan show them, and the stage's legs are judged from photographs. No mark is drawn. The stage is Stanley Creative's Falcon 9 in the painted look, changed by this package: legs down, and the soot of a flight.";
 
@@ -78,9 +101,14 @@ export const RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [
     drawnFrom: `${HELPER_FROM} The capsule on it is KUBAHA's Crew Dragon in the painted look.`,
     parts: [shipPart(CAPSULE_TOP, CAPSULE_SHIPS[variant].length, () => capsuleShip(CAPSULE_SHIPS[variant])), { slot: "capsule", kind: "capsule", name: "Capsule, Crew Dragon", height: DRAGON.capsule, diameter: DRAGON.baseRadius * 2, place: { x: NEST.x - CAPSULE_SHIPS[variant].length / 2, z: 0, y: NEST.y }, sourcedDiameter: NONE, painted: { file: "dragon-dragon-2-capsule.glb", credit: "kubaha-dragon-2" }, pieces: () => capsule(DRAGON) }],
   })),
+  ...(["ms-tree", "ms-chief"] as const).map((variant): StackBuild => ({ rocket: "recovery-ship", variant, drawnFrom: HELPER_FROM, parts: [shipPart(NET_SHIPS.top, NET_SHIPS.length, () => netShip(variant))] })),
+  { rocket: "recovery-ship", variant: "youll-thank-me-later", drawnFrom: HELPER_FROM, parts: [shipPart(COVERED_BARGE.top, COVERED_BARGE.length, coveredBarge)] },
+  ...([["liberty-star", "laid"], ["freedom-star", "raised"]] as const).map(([variant, crane]): StackBuild => ({ rocket: "recovery-ship", variant, drawnFrom: `${HELPER_FROM} What stands where is from NASA's deck plans.`, parts: [shipPart(BOOSTER_SHIPS.top, BOOSTER_SHIPS.length, () => boosterShip(crane))] })),
+  { rocket: "recovery-ship", variant: "harvey-stone", drawnFrom: `${HELPER_FROM} What stands where is from its designer's drawing.`, parts: [shipPart(HARVEY_STONE.top, HARVEY_STONE.length, harveyStone)] },
 ];
 
 export const CHINA_RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [
   { rocket: "china-recovery-ship", variant: "linghangzhe", drawnFrom: HELPER_FROM, parts: [shipPart(LINGHANGZHE.top, LINGHANGZHE.length, linghangzhe)] },
   { rocket: "china-recovery-ship", variant: "xingji-guihang", drawnFrom: HELPER_FROM, parts: [shipPart(XINGJI.top, XINGJI.length, xingjiGuihang)] },
+  { rocket: "china-recovery-ship", variant: "tianju", drawnFrom: `${HELPER_FROM} Its stern was not finished in the one photograph of it, and is drawn plain.`, parts: [shipPart(TIANJU.top, TIANJU.length, tianju)] },
 ];

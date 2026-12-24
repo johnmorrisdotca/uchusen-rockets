@@ -3,6 +3,25 @@
 ## [Unreleased]
 
 - Add a craft of your own: `addCraft`, from the new `craft` entry, takes a craft that you describe in code. The same element then shows it, in the same three looks, beside real rockets at true size. `standRocket` puts a real rocket at any place on it, and a part can swing out and turn. 自分の機体を加えられるようになりました。新しい `craft` エントリーの `addCraft` に、コードで書いた機体を渡すと、同じ要素、同じ3つの見た目で表示でき、本物のロケットと実寸で並べられます。`standRocket` を使うと、機体の好きな場所に本物のロケットを立てられます。部品を開いたり、回したりすることもできます。
+- A landing that you lose now ends the way it was flown: the rocket breaks up on the deck, falls over, tips into the sea or hits the tower, with a fire as large as the propellant left. Running out of propellant is its own way to lose, with a warning in time. 自分で操縦した着陸に失敗すると、そのときの速さや傾きに合わせた終わり方になります。ロケットは、甲板で壊れたり、倒れたり、海へ落ちたり、タワーにぶつかったりします。火の大きさは、残った推進剤で変わります。推進剤がなくなって失敗することもあり、その前に知らせます。
+- When you land a Falcon 9 yourself, you now choose the drone ship: Of Course I Still Love You, Just Read the Instructions, A Shortfall of Gravitas, or the first Just Read the Instructions, of 2015. Each has its own deck and keeps its own best score. ファルコン9を自分で着陸させるとき、ドローン船を選べるようになりました。Of Course I Still Love You、Just Read the Instructions、A Shortfall of Gravitas と、2015年の初代 Just Read the Instructions の4隻です。甲板の形は船ごとに違い、最高点も船ごとに残ります。
+- After a lost landing, a look back says when the last moment to save it was and what would have done it, and a button starts there again. 着陸に失敗したあと、助かる最後のチャンスがいつだったかと、何をすれば助かったかを振り返りで伝えます。ボタンを押すと、その少し前からもう一度始められます。
+- In the flight view the small picture no longer covers the followed craft when you make it larger: the craft moves to the free part. 飛行の画面で、小さい画面を大きくしても、大きい画面で追いかけている機体が隠れなくなりました。機体は、空いている側に移ります。
+- Ride on the hull: choose among cameras fixed to the rocket, in the large and the small picture of a flight and for every rocket on the Rockets page (`aboard` on `<uchusen-rocket>`). Each says whether the real rocket has a camera there or this package chose the place, and `hullCameras` lists them all. 機体に固定したカメラから見られるようになりました。飛行の大小の画面と、ロケットのページのどのロケットでも選べます（`<uchusen-rocket>` では `aboard` 属性）。実物にもあるカメラか、このパッケージが選んだ位置かも、それぞれに表示します。`hullCameras` で一覧を取り出せます。
+- When you land a rocket yourself and it comes down beside the arms or the deck, the height now says how far below them it is. 自分で操縦した着陸で、アームや甲板の横に降りてしまったとき、それより何メートル下にいるかを高さの欄に表示します。
+- Fixed: for a few seconds after a Starship's stages separate, the top of the booster was drawn inside the ship's tail. It now stays clear, on every flight. 修正：スターシップの段が切りはなされてから数秒間、ブースターの先端が宇宙船の尾部にめり込んで見える問題を、すべての飛行で直しました。
+- Fixed: on the Flights page, pressing an event of another craft with the keyboard no longer loses your place in the list. 修正：飛行のページで、別の機体のできごとをキーボードで選んだあとも、一覧の同じ場所から続けて操作できるようにしました。
+- Fixed: a site built with Vite or webpack stopped with an error when only three.js was installed beside this package. It now builds, and nothing more needs to be installed. 修正：このパッケージと three.js だけをインストールしたサイトで、Vite や webpack のビルドがエラーで止まる問題を直しました。今は、ほかに何もインストールしなくてもビルドできます。
+- Added Return On Investment, the landing barge being built for Neutron, with Neutron standing on its deck. It is drawn from the maker's own picture. Neutron の着陸用の船 Return On Investment を追加しました。まだ建造中なので、メーカーの画像をもとに描いています。甲板には、Neutron が立っています。
+- Added Ms. Tree and Ms. Chief, the ships that caught falling fairing halves in a large net. 落ちてくるフェアリングを大きな網で受け止めた船、Ms. Tree と Ms. Chief を追加しました。
+- Added You'll Thank Me Later, the covered barge that takes Starship and Super Heavy from Texas to Florida. スターシップとスーパーヘビーをテキサスからフロリダへ運ぶ、屋根付きの船 You'll Thank Me Later を追加しました。
+- Added Tianju, a Chinese ship for a rocket stage to land on, launched in November 2026. It is drawn as it was at its launch. 2026年11月に進水した中国のロケット回収船 Tianju を追加しました。進水したときの姿で描いています。
+- Added Liberty Star and Freedom Star, the ships that brought the Space Shuttle's boosters back from the sea. スペースシャトルのブースターを海から持ち帰った船、Liberty Star と Freedom Star を追加しました。
+- Added Harvey Stone, the ship that tows Jacklyn, the barge that New Glenn lands on. Harvey Stone を追加しました。ニューグレンが着陸する台船 Jacklyn を引っ張る船です。
+- Added the first Just Read the Instructions, the drone ship of SpaceX's first two landing attempts, in 2015. SpaceX の最初のドローン船、2015年当時の Just Read the Instructions を追加しました。
+- The note on each ship now says where its name comes from. 船の説明に、名前の由来を加えました。
+- The code of the 3D flight view is about half as large, because a drone ship is loaded only when it is needed. 飛行の3D画面のコードが、約半分の大きさになりました。ドローン船の形を、必要なときだけ読み込むようにしたためです。
+- Fixed: in a landing by hand the free deck of Of Course I Still Love You was 2.7 m too long, and a rocket could go through the walls at the ends of the deck. 修正：自分で操縦する着陸で、Of Course I Still Love You の降りられる甲板が、実際より2.7 m長くなっていました。また、甲板の端にある壁を、ロケットが通り抜けることがありました。
 
 ## [0.48.0] - 2026-12-24
 

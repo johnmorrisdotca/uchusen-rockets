@@ -14,13 +14,15 @@ import { drawn, drop, type Mover, moves, painted, turnParts, Wardrobe } from "./
 import { Cloud, EntryGlow, Plume, Wisps } from "./effects.ts";
 import { Floodlight } from "./floodlight.ts";
 import { FROM_TOWER_1, padMap, siteOf, wrapGround } from "./ground.ts";
-import { awayFrom, type Box, colourOf, type Mark } from "./marks.ts";
+import { hullAt, leaving, SHELLS, shedAt } from "./hull.ts";
+import { type Aside, awayFrom, type Box, colourOf, type Mark } from "./marks.ts";
 import { add, ease, type Frame, frameAt, heightOf, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
 import { armsAt, glowAt, HELD, poseAt, pressureAt } from "./pose.ts";
-import { DECK, droneShip, LaunchTower, ON_DECK, stand, tanks } from "./site.ts";
+import { droneShip, LaunchTower, ON_DECK, stand, tanks } from "./site.ts";
 import { Sky, wrapEarth } from "./sky.ts";
 import { Stars, Way } from "./track.ts";
 import { type CraftDraw, drawOf, type Rocket } from "./vehicles.ts";
+import type { Lost, Remains } from "./wreck.ts";
 
 export interface ViewOptions {
   /** Where the package's `assets` folder is served from, ending in a slash. */
@@ -39,9 +41,13 @@ export interface ViewOptions {
 export interface Looking {
   follow: string;
   camera: CameraName;
+  /** Which of the cameras on the hull, on board. The default is the craft's first. */
+  hull?: string | null;
   reader: Reader;
   /** The reader asked for the tower while the craft was already high: the tower's camera is kept, else it is the ground's for as long as the craft is out of the tower's reach. */
   kept?: boolean;
+  /** Where the craft stands in the picture, if not in its middle. On board it changes nothing. */
+  aside?: Aside;
   /** The followed craft is flown by hand: this is where it is, in place of its path. */
   hand?: ByHand;
 }
@@ -61,8 +67,10 @@ export interface ByHand {
   arms: number;
   /** Seconds since its flame first blew up dust or spray, for how long it does, where, how many metres wide and how thick, 0 to 1. */
   dust: { since: number; lasts: number; at: Frame; wide: number; thick: number } | null;
-  /** Seconds since it was lost. */
-  lost: number | null;
+  /** How far each leg still stands out at its foot, 1 to 0: at 45, 135, 225 and 315 degrees round the craft. Null has them as `pose` does. */
+  legs: readonly number[] | null;
+  /** What is left of it, once it is lost. */
+  lost: Lost | null;
 }
 
 /** How long a lost craft takes to fade, seconds. */
@@ -79,6 +87,8 @@ interface Part {
   /** The craft, moved down so that the tracked point is where it should be. */
   body: Group;
   shape: Group;
+  /** A model file is still to come for it. */
+  waits: boolean;
   movers: Mover[];
   flames: PartPlumes;
   plume: Plume;
@@ -130,6 +140,9 @@ export class ReplayView {
   /** Starbase's steel, made when a flight from there is first shown. */
   private tower: LaunchTower | null = null;
   private flood: Floodlight | null = null;
+  /** What is left of a craft that a reader has lost. It comes with the first landing flown by hand. */
+  private remains: Remains | null = null;
+  private asked = false;
   private twin: Group | null = null;
   private tanks: Group | null = null;
   /** What another rocket leaves from, and the ship it lands on. */
@@ -290,8 +303,8 @@ export class ReplayView {
       this.site.add(this.mount);
       this.shadows(this.mount);
     }
-    if (path.crafts.some((one) => one.ending === "landed")) {
-      this.afloat = droneShip(wardrobe);
+    if (rocket.lands && path.crafts.some((one) => one.ending === "landed")) {
+      this.afloat = droneShip(wardrobe, rocket.lands);
       this.near.add(this.afloat);
       this.shadows(this.afloat);
     }
@@ -340,19 +353,19 @@ export class ReplayView {
       group.add(body);
       this.near.add(group);
       const sides = sidesOf(path, craft);
-      const shed = draw.sheds && path.events.find(({ id }) => id === draw.sheds!.event);
-      const shells = draw.sheds ? { at: shed?.t ?? Number.POSITIVE_INFINITY, halves: draw.sheds.pieces.map((pieces) => drawn(pieces, this.wardrobe, false).group) } : null;
+      const shells = draw.sheds ? { at: shedAt(path, draw), halves: draw.sheds.pieces.map((pieces) => drawn(pieces, this.wardrobe, false).group) } : null;
       if (shells) {
         body.add(...shells.halves);
         for (const half of shells.halves) this.shadows(half);
       }
-      const part: Part = { draw, group, body, shape, movers, flames, plume, shells, pivot, spans: [], sides, spots: spotsOf(path, craft, sides, endOf(path, craft)) };
+      const part: Part = { draw, group, body, shape, waits: Boolean(draw.file), movers, flames, plume, shells, pivot, spans: [], sides, spots: spotsOf(path, craft, sides, endOf(path, craft)) };
       this.parts[craft] = part;
       this.states[craft] = emptyState();
       this.shadows(shape);
       if (draw.file)
         void painted(`${this.options.assets}models/${draw.file}`, this.wardrobe, draw.tiled).then(
           (model) => {
+            part.waits = false;
             if (this.gone || turn !== this.loading || (draw.folding && !moves(model, part))) return drop(model.group, this.wardrobe);
             drop(part.shape, this.wardrobe);
             part.shape = model.group;
@@ -361,7 +374,9 @@ export class ReplayView {
             this.shadows(model.group);
             this.options.changed();
           },
-          () => undefined,
+          () => {
+            part.waits = false;
+          },
         );
     }
     for (const [craft, part] of Object.entries(this.parts)) part.spans = this.spansOf(path, craft);
@@ -386,7 +401,7 @@ export class ReplayView {
       this.deckTurn = broadside(sideAt(this.parts[id]!.sides, last.t));
       const [c, z] = [Math.cos(this.deckTurn), Math.sin(this.deckTurn)];
       const { at: __, ...level } = this.sea;
-      this.towerEye = { at: outOf(this.sea, [ON_DECK[0] * c + ON_DECK[2] * z, ON_DECK[1], ON_DECK[2] * c - ON_DECK[0] * z]), ...level };
+      this.towerEye = { at: outOf(this.sea, [ON_DECK[0] * c + ON_DECK[2] * z, rocket.lands!.deck + ON_DECK[1], ON_DECK[2] * c - ON_DECK[0] * z]), ...level };
     }
     this.ground(start.latitude, start.longitude, turn);
     this.stale();
@@ -482,11 +497,12 @@ export class ReplayView {
     if (camera === "map") return moved(map(path, follow, line, here, state.t, aspect), reader, here);
     const away = sizeOf(into(here, this.pad.at));
     const behind = () => chase(subject, sideAt(sides, state.t), away < 3_000 && this.rocket?.pad === "tower" ? 172 : 0, aspect);
-    if (camera === "board") {
+    const hull = camera === "board" && hullAt(path, draw, state.t, looking.hull ?? null);
+    if (hull) {
       const { yaw, tilt } = reader;
-      const hull = moved(onBoard({ ...subject, length: draw.height, middle: draw.height / 2 - pivot }, draw.board[0], draw.board[1]), { ...reader, yaw: 0, tilt: 0 }, here);
+      const own = moved(onBoard(state, pivot, hull), { ...reader, yaw: 0, tilt: 0 }, here);
       // to go round the craft the camera has to leave the hull
-      return yaw || tilt ? between(hull, moved(behind(), reader, here), ease(0, 15, Math.hypot(yaw, tilt))) : hull;
+      return yaw || tilt ? between(own, moved(behind(), reader, here), ease(0, 15, Math.hypot(yaw, tilt))) : own;
     }
     const end = endOf(path, follow);
     const near = camera === "ground" ? ground(spots, here, subject, Math.max(ease(38, 16, state.t), ease(end - 13, end - 7, state.t) * ease(6_000, 3_000, state.height))) : camera === "tower" ? fromTower(this.towerEye, spots, here, subject, this.afloat !== null) : behind();
@@ -503,6 +519,7 @@ export class ReplayView {
     if (!path || this.gone) return;
     for (const [craft, state] of Object.entries(this.states)) craftAt(path, craft, t, state);
     renderer.info.reset();
+    if (looking.hand && !this.asked) void this.ready();
     this.picture(path, line, t, rate, looking, now, { x: 0, y: 0, ...this.size }, true);
     if (small) {
       // the shadows were cast round the main picture's craft: the small one is lit without them, and nothing is cast again
@@ -518,6 +535,16 @@ export class ReplayView {
     this.drawn = { calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures };
   }
 
+  private async ready(): Promise<void> {
+    this.asked = true;
+    const { Remains } = await import("./wreck.ts");
+    if (this.gone) return;
+    const { uSun, uSky, uToSun } = this.cloud.mesh.material.uniforms as Record<"uSun" | "uSky" | "uToSun", { value: Color | Vector3 }>;
+    this.remains = new Remains({ uSun, uSky, uToSun });
+    this.near.add(this.remains.group);
+    this.options.changed();
+  }
+
   /** One picture: the followed craft and what is round it, in a rectangle of the canvas. */
   private picture(path: FlightPath, line: Timeline, t: number, rate: number, looking: Looking, now: number, box: Box, main: boolean): void {
     const { renderer } = this;
@@ -528,7 +555,10 @@ export class ReplayView {
     const { width, height } = box;
     const aspect = width / height;
     const subject: Subject = { state, ...this.spanAt(follow, t) };
-    const shot = hand?.shot ?? this.shot(path, line, here, subject, looking, rate, aspect);
+    const shot = { ...(hand?.shot ?? this.shot(path, line, here, subject, looking, rate, aspect)) };
+    const aside = looking.camera === "board" ? undefined : looking.aside;
+    if (aside) shot.fov = (2 * Math.atan(Math.tan((shot.fov / 2) * RAD) * aside.wide)) / RAD;
+    const half = Math.tan((shot.fov / 2) * RAD);
     const { sun, turn } = sunAt(Date.parse(path.liftoff) + t * 1000);
     const sunHere = turnInto(here, sun);
     const eye = outOf(here, shot.eye);
@@ -537,10 +567,12 @@ export class ReplayView {
     this.camera.position.set(...shot.eye);
     this.camera.up.set(...shot.up);
     this.camera.lookAt(...shot.look);
+    if (aside) this.camera.rotateX(-Math.atan(2 * aside.y * half)).rotateY(Math.atan(2 * aside.x * half * aspect));
     this.camera.fov = shot.fov;
     this.camera.aspect = aspect;
     const away = sizeOf(shot.eye);
-    this.camera.near = Math.min(4, Math.max(0.3, away * 0.004));
+    // on the hull, the hull itself is a hand's breadth away
+    this.camera.near = looking.camera === "board" && !looking.reader.yaw && !looking.reader.tilt ? 0.1 : Math.min(4, Math.max(0.3, away * 0.004));
     // as far as the furthest craft that is drawn
     const furthest = Math.max(...Object.values(states).map((one) => sizeOf(into(here, frameAt(one.latitude, one.longitude, one.height).at))).filter((far) => far < 40_000));
     this.camera.far = Math.max(hand ? 12_000 : 6_000, away * 1.5 + 2_000, away + furthest + 200);
@@ -549,7 +581,6 @@ export class ReplayView {
 
     // what is far
     const { uniforms } = this.sky;
-    const half = Math.tan((shot.fov / 2) * RAD);
     uniforms.uHalf.value.set(half * aspect, half);
     uniforms.uTurn.value.setFromMatrix4(this.camera.matrixWorld);
     this.look(eye, here, sun);
@@ -637,7 +668,7 @@ export class ReplayView {
     this.reflect(main, here, sun, sunHere[1], state.height, now);
 
     this.stand(path, here, t, states, light, dark, looking);
-    this.burn(here, states, shot.eye, land, dark);
+    this.burn(here, states, shot.eye, land, dark, hand);
     if (main) this.mark(path, follow, states, here, t, height);
     this.focal[main ? 0 : 1] = height / 2 / half;
 
@@ -718,10 +749,10 @@ export class ReplayView {
       const at = into(here, frame.at);
       const away = sizeOf(at);
       const own = craft === follow ? hand : undefined;
-      const since = own ? (own.lost ?? -1) : t - endOf(path, craft);
-      const lost = own ? own.lost !== null : track?.ending === "lost";
+      const since = own ? -1 : t - endOf(path, craft);
+      const lost = track?.ending === "lost";
       // a craft whose own path nobody knows goes out of the picture where it leaves the others
-      const over = track ? (own || state.phase === "ended") && since > (lost ? FADE : HELD) : t >= path.parted;
+      const over = track ? state.phase === "ended" && since > (lost ? FADE : HELD) : t >= path.parted;
       if (lost && since >= 0 && since < FADE) {
         const { uGone, uLeft } = this.wardrobe.loss;
         const middle = new Vector3(...at).applyMatrix4(this.camera.matrixWorldInverse);
@@ -735,18 +766,19 @@ export class ReplayView {
       turnHere.set(a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1);
       part.group.quaternion.setFromRotationMatrix(turnHere).multiply(new Quaternion(...state.turn));
       turnParts(part.movers, own?.pose ?? poseAt(path, craft, state, part.draw.folding));
+      if (own) this.wreck(own, part, here);
       const burning = state.engines;
-      const floor = -state.height + (this.afloat && state.base < 3_000 && t > path.parted ? DECK : 0);
+      const floor = -state.height + (this.afloat && state.base < 3_000 && t > path.parted ? this.rocket!.lands!.deck : 0);
       const lit = pickBells(part.draw.bells, burning);
       part.flames.light(lit);
       part.plume.set(Math.max(0, ...lit.map((bell) => Math.hypot(bell.x, bell.z) + bell.exit)), pressureAt(state.base), seconds, floor, track?.ending === "splashdown" ? 14 : 2);
       part.plume.mesh.position.y = Math.min(...part.draw.bells.map((bell) => bell.y), 0) + 0.2;
       for (const [i, half] of (part.shells?.halves ?? []).entries()) {
-        // pushed apart sideways, and left behind as the engine goes on pushing the craft
-        const [s, side] = [Math.max(0, t - part.shells!.at), i ? -1 : 1];
-        half.visible = s < 30;
-        half.position.set(0, -4 * s * s, side * 1.8 * s);
-        half.rotation.x = side * 0.12 * s;
+        const s = Math.max(0, t - part.shells!.at);
+        const { y, z, turn } = leaving(s, i ? -1 : 1);
+        half.visible = s < SHELLS;
+        half.position.set(0, y, z);
+        half.rotation.x = turn;
       }
       if (burning > 0) {
         this.kit.setBurning(burning);
@@ -782,8 +814,37 @@ export class ReplayView {
     this.clouds(here, t, dark, hand);
   }
 
-  /** The light that engines burning close to the ground throw on the hull, the tower and the sea. By day the Sun is far brighter. */
-  private burn(here: Frame, states: Record<string, CraftState>, eye: Vec3, land: Frame, dark: number): void {
+  /** What is left of a craft flown by hand: its legs as they fold, and once it is in pieces those in its place. */
+  private wreck({ legs, lost }: ByHand, part: Part, here: Frame): void {
+    if (legs)
+      for (const mover of part.movers.filter(({ name }) => name === "legs")) {
+        const { x, z } = mover.node.position;
+        // from its foot at the height of the hull's lower end to standing is that part of a leg's whole turn
+        turnParts([mover], { legs: 1 - 0.18 * (1 - legs[Math.round(Math.atan2(x, z) / RAD / 90 + 3.5) % 4]!) });
+      }
+    const { remains, renderer } = this;
+    if (!remains) return;
+    // not for the shape that stands in until the model's file is here: its materials would be let go while the browser still works on them
+    if ((!part.waits || lost) && remains.dress(part.shape, this.wardrobe)) renderer.compile(remains.group, this.camera, this.near);
+    if (!lost) remains.hide();
+    else {
+      set(remains.group, here, lost.home);
+      part.group.visible = !remains.show(lost, this.camera);
+    }
+  }
+
+  /** The light that engines burning close to the ground throw on the hull, the tower and the sea, or the fire of a craft that is lost. By day the Sun is far brighter. */
+  private burn(here: Frame, states: Record<string, CraftState>, eye: Vec3, land: Frame, dark: number, hand: ByHand | null): void {
+    const fire = hand?.lost && this.remains?.light;
+    if (fire) {
+      const at = outOf(hand.lost!.home, fire.at);
+      const strong = fire.strong * fire.wide * mix(1, 2.5, dark);
+      this.blaze.position.set(...into(here, at));
+      this.blaze.intensity = strong;
+      const [x, , z] = into(land, at);
+      this.sky.uniforms.uBlaze.value.set(x, Math.max(5, fire.at[1]), z, Math.min(9_000, dark * strong));
+      return;
+    }
     // the lowest of the craft that burn
     const craft = Object.keys(states).filter((one) => states[one]!.engines > 0).sort((a, b) => states[a]!.base - states[b]!.base)[0];
     const state = craft ? states[craft]! : emptyState();
@@ -814,7 +875,7 @@ export class ReplayView {
     else if (back.ending === "splashdown") this.cloud.set(t - back.wet, back.end - back.wet, 62, 0.5 * mix(1, 0.45, dark * ease(back.end, back.end + 5, t)));
     else this.cloud.set(t - back.end + 7.5, 6, 85, 0.42);
     const place = back?.place ?? this.pad;
-    set(this.cloud.mesh, here, back?.ending === "landed" ? { ...place, at: outOf(place, [0, DECK, 0]) } : place);
+    set(this.cloud.mesh, here, back?.ending === "landed" ? { ...place, at: outOf(place, [0, this.rocket!.lands!.deck, 0]) } : place);
     // spray is water: whiter than the dust of a pad
     if (back && back.ending !== "caught") {
       const sun = uniforms.uSun!.value as Color;
@@ -886,6 +947,7 @@ export class ReplayView {
     this.gone = true;
     this.clear();
     this.flood?.dispose();
+    this.remains?.dispose();
     this.tower?.dispose();
     if (this.tanks) drop(this.tanks, this.wardrobe);
     this.water.geometry.dispose();

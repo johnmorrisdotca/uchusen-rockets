@@ -316,7 +316,7 @@ Nothing from these is used, converted, traced or adapted, and their shapes and p
 
 ## What it uses
 
-The published package has no runtime dependency of its own. These are peer dependencies the caller installs, and tools used to build and test it; none of their code is copied into the package.
+The published package has no runtime dependency of its own. These are peer dependencies the caller installs, and tools used to build and test it; none of their code is copied into the package, with one exception, wakusei-planets, below.
 
 | Name | Version | Licence | Used for |
 | --- | --- | --- | --- |
@@ -324,6 +324,7 @@ The published package has no runtime dependency of its own. These are peer depen
 | @johnmorrisdotca/chikyu-earth | 0.5.0 | MIT | The demo's Earth, never in the package |
 | react | 19 (optional peer, >=18) | MIT | The React wrapper |
 | @johnmorrisdotca/hata | 1.8.0 (optional peer, >=1.8.0 <2) | MIT | The flags of the `flags` attribute, loaded only when a page asks for one |
+| @johnmorrisdotca/wakusei-planets | 1.5.1 | MIT | Where the planets and moons are, round the globe of the 3D view. The build copies these functions and their tables into `dist/element/planets.js` |
 | react-dom | 19 | MIT | Testing the wrapper |
 | typescript | 5.9 | Apache-2.0 | The build |
 | esbuild | 0.25 | MIT | Bundling the demo |
@@ -335,6 +336,8 @@ The published package has no runtime dependency of its own. These are peer depen
 | draco3dgltf | 1.5.7 | Apache-2.0 | Reading NASA's compressed files, by hand, never at build time |
 | meshoptimizer | 1.3.0 | MIT | Simplifying the models, by hand |
 | @types/node, @types/react, @types/react-dom, @types/three | 24, 19, 19, 0.186 | MIT | Types |
+
+The tables in `dist/element/planets.js` are fitted to published theories and data: VSOP87B for the planets (P. Bretagnon and G. Francou, 1988) and ELP2000-82B for the Moon (M. Chapront-Touzé and J. Chapront, 1983), both from IMCCE, Observatoire de Paris, and JPL Horizons for Pluto, the dwarf planets and the other moons. The full list is in [wakusei-planets' notice](https://github.com/johnmorrisdotca/wakusei-planets/blob/main/NOTICE.md).
 
 The demo site bundles three and, on its check page, react and react-dom, each under the MIT licence. It also bundles three flags from @johnmorrisdotca/hata (MIT): the 4:3 drawings of China, Russia and the United States, which hata takes from flag-icons (MIT).
 

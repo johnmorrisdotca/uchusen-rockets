@@ -11,7 +11,7 @@ import type { Landing, Tower } from "./landings.ts";
 export type Pair = readonly [number, number];
 
 export interface Touch {
-  /** On the deck, or with a foot over its side; in the arms, or against one of them or the tower; or beside it all, in the sea or on the ground. */
+  /** On the deck, or with a foot over its side; in the arms; against an arm, the tower or what stands at the ends of a deck; or beside it all, in the sea or on the ground. */
   on: "deck" | "edge" | "arms" | "struck" | "sea" | "ground";
   /** Metres a second: all of it, downwards, and sideways. */
   speed: number;
@@ -74,6 +74,14 @@ export function noseOf({ along: [east, south] }: Field, { lean, lie }: Pick<Fly,
   const k = (up[0] * east + up[2] * south) / (1 + up[1]);
   return [up[0] * c + (east - up[0] * k) * s, up[1] * c - (1 + up[1]) * k * s, up[2] * c + (south - up[2] * k) * s];
 }
+/** The shortest turn from upright to a direction, after another turn. */
+function upTo([x, y, z]: Vec3, [p, q, r, s]: Field["stood"]): Field["stood"] {
+  const size = Math.hypot(z, x, 1 + y);
+  const [a, b, c] = [z / size, -x / size, (1 + y) / size];
+  return [c * p + a * s - b * q, c * q + b * p - a * r, c * r + b * s + a * q, c * s - a * p - b * r];
+}
+/** How the craft is turned, from the axes it is drawn in. */
+export const turnOf = ({ along: [east, south], stood }: Field, { lean, lie }: Pick<Fly, "lean" | "lie">): Field["stood"] => upTo(axisOf(lean), upTo([east * Math.sin(lie), Math.cos(lie), south * Math.sin(lie)], stood));
 /** Degrees from upright. */
 export function tiltOf(field: Field, fly: Pick<Fly, "lean" | "lie">): number {
   const [x, up, z] = noseOf(field, fly);
@@ -116,6 +124,20 @@ export function onShip(field: Field, east: number, south: number): boolean {
   return (x >= from && x <= to && Math.abs(across) <= half) || onDeck(field, east, south);
 }
 
+/** What stands at the ends of a deck, at a place: how high it reaches over the deck, and how far that place is behind its face, along the ship. Nothing on the free deck or beside the ship. */
+export function wallAt(field: Field, east: number, south: number): readonly [high: number, behind: number] {
+  const { stands } = field.landing;
+  if (stands.kind === "tower" || !onShip(field, east, south) || onDeck(field, east, south)) return [0, 0];
+  const [x, across] = split(field, east, south);
+  const outline = x > 0 ? stands.clear : [...stands.clear].reverse();
+  // the free deck goes on to here at this distance from its middle line
+  const face = outline.reduce((far, [b, q], i) => {
+    const [a, p] = outline[i - 1] ?? [b, q];
+    return q >= Math.abs(across) ? b : p > Math.abs(across) ? a + ((b - a) * (p - Math.abs(across))) / (p - q) : far;
+  }, 0);
+  return [stands.ends[x > 0 ? 1 : 0], x - face];
+}
+
 /** How far the arms have closed, 0 to 1: the computer closes them while the pins come down the last metres to the rails. */
 export function closedAt(field: Field, fly: Fly): number {
   const { stands } = field.landing;
@@ -151,11 +173,13 @@ export function meet(field: Field, fly: Fly): void {
   const [x, y, z] = fly.position;
   const gap = clearance(field, fly);
   if (stands.kind === "deck") {
-    if (gap > 0) return;
+    if (gap > Math.max(...stands.ends)) return;
+    const wall = Math.max(...field.feet.map(([east, south]) => wallAt(field, x + east, z + south)[0]));
+    if (gap > wall) return;
     // beside the deck it goes on down to the water; it meets the deck only from above
-    const ship = onShip(field, x, z) && gap > -3 - Math.max(0, -fly.velocity[1]) * 0.1;
+    const ship = (wall > 0 || onShip(field, x, z)) && gap > -3 - Math.max(0, -fly.velocity[1]) * 0.1;
     if (!ship && y - field.pivot > 0) return;
-    const on = !ship ? "sea" : field.feet.every(([east, south]) => onDeck(field, x + east, z + south)) ? "deck" : "edge";
+    const on = !ship ? "sea" : wall > 0 ? "struck" : field.feet.every(([east, south]) => onDeck(field, x + east, z + south)) ? "deck" : "edge";
     fly.touch = touchOf(field, fly, on, Math.hypot(x, z));
     return;
   }
