@@ -1,16 +1,19 @@
 // The first stage's whole way home in one clock: the computer can fly it from the parting to the deck, and can take it over from a reader at any moment from which it can still be saved.
 import { strict as assert } from "node:assert";
 import { beforeAll, describe, test } from "vitest";
-import { begin, type Fly, leftIn, STEP, timeOf, type Way, wayOf } from "../src/entry/fly.ts";
+import { type Fly, leftIn, noseOf, STEP, timeOf, type Way, wayOf } from "../src/entry/fly.ts";
 import { HOMEWARD } from "../src/entry/stages.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, type FlightPath } from "../src/flightpath/index.ts";
 import { landingOf } from "../src/land/landings.ts";
 import { fieldOf } from "../src/land/places.ts";
-import { groundSpeed, launchOf, begin as leave, type Fly as Rising, advance as rise, secondsOf } from "../src/launch/fly.ts";
+import { groundSpeed, launchOf, secondsOf, waysAt } from "../src/launch/fly.ts";
 import { wishAt } from "../src/launch/guide.ts";
-import { ALONE, type Ask, askOf, goOn, type Help, type Home, homeFrom, homeOf, THINKS } from "../src/mission/home.ts";
+import { type Asks, type Craft, type Crew, type Flight, flightOf, goBoth, isOver, type Mind, secondsIn } from "../src/mission/flight.ts";
+import { ALONE, type Ask, askOf, goOn, type Help, type Home, homeOf, THINKS } from "../src/mission/home.ts";
+import { resultOf } from "../src/mission/judge.ts";
 import { planOf } from "../src/mission/plan.ts";
+import { add, dot, length, scale, sub } from "../src/physics/vector.ts";
 
 const NOTHING: Ask = { steer: [0, 0], power: 0, turn: false };
 const [stage] = HOMEWARD;
@@ -62,46 +65,86 @@ describe("the whole way home", () => {
   });
 });
 
-describe("from the pad", () => {
+describe("both stages from the pad", () => {
   const plan = planOf();
-  /** The computer's launch, with its nose so many degrees farther over than it wants: what it was when the stages parted, and at its end. */
-  const launched = (over: number): { parts: Rising; ends: Rising } => {
+  const NOBODY: Asks = { up: { tilt: 0, power: 1, drop: false }, home: NOTHING };
+  let crew: Crew;
+  let own: Way;
+  beforeAll(() => {
     const { latitude, longitude, height } = craftAt(path, "stack", 0);
-    const launch = launchOf(plan.rocket, { latitude, longitude, height }, path.shipOnStack);
-    let fly = leave(launch);
-    let parts = fly;
-    while (!fly.end) {
-      if (fly.stage === 1) parts = fly;
-      const wish = wishAt(launch, fly);
-      if (fly.stage === 1) wish.tilt += ((over * Math.PI) / 180) * Math.min(1, secondsOf(fly) / 60);
-      fly = rise(launch, fly, { tilt: 0, power: 1, drop: false }, { tilt: true, power: true }, wish);
+    crew = { path, launch: launchOf(plan.rocket, { latitude, longitude, height }, path.shipOnStack) };
+    own = wayOf(plan.stage, way.field, path);
+  });
+  /** The computer flies both, or the reader the one that `craft` names: as the computer would, but for what `spoil` changes in it. */
+  const flies = (spoil: (asks: Asks, now: Flight) => Asks = (asks) => asks, craft: (now: Flight) => Craft = () => "second", help = ALONE): Flight[] => {
+    const moments: Flight[] = [flightOf(crew, own)];
+    const mind: Mind = { wish: { tilt: 0, power: 1 }, home: NOTHING, own: 0 };
+    for (let now = moments[0]!; !isOver(now); moments.push(now)) {
+      const { n, up, home } = now;
+      if (n % THINKS === 0) {
+        if (!up!.end) mind.wish = wishAt(crew.launch!, up!);
+        if (home && !home.end) mind.home = askOf(now.way, home);
+      }
+      now = goBoth(crew, now, craft(now), spoil({ ...NOBODY, home: mind.home }, now), help, mind);
     }
-    return { parts, ends: fly };
+    return moments;
   };
-  const homeAfter = ({ position, velocity, ...parts }: Rising): Home => {
-    const own = { ...wayOf(plan.stage, way.field, path), parted: secondsOf({ position, velocity, ...parts }) };
-    let home = homeFrom({ ...begin(own, path), position, velocity });
-    let now = NOTHING;
-    for (let i = 0; !home.end; i++) {
-      if (i % THINKS === 0) now = askOf(own, home);
-      home = goOn(own, path, home, now, ALONE);
-    }
-    return home;
-  };
+  const partsOf = (moments: Flight[]): number => moments.findIndex(({ home }) => home !== null);
 
-  test("both stages come to where they belong: one to orbit, one to the real ship", () => {
-    const { parts, ends } = launched(0);
-    assert.equal(ends.end, "orbit");
+  test("both come to where they belong: one to orbit, one to the real ship, with nearly all of the points", () => {
+    const moments = flies();
+    const { up, home } = moments.at(-1)!;
+    assert.deepEqual([up!.end, home!.end], ["orbit", "landed"]);
+    assert.ok(home!.land!.touch!.distance < 5);
     const real = craftAt(path, "booster", path.parted);
+    const parts = moments[partsOf(moments) - 1]!.up!;
     assert.ok(Math.abs(groundSpeed(parts) - real.speed) < 60, `parts at ${groundSpeed(parts)} m/s, really ${real.speed}`);
-    const home = homeAfter(parts);
-    assert.equal(home.end, "landed");
-    assert.ok(home.land!.touch!.distance < 5);
+    const { first, second, total } = resultOf(crew.launch!, way.field.landing, up!, home);
+    assert.ok(first!.points >= 48 && second.points >= 46 && total === first!.points + second.points, JSON.stringify([first, second, total]));
+  });
+
+  test("where the stages part nothing jumps: place, speed, nose, propellant and time go on", () => {
+    const moments = flies();
+    const k = partsOf(moments);
+    const [before, after] = [moments[k - 1]!.up!, moments[k]!];
+    const { fall } = after.home!;
+    assert.equal(after.way.parted, secondsOf(before));
+    assert.ok(Math.abs(secondsIn(after) - timeOf(after.way, fall)) < 1e-6);
+    assert.ok(length(sub(sub(fall.position, before.position), scale(before.velocity, STEP))) < 0.1, "its place");
+    assert.ok(length(sub(fall.velocity, before.velocity)) < 1);
+    const { up, along } = waysAt(crew.launch!, before.position);
+    const nose = add(scale(up, Math.cos(before.tilt)), scale(along, Math.sin(before.tilt)));
+    assert.ok(dot(noseOf(fall), nose) > 0.9999, `${dot(noseOf(fall), nose)}`);
+    assert.equal(spare(fall), plan.keeps);
+    assert.equal(fall.burned, 0, "its engines are out");
   });
 
   test("a launch a little off is still brought home, and one far off misses the ship", () => {
-    for (const over of [-3, 1]) assert.equal(homeAfter(launched(over).parts).end, "landed", `${over} degrees`);
-    const short = homeAfter(launched(4).parts);
-    assert.equal(short.end, "missed");
+    const over = (degrees: number) => flies((asks, { up }) => ({ ...asks, up: { ...asks.up, tilt: up!.stage === 1 && Math.abs(degrees) > (up!.tilt - wishAt(crew.launch!, up!).tilt) * Math.sign(degrees) * 57.3 ? Math.sign(degrees) * 0.3 : 0 } })).at(-1)!;
+    assert.equal(over(-1).home!.end, "landed");
+    assert.equal(over(8).home!.end, "missed");
+  });
+
+  test("the reader and the computer can change places at any time", () => {
+    const { up, home } = flies(undefined, ({ n }) => (n % 200 < 100 ? "first" : "second")).at(-1)!;
+    assert.deepEqual([up!.end, home!.end], ["orbit", "landed"]);
+  });
+
+  test("a stage that is dropped too soon keeps what was in it, and every such flight comes to an end", () => {
+    for (const at of [3, 60, 100]) {
+      const moments = flies((asks, { n }) => ({ ...asks, up: { ...asks.up, drop: n === at * 30 } }));
+      const { fall } = moments[partsOf(moments)]!.home!;
+      assert.ok(spare(fall) > plan.keeps + 50_000, `${spare(fall)} kg after ${at} s`);
+      const { up, home } = moments.at(-1)!;
+      assert.ok(up!.end !== "orbit" && home!.end !== "landed", `${at} s: ${up!.end}, ${home!.end}`);
+      assert.equal(resultOf(crew.launch!, way.field.landing, up!, home).total, 0);
+    }
+  });
+
+  test("a rocket that is lost before its stages part takes both with it", () => {
+    const moments = flies((asks) => ({ ...asks, up: { ...asks.up, tilt: 1 } }));
+    const { up, home } = moments.at(-1)!;
+    assert.deepEqual([up!.end, home], ["broke", null]);
+    assert.deepEqual(resultOf(crew.launch!, way.field.landing, up!, home), { first: null, second: { end: "broke", points: 0 }, total: 0 });
   });
 });

@@ -13,7 +13,7 @@ export interface Plan {
 
 /**
  * Kilograms that the first stage keeps. No source gives it. It is what three engines at full power burn in the 21 seconds of the real burn, and what the landing starts with.
- * With it the stages part 10 metres a second from the real speed, and the stage comes back to the real ship's place.
+ * With it the stages part 30 metres a second faster than the real ones did, about 1%, and the stage comes back to the real ship's place.
  */
 const KEEPS = 28_700;
 
