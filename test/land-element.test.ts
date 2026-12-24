@@ -2,11 +2,13 @@
 import { strict as assert } from "node:assert";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
+import type { Wreck } from "../src/land/crash.ts";
 import type { LandState, UchusenLand } from "../src/land/element.ts";
 import { type Fly, needed } from "../src/land/fly.ts";
 import type { Sides } from "../src/land/judge.ts";
 import { type Field, tiltOf } from "../src/land/places.ts";
 import { paceText, WORDS } from "../src/land/words.ts";
+import type { Vec3 } from "../src/physics/vector.ts";
 import { type PageCanvas, type PageNode, page, Reflections, Renderer, renderers, until } from "./stage.ts";
 
 const made = vi.hoisted(() => ({}) as { Renderer: unknown; Reflections: unknown });
@@ -715,6 +717,18 @@ describe("the pictures", () => {
       assert.ok(x > 0.1 && x < 0.9 && y > 0.05 && y < 0.95, `${x}, ${y}`);
     }
     assert.equal(inside.fly!.touch!.on, "sea");
+  }, 60_000);
+
+  test("the camera looks at the pieces, however far from the place to land they are and however much of the hull is crushed", async () => {
+    page.webgl = true;
+    const { land, inside } = await open({ landing: "super-heavy" });
+    land.play();
+    inside.fly = { ...inside.fly!, position: [600, 130, 300], velocity: [0, -110, 0], lean: [0, 0] };
+    run(1.5);
+    const { wreck } = land as unknown as { wreck: Wreck };
+    assert.ok(wreck.chunks.length > 1 && wreck.chunks.reduce((sum, { from, to }) => sum + to - from, 0) < wreck.tall * 0.95, `in ${wreck.chunks.length} pieces, and shorter`);
+    const { middle } = (land as unknown as { remains: (wreck: Wreck) => { middle: Vec3 } }).remains(wreck);
+    assert.ok(wreck.chunks.some(({ at }) => Math.hypot(...at.map((x, i) => x - middle[i]!)) < 30), `${middle}`);
   }, 60_000);
 
   test("on a phone the craft keeps clear of the score", async () => {

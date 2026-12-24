@@ -675,7 +675,9 @@ export class UchusenLand extends Base {
     const { chunks, bursts, fire, tall, radius } = wreck;
     const { landing: { stands }, home, along, pivot } = this.field!;
     const [whole, more] = chunks as [Wreck["chunks"][number], Wreck["chunks"][number]?];
-    const middle = chunks.reduce<Vec3>((sum, { at, turn, from, to, mid }) => add(sum, add(at, turned(turn, [0, 1, 0]), (from + to) / 2 - mid), (to - from) / tall), [0, 0, 0]);
+    // a part of the hull that was crushed is in none of them
+    const long = chunks.reduce((sum, { from, to }) => sum + to - from, 0);
+    const middle = chunks.reduce<Vec3>((sum, { at, turn, from, to, mid }) => add(sum, add(at, turned(turn, [0, 1, 0]), (from + to) / 2 - mid), (to - from) / long), [0, 0, 0]);
     const scar = scarOf(wreck);
     const deck = stands.kind === "deck" ? ([...along, Math.max(...stands.clear.map(([, half]) => half)), stands.hull[2]] as const) : null;
     return { lost: { home, t: this.since, tall, radius, chunks, bursts, fire, scar: scar && { ...scar, deck } }, at: more ? middle : add(whole.at, turned(whole.turn, [0, 1, 0]), pivot - whole.mid), turn: whole.turn, middle };
@@ -834,7 +836,7 @@ export class UchusenLand extends Base {
       ...(this.wreck ? [this.back(result === "dry")] : []),
       table,
       ...(loss ? [make("p", this.say(countsFor("speed", loss) ? "only" : "nothing"), "note")] : []),
-      make("p", `${known ? "" : `${this.say("unknown")} `}${this.say("burn", { n: Math.round(touch.burned), m: landing.burn })}`, "note"),
+      make("p", `${known ? "" : `${this.say("unknown")}${language === "ja" ? "" : " "}`}${this.say("burn", { n: Math.round(touch.burned), m: landing.burn })}`, "note"),
     );
     nodes.score.hidden = false;
   }
