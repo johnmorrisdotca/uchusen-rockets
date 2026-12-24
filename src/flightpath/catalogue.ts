@@ -3,7 +3,7 @@ import { openFlight, type PackedFlight } from "./decode.ts";
 import type { Ending, FlightPath } from "./types.ts";
 
 /**
- * A flight that has a path: its id (the same as in `FLIGHTS` where that has it), the rocket and variant that flew it, and how its craft ended.
+ * A flight that has a path: its id (the same as in `FLIGHTS` where that has it), the rocket and variant that flew it, and how its craft ended. A craft with no end here is not followed: Falcon 9's upper stage is not.
  *
  * @example
  * ```ts
@@ -24,7 +24,7 @@ export interface FlightPathEntry {
 const STARSHIP = { rocket: "starship" } as const;
 
 /**
- * Every flight with a path, newest first. Small: the paths themselves come with `loadFlightPath`.
+ * Every flight with a path, Starship's newest first. Small: the paths themselves come with `loadFlightPath`.
  *
  * @example
  * ```ts
@@ -38,6 +38,7 @@ export const FLIGHT_PATHS = [
   { id: "starship-flight-15", name: "Starship flight 15", ...STARSHIP, variant: "v3", ends: { booster: "lost", ship: "caught" } },
   { id: "starship-flight-11", name: "Starship flight 11", ...STARSHIP, variant: "v2", ends: { booster: "splashdown", ship: "splashdown" } },
   { id: "starship-flight-5", name: "Starship flight 5", ...STARSHIP, variant: "v1", ends: { booster: "caught", ship: "splashdown" } },
+  { id: "falcon-9-starlink-2019", name: "Falcon 9 on a drone ship", rocket: "falcon-9", variant: "block-5", ends: { booster: "landed" } },
 ] as const satisfies readonly FlightPathEntry[];
 
 /**
@@ -58,6 +59,7 @@ const TRACKS: Record<FlightPathId, () => Promise<{ FLIGHT: PackedFlight }>> = {
   "starship-flight-15": () => import("./tracks/starship-flight-15.ts"),
   "starship-flight-11": () => import("./tracks/starship-flight-11.ts"),
   "starship-flight-5": () => import("./tracks/starship-flight-5.ts"),
+  "falcon-9-starlink-2019": () => import("./tracks/falcon-9-starlink-2019.ts"),
 };
 
 /**

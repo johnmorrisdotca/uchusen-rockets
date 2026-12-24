@@ -16,6 +16,8 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
   "starship-flight-11": { cutoff: { at: 800, high: 192, low: -1, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.9, within: 0.4 }, ends: { ship: 3985 } },
   // where the ship came down is only given as the Indian Ocean
   "starship-flight-5": { cutoff: { at: 800, high: 212, low: -15, inclination: 26.2, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.9961, longitude: -97.1544, within: 0.001 }, ends: { booster: 416, ship: 3940 } },
+  // 650 km from the pad and roughly due east of Charleston
+  "falcon-9-starlink-2019": { booster: { latitude: 32.7, longitude: -75.78, within: 0.35 }, ends: { booster: 504 } },
 };
 
 /** How far a path may lie from a reading of the webcast: km/h, and km above and below a height of 10 km. The readings themselves are whole kilometres above that, and hold still for some seconds now and then. */
@@ -129,6 +131,7 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
         assert.ok((2 * Math.acos(Math.min(1, same))) / RAD < 2, `${vehicle} hangs ${(2 * Math.acos(Math.min(1, same))) / RAD} degrees off`);
       }
       if (track.ending === "caught") assert.ok(close.base > (vehicle === "ship" ? 80 : 50) && close.base < (vehicle === "ship" ? 95 : 65), `${vehicle} is held at ${close.base} m`);
+      else if (track.ending === "landed") assert.ok(Math.abs(close.base - 6.8) < 0.5, `${vehicle} stands at ${close.base} m`);
       else assert.ok(Math.abs(close.base) < 3, `${vehicle} comes down at ${close.base} m`);
     }
   });

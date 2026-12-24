@@ -14,10 +14,12 @@ export interface ReturnFacts {
   elevation: number;
   /** The boostback burn: most engines lit, most of them out again, and the last out. Left out when it makes none. */
   back?: { start: number; most: number; end: number };
+  /** A burn to slow down on the way into the air, engines first. */
+  brake?: { start: number; end: number };
   /** The landing burn, when only the last engines are left, and the end. */
-  landing: { start: number; few: number; end: number; /** Speed when only the last are left, m/s, where the readings say it is not the usual. */ left?: number; /** Starts for the burn's push, m/s^2. */ burn?: readonly number[] };
+  landing: { start: number; few?: number; end: number; /** Speed when only the last are left, m/s, where the readings say it is not the usual. */ left?: number; /** Starts for the burn's push, m/s^2. */ burn?: readonly number[]; /** The least push its engines can give then. */ least?: number };
   /** Where it ends: degrees, and metres of the tracked point. Left out, only the height matters. */
-  goal: { latitude?: number; longitude?: number; height: number; speed?: number };
+  goal: { latitude?: number; longitude?: number; height: number; speed?: number; /** How closely the place is known, km: left out, it lands exactly there. */ within?: number };
   readings: readonly Reading[];
   loose?: { kmh: number; km: number };
   from?: Values;
@@ -45,6 +47,7 @@ export const returnKnobs = (from: Values = {}, back = true, burn: readonly numbe
         { key: "aside", start: from.aside ?? 0, spread: 4 },
       ]
     : []),
+  { key: "brake", start: from.brake ?? 38, spread: 5 },
   { key: "drag", start: from.drag ?? 1.6, spread: 0.3 },
   ...FALL.slice(1).flatMap((at) => [
     { key: `east${at}`, start: from[`east${at}`] ?? 0, spread: 0.08 },
@@ -60,12 +63,13 @@ export const returnKnobs = (from: Values = {}, back = true, burn: readonly numbe
 const leaning = (here: Here, from: Vec3, east: number, north: number): Vec3 => unit(add(from, add(scale(here.east, east), scale(here.north, north))));
 
 export function returnControl(facts: ReturnFacts, v: Values): Control {
-  const { start, back, landing } = facts;
+  const { start, back, brake, landing } = facts;
   const t0 = start.t;
-  const quiet = back ? back.end : t0;
+  const quiet = back?.end ?? brake?.end ?? t0;
   const turnAt = back ? [t0, t0 + 1, ...TURN.map((s) => Math.min(t0 + s, back.end))] : [];
   const turn = back ? curve(turnAt, [facts.elevation / RAD, facts.elevation / RAD, ...TURN.map((s) => v[`turn${s}`]!)]) : undefined;
-  const fallAt = FALL.map((s) => quiet + 40 + s * (landing.start - quiet - 40));
+  const hold = back ? 40 : 5;
+  const fallAt = FALL.map((s) => quiet + hold + s * (landing.start - quiet - hold));
   const east = curve(fallAt, [0, ...FALL.slice(1).map((s) => v[`east${s}`]!)]);
   const north = curve(fallAt, [0, ...FALL.slice(1).map((s) => v[`north${s}`]!)]);
   const burnAt = BURN.map((s) => landing.start + s * (landing.end - landing.start));
@@ -80,7 +84,11 @@ export function returnControl(facts: ReturnFacts, v: Values): Control {
       const down = back ? ease(-dot(here.velocity, here.up), 0, 300) : 1;
       const falling = leaning(here, unit(add(scale(here.up, 1 - down), scale(here.along, -down))), east(t), north(t));
       if (t >= landing.start) return between(falling, leaning(here, here.up, leanEast(t), leanNorth(t)), ease(t, landing.start, landing.start + 0.25 * (landing.end - landing.start)));
-      if (!turn) return falling;
+      if (!turn) {
+        // up over the top to come down engines first, held there, and into the airflow before the air is felt
+        const round = pointing(here, facts.heading, facts.elevation + (150 * RAD - facts.elevation) * ease(t, t0 + 6, t0 + 60));
+        return between(round, falling, ease(t, (brake?.start ?? landing.start) - 80, (brake?.start ?? landing.start) - 20));
+      }
       if (t >= quiet + 90) return falling;
       const a = turn(t) * RAD;
       const h = facts.heading + ease(t, t0 + 1, t0 + 12) * v.aside! * RAD;
@@ -89,6 +97,7 @@ export function returnControl(facts: ReturnFacts, v: Values): Control {
     },
     thrust: (t) => {
       if (t >= landing.start) return burn(t) * ease(t, landing.start, landing.start + 1.5);
+      if (brake && t >= brake.start - 1 && t <= brake.end + 1) return v.brake! * ease(t, brake.start - 1, brake.start + 1) * (1 - ease(t, brake.end - 1, brake.end + 1));
       if (!back || t > back.end + 1) return 0;
       const strength = v.back! + ((v.backEnd! - v.back!) * (t - back.start)) / (back.end - back.start);
       return strength * (0.12 + 0.88 * ease(t, back.start - 1, back.start + 1.5) * (1 - ease(t, back.most, back.most + 5))) * (1 - ease(t, back.end - 1, back.end + 1));
@@ -100,7 +109,7 @@ export function returnControl(facts: ReturnFacts, v: Values): Control {
 export function flyReturn(facts: ReturnFacts, v: Values, longest: number, seen?: (state: State) => void, stop = facts.landing.end): { state: State; control: Control } {
   const control = returnControl(facts, v);
   let state = facts.start;
-  for (const until of [facts.back?.end, facts.landing.start, facts.landing.end]) if (until !== undefined && until > state.t && until <= stop) state = fly(state, until, until === facts.landing.start ? longest : Math.min(longest, 0.5), control, seen);
+  for (const until of [facts.back?.end, facts.brake && facts.brake.start - 1, facts.brake && facts.brake.end + 1, facts.landing.start, facts.landing.end]) if (until !== undefined && until > state.t && until <= stop) state = fly(state, until, until === facts.landing.start ? longest : Math.min(longest, 0.5), control, seen);
   return { state, control };
 }
 
@@ -111,7 +120,7 @@ export function missBy(state: State, goal: { latitude?: number; longitude?: numb
   const here = hereAt(want);
   const off = sub(state.position, want.position);
   const speed = own.velocity;
-  return { place: [dot(off, here.east), dot(off, here.north), dot(off, here.up)], speed: [dot(speed, here.east), dot(speed, here.north), dot(speed, here.up)] };
+  return { place: [dot(off, here.east), dot(off, here.north), own.height - goal.height], speed: [dot(speed, here.east), dot(speed, here.north), dot(speed, here.up)] };
 }
 
 /** Metres to the left of the launch heading from where it parted. */
@@ -125,7 +134,7 @@ function aside(facts: ReturnFacts, state: State): number {
 export function fitReturn(facts: ReturnFacts): Values {
   const loose = facts.loose ?? { kmh: 40, km: 0.4 };
   const at = facts.goal;
-  const knobs = returnKnobs(facts.from, facts.back !== undefined, facts.landing.burn);
+  const knobs = returnKnobs(facts.from, facts.back !== undefined, facts.landing.burn).filter((knob) => facts.brake || knob.key !== "brake");
   let held: Values = Object.fromEntries(knobs.map((knob) => [knob.key, knob.start]));
   const landing = (key: string) => key.startsWith("burn") || key.startsWith("lean");
   const round = (name: string, pick: (key: string) => boolean, tight: number, whole: boolean, pull: number) => {
@@ -141,16 +150,17 @@ export function fitReturn(facts: ReturnFacts): Values {
         const end = whole ? [place[2] / (2 * tight), speed[0] / tight, speed[1] / tight, (speed[2] + (at.speed ?? 0)) / tight] : [];
         // with no place to go back to, it stays near the plane it left in
         if (at.latitude === undefined && facts.back) end.push(aside(facts, state) / 1000);
-        if (at.latitude !== undefined) end.push(...(whole ? [place[0] / (2 * tight), place[1] / (2 * tight)] : [(place[0] + speed[0] * 6) / 200, (place[1] + speed[1] * 6) / 200]));
+        if (at.within) end.push(place[0] / 1000 / at.within, place[1] / 1000 / at.within);
+        else if (at.latitude !== undefined) end.push(...(whole ? [place[0] / (2 * tight), place[1] / (2 * tight)] : [(place[0] + speed[0] * 6) / 200, (place[1] + speed[1] * 6) / 200]));
         if (!whole) end.push((place[2] + speed[2] * 0.4 * (facts.landing.end - facts.landing.start)) / 100);
         const push = BURN.slice(1).map((s) => v[`burn${s}`]!);
-        const least = whole ? push.map((one) => Math.min(0, one - 6) / 0.5) : [];
+        const least = whole ? push.map((one) => Math.min(0, one - (facts.landing.least ?? 6)) / 0.5) : [];
         const smooth = whole ? [...bends(BURN, [push[0]!, ...push], 80), ...push.slice(1).map((one, i) => Math.max(0, one - push[i]!) / 1.5)] : [];
         const upright = whole ? BURN.slice(1, -1).flatMap((s, i) => [v[`leanEast${s}`]! / UPRIGHT[i]!, v[`leanNorth${s}`]! / UPRIGHT[i]!]) : [];
         const down = whole ? states.filter((one) => one.t > facts.landing.start).map((one) => Math.max(0, dot(hereAt(one).velocity, hereAt(one).up) + Math.min(1.5, (facts.landing.end - one.t) * 0.5)) / 0.5) : [];
         const few = facts.landing.few;
-        const near = whole ? hereAt(states.reduce((best, one) => (Math.abs(one.t - few) < Math.abs(best.t - few) ? one : best))) : undefined;
-        const left = near ? [(near.airspeed - (facts.landing.left ?? 7 * (facts.landing.end - few))) / 6] : [];
+        const near = whole && few !== undefined ? hereAt(states.reduce((best, one) => (Math.abs(one.t - few) < Math.abs(best.t - few) ? one : best))) : undefined;
+        const left = near ? [(near.airspeed - (facts.landing.left ?? 7 * (facts.landing.end - few!))) / 6] : [];
         const turns = facts.back ? [facts.elevation / RAD, ...TURN.map((s) => v[`turn${s}`]!)] : [];
         const swing = turns.slice(1).map((one, i) => Math.max(0, (one - turns[i]!) / (TURN[i]! - (i ? TURN[i - 1]! : 1)) - 19) / 0.5);
         const steer = FALL.slice(1).flatMap((s) => [v[`east${s}`]! / 0.15, v[`north${s}`]! / 0.15]);

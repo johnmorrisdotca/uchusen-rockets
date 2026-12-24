@@ -26,8 +26,10 @@ export interface Readings {
   ship: readonly Reading[];
 }
 
+const readingsIn = (file: string): Readings => JSON.parse(readFileSync(new URL(`./readings/${file}`, import.meta.url), "utf8"));
+
 export function readingsOf(facts: FlightFacts): Readings {
-  const read: Readings = facts.readings ? JSON.parse(readFileSync(new URL(`./readings/${facts.readings}`, import.meta.url), "utf8")) : { booster: [], ship: [] };
+  const read = facts.readings ? readingsIn(facts.readings) : { booster: [], ship: [] };
   const { points } = facts;
   return points ? { booster: [...read.booster, ...points.booster].sort((a, b) => a[0] - b[0]), ship: [...read.ship, ...points.ship].sort((a, b) => a[0] - b[0]) } : read;
 }
@@ -45,12 +47,12 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string): { packed
   const { climb } = facts;
   const climbFacts: ClimbFacts = {
     ...climb,
-    stack: read.booster.filter(([t]) => t >= climb.liftoff && t <= climb.staging),
+    stack: (facts.guide ? readingsIn(facts.guide) : read).booster.filter(([t]) => t >= climb.liftoff && t <= climb.staging),
     shipReadings: read.ship.filter(([t]) => t > climb.staging + 1 && t <= (facts.shipReadingsTo ?? Number.POSITIVE_INFINITY)),
     ...(log ? { log: `${log} climb` } : {}),
   };
-  const known = new URL(`./fitted/${facts.like}.json`, import.meta.url);
-  fitted.climb ??= fitClimb({ ...climbFacts, ...(existsSync(known) ? { from: (JSON.parse(readFileSync(known, "utf8")) as Fitted).climb! } : {}) });
+  const known = facts.like && new URL(`./fitted/${facts.like}.json`, import.meta.url);
+  fitted.climb ??= fitClimb({ ...climbFacts, ...(known && existsSync(known) ? { from: (JSON.parse(readFileSync(known, "utf8")) as Fitted).climb! } : {}) });
   const up = fitted.climb;
   const stack: State[] = [];
   const { state: parting, control, leanEnd } = flyStack(climbFacts, up, 1, (one) => stack.push(one));
@@ -79,33 +81,35 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string): { packed
     tracks.booster = { pivot: climb.booster.pivot, ending, basis: basisOf(facts, read, "b"), engines: facts.engines.b ?? [], legs: pack("booster", [{ kind: "flown", states, control: flown.control, belly: steadied(flown.control.nose, heading) }]) };
   }
 
-  const start = shipOnStack(climb, parting, control.nose(hereAt(parting)));
-  const rising: State[] = [start];
-  const ship = flyShip(climbFacts, up, start, leanEnd, 2, (one) => rising.push(one));
-  const legs: AnyLeg[] = [{ kind: "flown", states: rising, control: ship.control, belly: downrange(heading) }];
-  if (facts.descent) {
-    const { ending, ...rest } = facts.descent;
-    const down: DescentFacts = { ...rest, ...(ending === "caught" ? { facing: heading } : {}), start: ship.state, readings: read.ship.filter(([t]) => t > climb.shipCutoff + 2), ...(log ? { log: `${log} ship` } : {}) };
-    fitted.descent ??= fitDescent(down);
-    const v = fitted.descent;
-    const flown: Leg[] = [];
-    flyDescent(down, v, 2, flown);
-    for (const leg of flown) {
-      if (leg.kind === "coast") {
-        legs.push(leg);
-        continue;
+  if (climb.shipCutoff !== undefined) {
+    const start = shipOnStack(climb, parting, control.nose(hereAt(parting)));
+    const rising: State[] = [start];
+    const ship = flyShip(climbFacts, up, start, leanEnd, 2, (one) => rising.push(one));
+    const legs: AnyLeg[] = [{ kind: "flown", states: rising, control: ship.control, belly: downrange(heading) }];
+    if (facts.descent) {
+      const { ending, ...rest } = facts.descent;
+      const down: DescentFacts = { ...rest, ...(ending === "caught" ? { facing: heading } : {}), start: ship.state, readings: read.ship.filter(([t]) => t > climb.shipCutoff! + 2), ...(log ? { log: `${log} ship` } : {}) };
+      fitted.descent ??= fitDescent(down);
+      const v = fitted.descent;
+      const flown: Leg[] = [];
+      flyDescent(down, v, 2, flown);
+      for (const leg of flown) {
+        if (leg.kind === "coast") {
+          legs.push(leg);
+          continue;
+        }
+        const { states, control } = leg;
+        const first = hereAt(states[0]!);
+        const nose = control.nose(first);
+        const stood = steadied(control.nose, Math.atan2(dot(nose, first.east), dot(nose, first.north)));
+        const flipped = (here: Here): Vec3 => {
+          const s = ease(here.t, first.t, first.t + 5);
+          return addScaled(scale(toAir(here), 1 - s), stood(here), s);
+        };
+        legs.push({ kind: "flown", states, control, belly: leg.name === "landing" ? flipped : leg.name === "entry" || leg.name === "fall" ? toAir : toEarth });
       }
-      const { states, control } = leg;
-      const first = hereAt(states[0]!);
-      const nose = control.nose(first);
-      const stood = steadied(control.nose, Math.atan2(dot(nose, first.east), dot(nose, first.north)));
-      const flipped = (here: Here): Vec3 => {
-        const s = ease(here.t, first.t, first.t + 5);
-        return addScaled(scale(toAir(here), 1 - s), stood(here), s);
-      };
-      legs.push({ kind: "flown", states, control, belly: leg.name === "landing" ? flipped : leg.name === "entry" || leg.name === "fall" ? toAir : toEarth });
+      tracks.ship = { pivot: climb.ship.pivot, ending, basis: basisOf(facts, read, "s"), engines: facts.engines.s ?? [], legs: pack("ship", legs) };
     }
-    tracks.ship = { pivot: climb.ship.pivot, ending, basis: basisOf(facts, read, "s"), engines: facts.engines.s ?? [], legs: pack("ship", legs) };
   }
 
   const sources = [...new Set(facts.events.map((one) => one[4]))];

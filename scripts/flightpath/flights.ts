@@ -15,7 +15,9 @@ export interface FlightFacts {
   /** Single points from other sources: seconds, km/h and km, the stack's under the booster. */
   points?: { booster: readonly Reading[]; ship: readonly Reading[] };
   /** The flight whose climb the fit starts from. */
-  like: string;
+  like?: string;
+  /** Readings of another flight of the same kind, to start the climb from where this one has none. They are no source for this flight. */
+  guide?: string;
   climb: Omit<ClimbFacts, "stack" | "shipReadings" | "from" | "log">;
   /** The last reading of the ship that its climb is fitted to. */
   shipReadingsTo?: number;
@@ -50,12 +52,19 @@ export const NAMES: Record<string, string> = {
   splashdown: "Splashdown",
   "ship-caught": "Ship caught",
   "ship-lost": "Ship lost",
+  cutoff: "First stage's engines cut off",
+  separation: "Stages part",
+  "entry-burn": "Entry burn",
+  "entry-burn-end": "Entry burn ends",
+  "landing-burn": "Landing burn",
+  landing: "Landing",
 };
 
 const mission = (flight: number) => `https://content.spacex.com/api/spacex-website/missions/starship-flight-${flight}`;
 const webcast = (flight: number) => `https://github.com/egnaro9/flight-replay/blob/master/site/data/ss${flight}.json`;
 const jonathan = (issue: number) => `https://planet4589.org/space/jsr/back/news.${issue}.txt`;
 const wikipedia = (flight: number) => `https://en.wikipedia.org/wiki/Starship_flight_test_${flight}`;
+const STARLINK = "https://spaceflightnow.com/2019/11/11/launch-timeline-for-falcon-9-launch-of-starlink-satellites/";
 const later = (seconds: number) => `The planned time, moved ${seconds} s later with the end of the flight`;
 const sooner = (seconds: number) => `The planned time, moved ${seconds} s earlier with the end of the flight`;
 
@@ -195,5 +204,27 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["splashdown", 3940, "s", "r", mission(5)],
     ],
     engines: { k: [[2, 33], [155, 3]], b: [[160, 3], [165, 13], [211, 3], [221, 0], [390, 13], [400, 3], [416, 0]], s: [[160, 6], [507, 0], [3920, 3], [3940, 0]] },
+  },
+  {
+    id: "falcon-9-starlink-2019",
+    liftoffAt: "2019-11-11T14:56:00Z",
+    guide: "koreasat-5a.json",
+    climb: {
+      pad: { latitude: 28.562, longitude: -80.5772, base: 6 }, booster: { length: 47.7, pivot: 16 }, ship: { length: 22.3, pivot: 8 },
+      liftoff: 0, cutoff: 153, staging: 156, kept: 0, heading: 45, guided: 4, coastTo: { t: 380, km: 60, far: 554, within: 2 },
+    },
+    // the drone ship held about 650 km from the pad, roughly due east of Charleston; its deck is taken as 4.8 m above the water and the legs as holding the engines 2 m over it
+    back: { brake: { start: 380, end: 401 }, landing: { start: 477, end: 504, burn: [18, 18, 18, 18, 18, 18], least: 15 }, goal: { latitude: 32.7, longitude: -75.78, height: 22.8, within: 25 }, mass: 34e3, base: 10.5, flank: 175, ending: "landed" },
+    events: [
+      ["liftoff", 0, "k", "r", "https://planet4589.org/space/gcat/tsv/launch/launch.tsv", 0],
+      ["max-q", 74, "k", "p", STARLINK],
+      ["cutoff", 153, "k", "p", STARLINK],
+      ["separation", 156, "k", "p", STARLINK],
+      ["entry-burn", 380, "b", "c", "The planned end of the burn, less the 21 s the same burn took on other flights to a drone ship"],
+      ["entry-burn-end", 401, "b", "p", STARLINK],
+      ["landing-burn", 477, "b", "c", "The planned landing, less the 27 s that stopping with one engine takes"],
+      ["landing", 504, "b", "p", STARLINK],
+    ],
+    engines: { k: [[0, 9], [153, 0]], b: [[156, 0], [380, 3], [401, 0], [477, 1], [504, 0]] },
   },
 ];
