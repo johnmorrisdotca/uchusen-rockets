@@ -329,7 +329,7 @@ export function dress(material: MeshStandardMaterial, skin: Skin, noise: DataTex
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = place;\nvOut = objectNormal;");
+    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = place;\nvOut = normal;");
     shader.fragmentShader = (light ? "#define SKIN_LIGHT\n" : "") + FRAGMENT_HEAD + shader.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>${FRAGMENT_SKIN}`).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= skinHeat.y;\nreflectedLight.indirectSpecular *= skinHeat.y;");
   };
   material.customProgramCacheKey = () => (light ? "skin-light" : "skin");
