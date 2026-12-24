@@ -27,6 +27,8 @@ export interface HullCamera {
   fov: number;
   /** What is up in the picture: away from the hull, for a view along it, or the nose. */
   up: "out" | "nose";
+  /** Nothing of the craft is in its picture, or hardly anything: it shows only what is round the craft, such as the ground or the sky. */
+  away?: true;
   basis: "known" | "chosen";
   /** For a known one, where it is told of, and what is told there. */
   sources?: readonly SourceId[];
@@ -67,6 +69,8 @@ interface More {
   turn?: number;
   fov?: number;
   up?: HullCamera["up"];
+  /** One that looks out is away from the craft unless this says otherwise. */
+  away?: boolean;
   known?: { sources: readonly SourceId[]; en: string; ja: string } | false;
 }
 
@@ -82,6 +86,7 @@ function camera(slot: string, way: keyof typeof WAYS, [height, angle, skin, off]
     look: { pitch: more.pitch ?? pitch, turn: more.turn ?? turn },
     fov: more.fov ?? 74,
     up: more.up ?? up,
+    ...((more.away ?? (way === "out" && more.turn === undefined)) ? { away: true as const } : {}),
     ...(known ? { basis: "known", sources: known.sources, fact: { en: known.en, ja: known.ja } } : { basis: "chosen" }),
   };
 }
@@ -157,7 +162,7 @@ const ariane5 = (second: number): readonly HullCamera[] => [
   camera("first-stage", "down", [21.5, 25, 2.7, 0.7]),
   camera("first-stage", "up", [2.5, 25, 2.7, 0.7]),
   camera("second-stage", "down", [second, 25, 2.7, 0.6]),
-  camera("second-stage", "out", [second, 0, 2.7, 0.4], { turn: 20 }),
+  camera("second-stage", "out", [second, 0, 2.7, 0.4], { turn: 20, away: true }),
 ];
 
 const ariane6 = (angle: number): readonly HullCamera[] => [
@@ -216,6 +221,7 @@ const DRIVING = camera("craft", "out", [0.95, 11, 1, 0.05], {
   name: ["Driving camera", "運転用カメラ"],
   pitch: -16,
   turn: 0,
+  away: true,
   known: { sources: ["rand-lunokhod"], en: "The crew on the Earth drove by the pictures of the television cameras at the front.", ja: "地球にいる操縦チームは、車体の前にあるテレビカメラの画像を見て運転しました。" },
 });
 
@@ -343,7 +349,7 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
   antares: [camera("first-stage", "down", [25.8, 45, 1.95, 0.6]), camera("first-stage", "up", [3.2, 45, 1.95, 0.6]), camera("adapter", "down", [5.8, 45, 1.96, 0.6], { name: ["Second stage, looking down", "第2段・下向き"] }), camera("adapter", "out", [5.8, 90, 1.96, 0.35], { name: ["Second stage, looking out", "第2段・外向き"] })],
   "firefly-alpha": [camera("first-stage", "down", [17.6, 45, 0.91, 0.4]), camera("first-stage", "up", [2, 45, 0.91, 0.4]), camera("second-stage", "down", [4.9, 45, 0.91, 0.35]), camera("second-stage", "out", [4.9, 100, 0.91, 0.2])],
   pegasus: [camera("first-stage", "down", [8.8, 180, 0.64, 0.4]), camera("first-stage", "up", [1.6, 180, 0.64, 0.6]), camera("second-stage", "down", [2.6, 90, 0.64, 0.35]), camera("second-stage", "out", [2.6, 45, 0.64, 0.2])],
-  neutron: [camera("first-stage", "down", [34, 45, 2.98, 0.8]), camera("first-stage", "up", [10, 45, 3.45, 0.8]), camera("first-stage", "out", [34, 45, 2.98, 0.5])],
+  neutron: [camera("first-stage", "down", [34, 45, 2.98, 0.8]), camera("first-stage", "up", [10, 45, 3.45, 0.8]), camera("first-stage", "out", [34, 45, 2.98, 0.5], { away: false })],
   "jupiter-c": [camera("first-stage", "down", [11.4, 45, 0.9, 0.4]), camera("tail", "up", [2.8, 45, 0.98, 0.4], { name: ["Tail, looking up", "尾部・上向き"] }), camera("first-stage", "out", [11.4, 90, 0.9, 0.2])],
   "mercury-redstone": [camera("first-stage", "down", [15.6, 45, 0.89, 0.4]), camera("first-stage", "up", [3.4, 45, 0.89, 0.4]), camera("first-stage", "out", [15.6, 90, 0.89, 0.2])],
   "lunar-module": [
@@ -353,9 +359,10 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
       pitch: -38,
       turn: 0,
       fov: 41,
+      away: true,
       known: { sources: ["nasa-apollo-11-camera"], en: "A film camera with a 10 mm lens stood behind the right window and filmed the landing.", ja: "10 mm レンズのフィルムカメラが右の窓の内側にあり、着陸を写しました。" },
     }),
-    camera("descent", "down", [2.9, 45, 2.15, 0.6], { pitch: -66, turn: 0 }),
+    camera("descent", "down", [2.9, 45, 2.15, 0.6], { pitch: -66, turn: 0, away: true }),
     camera("ascent", "down", [3.6, 135, 1.1, 1.2], { pitch: -60, turn: 180 }),
   ],
   surveyor: [
@@ -364,6 +371,7 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
       name: ["Television camera", "テレビカメラ"],
       pitch: -30,
       turn: 0,
+      away: true,
       known: { sources: ["hughes-surveyor-a21a", "nssdca-surveyor-3"], en: "The television camera's place is on the maker's drawing. It looked round through a mirror on its top.", ja: "テレビカメラの位置は製造会社の図面にのっています。上についた鏡を使って、まわりを見ました。" },
     }),
     camera("craft", "down", [1.3, 60, 0.9, 0.5], { pitch: -62, turn: 0 }),
@@ -375,6 +383,7 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
         name: [`Camera ${n}`, `カメラ ${n}`],
         pitch: -22,
         turn: 0,
+        away: true,
         known: { sources: ["nasa-viking-spacecraft"], en: "Two cameras that could turn all the way round stood near one long side of the body.", ja: "ぐるりと 1 周見られるカメラが 2 台、本体の長い辺の近くに立っていました。" },
       }),
     ),
@@ -393,13 +402,13 @@ export const HULL_CAMERAS: Readonly<Record<string, readonly HullCamera[]>> = {
   "luna-9/flight": [camera("craft", "down", [2.2, 0, 0.33, 0.5]), camera("craft", "up", [0.5, 0, 0.5, 0.35]), camera("craft", "out", [1.7, 60, 0.4, 0.2])],
   "lunokhod-1/lunokhod-1": [
     DRIVING,
-    camera("craft", "out", [0.95, 180, 0.9, 0.35], { id: "rear", name: ["Looking back", "後ろ向き"], pitch: -24, turn: 0 }),
+    camera("craft", "out", [0.95, 180, 0.9, 0.35], { id: "rear", name: ["Looking back", "後ろ向き"], pitch: -24, turn: 0, away: true }),
     camera("craft", "down", [1.4, 90, 1.08, 0.7], { id: "wheels", name: ["Wheels, looking down", "車輪・下向き"], pitch: -64, turn: 180 }),
   ],
-  "lunokhod-1/luna-17": [DRIVING, camera("descent", "down", [1, 45, 1.5, 0.4], { pitch: -58, turn: 0 })],
-  "change-5": [camera("descent", "down", [1.9, 0, 1.3, 0.5], { pitch: -62, turn: 0 }), camera("ascent", "out", [1.1, 45, 0.8, 0.3], { pitch: -14 }), camera("ascent", "down", [1.2, 0, 0.8, 0.5], { pitch: -70, turn: 0 })],
-  vikram: [camera("craft", "down", [1.7, 45, 0.99, 0.5], { pitch: -66, turn: 0 }), camera("craft", "out", [1.7, 90, 0.92, 0.25])],
-  slim: [camera("craft", "down", [2, 0, 0.66, 0.5], { pitch: -76, turn: 0 }), camera("craft", "out", [1.4, 90, 1.02, 0.25])],
+  "lunokhod-1/luna-17": [DRIVING, camera("descent", "down", [1, 45, 1.5, 0.4], { pitch: -58, turn: 0, away: true })],
+  "change-5": [camera("descent", "down", [1.9, 0, 1.3, 0.5], { pitch: -62, turn: 0, away: true }), camera("ascent", "out", [1.1, 45, 0.8, 0.3], { pitch: -14, away: false }), camera("ascent", "down", [1.2, 0, 0.8, 0.5], { pitch: -70, turn: 0 })],
+  vikram: [camera("craft", "down", [1.7, 45, 0.99, 0.5], { pitch: -66, turn: 0, away: true }), camera("craft", "out", [1.7, 90, 0.92, 0.25])],
+  slim: [camera("craft", "down", [2, 0, 0.66, 0.5], { pitch: -76, turn: 0, away: true }), camera("craft", "out", [1.4, 90, 1.02, 0.25])],
   "blue-moon-mark-1": [camera("craft", "down", [6.6, 45, 1.8, 0.9]), camera("craft", "up", [3, 45, 2.22, 0.7]), camera("craft", "out", [6.6, 45, 1.8, 0.9])],
   "starship-hls": [camera("craft", "down", [36, 45, 4.5, 1]), camera("craft", "up", [12, 45, 4.5, 1]), camera("craft", "out", [36, 20, 4.5, 0.5])],
 };

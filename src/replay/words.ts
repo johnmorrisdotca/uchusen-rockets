@@ -91,7 +91,7 @@ export const WORDS = {
     camera_map: "地図",
     lens_known: "実物にもあるカメラ",
     lens_chosen: "こちらで選んだ位置",
-    lensOurs: "このパッケージが選んだ位置です。資料にある位置ではありません。",
+    lensOurs: "このパッケージが選んだ位置で、資料にはありません。",
     size_small: "小さい画面の大きさ：小",
     size_medium: "小さい画面の大きさ：中",
     size_large: "小さい画面の大きさ：大",

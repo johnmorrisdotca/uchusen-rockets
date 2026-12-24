@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { aboard, HULL_CAMERAS, hullCameras } from "../src/data/hullCameras.ts";
-import { ROCKETS, SOURCES } from "../src/index.ts";
+import { flightOf, ROCKETS, SOURCES } from "../src/index.ts";
 import { radiusAt } from "../src/model/pieces.ts";
 
 const CARRIERS = Object.values(ROCKETS).flatMap((rocket) => rocket.variants.filter(({ tags }) => !rocket.id.startsWith("fleet-") && rocket.id !== "launch-tower" && (["launch-vehicle", "shuttle", "lander"] as const).some((kind) => tags.includes(kind))).map(({ id }) => [rocket.id, id] as const));
@@ -49,6 +49,12 @@ test("a known camera has a source and a fact, a chosen one has neither", () => {
       assert.equal(Boolean(sources?.length && fact?.en && fact.ja), basis === "known", `${key} ${id}`);
       for (const source of sources ?? []) assert.ok(Object.hasOwn(SOURCES, source), source);
     }
+});
+
+test("every rocket that is launched has a camera with some of the rocket in its picture", () => {
+  for (const [rocket, variant] of CARRIERS) if (flightOf(rocket, variant)) assert.ok(hullCameras(rocket, variant).some(({ away }) => !away), `${rocket}/${variant}`);
+  // along the hull there is always the hull
+  for (const [key, cameras] of Object.entries(HULL_CAMERAS)) for (const { id, look, away } of cameras) if (Math.abs(look.pitch) > 80) assert.equal(away, undefined, `${key} ${id}`);
 });
 
 test("a camera's place and view in the metres of its part", () => {

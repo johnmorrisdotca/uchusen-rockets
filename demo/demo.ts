@@ -899,11 +899,11 @@ thrustersBox.append(chip("Off", "thrusters-off", () => chooseThrusters("off"), "
 
 // ------------------------------------------------------------- the cameras on the hull
 const aboardBox = byId("aboard");
-/** The cameras on the parts that are in the picture. The choice is `aboard`, the same word on the element and in the address. */
+/** The cameras on the parts that are in the picture, but those that look away from the craft: here there is nothing round it to see. The choice is `aboard`, the same word on the element and in the address. */
 function camerasNow() {
   const { slots } = variantOf(state.rocket, state.variant) as Variant;
   const kept = (state.form === "space" && spaceSlots(state.rocket, slots)) || slots;
-  return hullCameras(state.rocket, state.variant).filter(({ slot }) => kept.includes(slot) && (state.show === "together" || state.show === "apart" || state.show === slot));
+  return hullCameras(state.rocket, state.variant).filter(({ slot, away }) => !away && kept.includes(slot) && (state.show === "together" || state.show === "apart" || state.show === slot));
 }
 function drawAboard() {
   const cameras = camerasNow();
@@ -921,7 +921,7 @@ function showAboard() {
   press(aboardBox, `aboard-${chosen?.id ?? "none"}`);
   const note = byId("aboard-note");
   note.hidden = byId("aboard-field").hidden;
-  note.textContent = chosen ? `${lensText(chosen.basis, lang)}${lang === "ja" ? "：" : ": "}${chosen.fact?.[lang] ?? flightWord(lang, "lensOurs")}` : `${lensText("known", lang)}${lang === "ja" ? "　" : "  "}${lensText("chosen", lang)}`;
+  note.textContent = chosen?.fact ? `${lensText(chosen.basis, lang)}${lang === "ja" ? "：" : ": "}${chosen.fact[lang]}` : chosen ? `${LENS_MARKS[chosen.basis]} ${flightWord(lang, "lensOurs")}` : `${lensText("known", lang)}${lang === "ja" ? "　" : "  "}${lensText("chosen", lang)}`;
 }
 function chooseAboard(id: string | null) {
   address.set("aboard", id);
