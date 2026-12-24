@@ -20,6 +20,10 @@ export interface ReturnFacts {
   landing: { start: number; few?: number; end: number; /** Speed when only the last are left, m/s, where the readings say it is not the usual. */ left?: number; /** Starts for the burn's push, m/s^2. */ burn?: readonly number[]; /** The least push its engines can give then. */ least?: number; /** It never stopped, and went into the water engines first and still fast: the most that the engines that lit can have pushed, m/s^2. */ hard?: number };
   /** Where it ends: degrees, and metres of the tracked point. Left out, only the height matters. */
   goal: { latitude?: number; longitude?: number; height: number; speed?: number; /** How closely the place is known, km: left out, it lands exactly there. */ within?: number };
+  /** How high it climbed, km, where a source says so but not when. */
+  top?: { km: number; within: number };
+  /** Lost on the way: the rest is only flown for the fit. `falls` is where what was left of it came down, degrees, and how closely that is known, km. */
+  lost?: { t: number; falls?: { latitude: number; longitude: number; within: number } };
   readings: readonly Reading[];
   loose?: { kmh: number; km: number };
   from?: Values;
@@ -107,10 +111,10 @@ export function returnControl(facts: ReturnFacts, v: Values): Control {
   };
 }
 
-export function flyReturn(facts: ReturnFacts, v: Values, longest: number, seen?: (state: State) => void, stop = facts.landing.end): { state: State; control: Control } {
+export function flyReturn(facts: ReturnFacts, v: Values, longest: number, seen?: (state: State) => void, stop = facts.lost?.t ?? facts.landing.end): { state: State; control: Control } {
   const control = returnControl(facts, v);
   let state = facts.start;
-  for (const until of [facts.back?.end, facts.brake && facts.brake.start - 1, facts.brake && facts.brake.end + 1, facts.landing.start, facts.landing.end]) if (until !== undefined && until > state.t && until <= stop) state = fly(state, until, until === facts.landing.start ? longest : Math.min(longest, 0.5), control, seen);
+  for (const until of [facts.back?.end, facts.brake && facts.brake.start - 1, facts.brake && facts.brake.end + 1, facts.landing.start, facts.landing.end]) if (until !== undefined && Math.min(until, stop) > state.t) state = fly(state, Math.min(until, stop), until === facts.landing.start ? longest : Math.min(longest, 0.5), control, seen);
   return { state, control };
 }
 
@@ -138,6 +142,32 @@ export function fitReturn(facts: ReturnFacts): Values {
   const knobs = returnKnobs({ ...(facts.back?.push ? { back: facts.back.push[0], backEnd: facts.back.push[1] } : {}), ...facts.from }, facts.back !== undefined, facts.landing.burn).filter((knob) => facts.brake || knob.key !== "brake");
   let held: Values = Object.fromEntries(knobs.map((knob) => [knob.key, knob.start]));
   const landing = (key: string) => key.startsWith("burn") || key.startsWith("lean");
+  const swings = (v: Values) => {
+    const turns = facts.back ? [facts.elevation / RAD, ...TURN.map((s) => v[`turn${s}`]!)] : [];
+    return turns.slice(1).map((one, i) => Math.max(0, (one - turns[i]!) / (TURN[i]! - (i ? TURN[i - 1]! : 1)) - 19) / 0.5);
+  };
+  const { lost } = facts;
+  if (lost && lost.t < facts.landing.start) {
+    // it never came to its fall: only the turn and the burn are fitted
+    const { values } = solve(
+      knobs.filter((knob) => knob.key.startsWith("turn") || knob.key.startsWith("back") || knob.key === "aside"),
+      (some) => {
+        const v = { ...held, ...some };
+        const states: State[] = [facts.start];
+        const { state, control } = flyReturn(facts, v, 1, (one) => states.push(one));
+        const out = [...missesOf(facts.readings, states, loose, 0), ...swings(v)];
+        if (lost.falls) {
+          let left = state;
+          while (hereAt(left).height > 30e3) left = fly(left, left.t + 2, 2, { ...control, thrust: () => 0, body: () => ({ axial: 0, side: 0, flat: 0 }) });
+          const { place } = missBy(left, { ...lost.falls, height: 0 });
+          out.push(place[0] / 1000 / lost.falls.within, place[1] / 1000 / lost.falls.within);
+        }
+        return out;
+      },
+      { log: facts.log && `${facts.log} until it is lost`, pull: 0.3, rounds: 60 },
+    );
+    return { ...held, ...values };
+  }
   const round = (name: string, pick: (key: string) => boolean, tight: number, whole: boolean, pull: number) => {
     let parts = "";
     const { values } = solve(
@@ -145,7 +175,7 @@ export function fitReturn(facts: ReturnFacts): Values {
       (some) => {
         const v = { ...held, ...some };
         const states: State[] = [facts.start];
-        const { state } = flyReturn(facts, v, 1, (one) => states.push(one), whole ? undefined : facts.landing.start);
+        const { state } = flyReturn(facts, v, 1, (one) => states.push(one), whole ? facts.landing.end : facts.landing.start);
         const read = missesOf(facts.readings, states, loose, 0);
         const { place, speed } = missBy(state, at);
         const { hard } = facts.landing;
@@ -163,13 +193,16 @@ export function fitReturn(facts: ReturnFacts): Values {
         const few = facts.landing.few;
         const near = whole && few !== undefined ? hereAt(states.reduce((best, one) => (Math.abs(one.t - few) < Math.abs(best.t - few) ? one : best))) : undefined;
         const left = near ? [(near.airspeed - (facts.landing.left ?? 7 * (facts.landing.end - few!))) / 6] : [];
-        const turns = facts.back ? [facts.elevation / RAD, ...TURN.map((s) => v[`turn${s}`]!)] : [];
-        const swing = turns.slice(1).map((one, i) => Math.max(0, (one - turns[i]!) / (TURN[i]! - (i ? TURN[i - 1]! : 1)) - 19) / 0.5);
+        // on its last engines it only gets slower
+        const speeds = whole && few !== undefined ? states.filter((one) => one.t >= few).map((one) => hereAt(one).airspeed) : [];
+        const slower = speeds.slice(1).map((one, i) => Math.max(0, one - speeds[i]!) / 0.2);
+        const swing = swings(v);
+        const top = facts.top ? [(Math.max(...states.map((one) => hereAt(one).height)) / 1000 - facts.top.km) / facts.top.within] : [];
         const steer = FALL.slice(1).flatMap((s) => [v[`east${s}`]! / 0.15, v[`north${s}`]! / 0.15]);
-        parts = Object.entries({ read, end, smooth, least, left, upright, steer, swing, down })
+        parts = Object.entries({ read, top, end, smooth, least, left, slower, upright, steer, swing, down })
           .map(([key, list]) => `${key} ${list.reduce((sum, one) => sum + one * one, 0).toFixed(2)}`)
           .join(", ");
-        return [...read, ...end, ...smooth, ...least, ...left, ...upright, ...steer, ...swing, ...down];
+        return [...read, ...top, ...end, ...smooth, ...least, ...left, ...slower, ...upright, ...steer, ...swing, ...down];
       },
       { log: facts.log && `${facts.log} ${name}`, pull, rounds: 60 },
     );

@@ -76,7 +76,7 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
 
   if (facts.back) {
     const { ending, ...rest } = facts.back;
-    const back: ReturnFacts = { ...rest, ...(from.back ? { from: from.back } : {}), start: parting, heading, elevation: (90 - leanEnd) * RAD, readings: read.booster.filter(([t]) => t > climb.staging + 1 && t <= rest.landing.end), ...(log ? { log: `${log} booster` } : {}) };
+    const back: ReturnFacts = { ...rest, ...(from.back ? { from: from.back } : {}), start: parting, heading, elevation: (90 - leanEnd) * RAD, readings: read.booster.filter(([t]) => t > climb.staging + 1 && t <= (rest.lost?.t ?? rest.landing.end)), ...(log ? { log: `${log} booster` } : {}) };
     fitted.back ??= fitReturn(back);
     const v = fitted.back;
     const states: State[] = [parting];
@@ -89,6 +89,10 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
     const rising: State[] = [start];
     const ship = flyShip(climbFacts, up, start, leanEnd, 2, (one) => rising.push(one));
     const legs: AnyLeg[] = [{ kind: "flown", states: rising, control: ship.control, belly: downrange(heading) }];
+    if (facts.lost !== undefined) {
+      if (facts.lost > ship.state.t) legs.push({ kind: "coast", from: ship.state, until: facts.lost });
+      tracks.ship = { pivot: climb.ship.pivot, ending: "lost", basis: basisOf(facts, read, "s"), engines: facts.engines.s ?? [], legs: pack("ship", legs) };
+    }
     if (facts.descent) {
       const { ending, ...rest } = facts.descent;
       const down: DescentFacts = { ...rest, ...(from.descent ? { from: from.descent } : {}), ...(ending === "caught" ? { facing: heading } : {}), start: ship.state, readings: read.ship.filter(([t]) => t > climb.shipCutoff! + 2), ...(log ? { log: `${log} ship` } : {}) };
