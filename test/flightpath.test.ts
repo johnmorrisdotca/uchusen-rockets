@@ -13,6 +13,8 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
   "starship-flight-16": { cutoff: { at: 800, high: 278, low: -40, inclination: 30.5, within: 8 }, orbit: { low: 264, high: 275, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, ends: { ship: 81_141 } },
   // 272 by 261 km as tracked, and 278 by 276 as another source has it: the path lies between
   "starship-flight-15": { cutoff: { at: 800, high: 275, low: -40, inclination: 30.5, within: 8 }, orbit: { low: 264, high: 276, from: 1600, to: 77_700 }, ship: { latitude: 25.9971, longitude: -97.1581, within: 0.001 }, booster: { latitude: 25.97, longitude: -97, within: 0.3 }, ends: { ship: 81_152 } },
+  // the booster fell well out in the Gulf, still fast, and the ship's place is only given as the Indian Ocean; the readings take the ship all the way down
+  "starship-flight-12": { cutoff: { at: 800, high: 194, low: -7, inclination: 28, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.7, longitude: -94, within: 0.3 }, ends: { booster: 375, ship: 3982 } },
   // the ship's place is the target area, the same as flight 10's
   "starship-flight-11": { cutoff: { at: 800, high: 192, low: -1, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.9, within: 0.4 }, ends: { ship: 3985 } },
   // where the ship came down is only given as the Indian Ocean

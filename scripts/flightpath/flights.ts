@@ -66,6 +66,8 @@ const wikipedia = (flight: number) => `https://en.wikipedia.org/wiki/Starship_fl
 const STARLINK = "https://spaceflightnow.com/2019/11/11/launch-timeline-for-falcon-9-launch-of-starlink-satellites/";
 const later = (seconds: number) => `The planned time, moved ${seconds} s later with the end of the flight`;
 const sooner = (seconds: number) => `The planned time, moved ${seconds} s earlier with the end of the flight`;
+/** Where the ship's last readings are close enough to its end to say when it lit its engines. */
+const FROM_END = "Worked out from the last heights read and the time of the splashdown";
 
 const PAD_1 = { latitude: 25.9961, longitude: -97.1544, base: 21 };
 const PAD_2 = { latitude: 25.9971, longitude: -97.1581, base: 21 };
@@ -146,6 +148,33 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["ship-caught", 81152, "s", "r", "https://en.wikipedia.org/wiki/Starship_flight_15", 81154],
     ],
     engines: { k: [[0, 33], [139, 5]], b: [[141, 5], [152, 6], [162, 13], [178, 13], [184, 5], [188, 0], [376, 13], [388, 3], [396, 0]], s: [[141, 6], [491.5, 0], [1570, 1], [1590, 0], [77757, 1], [77767, 0], [81134, 3], [81152, 0]] },
+  },
+  {
+    id: "starship-flight-12",
+    liftoffAt: "2026-05-22T22:30:20Z",
+    readings: "flight-12.json",
+    like: "starship-flight-15",
+    climb: { pad: PAD_2, ...V3, liftoff: 0, cutoff: 144, staging: 146, shipFew: 552.7, shipCutoff: 557.5, orbit: { apogee: 194, perigee: -7, inclination: 28, within: 8 } },
+    back: { back: { start: 152, most: 160, end: 169 }, landing: { start: 370, end: 375, hard: 8, burn: [4, 4, 4, 4, 4, 4] }, goal: { height: V3.booster.pivot }, ...V3_BOOSTER, ending: "lost" },
+    shipReadingsTo: 2300,
+    descent: { pushes: [], air: 2500, entry: 2780, down: [0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.48, 0.54, 0.59, 0.64, 0.69, 0.74, 0.79, 0.84, 0.88, 0.92, 0.96, 1], loose: { kmh: 40, km: 0.6 }, landing: { burn: 3967, flip: 3969, end: 3982 }, goal: { height: V3.ship.pivot }, ending: "splashdown" },
+    events: [
+      ["liftoff", 0, "k", "p", mission(12)],
+      ["max-q", 45, "k", "p", mission(12)],
+      ["meco", 144, "k", "r", webcast(12), 142],
+      ["hot-staging", 146, "k", "c", later(2), 144],
+      ["boostback", 152, "b", "c", later(2), 150],
+      ["boostback-end", 169, "b", "r", wikipedia(12), 210],
+      ["booster-lost", 375, "b", "c", "Where the path of its last readings meets the water; Wikipedia gives 380 s"],
+      ["seco", 557.5, "s", "r", webcast(12), 491],
+      ["payload", 1057, "s", "p", mission(12)],
+      ["payload-end", 1635, "s", "p", mission(12)],
+      ["entry", 2867, "s", "p", mission(12)],
+      ["ship-burn", 3967, "s", "c", FROM_END, 3906],
+      ["flip", 3969, "s", "c", FROM_END, 3908],
+      ["splashdown", 3982, "s", "r", wikipedia(12), 3926],
+    ],
+    engines: { k: [[0, 33], [102, 32], [144, 3]], b: [[146, 3], [152, 20], [162, 8], [169, 0], [370, 1], [375, 0]], s: [[146, 6], [182, 5], [552.7, 3], [557.5, 0], [3967, 2], [3982, 0]] },
   },
   {
     id: "starship-flight-11",
