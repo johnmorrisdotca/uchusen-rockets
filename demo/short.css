@@ -24,7 +24,7 @@
 .sm [hidden] { display: none; }
 @media (max-width: 900px) {
   .sm { grid-template-columns: minmax(0, 1fr); }
-  .sm .ld-stage { height: clamp(260px, 100svh - 33rem, 60svh); }
+  .sm .ld-stage { height: clamp(300px, 100svh - 33rem, 60svh); }
   /* on a phone a card is its number: the name of the chosen one stands under them */
   .sm-card { grid-template-columns: 1fr; justify-items: center; min-height: 44px; padding: 3px; }
   .sm-name { display: none; }
@@ -33,6 +33,7 @@
 }
 @media (max-width: 960px) and (max-height: 500px) {
   .sm { grid-template-columns: minmax(0, 1fr) 17rem; }
-  .sm .ld-stage { height: calc(94svh - 6.6rem); min-height: 200px; }
-  .sm-cards { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .sm-play { display: contents; }
+  .sm-play > *, .sm .ld-side { grid-column: 2; }
+  .sm .ld-stage { grid-area: 1 / 1 / span 3; height: 94svh; }
 }

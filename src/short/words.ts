@@ -61,7 +61,7 @@ export const WORDS = {
     side: "sideways at {v} or slower",
     distance: "within {v} of the centre",
     tilt: "leaning {v} or less",
-    left: "{v} of propellant left",
+    left: "at least {v} of propellant left",
     low: "lowest point {v} up or more",
     round: "highest and lowest point within {v}",
     strain: "air load {v} or less",

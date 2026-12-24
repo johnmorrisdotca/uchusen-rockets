@@ -47,7 +47,7 @@ function resultOf(language: "en" | "ja", level: Level | null): (Node | string)[]
     return values.length ? [measureText(key, values, mission, language)] : [];
   });
   if (retried) measured.push(word.smRetried!);
-  else if (best && level !== null) measured.push(`${word.smBest} ${levelText(best, language)}`);
+  else if (best && level !== null) measured.push(`${word.smBest}${levelText(best, language)}`);
   return [make("b", "", level === null ? word.smNextUp : levelText(level, language)), " ", measured.join(language === "ja" ? "　" : " · ")];
 }
 
@@ -61,7 +61,7 @@ function tell(language: "en" | "ja"): void {
     const title = MISSION_WORDS[language][id].name;
     const best = bestLevel(id);
     card.setAttribute("aria-pressed", String(id === mission.id));
-    card.setAttribute("aria-label", `${i + 1}. ${title}. ${best ? `${word.smBest} ${levelText(best, language)}` : word.smNotYet}`);
+    card.setAttribute("aria-label", `${i + 1}. ${title}. ${best ? `${word.smBest}${levelText(best, language)}` : word.smNotYet}`);
     card.title = title;
     card.replaceChildren(make("span", "sm-number", String(i + 1)), make("span", "sm-name", title), make("span", "sm-dots", "●".repeat(best) + "○".repeat(3 - best)));
   }
@@ -81,7 +81,7 @@ function tell(language: "en" | "ja"): void {
     link.href = SOURCES[source].url;
     return i ? [say(language, "and"), link] : [link];
   });
-  get("real").replaceChildren(real, ` ${word.smSource} `, ...links);
+  get("real").replaceChildren(real, ` ${word.smSource}`, ...links);
   get("start").textContent = start;
   const launches = Boolean(mission.flights[0]!.launch);
   // a landing always flies at the pace of the real one
