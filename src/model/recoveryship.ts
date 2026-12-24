@@ -75,6 +75,7 @@ export function hull(h: Hull): Piece[] {
     }
   for (let row = 0; row < 8; row++) if (row !== 6 && row !== 7) face(paint(row), columns[0][row], columns[0][row + 1], over(columns[0][row + 1]), over(columns[0][row]));
   face(upper, columns[0][6], columns[0][7], over(columns[0][7]), over(columns[0][6]));
+  face(upper, columns[0][8], over(columns[0][8]), over(columns[0][7]), columns[0][7]);
   const box: Point[] = [[aft, 0], [stem(0), 0], [fore, high], [aft, h.top(aft)]];
   const out: Piece[] = [...skins].map(([material, facets]): Plate => ({ kind: "plate", material, frame: SPACE, outline: box, thickness: h.beam, sheet: true, plain: true, only: "mesh", facets }));
   // the drawing's own hull: two flat outlines
