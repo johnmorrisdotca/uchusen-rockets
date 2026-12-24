@@ -1185,7 +1185,7 @@ export const WORDS: Record<"en" | "ja", Record<string, string>> = {
     "rpFlight_falcon-9": "ファルコン9",
     "rpDay_falcon-heavy": "{day}（アメリカ東部時間）",
     "rpFlight_falcon-heavy": "ファルコンヘビー",
-    rpTold_heavy: "ブースターは、横の2本が陸に、中央の1本がドローン船に着陸しました。中央の1本は帰る途中、荒れた海で倒れて失われました。道すじは、公開された時刻と場所から計算しました。",
+    rpTold_heavy: "ブースターは、両側の2本が陸に、中央コアがドローン船に着陸しました。中央コアは、港へ戻る途中、荒れた海で倒れて失われました。道すじは、公開された時刻と場所から計算しました。",
     rpTold_booster_caught: "タワーがブースターをキャッチしました",
     rpTold_booster_splashdown: "ブースターは海に着水しました",
     rpTold_booster_lost: "ブースターは失われました",

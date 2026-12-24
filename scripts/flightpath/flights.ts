@@ -621,9 +621,9 @@ export const FLIGHTS: readonly FlightFacts[] = [
     },
     inOrbit: 600,
     crafts: [
-      { id: "side-left", name: "Side booster 1", nameJa: "横のブースター1", mount: [-SIDE_BY_SIDE, 0, 0], share: 1 / 3, pad: "lz-1" },
-      { id: "side-right", name: "Side booster 2", nameJa: "横のブースター2", mount: [SIDE_BY_SIDE, 0, 0], share: 1 / 3, pad: "lz-2" },
-      { id: "booster", name: "Centre core", nameJa: "中央のブースター", share: 1 / 3 },
+      { id: "side-left", name: "Side booster 1", nameJa: "ブースター1", mount: [-SIDE_BY_SIDE, 0, 0], share: 1 / 3, pad: "lz-1" },
+      { id: "side-right", name: "Side booster 2", nameJa: "ブースター2", mount: [SIDE_BY_SIDE, 0, 0], share: 1 / 3, pad: "lz-2" },
+      { id: "booster", name: "Centre core", nameJa: "中央コア", share: 1 / 3 },
       { id: "ship", name: "Upper stage", nameJa: "上段", from: "booster", parted: 215, share: 0 },
     ],
     // the drone ship held 990 km east of the Cape. Others give 967 and 970 km

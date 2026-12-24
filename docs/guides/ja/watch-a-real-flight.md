@@ -49,7 +49,7 @@ console.log(FLIGHT_PATHS.map((flight) => flight.id));
 
 ファルコン9の着陸では、`tower` のカメラはドローン船の上にあります。
 
-ファルコンヘビーの飛行 `falcon-heavy-arabsat-6a` には、機体が4つあります。横のブースター `side-left` と `side-right`、中央のブースター `booster`、上段 `ship` です。横のブースターは、2つの着陸地点に同時に降ります。大小の画面に1本ずつ映ります。このとき `tower` のカメラは、着陸地点の横にあります。
+ファルコンヘビーの飛行 `falcon-heavy-arabsat-6a` には、機体が4つあります。サイドブースター `side-left` と `side-right`、中央コア `booster`、上段 `ship` です。サイドブースターは、2つの着陸地点に同時に降ります。大小の画面に1本ずつ映ります。このとき `tower` のカメラは、着陸地点の横にあります。
 
 ## 機体のカメラから見る
 
