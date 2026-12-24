@@ -24,10 +24,18 @@ export interface ClimbFacts {
   staging: number;
   /** Some of the ship's engines stop early, where the readings show the step. */
   shipFew?: number;
-  /** The ship's engines stop. */
-  shipCutoff: number;
+  /** The ship's engines stop. Left out, the upper stage is not followed. */
+  shipCutoff?: number;
   /** The orbit the ship is on at cutoff, kilometres above the equator's radius, and degrees. `within` is how closely it is known. */
   orbit?: { apogee: number; perigee: number; inclination: number; within: number };
+  /** Degrees over the ground, where no orbit gives it. */
+  heading?: number;
+  /** The readings are another flight's: follow them only this many times more loosely. */
+  guided?: number;
+  /** The share of its push the stack keeps from the cutoff to staging: 0 when every engine stops. */
+  kept?: number;
+  /** Where the booster should coast to on its own after staging: seconds, km up and km from the pad, and how closely. */
+  coastTo?: { t: number; km: number; far: number; within: number };
   stack: readonly Reading[];
   shipReadings: readonly Reading[];
   /** How far a reading may be off, for the weights: km/h and km. */
@@ -67,7 +75,7 @@ export function flyStack(facts: ClimbFacts, values: Values, longest: number, see
   const left = (t: number) => 1 - Math.min(t - liftoff, cutoff - liftoff) / values.burn!;
   const control: Control = {
     nose: (here) => pointing(here, heading, (90 - lean(here.t - liftoff + 2)) * RAD),
-    thrust: (t) => (values.push! * throttle(t - liftoff) * (1 - 0.91 * ease(t, cutoff - 1.5, cutoff + 1))) / left(t),
+    thrust: (t) => (values.push! * throttle(t - liftoff) * (1 - (1 - (facts.kept ?? 0.09)) * ease(t, cutoff - 1.5, cutoff + 1))) / left(t),
     body: ({ t }) => ({ axial: 1.22e-5 / left(t), side: 3e-5 / left(t), flat: 0 }),
   };
   const start = standing(facts.pad.latitude, facts.pad.longitude, facts.pad.base + facts.booster.pivot, liftoff);
@@ -101,7 +109,8 @@ export function shipOnStack(facts: Pick<ClimbFacts, "booster" | "ship">, state: 
 }
 
 export function flyShip(facts: ClimbFacts, values: Values, start: State, stackLean: number, longest: number, seen?: (state: State) => void): { state: State; control: Control } {
-  const { staging, shipFew, shipCutoff } = facts;
+  const { staging, shipFew } = facts;
+  const shipCutoff = facts.shipCutoff!;
   const span = shipCutoff - staging;
   const raise = curve(SHIP_AT, [90 - stackLean, ...SHIP_AT.slice(1).map((at) => values[`raise${at}`]!)]);
   const throttle = curve(SHIP_PUSH_AT, [1, ...SHIP_PUSH_AT.slice(1).map((at) => values[`shipThrottle${at}`]!)]);
@@ -172,6 +181,13 @@ export function fitClimb(facts: ClimbFacts): Values {
         mark("attack");
         misses.push(...bends(STACK_AT, [0, ...STACK_AT.slice(1).map((at) => v[`lean${at}`]!)], 1.5), ...bends(PUSH_AT, [1, ...PUSH_AT.slice(1).map((at) => v[`throttle${at}`]!)], 0.05));
         mark("stack bends");
+        if (facts.coastTo) {
+          const { height, latitude, longitude } = hereAt(fly(state, facts.coastTo.t, 5, { ...control, thrust: () => 0, body: () => ({ axial: 0, side: 0, flat: 0 }) }));
+          const { pad, coastTo } = facts;
+          const far = Math.acos(Math.sin(latitude) * Math.sin(pad.latitude * RAD) + Math.cos(latitude) * Math.cos(pad.latitude * RAD) * Math.cos(longitude - pad.longitude * RAD)) * 6371;
+          misses.push((height / 1000 - coastTo.km) / coastTo.within, (far - coastTo.far) / coastTo.within);
+        }
+        mark("coast");
         if (!withShip) return misses;
         const start = shipOnStack(facts, state, control.nose(hereAt(state)));
         const ship: State[] = [start];
@@ -201,11 +217,13 @@ export function fitClimb(facts: ClimbFacts): Values {
     return { ...from, ...values };
   };
   let values = facts.from;
-  if (facts.orbit) values = { ...values, heading: headingTo(facts.orbit.inclination, facts.pad.latitude) };
+  if (facts.heading !== undefined) values = { ...values, heading: facts.heading };
+  else if (facts.orbit) values = { ...values, heading: headingTo(facts.orbit.inclination, facts.pad.latitude) };
   if (facts.stack.length) {
     values = round(values, 8, false, 1, 12);
-    values = round(values, 1, false, 0.5, 12);
+    values = round(values, facts.guided ?? 1, false, 0.5, 12);
   }
+  if (facts.shipCutoff === undefined) return values!;
   values = round(values, 20, true, 1, 12);
   values = round(values, 4, true, 0.5, 15);
   return round(values, 1, true, 0.3, 30);
