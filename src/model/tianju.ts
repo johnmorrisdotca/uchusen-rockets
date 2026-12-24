@@ -154,7 +154,7 @@ function propeller(x: number, y: number, z: number): Piece[] {
 }
 
 /** A closed boat, round in section and drawn in at both ends; `cut` leaves off what is over that share of its height. */
-function boat(x: number, y: number, z: number, long: number, wide: number, cut = 1): Piece[] {
+export function boat(x: number, y: number, z: number, long: number, wide: number, cut = 1): Piece[] {
   const { face, pieces } = skins([[x - long / 2, y - wide / 2], [x + long / 2, y - wide / 2], [x + long / 2, y + wide / 2], [x - long / 2, y + wide / 2]], wide);
   const n = 12;
   const at = (i: number, k: number): Vec3 => {

@@ -6,6 +6,7 @@ import { DRONESHIPS, HULL, SHIP_DECK } from "./droneship.ts";
 import { COVERED_BARGE, coveredBarge } from "./coveredbarge.ts";
 import { capsule, DRAGON_DRAWS, falconFirstStageBare, FALCON_DRAWS } from "./falcon.ts";
 import { brace } from "./kit.ts";
+import { BOOSTER_SHIPS, boosterShip } from "./boosterships.ts";
 import { JACKLYN, jacklyn } from "./jacklyn.ts";
 import { ZONES } from "./landingzone.ts";
 import { capsuleShip, CAPSULE_SHIPS, CAPSULE_TOP, NEST, twin, TWINS } from "./recoveryship.ts";
@@ -95,6 +96,7 @@ export const RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [
   })),
   ...(["ms-tree", "ms-chief"] as const).map((variant): StackBuild => ({ rocket: "recovery-ship", variant, drawnFrom: HELPER_FROM, parts: [shipPart(NET_SHIPS.top, NET_SHIPS.length, () => netShip(variant))] })),
   { rocket: "recovery-ship", variant: "youll-thank-me-later", drawnFrom: HELPER_FROM, parts: [shipPart(COVERED_BARGE.top, COVERED_BARGE.length, coveredBarge)] },
+  ...([["liberty-star", "laid"], ["freedom-star", "raised"]] as const).map(([variant, crane]): StackBuild => ({ rocket: "recovery-ship", variant, drawnFrom: `${HELPER_FROM} What stands where is from NASA's deck plans.`, parts: [shipPart(BOOSTER_SHIPS.top, BOOSTER_SHIPS.length, () => boosterShip(crane))] })),
 ];
 
 export const CHINA_RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [

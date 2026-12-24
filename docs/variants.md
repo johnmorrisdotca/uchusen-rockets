@@ -378,6 +378,7 @@ Each drone ship and pad is drawn with a Falcon 9 Block 5 first stage standing on
 | `recovery-ship` `megan` Megan | 52 by 11 m. Shannon's twin | 2016, with SpaceX; retired in 2025 |
 | `recovery-ship` `ms-tree` Ms. Tree, `ms-chief` Ms. Chief | 62.5 by 10.4 m. Twins that caught falling fairing halves in a net held up by four arms | 2017 and 2019, with SpaceX; both left in 2021 |
 | `recovery-ship` `youll-thank-me-later` You'll Thank Me Later | 79.25 by 21.95 m. A barge without engines, under a white arched cover, for Starship and Super Heavy lying down | 2025-12-30, first seen at work |
+| `recovery-ship` `liberty-star` Liberty Star, `freedom-star` Freedom Star | 53.6 by 11.3 m and 4.6 m deep. Twins that brought back the Space Shuttle's boosters; one crane is laid down, the other stands up | January 1981, delivered; training ships since |
 | `china-recovery-ship` `linghangzhe` Linghangzhe | 144 by 50 m. A tall frame over the deck, with wires that catch a stage by its hooks; the frame's height is judged from photographs | 2026-07-10, first catch |
 | `china-recovery-ship` `xingji-guihang` Xingji Guihang | 100 by 42 m and 6.5 m deep. A clear deck between two walls | 2025, delivered |
 | `china-recovery-ship` `tianju` Tianju | 140 by 40 m and 9.6 m deep, its deck 52 m wide. Sails by itself; a wide deck between two rows of walls, and a tall house at the bow. Drawn as at its launch | 2026-11-26, launched at the shipyard |

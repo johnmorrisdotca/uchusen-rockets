@@ -27,6 +27,8 @@ export interface Hull {
   bluff?: boolean;
   /** How far the top of the dark paint stands over `band` at a place along the ship. */
   sheer?: (x: number) => number;
+  /** How high the bottom rises at the stern, as a share of the deck's height. */
+  tail?: number;
   /** The paint at the bottom, and how high it goes. */
   boot?: readonly [MaterialName, number];
 }
@@ -71,7 +73,7 @@ export function hull(h: Hull): Piece[] {
   const front = Array.from({ length: 18 }, (_, i) => mix(h.round - h.length * 0.1, fore, Math.sin(((i + 1) / 18) * (Math.PI / 2))));
   const stations = [...even, ...front, ...h.breaks].sort((a, b) => a - b);
   // the flat of the bottom rises to the stern
-  const floor = (x: number) => Math.max(0, (aft + h.length * 0.2 - x) / (h.length * 0.2)) * h.deck * 0.45;
+  const floor = (x: number) => Math.max(0, (aft + h.length * 0.2 - x) / (h.length * 0.2)) * h.deck * (h.tail ?? 0.45);
   const column = (x: number): Vec3[] => {
     const at = (y: number, inside = 0): Vec3 => {
       const along = x <= h.round - h.length * 0.1 ? x : mix(h.round - h.length * 0.1, stem(y), (x - (h.round - h.length * 0.1)) / (fore - (h.round - h.length * 0.1)));
@@ -79,9 +81,10 @@ export function hull(h: Hull): Piece[] {
     };
     const low = floor(x);
     const top = h.top(x);
-    const band = h.band + (h.sheer?.(x) ?? 0);
+    // where the bottom has risen over the dark paint, that paint stops
+    const band = Math.max(low, h.band + (h.sheer?.(x) ?? 0));
     const keel = at(low);
-    return [[keel[0], low, 0], [keel[0], low, keel[2] * 0.86], at(low + 0.9), at(Math.max(h.boot?.[1] ?? h.band * 0.7, low + 1)), at(band), at(mix(band, top, 0.5)), at(top), at(top, 0.22), [at(h.deck, 0.22)[0], h.deck, at(h.deck, 0.22)[2]], [at(h.deck, 0.22)[0], h.deck, 0]];
+    return [[keel[0], low, 0], [keel[0], low, keel[2] * 0.86], at(Math.min(band, low + 0.9)), at(Math.min(band, Math.max(h.boot?.[1] ?? h.band * 0.7, low + 1))), at(band), at(mix(band, top, 0.5)), at(top), at(top, 0.22), [at(h.deck, 0.22)[0], h.deck, at(h.deck, 0.22)[2]], [at(h.deck, 0.22)[0], h.deck, 0]];
   };
   const columns = stations.map(column);
   const { face, pieces } = skins([[aft, 0], [stem(0), 0], [fore, high], [aft, h.top(aft)]], h.beam);

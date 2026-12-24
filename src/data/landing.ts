@@ -73,7 +73,7 @@ export const LANDING_ZONE_VARIANTS: readonly Variant[] = [
   zone("lz-40", "Landing Zone 40, Cape Canaveral", said("2026-02-13", W, { brief: "first landing", note: "Crew-12's first stage." }), "Beside Space Launch Complex 40, in place of Landing Zones 1 and 2. It is drawn from the plan in its environmental assessment: a round pad in a gravel apron that a road cuts off on the west. No photograph seen here shows its surface, so its concrete is plain, with no mark or logo.", m(85.34, "faa-slc-40-landing", { note: "280 feet, as planned in 2025." }), { "Apron diameter": m(121.92, "faa-slc-40-landing", { brief: "as planned", note: "400 feet: the pad and 60 feet of gravel round it." }) }),
 ];
 
-const helper = (id: string, name: string, firstUse: Figure<string>, note: string, sizes: NonNullable<Variant["facts"]["sizes"]>, nameFrom: Figure<string>, capsule = false): Variant => ({
+const helper = (id: string, name: string, firstUse: Figure<string>, note: string, sizes: NonNullable<Variant["facts"]["sizes"]>, nameFrom: Figure<string>, capsule = false, more: Variant["facts"]["more"] = {}): Variant => ({
   id,
   rocket: "recovery-ship",
   name,
@@ -81,11 +81,15 @@ const helper = (id: string, name: string, firstUse: Figure<string>, note: string
   firstWord: "In service",
   firstFlight: firstUse,
   slots: capsule ? ["deck", "capsule"] : ["deck"],
-  note: `${note} ${nameFrom.value} Drawn from photographs against its length. No name or logo is drawn.`,
-  facts: { height: blank("No source read here gives it."), diameter: blank("A ship has a length and a width instead."), parts: { deck: blank("No source read here gives its height."), ...(capsule ? { capsule: m(4.5, "wikipedia-dragon-2") } : {}) }, engines: {}, more: { nameFrom }, sizes },
+  note: `${note} ${nameFrom.value ?? nameFrom.note} Drawn from photographs against its length. No name or logo is drawn.`,
+  facts: { height: blank("No source read here gives it."), diameter: blank("A ship has a length and a width instead."), parts: { deck: blank("No source read here gives its height."), ...(capsule ? { capsule: m(4.5, "wikipedia-dragon-2") } : {}) }, engines: {}, more: { nameFrom, ...more }, sizes },
 });
 const netTwin = (source: Figure["source"]): NonNullable<Variant["facts"]["sizes"]> => ({ "Hull length": m(62.5, source, { note: "205 feet." }), "Hull width": m(10.4, source, { note: "34 feet." }) });
 const twin = (source: Figure["source"]): NonNullable<Variant["facts"]["sizes"]> => ({ "Hull length": m(85, source, { note: "280 feet." }), "Hull width": m(18, source, { note: "60 feet." }) });
+
+const BOOSTER_SHIP: NonNullable<Variant["facts"]["sizes"]> = { "Hull length": m(53.6, "nasa-srb-ships", { note: "176 feet." }), "Hull width": m(11.3, "nasa-srb-ships", { note: "37 feet." }), "Hull depth": m(4.6, "nasa-srb-ships", { note: "15 feet, from the main deck to the bottom of the keel." }) };
+const PLANS = said("NASA's own drawings of the main deck, the raised deck and the bridge", "nasa-srb-ships-drawings");
+const UNNAMED = blank<string>("No source read here says where its name comes from.");
 
 export const RECOVERY_SHIP_VARIANTS: readonly Variant[] = [
   helper("bob", "Bob", said("2021", "space-offshore-bob", { brief: "first year", note: "Built in 2009 to supply platforms at sea, and changed for this work between May and August 2021." }), "It tows a drone ship out, and lifts the two halves of a fairing from the sea with its crane. It has room for four halves.", twin("space-offshore-bob"), from("It is named after Bob Behnken, one of the first two astronauts to fly on Dragon.", "space-offshore-bob")),
@@ -95,6 +99,8 @@ export const RECOVERY_SHIP_VARIANTS: readonly Variant[] = [
   helper("ms-tree", "Ms. Tree", said("2017", "space-offshore-ms-tree", { brief: "first year with SpaceX", note: "Built in 2014 as a fast crew boat, and called Mr. Steven until June 2019. Its first catch was on 2019-06-25." }), "It caught falling halves of Falcon's fairings in a net of about 3,600 square metres, held up by four arms. Seven landed in it before the work ended in April 2021. It is drawn with the arms and the net of its later years.", netTwin("space-offshore-ms-tree"), from("Its name is a play on the word mystery.", "wikipedia-fairing-recovery")),
   helper("ms-chief", "Ms. Chief", said("2019", "space-offshore-ms-chief", { brief: "first year with SpaceX", note: "Built in 2014 as a fast crew boat. Its first catch was on 2020-07-20." }), "Ms. Tree's twin, for the same work, so that both halves of one fairing could be caught. It caught two, and left with Ms. Tree in April 2021. A post on its bow holds the front arms with cables.", netTwin("space-offshore-ms-chief"), from("Its name is a play on the word mischief.", "space-offshore-ms-chief")),
   helper("youll-thank-me-later", "You'll Thank Me Later", said("2025-12-30", "cenap-starship-barge", { brief: "first seen at work", note: "It brought equipment to Brownsville, before it had its cover. The barge is Marmac 31." }), "It takes Starships and Super Heavies from Texas to Florida, lying down under its white cover. It has no engines, so a tug tows it. Just Read the Instructions is to join it in this work.", { "Hull length": m(79.25, "cenap-starship-barge", { note: "260 feet." }), "Hull width": m(21.95, "cenap-starship-barge", { note: "72 feet." }) }, from("Its name carries on the custom of naming SpaceX's ships in the manner of the spaceships in Iain M. Banks' novels.", "orbital-radar-youll-thank-me-later")),
+  helper("liberty-star", "Liberty Star", said("1981-01", "wikipedia-nasa-recovery-ship", { brief: "delivered", note: "Built in 1980 near Jacksonville, Florida." }), "It brought back one of the Space Shuttle's two boosters after each launch: divers made the empty booster float on its side, and the ship towed it home. The four reels on its deck wound up the parachutes. In August 2012 it was given to the U.S. Merchant Marine Academy, to train sailors.", BOOSTER_SHIP, UNNAMED, false, { plans: PLANS, after: said("Training ship of the U.S. Merchant Marine Academy", "marad-liberty-star", { note: "Agreed on 21 August 2012." }) }),
+  helper("freedom-star", "Freedom Star", said("1981-01", "wikipedia-nasa-recovery-ship", { brief: "delivered", note: "Built in 1980 near Jacksonville, Florida." }), "Liberty Star's twin, which brought back the other booster. Between launches the two also towed the Shuttle's orange tanks from Louisiana to Florida. The two are drawn alike, but for how the crane stands. It has been a sailors' training ship in Maryland since 2015.", BOOSTER_SHIP, UNNAMED, false, { plans: PLANS, after: said("Training ship at Piney Point, Maryland", "wikipedia-freedom-star", { note: "Since 6 November 2015." }) }),
 ];
 
 const B = "baird-interstellar-return" as const;
