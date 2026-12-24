@@ -10,7 +10,7 @@
 - Added You'll Thank Me Later, the covered barge that takes Starship and Super Heavy from Texas to Florida. スターシップとスーパーヘビーをテキサスからフロリダへ運ぶ、屋根付きの船 You'll Thank Me Later を追加しました。
 - Added Tianju, a Chinese ship for a rocket stage to land on, launched in November 2026. It is drawn as it was at its launch. 2026年11月に進水した中国のロケット回収船 Tianju を追加しました。進水したときの姿で描いています。
 - Added Liberty Star and Freedom Star, the ships that brought the Space Shuttle's boosters back from the sea. スペースシャトルのブースターを海から持ち帰った船、Liberty Star と Freedom Star を追加しました。
-- Added Harvey Stone, the ship that tows Jacklyn, the barge that New Glenn lands on. ニューグレンが着陸する船 Jacklyn を引く船、Harvey Stone を追加しました。
+- Added Harvey Stone, the ship that tows Jacklyn, the barge that New Glenn lands on. Harvey Stone を追加しました。ニューグレンが着陸する台船 Jacklyn を引っ張る船です。
 - Added the first Just Read the Instructions, the drone ship of SpaceX's first two landing attempts, in 2015. SpaceX の最初のドローン船、2015年当時の Just Read the Instructions を追加しました。
 - The note on each ship now says where its name comes from. 船の説明に、名前の由来を加えました。
 
