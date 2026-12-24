@@ -39,3 +39,22 @@ export function board(material: MaterialName, top: MaterialName, { at, facing, w
   const rows = Array.from({ length: lines }, (_, i) => -b + (tall * (i + 1)) / (lines + 1));
   return { kind: "plate", material, top, frame: facingFrame(at, facing), outline: [[-a, -b], [a, -b], [a, b], [-a, b]], thickness, ribs: rows.map((y) => [[-a, y], [a, y]] as const) };
 }
+
+/** An eight-sided outline: a square with its corners cut, going round against the clock. */
+export const cutSquare = (half: number, cut: number): [number, number][] => [[half, half - cut], [half - cut, half], [cut - half, half], [-half, half - cut], [-half, cut - half], [cut - half, -half], [half - cut, -half], [half, cut - half]];
+
+/** A box with leaning sides: a plate for each side between its lower and its upper corners, and one for its top. */
+export function leaning(material: MaterialName, top: MaterialName, low: readonly Vec3[], high: readonly Vec3[]): Plate[] {
+  const less = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = (a: Vec3): Vec3 => [a[0] / Math.hypot(...a), a[1] / Math.hypot(...a), a[2] / Math.hypot(...a)];
+  const sides = low.map((a, i): Plate => {
+    const [b, c, d] = [low[(i + 1) % low.length], high[(i + 1) % low.length], high[i]];
+    const u = unit(less(b, a));
+    const w = unit(cross(u, less(d, a)));
+    const v = cross(w, u);
+    return { kind: "plate", material, frame: { o: [...a], u, v, w }, outline: [a, b, c, d].map((p) => [dot(less(p, a), u), dot(less(p, a), v)] as const), thickness: 0.01 };
+  });
+  return [...sides, { kind: "plate", material, top, frame: { o: [0, high[0][1], 0], u: [1, 0, 0], v: [0, 0, -1], w: [0, 1, 0] }, outline: high.map(([x, , z]) => [x, -z] as const), thickness: 0.01 }];
+}

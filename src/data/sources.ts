@@ -322,6 +322,12 @@ export const SOURCES = {
   "rostec-luna-9": { title: "«Луна-9»: полет в неизвестность (Luna 9: a flight into the unknown; the archived page of 2022-05-14)", publisher: "Rostec", url: "https://web.archive.org/web/20220514182623/https://rostec.ru/news/4515443/", date: "2026-12-24", read: "direct" },
   "russianspaceweb-luna-9": { title: "Soviet probe makes world's first soft landing on the Moon", publisher: "RussianSpaceWeb.com (Anatoly Zak)", url: "https://www.russianspaceweb.com/luna9.html", date: "2026-12-24", read: "direct" },
   "nasa-luna-9-photographs": { title: "Analysis of Luna 9 Photography (NTRS 19680007369, figures 1 to 3)", publisher: "Lockheed Electronics Company, for NASA's Manned Spacecraft Center", url: "https://ntrs.nasa.gov/citations/19680007369", date: "1968", read: "direct" },
+  "rg-lunokhod-1": { title: "«Первая, вперед!»: 55 лет запуска первого в мире «Лунохода-1» (“First gear, forward!”: 55 years since the launch of Lunokhod 1)", publisher: "Rossiyskaya Gazeta", url: "https://rg.ru/2025/11/10/55-let-nazad-na-lunu-byl-otpravlen-pervyj-v-mire-rover-lunohod-1.html", date: "2026-12-24", read: "direct" },
+  "nssdca-luna-17": { title: "Luna 17 and Lunokhod 1, 1970-095A (the archived page of 2024-12-24)", publisher: "NASA Space Science Data Coordinated Archive", url: "https://web.archive.org/web/20241224170839/https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1970-095A", date: "2026-12-24", read: "direct" },
+  "rand-lunokhod": { title: "Lunokhod-1 Soviet Lunar Surface Vehicle (R-802-ARPA)", publisher: "The RAND Corporation", url: "https://www.rand.org/pubs/reports/R0802.html", date: "1971", read: "direct" },
+  "nssdca-change-5": { title: "Chang'e 5, 2020-087A (the archived page of 2025-01-01)", publisher: "NASA Space Science Data Coordinated Archive", url: "https://web.archive.org/web/20250101224754/https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2020-087A", date: "2026-12-24", read: "direct" },
+  "eoportal-change-5": { title: "Chang'e-5, the Moon-landing and sample-return mission", publisher: "eoPortal", url: "https://www.eoportal.org/satellite-missions/chang-e-5", date: "2026-12-24", read: "direct" },
+  "eoportal-change-3": { title: "Chang'e-3, the lander and rover", publisher: "eoPortal", url: "https://www.eoportal.org/satellite-missions/chang-e-3", date: "2026-12-24", read: "direct" },
 } as const satisfies Record<string, Source>;
 
 /**

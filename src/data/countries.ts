@@ -98,6 +98,8 @@ export const ROCKET_COUNTRIES: Readonly<Record<string, Figure<CountryCode>>> = {
   buran: blank("Its source names the USSR. The Soviet Union is not one of the ISO 3166-1 codes this package lists.", "Soviet Union"),
   surveyor: us("nssdca-surveyor-3", "NASA's Surveyor programme, of the United States."),
   "luna-9": blank("Its sources name the USSR. The Soviet Union is not one of the ISO 3166-1 codes this package lists.", "Soviet Union"),
+  "lunokhod-1": blank("Its sources name the USSR. The Soviet Union is not one of the ISO 3166-1 codes this package lists.", "Soviet Union"),
+  "change-5": { value: "CN", source: "nssdca-change-5" },
   "explorer-1": us("nasa-explorer-1-fast-facts", "NASA's page for the first United States satellite."),
   n1: blank("Its source names the USSR. The Soviet Union is not one of the ISO 3166-1 codes this package lists.", "Soviet Union"),
   "titan-ii-glv": us("wikipedia-titan-ii-glv"),

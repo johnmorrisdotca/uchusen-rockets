@@ -350,7 +350,7 @@ test("an estimate is marked and says how it was worked out, and nothing else car
     }
   for (const part of PART_ENTRIES.filter((entry) => ["ariane-5", "n1", "vanguard-1"].includes(entry.record.rocket)))
     for (const figure of [part.record.sourced.height, part.record.sourced.diameter]) if (figure.estimate) assert.ok(figure.derivation, part.record.id);
-  assert.deepEqual(found.sort(), ["ariane-5 eca fairing", "ariane-5 es fairing", "n1 n1 Block shapes", "n1 n1 payload", ...["v3", "v3-stowed"].flatMap((id) => ["Bus length", "Bus thickness", "Bus width"].map((name) => `starlink ${id} ${name}`)), "vanguard-1 vanguard-1 craft", "vanguard-1 vanguard-1 height"]);
+  assert.deepEqual(found.sort(), ["ariane-5 eca fairing", "ariane-5 es fairing", "change-5 change-5 The body's height above the ground", "change-5 change-5 diameter", "n1 n1 Block shapes", "n1 n1 payload", ...["v3", "v3-stowed"].flatMap((id) => ["Bus length", "Bus thickness", "Bus width"].map((name) => `starlink ${id} ${name}`)), "vanguard-1 vanguard-1 craft", "vanguard-1 vanguard-1 height"]);
   assert.equal(figureWords({ value: 17.489, source: "wikipedia-ariane-5", estimate: true, derivation: "x" }, " m"), "about 17.489 m");
 });
 

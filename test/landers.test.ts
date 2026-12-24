@@ -34,3 +34,26 @@ test("Luna 9: the whole craft stands as tall as its source says, and the page gi
   assert.ok(Math.abs(built.boundsOf("together").max[1] - 2.7) < 0.03);
   assert.equal(built.parts[0]?.record.painted?.file, "luna-9-flight-craft.glb");
 });
+
+test("Lunokhod 1: as high and as long as its source says, and on Luna 17 it stands on the stage with its lid shut", () => {
+  const alone = build({ rocket: "lunokhod-1", variant: "lunokhod-1" });
+  const facts = variantOf("lunokhod-1", "lunokhod-1")?.facts;
+  const box = alone.boundsOf("together");
+  assert.ok(Math.abs(box.max[1] - (facts?.height.value ?? 0)) < 0.03, `${box.max[1]}`);
+  assert.ok(Math.abs(box.max[2] - box.min[2] - (facts?.sizes?.["Length with the lid open"].value ?? 0)) < 0.06, `${box.max[2] - box.min[2]}`);
+  assert.deepEqual(alone.parts.map((part) => part.record.painted?.file), ["lunokhod-1-craft.glb", "lunokhod-1-lid.glb"]);
+  const landed = build({ rocket: "lunokhod-1", variant: "luna-17" });
+  assert.deepEqual(landed.parts.map((part) => part.record.painted?.file), ["lunokhod-1-stage.glb", "lunokhod-1-craft.glb", "lunokhod-1-lid-shut.glb"]);
+  assert.equal(variantOf("lunokhod-1", "luna-17")?.facts.height.value, null);
+});
+
+test("Chang'e 5: its legs span what eoPortal gives for the same lander, marked as an estimate, and no height is made up", () => {
+  const facts = variantOf("change-5", "change-5")?.facts;
+  assert.equal(facts?.height.value, null);
+  assert.equal(facts?.diameter.value, 4.76);
+  assert.equal(facts?.diameter.estimate, true);
+  assert.ok(ROCKETS["change-5"].tags.includes("lander"));
+  const built = build({ rocket: "change-5", variant: "change-5" });
+  assert.deepEqual(built.parts.map((part) => part.record.painted?.file), ["change-5-lander.glb", "change-5-ascender.glb"]);
+  assert.ok(Math.abs(built.boundsOf("together").min[1]) < 0.05);
+});
