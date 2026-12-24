@@ -118,6 +118,11 @@ test("a landing stands on each ship and pad, and only the sourced sizes carry a 
   const hull = jacklyn.boundsOf("deck");
   assert.ok(Math.abs(hull.max[0] - hull.min[0] - 115.9) < 1.2 && Math.abs(hull.max[2] - hull.min[2] - 45.72) < 0.8, "Jacklyn is as long and as wide as her source says");
   assert.ok(Math.abs(jacklyn.boundsOf("landed").min[1]) < 0.3, "her stage stands on its feet");
+  for (const id of ["bob", "doug", "shannon", "megan"]) {
+    const sizes = variantOf("recovery-ship", id)?.facts.sizes;
+    const { min, max } = build({ rocket: "recovery-ship", variant: id }).boundsOf("deck");
+    assert.ok(Math.abs(max[0] - min[0] - (sizes?.["Hull length"].value ?? 0)) < 0.5 && Math.abs(max[2] - min[2] - (sizes?.["Hull width"].value ?? 0)) < 1.8, id);
+  }
   assert.equal(figureWords(variantOf("droneship", "asog")?.facts.sizes?.["Deck width"], " m"), "40 m, estimated by its source");
   assert.equal(ocisly?.facts.sizes?.["Deck width"].others?.[0].value, 51.82);
   for (const [id, wide] of [["lz-1", 85.95], ["lz-2", 85.95], ["lz-4", 91.44], ["lz-40", 85.34]] as const) {

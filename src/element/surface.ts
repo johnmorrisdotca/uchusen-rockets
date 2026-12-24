@@ -91,6 +91,7 @@ export const SKINS: Readonly<Record<string, Skin>> = {
   gravel: { ...GROUND, fine: 0.3, fineSize: 2.6, patch: 0.24 },
   asphalt: { ...GROUND, patch: 0.2, fine: 0.2, streak: 0.18 },
   "hull-black": { wave: 0.01, waveSize: 24, streak: 0.12, patch: 0.14, grain: 0.15, rust: 0.14, sea: 2.4, gloss: 0.6 },
+  "hull-navy": { wave: 0.01, waveSize: 18, streak: 0.1, patch: 0.12, grain: 0.15, rust: 0.12, sea: 4.4, gloss: 0.7 },
   "hull-barge": { wave: 0.02, waveSize: 24, streak: 0.2, patch: 0.2, grain: 0.15, rust: 0.6, sea: 3, gloss: 0.6 },
 };
 

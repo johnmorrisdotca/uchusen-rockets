@@ -24,7 +24,7 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   "space-station": ["iss", "tiangong", "skylab", "mir", "tiangong-1"],
   "ground-equipment": ["crawler", "landing-zone", "starbase"],
   "launch-tower": ["launch-tower"],
-  "recovery-ship": ["droneship"],
+  "recovery-ship": ["droneship", "recovery-ship"],
   shuttle: ["space-shuttle"],
   payload: ["roadster"],
   engine: ["fleet-engines"],

@@ -60,6 +60,7 @@ export const MATERIALS = {
   "deck-worn": { color: "#2a2b2d", metal: 0.1, rough: 0.78, fill: "dark" },
   "deck-grey": { color: "#5a676b", metal: 0.05, rough: 0.78, fill: "metal" },
   "house-white": { color: "#d6d6d1", metal: 0, rough: 0.5, fill: "white" },
+  "hull-navy": { color: "#16213d", metal: 0.1, rough: 0.55, fill: "dark" },
   "hull-black": { color: "#1b1c1f", metal: 0.1, rough: 0.6, fill: "dark" },
   "hull-barge": { color: "#232427", metal: 0.1, rough: 0.68, fill: "dark" },
   "mark-white": { color: "#c9c6bd", metal: 0, rough: 0.7, fill: "white" },

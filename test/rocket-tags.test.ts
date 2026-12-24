@@ -59,7 +59,7 @@ test("kind search uses IDs, plurals, Japanese readings and French words", () => 
   for (const search of ["space-telescope", "宇宙望遠鏡", "うちゅうぼうえんきょう", "télescopes spatiaux", "telescopes spatiaux"]) {
     assert.deepEqual(findRockets(search).map((rocket) => rocket.id).sort(), ["hubble", "jwst", "roman"], search);
   }
-  assert.deepEqual(findRockets("recovery ships").map((rocket) => rocket.id), ["droneship"]);
+  assert.deepEqual(findRockets("recovery ships").map((rocket) => rocket.id).sort(), ["droneship", "recovery-ship"]);
   assert.ok(findParts("upper stages", { rocket: "falcon-9" }).some(({ record }) => record.id === "falcon-9-block-5-second-stage"));
   assert.equal(findRockets("dragon")[0]?.id, "dragon");
   assert.equal(findParts("raptor-vacuum")[0]?.record.id, "raptor-vacuum");
@@ -68,21 +68,21 @@ test("kind search uses IDs, plurals, Japanese readings and French words", () => 
     "dragon-2", "crew-dragon-inside",
   ]);
   const ships = findRocketVariants("recovery ships");
-  assert.deepEqual(ships.map(({ variant }) => variant.id), ["ocisly", "jrti", "asog", "jacklyn"]);
+  assert.deepEqual(ships.map(({ variant }) => variant.id).sort(), ["asog", "bob", "doug", "jacklyn", "jrti", "megan", "ocisly", "shannon"]);
   assert.equal(findRockets(" ").length, Object.keys(ROCKETS).length);
   for (const find of [findRockets, findRocketVariants, findParts]) assert.deepEqual(find("zarmelvox"), []);
 });
 
 test("tag filters and facet counts use the matching families and their parents", () => {
   assert.deepEqual(findRockets("", { tag: ["space-telescope", "recovery-ship"] }).map((rocket) => rocket.id).sort(), [
-    "droneship", "hubble", "jwst", "roman",
+    "droneship", "hubble", "jwst", "recovery-ship", "roman",
   ]);
   assert.deepEqual(findRockets("crew capsules", { maker: "spacex", tag: "launch-vehicle" }).map((rocket) => rocket.id), ["falcon-9"]);
   const { tags } = rocketFacets("", { tag: "space-telescope" });
   assert.equal(tags["space-telescope"], 3);
   assert.equal(tags.spacecraft, 3);
   assert.equal(tags["space-station"], 0);
-  assert.equal(rocketFacets("recovery ships").tags["recovery-ship"], 1);
+  assert.equal(rocketFacets("recovery ships").tags["recovery-ship"], 2);
   assert.equal(rocketFacets("zarmelvox").tags.spacecraft, 0);
 });
 
@@ -91,7 +91,7 @@ test("the ship picker searches kinds alongside its existing kind and maker filte
   assert.deepEqual(filterCraft(rows, { kind: "craft", family: "nasa", search: "宇宙望遠鏡" }).map((row) => row.rocket).sort(), [
     "hubble", "jwst", "roman",
   ]);
-  assert.deepEqual(filterCraft(rows, { kind: "all", family: "all", search: "recovery ships" }).map((row) => row.rocket), ["droneship"]);
+  assert.deepEqual(filterCraft(rows, { kind: "all", family: "all", search: "recovery ships" }).map((row) => row.rocket).sort(), ["droneship", "recovery-ship"]);
   assert.deepEqual(filterCraft(rows, { kind: "fleet", family: "all", search: "recovery ships" }), []);
   assert.ok(filterCraft(rows, { kind: "craft", family: "all", search: "crew capsules" }).some((row) => row.rocket === "dragon"));
 });

@@ -768,7 +768,7 @@ test("the Space Shuttle's painted Discovery is the Smithsonian's scan, credited 
   const credit = page.locator('[data-testid="credit"]');
   await expect(credit).toContainText("Smithsonian Institution");
   await expect(credit).toContainText("CC0 1.0");
-  for (const id of ["saturn-v", "sls", "new-glenn", "electron", "vulcan-centaur", "ariane-5", "ariane-6", "n1", "titan-ii-glv", "atlas-v", "delta-iv-heavy", "h3", "long-march-5", "mercury-redstone", "soyuz", "falcon-1", "droneship", "landing-zone", "launch-tower", "starbase"]) {
+  for (const id of ["saturn-v", "sls", "new-glenn", "electron", "vulcan-centaur", "ariane-5", "ariane-6", "n1", "titan-ii-glv", "atlas-v", "delta-iv-heavy", "h3", "long-march-5", "mercury-redstone", "soyuz", "falcon-1", "droneship", "recovery-ship", "landing-zone", "launch-tower", "starbase"]) {
     await press(page, `maker-${ROCKETS[id].maker}`);
     await expect(page.locator(`[data-testid="rocket-${id}"]`)).toBeVisible();
   }

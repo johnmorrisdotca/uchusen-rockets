@@ -59,3 +59,23 @@ export const LANDING_ZONE_VARIANTS: readonly Variant[] = [
   zone("lz-4", "Landing Zone 4, Vandenberg", said("2018-10-07", V, { brief: "first landing" }), "On the old Space Launch Complex 4W, close by the pad the rocket leaves from. A photograph from the air shows pale bare concrete on a low mound; the mound's height is judged from it. Its real pad carries the company's logo, and that is not drawn.", m(91.44, "faa-slc-4w-landing", { note: "300 feet, as planned in 2016." }), { "Road width": m(12.19, "faa-slc-4w-landing", { brief: "as planned", note: "Widened to approximately 40 feet." }) }),
   zone("lz-40", "Landing Zone 40, Cape Canaveral", said("2026-02-13", W, { brief: "first landing", note: "Crew-12's first stage." }), "Beside Space Launch Complex 40, in place of Landing Zones 1 and 2. It is drawn from the plan in its environmental assessment: a round pad in a gravel apron that a road cuts off on the west. No photograph seen here shows its surface, so its concrete is plain, with no mark or logo.", m(85.34, "faa-slc-40-landing", { note: "280 feet, as planned in 2025." }), { "Apron diameter": m(121.92, "faa-slc-40-landing", { brief: "as planned", note: "400 feet: the pad and 60 feet of gravel round it." }) }),
 ];
+
+const helper = (id: string, name: string, firstUse: Figure<string>, note: string, sizes: NonNullable<Variant["facts"]["sizes"]>, capsule = false): Variant => ({
+  id,
+  rocket: "recovery-ship",
+  name,
+  status: "support",
+  firstWord: "In service",
+  firstFlight: firstUse,
+  slots: capsule ? ["deck", "capsule"] : ["deck"],
+  note: `${note} Drawn from photographs against its length. No name or logo is drawn.`,
+  facts: { height: blank("No source read here gives it."), diameter: blank("A ship has a length and a width instead."), parts: { deck: blank("No source read here gives its height."), ...(capsule ? { capsule: m(4.5, "wikipedia-dragon-2") } : {}) }, engines: {}, more: {}, sizes },
+});
+const twin = (source: Figure["source"]): NonNullable<Variant["facts"]["sizes"]> => ({ "Hull length": m(85, source, { note: "280 feet." }), "Hull width": m(18, source, { note: "60 feet." }) });
+
+export const RECOVERY_SHIP_VARIANTS: readonly Variant[] = [
+  helper("bob", "Bob", said("2021", "space-offshore-bob", { brief: "first year", note: "Built in 2009 to supply platforms at sea, and changed for this work between May and August 2021." }), "It tows a drone ship out, and lifts the two halves of a fairing from the sea with its crane. It has room for four halves.", twin("space-offshore-bob")),
+  helper("doug", "Doug", said("2021", "space-offshore-doug", { brief: "first year", note: "Built in 2009 to supply platforms at sea." }), "Bob's twin, for the same work. The two are drawn alike, but for how the crane lies.", twin("space-offshore-doug")),
+  helper("shannon", "Shannon", said("2018", "wikipedia-mv-shannon", { brief: "first year with SpaceX", note: "Built in 2009. Called GO Navigator until 2022." }), "It meets a Dragon capsule in the sea. The frame at its stern lifts the capsule aboard, and a helicopter can land on it.", { "Hull length": m(49.85, "wikipedia-mv-shannon"), "Hull width": m(10.97, "wikipedia-mv-shannon"), "Hull depth": m(3.66, "wikipedia-mv-shannon") }, true),
+  helper("megan", "Megan", said("2016", "wikipedia-mv-megan", { brief: "first year with SpaceX", note: "Launched in 2010. Called GO Searcher until 2022." }), "Shannon's twin, for the same work. Retired in June 2025. The two are drawn alike but for their length.", { "Hull length": m(52, "wikipedia-mv-megan"), "Hull width": m(11, "wikipedia-mv-megan"), "Hull depth": m(3.66, "wikipedia-mv-megan", { note: "12 feet." }) }, true),
+];

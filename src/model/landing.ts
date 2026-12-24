@@ -2,10 +2,11 @@
 import { blank } from "../data/types.ts";
 import { deg } from "../framing.ts";
 import { DRONESHIPS, HULL, SHIP_DECK } from "./droneship.ts";
-import { falconFirstStageBare, FALCON_DRAWS } from "./falcon.ts";
+import { capsule, DRAGON_DRAWS, falconFirstStageBare, FALCON_DRAWS } from "./falcon.ts";
 import { brace } from "./kit.ts";
 import { JACKLYN, jacklyn } from "./jacklyn.ts";
 import { ZONES } from "./landingzone.ts";
+import { capsuleShip, CAPSULE_SHIPS, CAPSULE_TOP, NEST, twin, TWINS } from "./recoveryship.ts";
 import type { MaterialName } from "./materials.ts";
 import { newGlennLanded, NEW_GLENN_FIRST, NEW_GLENN_FOOT, NEW_GLENN_LIFT } from "./newglenn.ts";
 import { shifted } from "./fleet/solids.ts";
@@ -63,3 +64,17 @@ export const LANDING_ZONE_BUILDS: readonly StackBuild[] = (["lz-1", "lz-2", "lz-
   drawnFrom: PAD_FROM,
   parts: [{ slot: "pad", kind: "deck", name: "Landing pad", height: ZONES[variant].top, diameter: ZONES[variant].diameter, pieces: ZONES[variant].pieces }, standing(ZONES[variant].top)],
 }));
+
+const HELPER_FROM = "This package's code. The hull is as long and as wide as its source says; its shape, its houses and its gear are measured from photographs against that. No name, mark or logo is drawn.";
+const shipPart = (height: number, length: number, pieces: () => Piece[]): StackPart => ({ slot: "deck", kind: "deck", name: "Deck and hull", height, diameter: length, sourcedDiameter: NONE, pieces });
+const DRAGON = DRAGON_DRAWS["dragon-2"];
+
+export const RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [
+  ...([["bob", 1], ["doug", -1]] as const).map(([variant, crane]): StackBuild => ({ rocket: "recovery-ship", variant, drawnFrom: HELPER_FROM, parts: [shipPart(TWINS.top, TWINS.length, () => twin(crane))] })),
+  ...(["shannon", "megan"] as const).map((variant): StackBuild => ({
+    rocket: "recovery-ship",
+    variant,
+    drawnFrom: `${HELPER_FROM} The capsule on it is KUBAHA's Crew Dragon in the painted look.`,
+    parts: [shipPart(CAPSULE_TOP, CAPSULE_SHIPS[variant].length, () => capsuleShip(CAPSULE_SHIPS[variant])), { slot: "capsule", kind: "capsule", name: "Capsule, Crew Dragon", height: DRAGON.capsule, diameter: DRAGON.baseRadius * 2, place: { x: NEST.x - CAPSULE_SHIPS[variant].length / 2, z: 0, y: NEST.y }, sourcedDiameter: NONE, painted: { file: "dragon-dragon-2-capsule.glb", credit: "kubaha-dragon-2" }, pieces: () => capsule(DRAGON) }],
+  })),
+];

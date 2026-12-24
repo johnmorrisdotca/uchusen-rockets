@@ -88,6 +88,7 @@ export const ROCKET_COUNTRIES: Readonly<Record<string, Figure<CountryCode>>> = {
   "titan-ii-glv": us("wikipedia-titan-ii-glv"),
   "sputnik-1": blank("NASA's chronology names the USSR. The Soviet Union is not one of the ISO 3166-1 codes this package lists.", "Soviet Union"),
   droneship: us("wikipedia-asds", "Based at Port Canaveral, the Port of Long Beach and the Port of Brownsville."),
+  "recovery-ship": us("wikipedia-mv-shannon", "Registered in the United States."),
   "landing-zone": us("wikipedia-lz", "At Cape Canaveral Space Force Station; Landing Zone 4 is at Vandenberg."),
   "launch-tower": us("wikipedia-starbase", "The tower at Starbase, Texas."),
   starbase: us("wikipedia-starbase"),

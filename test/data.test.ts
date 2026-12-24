@@ -166,5 +166,5 @@ test("every rocket says whose it is, from a known source; a site has a blank, no
     }
   }
   for (const maker of Object.keys(MAKERS)) assert.ok(Object.values(ROCKETS).some((rocket) => rocket.maker === maker), maker);
-  assert.deepEqual(Object.values(ROCKETS).filter((rocket) => rocket.maker === "sites").map((rocket) => rocket.id).sort(), ["droneship", "landing-zone", "launch-tower", "starbase"]);
+  assert.deepEqual(Object.values(ROCKETS).filter((rocket) => rocket.maker === "sites").map((rocket) => rocket.id).sort(), ["droneship", "landing-zone", "launch-tower", "recovery-ship", "starbase"]);
 });

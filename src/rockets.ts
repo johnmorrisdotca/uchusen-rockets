@@ -19,7 +19,7 @@ import { LONG_MARCH_5_VARIANTS } from "./data/longmarch5.ts";
 import { N1_VARIANTS } from "./data/n1.ts";
 import { TITAN_II_GLV_VARIANTS } from "./data/titan2glv.ts";
 import { SOYUZ_VARIANTS } from "./data/soyuz.ts";
-import { DRONESHIP_VARIANTS, LANDING_ZONE_VARIANTS } from "./data/landing.ts";
+import { DRONESHIP_VARIANTS, LANDING_ZONE_VARIANTS, RECOVERY_SHIP_VARIANTS } from "./data/landing.ts";
 import { TOWER_VARIANTS } from "./data/tower.ts";
 import { STARBASE_VARIANTS } from "./data/starbase.ts";
 import { LUNAR_MODULE_VARIANTS } from "./data/lunarmodule.ts";
@@ -237,6 +237,7 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   "tiangong-1": { id: "tiangong-1", name: "Tiangong-1", status: "built", ...MADE_BY["tiangong-1"], variants: TIANGONG_1_VARIANTS, defaultVariant: "tiangong-1" },
   "sputnik-1": { id: "sputnik-1", name: "Sputnik 1", status: "built", ...MADE_BY["sputnik-1"], variants: SPUTNIK_VARIANTS, defaultVariant: "sputnik-1" },
   droneship: { id: "droneship", name: "Drone ships", status: "built", ...MADE_BY["droneship"], variants: DRONESHIP_VARIANTS, defaultVariant: "ocisly" },
+  "recovery-ship": { id: "recovery-ship", name: "Recovery ships", status: "built", ...MADE_BY["recovery-ship"], variants: RECOVERY_SHIP_VARIANTS, defaultVariant: "bob" },
   "landing-zone": { id: "landing-zone", name: "Landing zones", status: "built", ...MADE_BY["landing-zone"], variants: LANDING_ZONE_VARIANTS, defaultVariant: "lz-1" },
   "launch-tower": { id: "launch-tower", name: "Launch tower", status: "built", ...MADE_BY["launch-tower"], variants: TOWER_VARIANTS, defaultVariant: "stack" },
   ...Object.fromEntries(Object.entries(FLEET_KIT_ROCKETS).map(([id, rocket]) => [id, { id, name: rocket.name, status: "built" as const, ...MADE_BY["fleet-kit"], variants: rocket.variants, defaultVariant: rocket.variants[0].id }])),

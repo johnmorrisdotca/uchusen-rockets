@@ -99,6 +99,7 @@ export const MADE_BY: Readonly<Record<string, MadeBy>> = {
   "fleet-emiake": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-fleet-kaminari-concepts", note: "The keel hull." } },
   "fleet-romaryu": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-fleet-kaminari-concepts", note: "The carrier hull." } },
   droneship: SITE,
+  "recovery-ship": SITE,
   "landing-zone": SITE,
   "launch-tower": SITE,
   starbase: SITE,
