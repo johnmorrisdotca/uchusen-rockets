@@ -24,7 +24,7 @@ console.log((booster.height / 1000).toFixed(0), "km up,", Math.round(booster.spe
 console.log("booster", path.tracks.booster?.ending, "and ship", path.tracks.ship?.ending);
 ```
 
-The craft are `stack`, `booster` and `ship`. On the Falcon 9 the booster is the first stage, and the second stage has no path.
+The craft are `stack`, `booster` and `ship`. On flight 1 the stages never parted, so only `stack` has a path. On the Falcon 9 the booster is the first stage, and the second stage has no path.
 
 | Field | What it is |
 | --- | --- |
@@ -84,7 +84,7 @@ Each event in `path.events` has its own `basis` and a `source`: the page its tim
 
 ## What is known and what is assumed
 
-Flights 11 to 16 have readings of height and speed from the webcast, about one a second while the picture shows them. There is none of the booster for 50 to 75 seconds after stage separation, and none of the ship's height for about 4.5 minutes. On flights 11 to 15 the booster's speed is not shown for its last 5 to 38 seconds. The other flights have a few reported heights or none. Every flight also has the times of its events, and every Starship flight has a published orbit, which in most cases is an estimate.
+Flights 11 to 16 have readings of height and speed from the webcast, about one a second while the picture shows them. After stage separation there are no booster readings for 50 to 75 seconds, and no readings of the ship's height for about 4.5 minutes. On flights 11 to 15 the booster's speed is not shown for its last 5 to 38 seconds. The other flights have a few reported heights or none. Every flight also has the times of its events, and every Starship flight has a published orbit, which in most cases is an estimate.
 
 Each path is calculated so that it passes through the known points and ends as reported. Where that was not enough, something had to be assumed:
 

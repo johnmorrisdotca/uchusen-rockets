@@ -24,7 +24,7 @@ console.log((booster.height / 1000).toFixed(0), "km up,", Math.round(booster.spe
 console.log("booster", path.tracks.booster?.ending, "and ship", path.tracks.ship?.ending);
 ```
 
-機体は `stack`（切りはなす前の全体）、`booster`（ブースター）、`ship`（宇宙船）の3つです。Falcon 9 では、第1段が `booster` です。第2段の道すじはありません。
+機体は `stack`（切りはなす前の全体）、`booster`（ブースター）、`ship`（宇宙船）の3つです。飛行1では切りはなしがなかったので、道すじは `stack` だけです。Falcon 9 では、第1段が `booster` です。第2段の道すじはありません。
 
 | 項目 | 内容 |
 | --- | --- |
