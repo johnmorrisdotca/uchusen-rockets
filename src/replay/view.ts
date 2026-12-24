@@ -1,5 +1,5 @@
 // The picture of the flight view. Two passes: what is far (the Earth, the air, the Sun, stars and the track, in kilometres from the eye), and then, over it, what is near (the craft, the tower, flames, in metres from the followed craft). Every place is worked out in double precision first and only differences go to the graphics card, so nothing shakes. It draws when it is told to and never by itself.
-import { ACESFilmicToneMapping, BoxGeometry, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type WebGLRenderTarget } from "three";
+import { ACESFilmicToneMapping, BoxGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type WebGLRenderTarget } from "three";
 import { PartPlumes, PlumeKit } from "../element/plumes.ts";
 import { pickBells } from "../engines.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
@@ -172,6 +172,7 @@ export class ReplayView {
     this.site.add(this.shade);
     this.near.add(this.sun, this.sun.target, this.fill, this.blaze, this.site, this.wisps.mesh, this.cloud.mesh, this.water);
     if (options.earth) this.pictures(options.earth, anisotropy);
+    else void this.plain(anisotropy);
   }
 
   /** The pictures of the whole Earth, each put in when it has come. */
@@ -190,6 +191,34 @@ export class ReplayView {
         },
         () => undefined,
       );
+  }
+
+  /** Without pictures of the Earth: the outline of the land in one colour, on the sea in another. */
+  private async plain(anisotropy: number): Promise<void> {
+    const { WORLD } = await import("./world.ts");
+    const canvas = document.createElement("canvas");
+    canvas.width = this.options.light ? 1024 : 2048;
+    canvas.height = canvas.width / 2;
+    const c = canvas.getContext("2d");
+    if (this.gone || !c) return;
+    c.fillStyle = "#142c4e";
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    // the outline is in steps of a twentieth of a degree
+    c.setTransform(canvas.width / 7200, 0, 0, -canvas.height / 3600, canvas.width / 2, canvas.height / 2);
+    c.fillStyle = "#6f7350";
+    for (const ring of WORLD) {
+      let [x, y] = [0, 0];
+      c.beginPath();
+      for (let i = 0; i < ring.length; i += 2) {
+        x += ring[i]!;
+        y += ring[i + 1]!;
+        c.lineTo(x, y);
+      }
+      c.fill();
+    }
+    this.sky.picture("uDay", wrapEarth(new CanvasTexture(canvas), anisotropy));
+    this.reflected.sun = Number.NaN;
+    this.options.changed();
   }
 
   /** What stands at the pad and where the craft comes down, for this flight. */
