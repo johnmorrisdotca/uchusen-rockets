@@ -17,6 +17,7 @@ export class PageNode extends EventTarget {
   clientWidth = 0;
   clientHeight = 0;
   #text = "";
+  readonly #held = new Set<number>();
 
   constructor(tag = "") {
     super();
@@ -37,6 +38,9 @@ export class PageNode extends EventTarget {
   set textContent(text: string) {
     this.replaceChildren();
     this.#text = text;
+  }
+  get firstElementChild(): PageNode | null {
+    return this.children[0] ?? null;
   }
   get lastElementChild(): PageNode | null {
     return this.children.at(-1) ?? null;
@@ -110,6 +114,23 @@ export class PageNode extends EventTarget {
     const name = selector.slice(1, -1);
     for (let at: PageNode | null = this; at; at = at.parentNode) if (at.hasAttribute(name)) return at;
     return null;
+  }
+  /** The size it was given, from the page's corner. */
+  getBoundingClientRect(): { left: number; top: number; width: number; height: number } {
+    return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight };
+  }
+  focus(): void {
+    page.focus = this;
+  }
+  setPointerCapture(id: number): void {
+    this.#held.add(id);
+  }
+  hasPointerCapture(id: number): boolean {
+    return this.#held.has(id);
+  }
+  /** Lets every pointer go, as the browser does when a finger is lifted. */
+  letGo(): void {
+    this.#held.clear();
   }
   /** Every node under this one with all of these class names. */
   all(...names: string[]): PageNode[] {
@@ -187,6 +208,8 @@ const page = {
   /** The files fetched, and whether they are there. */
   fetched: [] as string[],
   files: true,
+  /** What the keys go to. */
+  focus: null as PageNode | null,
   waiting: new Map<number, (now: number) => void>(),
   now: 0,
 

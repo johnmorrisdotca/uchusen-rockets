@@ -1,11 +1,11 @@
 // <uchusen-replay>: one real flight, from the pad to space and back. This file has the clock and the words. The 3D view and three.js load when the element is on screen. It requests no frames while it is paused, off screen, in a hidden tab or at its end.
-import { glProbe } from "../element/probe.ts";
 import { FLIGHT_PATHS, type FlightPathId, loadFlightPath } from "../flightpath/catalogue.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
 import type { CameraName, Reader } from "./cameras.ts";
 import { type Bar, barAt, barOf, endOf, hurryAt, Pace, step, type Timeline, timelineOf, timeOnBar, watched } from "./clock.ts";
 import type { FlatMap } from "./flat.ts";
+import { media, openView } from "./open.ts";
 import { readingAt } from "./read.ts";
 import { CSS } from "./styles.ts";
 import type { Rocket } from "./vehicles.ts";
@@ -64,9 +64,6 @@ export interface ReplayState {
   flat: boolean;
 }
 
-const media = (query: string): boolean => typeof matchMedia === "function" && matchMedia(query).matches;
-
-let assetBase: string | null = null;
 const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
 
 /**
@@ -454,26 +451,14 @@ export class UchusenReplay extends Base {
 
   /** The 3D view, or null where the browser has no WebGL or keeps taking it away. */
   private async picture(): Promise<ReplayView | null> {
-    if (!glProbe().works || this.losses > 2) return null;
-    const { ReplayView: View } = await import("./view.ts");
-    const folder = (name: string): string | null => {
-      const value = this.getAttribute(name);
-      return value ? `${value.replace(/\/$/, "")}/` : null;
-    };
-    const { software } = glProbe();
-    try {
-      const view = new View({ assets: folder("assets") ?? assetBase ?? new URL("../assets/", import.meta.url).href, earth: folder("earth-texture"), light: software || media("(pointer: coarse), (max-width: 600px)"), still: media("(prefers-reduced-motion: reduce)"), changed: () => this.redraw() });
-      view.canvas.addEventListener("webglcontextlost", () => {
-        if (this.view !== view) return;
-        this.losses++;
-        this.view = null;
-        view.dispose();
-        void this.open();
-      });
-      return view;
-    } catch {
-      return null;
-    }
+    if (this.losses > 2) return null;
+    return openView(this, () => this.redraw(), (view) => {
+      if (this.view !== view) return;
+      this.losses++;
+      this.view = null;
+      view.dispose();
+      void this.open();
+    });
   }
 
   /** Whether the flight is shown on the flat map, because the browser cannot draw it in 3D. */
@@ -585,20 +570,6 @@ export class UchusenReplay extends Base {
   }
 }
 
-/**
- * Sets the folder with this package's assets, for every `<uchusen-replay>` with no `assets` attribute. The default is the `assets` folder next to the package's code.
- *
- * @param base The folder's URL.
- *
- * @example
- * ```ts no-run
- * import { setReplayAssets } from "@johnmorrisdotca/uchusen-rockets/replay";
- *
- * setReplayAssets("/rockets/assets/");
- * ```
- */
-export function setReplayAssets(base: string): void {
-  assetBase = base.endsWith("/") ? base : `${base}/`;
-}
+export { setReplayAssets } from "./open.ts";
 
 if (typeof customElements !== "undefined" && !customElements.get("uchusen-replay")) customElements.define("uchusen-replay", UchusenReplay);

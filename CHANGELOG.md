@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。
+
 ## [0.47.0] - 2026-12-24
 
 - Added eighteen rockets, each in line, thick-line and painted looks and with stages that part: Saturn IB with Apollo, New Shepard (flying and landed), Atlas LV-3B with Mercury, Vostok-K, Proton-M, Energia, Long March 2F, Long March 3B, H-IIA, H-IIB, Delta II, LVM3, PSLV-XL, Vega-C, Antares 230, Firefly Alpha, Pegasus XL and Neutron. Neutron is drawn as announced; it has not flown. The Soyuz-FG that carried crews is there too. ロケットを18種類追加しました。どれも、線画、太い線、塗装の見た目があり、段ごとに切り離せます。アポロを載せたサターンIB、New Shepard（飛行中と着陸後）、マーキュリー宇宙船を載せたアトラス LV-3B、ボストークK、プロトンM、エネルギア、長征2号F、長征3号B、H-IIA、H-IIB、デルタII、LVM3、PSLV-XL、Vega-C、Antares 230、Firefly Alpha、Pegasus XL、Neutron です。Neutron はまだ飛んでいないため、発表された姿で描いています。飛行士を運んだソユーズFG も追加しました。

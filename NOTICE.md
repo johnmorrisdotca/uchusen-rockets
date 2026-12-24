@@ -191,7 +191,7 @@ The answers the flight physics is measured against in `test/data/orbit-horizons.
 
 The flight paths in `src/flightpath/tracks` are calculated by the scripts in `scripts/flightpath`, which are not in the published package. Two MIT projects helped, and no model, map or picture of either is used:
 
-- [Starship-Simulator](https://github.com/wjacobs20301/Starship-Simulator) (commit 10bff7d), Copyright (c) 2026 William Jacobs: the order of the phases of the booster's return and the ship's entry, and the way both are steered. The licence is in [LICENSES/Starship-Simulator-MIT.txt](LICENSES/Starship-Simulator-MIT.txt).
+- [Starship-Simulator](https://github.com/wjacobs20301/Starship-Simulator) (commit 10bff7d), Copyright (c) 2026 William Jacobs: the order of the phases of the booster's return and the ship's entry, and the way both are steered. The licence is in [LICENSES/Starship-Simulator-MIT.txt](LICENSES/Starship-Simulator-MIT.txt). The way the air holds a rocket at an angle in `src/land/fly.ts`, which is in the package, is adapted from its `src/sim/aero.ts`.
 - [flight-replay](https://github.com/egnaro9/flight-replay), Copyright (c) 2026 Erik Hill: the speeds and heights read off SpaceX's webcasts, in `scripts/flightpath/readings`, which the paths are fitted to. The licence is in [LICENSES/flight-replay-MIT.txt](LICENSES/flight-replay-MIT.txt).
 
 The Falcon 9 path has no readings of its own. Its climb was started from the first stage's speeds and heights on another flight to a drone ship, KoreaSat 5A, read off the webcast by [Telemetry-Data](https://github.com/shahar603/Telemetry-Data) (The Unlicense, public domain); they are in `scripts/flightpath/readings/koreasat-5a.json`, and nothing in the path is called recorded because of them.

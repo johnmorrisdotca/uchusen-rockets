@@ -118,8 +118,11 @@ export function sideAt({ t, side }: Sides, at: number): number {
   return mix(side[low]!, side[high]!, s * s * (3 - 2 * s));
 }
 
+/** How far a drone ship is turned, radians: broadside, a little turned, to a camera on this side of the craft that lands on it. */
+export const broadside = (side: number): number => (25 - side) * RAD;
+
 /** A direction from a compass bearing and a height above the horizon, degrees. */
-const towards = (bearing: number, above: number): Vec3 => [Math.sin(bearing * RAD) * Math.cos(above * RAD), Math.sin(above * RAD), -Math.cos(bearing * RAD) * Math.cos(above * RAD)];
+export const towards = (bearing: number, above: number): Vec3 => [Math.sin(bearing * RAD) * Math.cos(above * RAD), Math.sin(above * RAD), -Math.cos(bearing * RAD) * Math.cos(above * RAD)];
 
 const UP: Vec3 = [0, 1, 0];
 
