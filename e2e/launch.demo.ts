@@ -30,13 +30,15 @@ const open = async (page: Page, query = "", flat = true) => {
 const flown = async (page: Page, done: () => Promise<boolean> = async () => false) => {
   for (let i = 0; i < 400 && (await read(page, (node) => node.score)) === null && !(await done()); i++) await page.clock.runFor(1_000);
 };
-/** Nothing is drawn for a second and a half. */
-const quiet = async (page: Page, where: string) => {
-  await page.waitForTimeout(500);
-  const before = await read(page, (node) => node.frames);
-  await page.waitForTimeout(1_500);
-  expect(await read(page, (node) => node.frames), where).toBe(before);
-};
+/** Nothing is drawn for a second and a half, once the ground's photographs are in: each of them is drawn when it arrives. */
+const quiet = (page: Page, where: string) =>
+  expect
+    .poll(async () => {
+      const before = await read(page, (node) => node.frames);
+      await page.waitForTimeout(1_500);
+      return (await read(page, (node) => node.frames)) - before;
+    }, { message: where, timeout: 30_000 })
+    .toBe(0);
 
 test.beforeEach(({ browserName }, info) => {
   test.skip(browserName !== "chromium" || (info.project.name === "chromium-phone" && !info.title.includes("phone")), "flown in the desk Chromium, and the phone's own tests on the phone");
