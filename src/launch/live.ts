@@ -10,10 +10,10 @@ import { add, addScaled, cross, length, scale, sub, type Vec3 } from "../physics
 import { frameAt, turned, turnInto } from "../replay/place.ts";
 import { begin, enginesOf, type Fly, type Launch, STEP, secondsOf, turnBack, waysAt } from "./fly.ts";
 
-type Open<T> = { -readonly [K in keyof T]: T[K] };
-type Turn = readonly [number, number, number, number];
+export type Open<T> = { -readonly [K in keyof T]: T[K] };
+export type Turn = readonly [number, number, number, number];
 /** Later than any flight ends. */
-const NEVER = 1e9;
+export const NEVER = 1e9;
 
 /** A dropped stage, or what is left after the end: a body that only falls. */
 export interface Falling {
@@ -55,7 +55,7 @@ export function launchFrom(launch: Launch, path: FlightPath, t: number): Launch 
 
 const product = (a: Turn, b: Turn): Turn => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 
-function blank(pivot: number, t: number): Open<Track> {
+export function blank(pivot: number, t: number): Open<Track> {
   const two = (): Float64Array => new Float64Array(2);
   return { t: Float64Array.of(t - STEP, t), latitude: two(), longitude: two(), height: two(), latitudeRate: two(), longitudeRate: two(), climb: two(), turn: new Float32Array(8), pivot, basis: [[-NEVER, "calculated"]], engines: [[-NEVER, 0]], ending: "orbit" };
 }
@@ -64,11 +64,11 @@ export class Live {
   readonly path: Open<FlightPath>;
   /** What the view sees of the craft has changed: one has left another, or has lost its shells. */
   changed = false;
-  private launch: Launch;
+  protected launch: Launch;
   private stood: Turn;
-  private crafts: Open<FlightCraft>[];
+  protected crafts: Open<FlightCraft>[];
   private booster: Falling | null = null;
-  private source: FlightPath;
+  protected source: FlightPath;
 
   /** `real` is the flight that it is based on: its craft, its pad and its day. */
   constructor(launch: Launch, real: FlightPath, stood: Turn) {
@@ -103,7 +103,7 @@ export class Live {
   }
 
   /** The turn that stands a model as the rocket is: leaned over from how it stood on the pad. */
-  private turnOf(fly: Fly, t: number): Turn {
+  protected turnOf(fly: Fly, t: number): Turn {
     const place = this.frame(fly.position, t);
     const { up, along } = waysAt(this.launch, fly.position);
     const axis = turnInto(place, turnBack(cross(up, along), t));
@@ -117,7 +117,7 @@ export class Live {
     return frameAt(latitude / RAD, longitude / RAD, 0);
   }
 
-  private write(track: Track, i: 0 | 1, { position, velocity }: Falling, t: number, turn: Turn): void {
+  protected write(track: Track, i: 0 | 1, { position, velocity }: Falling, t: number, turn: Turn): void {
     const [latitude, longitude, height] = metresToPlace(turnBack(position, t));
     const over = turnInto(frameAt(latitude / RAD, longitude / RAD, 0), turnBack(sub(velocity, cross([0, 0, SPIN], position)), t));
     const [meridian, prime] = curvature(latitude);
@@ -145,10 +145,7 @@ export class Live {
       this.booster = { position: was.position, velocity: was.velocity };
       this.changed = true;
     }
-    if (fly.bared !== null && was.bared === null) {
-      path.events = [{ id: "fairing", name: "", t: from, vehicle: "ship", basis: "calculated", source: "" } satisfies FlightEvent];
-      this.changed = true;
-    }
+    this.bares(was, fly);
     const track = (fly.stage === 1 ? path.tracks.stack : path.tracks.ship!) as Open<Track>;
     const start = parts ? { ...was, position: addScaled(was.position, this.noseOf(was), launch.mate) } : was;
     this.write(track, 0, start, from, this.turnOf(was, from));
@@ -157,11 +154,22 @@ export class Live {
     const { booster } = this;
     if (!booster) return;
     const dropped = path.tracks.booster as Open<Track>;
-    const next = metresToPlace(booster.position)[2] > 0 ? fallOn(booster, 18 / launch.rocket.first.empty.value!) : booster;
-    const turn = parts ? this.turnOf(was, from) : (Array.from(dropped.turn.subarray(4)) as unknown as Turn);
-    this.write(dropped, 0, booster, from, turn);
-    this.write(dropped, 1, next, to, turn);
-    this.booster = next;
+    this.booster = this.falls(dropped, booster, 18 / launch.rocket.first.empty.value!, from, to, parts ? this.turnOf(was, from) : (Array.from(dropped.turn.subarray(4)) as unknown as Turn));
+  }
+
+  /** The fairing leaves. */
+  protected bares(was: Fly, fly: Fly): void {
+    if (fly.bared === null || was.bared !== null) return;
+    this.path.events = [{ id: "fairing", name: "", t: secondsOf(was), vehicle: "ship", basis: "calculated", source: "" } satisfies FlightEvent];
+    this.changed = true;
+  }
+
+  /** One more step of what has been dropped. */
+  protected falls(track: Track, body: Falling, area: number, from: number, to: number, turn: Turn): Falling {
+    const next = metresToPlace(body.position)[2] > 0 ? fallOn(body, area) : body;
+    this.write(track, 0, body, from, turn);
+    this.write(track, 1, next, to, turn);
+    return next;
   }
 
   private noseOf(fly: Fly): Vec3 {

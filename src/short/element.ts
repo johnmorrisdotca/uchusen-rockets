@@ -216,7 +216,8 @@ export class UchusenShort extends Base {
     const { flights } = this.chosen;
     if (state.phase !== "over") {
       this.tries[this.at] = null;
-      this.phase = state.phase;
+      // no flight of a mission is made from parts, so none is refused
+      this.phase = state.phase === "refused" ? "loading" : state.phase;
       this.tell();
       if (state.phase === "ready" && this.goes) {
         this.goes = false;

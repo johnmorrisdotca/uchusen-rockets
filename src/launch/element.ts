@@ -11,11 +11,12 @@ import { add, ease, frameAt } from "../replay/place.ts";
 import type { Rocket } from "../replay/vehicles.ts";
 import type { ByHand, ReplayView } from "../replay/view.ts";
 import { type Breakup, breakupOf, drift, lostAt, trail } from "./breakup.ts";
-import { advance, begin, type Fly, groundSpeed, type Help, heightOf, type Launch, launchOf, leftNow, orbitOf, STEP, type Stops, secondsOf, stageOf, type Wish } from "./fly.ts";
+import { advance, begin, countOf, type Fly, groundSpeed, type Help, heightOf, type Launch, launchOf, leftNow, orbitOf, STEP, type Stops, secondsOf, stageOf, type Wish } from "./fly.ts";
 import { wishAt } from "./guide.ts";
 import { type Advice, adviceAt, busyAt, MEASURES, type Measure, POINTS, reasonOf, type Score, scoreOf } from "./judge.ts";
 import { Live, launchFrom } from "./live.ts";
 import { drawOrbit } from "./orbit.ts";
+import { type LaunchPlan, planOf } from "./plan.ts";
 import { LAUNCH_ROCKETS } from "./rockets.ts";
 import { CSS } from "./styles.ts";
 import { adviceOf, clockText, kiloText, type Language, metresText, paceText, partText, pointText, reasonText, say, valueText, type WordKey } from "./words.ts";
@@ -54,7 +55,7 @@ export const CAMERAS = ["chase", "ground", "board"] as const;
 export type LaunchCamera = (typeof CAMERAS)[number];
 
 /**
- * The `detail` of a `uchusen-launch` event, which the element dispatches when a launch is ready, starts, pauses or is over.
+ * The `detail` of a `uchusen-launch` event, which the element dispatches when a launch is ready, starts, pauses or is over, or is refused: a rocket from parts that cannot be flown here.
  *
  * @example
  * ```ts no-run
@@ -67,9 +68,10 @@ export type LaunchCamera = (typeof CAMERAS)[number];
  * ```
  */
 export interface LaunchState {
+  /** Its id, or for a rocket from parts its description as text. */
   rocket: string;
   assist: LaunchAssist;
-  phase: "loading" | "ready" | "flying" | "paused" | "over";
+  phase: "loading" | "refused" | "ready" | "flying" | "paused" | "over";
   /** How it ended: `orbit`, or `fell`, `dry`, `broke` or `back` where it was lost. Null until then. */
   end: Fly["end"];
   /** Out of 100, once it is over. */
@@ -125,6 +127,8 @@ function el(tag: string, className = "", into?: Node, text = ""): HTMLElement {
  * - `slow`: `on` (the default) brings the clock back to 1 shortly before there is something to do, and to `speed` again after it. `off` leaves it at `speed`.
  * - `hints`: `on` (the default) says in one line what to do next. `off` leaves the reader alone.
  * - `camera`: `chase` (the default), `ground` or `board`.
+ * - `build`: a rocket from parts in place of the Falcon 9, as JSON, the same as on `<uchusen-rocket>`. One with a part that has no published figures is refused, and says so.
+ * - `payload`: with `build`, how many kilograms it carries. Without it the element chooses a load that the rocket can carry.
  * - `lang`: `en` or `ja`.
  * - `assets`: the folder with this package's assets.
  * - `earth-texture`: a folder with `day-2048.webp`, `night-2048.webp` and `clouds-2048.webp`. Without it the Earth has flat land and sea colours.
@@ -140,11 +144,14 @@ function el(tag: string, className = "", into?: Node, text = ""): HTMLElement {
  * ```
  */
 export class UchusenLaunch extends Base {
-  static readonly observedAttributes = ["assist", "speed", "slow", "hints", "camera", "lang"];
+  static readonly observedAttributes = ["assist", "speed", "slow", "hints", "camera", "lang", "build", "payload"];
 
   /** How many frames the element has drawn. */
   frames = 0;
   private own: GivenLaunch | null = null;
+  private plans: LaunchPlan | null = null;
+  /** Why the rocket from parts cannot be flown, and the part that is the reason. */
+  private refusal: { why: "fit" | "figures" | "shape" | "single"; part?: string } | null = null;
   private launch: Launch | null = null;
   private live: Live | null = null;
   private rocket: Rocket | null = null;
@@ -209,6 +216,7 @@ export class UchusenLaunch extends Base {
 
   attributeChangedCallback(name: string, before: string | null, after: string | null): void {
     if (!this.shadowRoot || before === after) return;
+    if (name === "build" || name === "payload") void this.fetch();
     if (name === "assist") this.reset();
     if (name === "camera") this.reader = { ...UNMOVED };
     this.name();
@@ -265,12 +273,18 @@ export class UchusenLaunch extends Base {
 
   /** What its best scores are kept under. */
   private get kept(): string {
-    return `launch-${this.own?.id ?? LAUNCH_ROCKETS[0].id}`;
+    const { rocket } = this.launch ?? {};
+    return `launch-${this.own?.id ?? (rocket?.own ? `${rocket.id}-${rocket.payload.value}` : LAUNCH_ROCKETS[0].id)}`;
   }
 
   /** The score out of 100, or null until the launch is over. */
   get score(): number | null {
     return this.result?.total ?? null;
+  }
+
+  /** What decides the flight before it begins, or null while it loads or cannot be flown. */
+  get plan(): LaunchPlan | null {
+    return this.plans;
   }
 
   /** Draw calls and triangles of the last frame, and the geometries and textures in memory. */
@@ -467,17 +481,39 @@ export class UchusenLaunch extends Base {
     put(nodes.centre, say(language, "centre"));
     put(nodes.hint, say(language, "keys"));
     nodes.round.setAttribute("aria-label", say(language, "orbit"));
+    if (this.refusal) put(nodes.said, say(language, `no-${this.refusal.why}`, { p: this.refusal.part ?? "" }));
     if (this.result && !nodes.score.hidden) this.tally();
   }
 
   private async fetch(): Promise<void> {
     const turn = ++this.turn;
-    this.fly = this.launch = this.live = null;
+    this.fly = this.launch = this.live = this.plans = this.refusal = null;
+    this.nodes.view.hidden = false;
     this.reset();
     put(this.nodes.said, say(this.language, "loading"));
     try {
       const chosen = LAUNCH_ROCKETS[0];
       const [{ FLIGHT_PATHS }, { loadRocket }, path] = await Promise.all([import("../flightpath/catalogue.ts"), import("../replay/vehicles.ts"), loadFlightPath(chosen.flight)]);
+      const build = this.own ? null : this.getAttribute("build");
+      if (build !== null) {
+        const { raise } = await import("./raise.ts");
+        if (turn !== this.turn) return;
+        const asked = Number.parseFloat(this.getAttribute("payload") ?? "");
+        const raised = raise(build, Number.isFinite(asked) ? Math.max(0, Math.min(1e6, asked)) : null, path);
+        if ("why" in raised) {
+          this.refusal = raised;
+          this.nodes.view.hidden = true;
+          this.name();
+          this.tell();
+          return;
+        }
+        this.launch = raised.launch;
+        this.live = raised.live;
+        this.rocket = raised.draws;
+        this.plans = planOf(raised.rocket, raised.label, raised.load);
+        this.ready();
+        return;
+      }
       const entry = FLIGHT_PATHS.find(({ id }) => id === chosen.flight)!;
       const rocket = await loadRocket(entry.rocket, entry.variant);
       if (turn !== this.turn) return;
@@ -486,13 +522,18 @@ export class UchusenLaunch extends Base {
       this.launch = this.own?.from ? launchFrom(whole, path, this.own.from) : whole;
       this.live = new Live(this.launch, path, [...stood]);
       this.rocket = rocket;
-      this.line = timelineOf(this.live.path, "ship");
-      this.stand();
-      this.reset();
-      void this.open();
+      this.plans = planOf(chosen);
+      this.ready();
     } catch {
       if (turn === this.turn) put(this.nodes.said, say(this.language, "failed"));
     }
+  }
+
+  private ready(): void {
+    this.line = timelineOf(this.live!.path, "ship");
+    this.stand();
+    this.reset();
+    void this.open();
   }
 
   /** Shows the flight in the view: it takes its cameras' places from the real path, so that comes first. */
@@ -596,7 +637,7 @@ export class UchusenLaunch extends Base {
     if (fly!.end === "broke" || fly!.end === "fell") {
       const craft = this.craft;
       const state = craftAt(this.live!.path, craft, secondsOf(fly!));
-      const { height: tall, radius } = rocket![craft === "ship" ? "ship" : "booster"];
+      const { height: tall, radius } = craft === "ship" ? rocket!.ship : (rocket!.others?.[craft] ?? rocket!.booster);
       const pivot = this.live!.path.tracks[craft]!.pivot;
       this.broken = breakupOf(fly!, secondsOf(fly!), frameAt(state.latitude, state.longitude, 0), { tall, radius, pivot, turn: state.turn.slice() as unknown as Breakup["turn"] });
       // with less motion there is one picture, of how it ends
@@ -610,8 +651,10 @@ export class UchusenLaunch extends Base {
   }
 
   /** The craft that the camera stays with: the upper stage, or the first while that is what breaks. */
-  private get craft(): "ship" | "booster" {
-    return this.fly?.stage === 1 && (this.fly.end === "broke" || this.fly.end === "fell") ? "booster" : "ship";
+  private get craft(): string {
+    const { fly, launch } = this;
+    if (!fly || fly.stage === countOf(launch!.rocket) || (fly.end !== "broke" && fly.end !== "fell")) return "ship";
+    return launch!.rocket.own ? `stage-${fly.stage}` : "booster";
   }
 
   private paint(now: number): void {
@@ -658,7 +701,7 @@ export class UchusenLaunch extends Base {
     nodes.bar.style.transform = `scaleX(${Math.min(1, strain).toFixed(3)})`;
     nodes.bar.className = strain > 0.75 ? "bad" : strain > 0.55 ? "warn" : "";
     numbers.left[1].classList.toggle("low", leftNow(fly) <= 0);
-    put(nodes.advice, this.running && this.hints === "on" ? adviceOf(advice, language) : "");
+    put(nodes.advice, this.running && this.hints === "on" ? adviceOf(advice, language, launch!.rocket.own && fly.stage) : "");
     nodes.advice.classList.toggle("good", ["up", "first", "second", "off"].includes(advice));
     nodes.advice.classList.toggle("urgent", ["bend", "less", "drop", "falls"].includes(advice));
     put(nodes.said, over || this.running ? "" : say(language, this.started ? "paused" : "ready"));
@@ -676,7 +719,7 @@ export class UchusenLaunch extends Base {
     nodes.fire.style.height = `${(over ? 0 : shown * 100).toFixed(1)}%`;
     nodes.hold.style.bottom = `${(this.lever * 100).toFixed(1)}%`;
     put(nodes.lever.firstElementChild!, `${say(language, "power")} ${over || fly.power < 0.01 ? say(language, "off") : partText(fly.power)}`);
-    nodes.drop.hidden = over || fly.stage === 2;
+    nodes.drop.hidden = over || fly.stage === countOf(launch!.rocket);
     nodes.drop.classList.toggle("now", this.running && advice === "drop");
     nodes.dial.hidden = nodes.lever.hidden = over && !nodes.score.hidden;
     this.circle(fly);
@@ -717,16 +760,16 @@ export class UchusenLaunch extends Base {
         }
       };
       // the real flight lost no engine: then its orbit says nothing of this one
-      const lines = (texts: readonly [string, string, string, string]): readonly string[] => (launch!.stops ? [texts[0], texts[1], texts[3]] : texts);
+      const flown = launch!.stops ? undefined : launch!.rocket.real;
+      const lines = (texts: readonly [string, string, string, string]): readonly string[] => (!flown ? [texts[0], texts[1], texts[3]] : texts);
       line(el("thead", "", table), "th", lines([say(language, "what"), say(language, "yours"), say(language, "real"), say(language, "points")]));
-      const [low, high] = [launch!.rocket.real.low.value!, launch!.rocket.real.high.value!];
-      const real: Partial<Record<Measure, number>> = launch!.stops ? {} : { low, round: high - low };
+      const real: Partial<Record<Measure, number>> = flown ? { low: flown.low.value!, round: flown.high.value! - flown.low.value! } : {};
       const body = el("tbody", "", table);
       for (const key of MEASURES) line(body, "td", lines([say(language, `row-${key}`), valueText(key, values[key], language), real[key] === undefined ? "–" : valueText(key, real[key], language), `${points[key]} / ${POINTS[key].most}`]));
       const { a } = orbitOf(fly);
-      parts.push(table, el("p", "note", undefined, say(language, "orbits", { n: Math.round((2 * Math.PI * Math.sqrt(a ** 3 / 3.986004418e14)) / 60) })), ...(launch!.stops ? [] : [el("p", "note", undefined, say(language, "real-from"))]));
+      parts.push(table, el("p", "note", undefined, say(language, "orbits", { n: Math.round((2 * Math.PI * Math.sqrt(a ** 3 / 3.986004418e14)) / 60) })), ...(flown ? [el("p", "note", undefined, say(language, "real-from"))] : []));
     } else {
-      parts.push(el("p", "why", undefined, reasonText(reasonOf(launch!, fly, HELP[assist]), language)));
+      parts.push(el("p", "why", undefined, reasonText(reasonOf(launch!, fly, HELP[assist]), language, launch!.rocket.own && fly.stage)));
       parts.push(el("p", "how", undefined, say(language, "reached", { n: Math.round(reached * 100), m: metresText(Math.max(0, fly.top - launch!.pad.height), language) })), el("p", "note", undefined, helped));
     }
     box.setAttribute("aria-label", title);
@@ -737,8 +780,8 @@ export class UchusenLaunch extends Base {
   /** Tells the page when something other than the flight's own numbers has changed. */
   private tell(): void {
     const { assist, fly, result } = this;
-    const phase = !fly ? "loading" : result ? "over" : this.running ? "flying" : this.started ? "paused" : "ready";
-    const rocket = LAUNCH_ROCKETS[0].id;
+    const phase = this.refusal ? "refused" : !fly ? "loading" : result ? "over" : this.running ? "flying" : this.started ? "paused" : "ready";
+    const rocket = this.launch?.rocket.id ?? LAUNCH_ROCKETS[0].id;
     const detail: LaunchState = { rocket, assist, phase, end: fly?.end ?? null, score: this.score, best: bestOf(this.kept, assist), measures: result?.values ?? null };
     const text = JSON.stringify(detail);
     if (text === this.told) return;

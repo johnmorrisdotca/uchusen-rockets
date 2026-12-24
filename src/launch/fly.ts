@@ -24,7 +24,7 @@ export interface Help {
   power: boolean;
 }
 
-export type Loss = "fell" | "dry" | "broke" | "back";
+export type Loss = "fell" | "dry" | "broke" | "back" | "heavy";
 export type End = "orbit" | Loss;
 
 export interface Fly {
@@ -39,10 +39,12 @@ export interface Fly {
   swing: number;
   /** The engines' power now, 0 to 1. */
   power: number;
-  /** 1 or 2: the stage whose engines push. */
-  stage: 1 | 2;
+  /** The stage whose engines push, from 1. */
+  stage: number;
   /** Kilograms of propellant left in each stage. */
-  left: readonly [number, number];
+  left: readonly [number, number, ...number[]];
+  /** The boosters beside it, kind by kind: kilograms left in each one, their power, and when they left. */
+  sides?: readonly Beside[];
   /** It stands on the pad until the engines lift it. */
   held: boolean;
   /** Seconds after the start that the first stage was empty. */
@@ -58,6 +60,12 @@ export interface Fly {
   /** The highest it has been, metres. */
   top: number;
   end: End | null;
+}
+
+export interface Beside {
+  left: number;
+  power: number;
+  out: number | null;
 }
 
 export interface Launch {
@@ -82,7 +90,11 @@ export interface Stops {
 
 export const clamp = (x: number, low: number, high: number): number => Math.min(high, Math.max(low, x));
 export const secondsOf = (fly: Fly): number => fly.n * STEP;
-export const stageOf = ({ rocket }: Launch, fly: Fly): Stage => (fly.stage === 1 ? rocket.first : rocket.second);
+export const stagesOf = ({ first, second, more = [] }: LaunchRocket): readonly Stage[] => [first, second, ...more];
+/** How many stages it has. */
+export const countOf = ({ more }: LaunchRocket): number => 2 + (more?.length ?? 0);
+export const stageAt = (rocket: LaunchRocket, stage: number): Stage => (stage === 1 ? rocket.first : stage === 2 ? rocket.second : rocket.more![stage - 3]!);
+export const stageOf = ({ rocket }: Launch, fly: Fly): Stage => stageAt(rocket, fly.stage);
 /** How many engines of the stage that pushes can still burn. */
 export const enginesOf = (launch: Launch, fly: Fly): number => stageOf(launch, fly).engines - (fly.stage === 1 && launch.stops && secondsOf(fly) >= launch.stops.at ? launch.stops.engines : 0);
 export const leftNow = (fly: Fly): number => fly.left[fly.stage - 1]!;
@@ -117,12 +129,18 @@ export const groundSpeed = ({ position, velocity }: Pick<Fly, "position" | "velo
 export function begin({ rocket, pad, from }: Launch): Fly {
   if (from) return from;
   const position = placeToMetres(pad.latitude * RAD, pad.longitude * RAD, pad.height);
-  return { n: 0, position, velocity: cross([0, 0, SPIN], position), tilt: 0, swing: 0, power: 0, stage: 1, left: [rocket.first.propellant.value!, rocket.second.propellant.value!], held: true, emptied: null, parted: null, bared: null, push: 0, strain: 0, worst: { strain: 0, bent: false, push: 0 }, top: pad.height, end: null };
+  return { n: 0, position, velocity: cross([0, 0, SPIN], position), tilt: 0, swing: 0, power: 0, stage: 1, left: [rocket.first.propellant.value!, rocket.second.propellant.value!, ...(rocket.more ?? []).map((one) => one.propellant.value!)], ...(rocket.sides ? { sides: rocket.sides.map(({ stage }) => ({ left: stage.propellant.value!, power: 0, out: null })) } : {}), held: true, emptied: null, parted: null, bared: null, push: 0, strain: 0, worst: { strain: 0, bent: false, push: 0 }, top: pad.height, end: null };
 }
 
 /** All that flies together, kilograms. */
-export function massOf({ rocket: { first, second, fairing, payload } }: Launch, { stage, left, bared }: Fly): number {
-  return (stage === 1 ? first.empty.value! + left[0] : 0) + second.empty.value! + left[1] + payload.value! + (bared === null ? fairing.value! : 0);
+export function massOf({ rocket }: Launch, { stage, left, bared, sides }: Fly): number {
+  let mass = 0;
+  for (let k = stage; k <= left.length; k++) mass = mass + stageAt(rocket, k).empty.value! + left[k - 1]!;
+  if (stage === 1) sides?.forEach((side, i) => {
+    const { stage: { empty }, count } = rocket.sides![i]!;
+    if (side.out === null) mass += count * (empty.value! + side.left);
+  });
+  return mass + rocket.payload.value! + (bared === null ? rocket.fairing.value! : 0);
 }
 
 /** The highest and the lowest point of the way it would go with its engines off, metres over the equator's radius. The highest is endless where it leaves the Earth. */
@@ -164,10 +182,14 @@ const WAITS = 3;
 /** Under this height, on its way down, what is left of it burns up, metres. */
 const BURNS = 80_000;
 
-/** What the computer wants now: which way the nose, and at most how much power. */
+/** Seconds at full power on the pad before it is said that it is too heavy. */
+const TRIES = 7;
+
+/** What the computer wants now: which way the nose, and at most how much power, also for boosters beside the rocket that can be turned down. */
 export interface Wish {
   tilt: number;
   power: number;
+  sides?: number;
 }
 
 /** Moves the rocket on by one step. The input is held for the whole step. */
@@ -177,13 +199,19 @@ export function advance(launch: Launch, fly: Fly, input: Input, help: Help, wish
   const h = STEP;
   const t = (fly.n + 1) * h;
   let { stage, parted, bared, held } = fly;
-  const emptied = fly.emptied ?? (fly.left[0] <= 0 ? t : null);
-  if (stage === 1 && !held && (input.drop || (help.tilt && help.power && emptied !== null && t - emptied >= WAITS))) [stage, parted] = [2, t];
-  const now = stage === 1 ? rocket.first : rocket.second;
+  const last = countOf(rocket);
+  let emptied = fly.emptied ?? (fly.left[Math.min(stage, last - 1) - 1]! <= 0 ? t : null);
+  const alone = !fly.sides?.some(({ out }) => out === null);
+  if (stage < last && !held && (input.drop || (help.tilt && help.power && emptied !== null && t - emptied >= WAITS && alone))) {
+    [stage, parted] = [stage + 1, t];
+    if (stage < last) emptied = null;
+  }
+  const now = stageAt(rocket, stage);
   const height = heightOf(fly);
   if (bared === null && height > rocket.bare) bared = t;
-  const lit = stage === 1 || t - parted! >= rocket.coasts.value!;
-  const asked = help.power ? Math.min(input.power, wish.power) : input.power;
+  const lit = stage === 1 ? t >= (now.lights ?? 0) : t - parted! >= rocket.coasts.value!;
+  const lever = help.power ? Math.min(input.power, wish.power) : input.power;
+  const asked = now.solid && fly.power > 0 && parted !== t ? 1 : lever;
   const least = now.least.value!;
   const want = lit && fly.left[stage - 1]! > 0 && asked > 0 ? clamp(asked, least, 1) : 0;
   const before = parted === t ? 0 : fly.power;
@@ -195,19 +223,37 @@ export function advance(launch: Launch, fly: Fly, input: Input, help: Help, wish
 
   const share = enginesOf(launch, { ...fly, stage }) / now.engines;
   const burned = Math.min(fly.left[stage - 1]!, massFlow(now.engine, power) * share * h);
-  const left: [number, number] = stage === 1 ? [fly.left[0] - burned, fly.left[1]] : [fly.left[0], fly.left[1] - burned];
+  const left = fly.left.map((x, k) => (k === stage - 1 ? x - burned : x)) as unknown as Fly["left"];
   const next: Fly = { ...fly, n: fly.n + 1, tilt, swing, power, stage, parted, bared, left, emptied };
+  if (fly.sides) next.sides = fly.sides.map((side, i) => {
+    if (side.out !== null) return side;
+    if (stage > 1 || side.left <= 0) return { ...side, power: 0, out: t };
+    const { stage: { engine, least: low, spool, solid }, lights } = rocket.sides![i]!;
+    const open = help.power ? Math.min(input.power, wish.sides ?? 1) : input.power;
+    const to = solid && side.power > 0 ? 1 : t >= lights && open > 0 ? clamp(open, low.value!, 1) : 0;
+    const strong = side.power + clamp(to - side.power, -h / spool, h / spool);
+    return { left: Math.max(0, side.left - massFlow(engine, strong) * h), power: strong, out: null };
+  });
   const mass = massOf(launch, next);
   const noseAt = (p: Vec3): Vec3 => {
     const { up, along } = waysAt(launch, p);
     return add(scale(up, Math.cos(tilt)), scale(along, Math.sin(tilt)));
   };
-  const drive = (p: Vec3, high: number): Vec3 => scale(noseAt(p), thrustAt(now.engine, high < 150_000 ? atmosphereAt(EARTH_ATMOSPHERE, Math.max(0, high)).pressure : 0, power) * share / mass);
+  const pushes = next.sides?.some((side) => side.power > 0) ?? false;
+  const drive = (p: Vec3, high: number): Vec3 => {
+    const pressure = high < 150_000 ? atmosphereAt(EARTH_ATMOSPHERE, Math.max(0, high)).pressure : 0;
+    let force = thrustAt(now.engine, pressure, power) * share;
+    if (pushes) next.sides!.forEach((side, i) => {
+      force += rocket.sides![i]!.count * thrustAt(rocket.sides![i]!.stage.engine, pressure, side.power);
+    });
+    return scale(noseAt(p), force / mass);
+  };
   if (held) {
     const pull = length(gravityAt(fly.position, EARTH));
     if (length(drive(fly.position, height)) <= pull) {
       const position = turnBack(fly.position, h, 1);
-      return { ...next, position, velocity: cross([0, 0, SPIN], position) };
+      const heavy = rocket.own && t > TRIES && input.power >= 1;
+      return { ...next, position, velocity: cross([0, 0, SPIN], position), end: heavy ? "heavy" : null };
     }
     held = false;
   }
@@ -215,7 +261,7 @@ export function advance(launch: Launch, fly: Fly, input: Input, help: Help, wish
   const { position, velocity } = move({ t: 0, position: from, velocity: fly.velocity }, h, (_, p, v) => {
     const high = metresToPlace(p)[2];
     const nose = noseAt(p);
-    return addScaled(add(gravityAt(p, EARTH), power > 0 ? drive(p, high) : [0, 0, 0]), airOn(launch, p, v, nose, high).force, 1 / mass);
+    return addScaled(add(gravityAt(p, EARTH), power > 0 || pushes ? drive(p, high) : [0, 0, 0]), airOn(launch, p, v, nose, high).force, 1 / mass);
   }, "rk4");
   const high = metresToPlace(position)[2];
   const { push, angle } = airOn(launch, position, velocity, noseAt(position), high);
@@ -226,7 +272,7 @@ export function advance(launch: Launch, fly: Fly, input: Input, help: Help, wish
   const climb = dot(velocity, up);
   const top = Math.max(fly.top, high);
   const { low } = orbitOf({ position, velocity });
-  const dry = left[1] <= 0 && stage === 2;
+  const dry = left[last - 1]! <= 0 && stage === last;
   let end: End | null = null;
   if (low >= rocket.orbit.least && power === 0) end = "orbit";
   else if (strain >= 1) end = "broke";
