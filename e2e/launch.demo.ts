@@ -89,7 +89,7 @@ test("the choices are the family's buttons, stay in the address, and mean the sa
   await button(page, "slow").getByText("Off", { exact: true }).click();
   await button(page, "hints").getByText("Off", { exact: true }).click();
   await button(page, "camera").getByText("Ground", { exact: true }).click();
-  await expect(button(page, "helps")).toContainText("You look after the power");
+  await expect(button(page, "helps")).toContainText("You set the power");
   for (const one of ["assist=tilt", "speed=4", "slow=off", "hints=off", "camera=ground"]) await expect(page).toHaveURL(new RegExp(one));
   await page.reload();
   await ready(page);
