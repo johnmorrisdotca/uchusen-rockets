@@ -9,9 +9,9 @@ import { bestOf, keepBest } from "../src/land/best.ts";
 import { onPicture, shotOf, sidesFrom, VIEWS } from "../src/land/camera.ts";
 import { advance, begin, bite, comesDown, type Fly, type Help, type Input, needed, STEP, wanted } from "../src/land/fly.ts";
 import { adviceAt, MEASURES, scoreOf } from "../src/land/judge.ts";
-import { LANDINGS, type Landing, landingOf, leastOf, powerAt, wayTo } from "../src/land/landings.ts";
+import { LANDINGS, type Landing, landingOf, leastOf, placeOf, powerAt, wayTo } from "../src/land/landings.ts";
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onDeck, restOf, roomAt, type Touch, tiltOf } from "../src/land/places.ts";
-import { adviceText, degreesText, kiloText, measureText, metresText, paceText, powerText, say, WORDS, type WordKey } from "../src/land/words.ts";
+import { adviceText, degreesText, kiloText, measureText, metresText, paceText, powerText, say, sayAt, WORDS, type WordKey } from "../src/land/words.ts";
 import { Wardrobe } from "../src/replay/craft.ts";
 import { droneShip, LaunchTower } from "../src/replay/site.ts";
 import { loadRocket } from "../src/replay/vehicles.ts";
@@ -49,6 +49,16 @@ const home = (fly: Fly): Pair => comesDown(field, fly).map((one) => clamp(-one /
 const at = (height: number, given: Partial<Fly> = {}): Fly => ({ ...start, position: [0, height, 0], velocity: [0, 0, 0], lean: [0, 0], swing: [0, 0], ...given });
 
 describe("the landings", () => {
+  test("a pad on land has its own words, and a ship keeps the ones of a deck", () => {
+    const pad: Landing = { ...falcon, stands: { ...falcon.stands, pad: true } };
+    assert.deepEqual([placeOf(falcon), placeOf(pad), placeOf(landingOf("super-heavy"))], ["deck", "pad", "tower"]);
+    for (const language of ["en", "ja"] as const) {
+      const said = (key: WordKey, landing: Landing) => sayAt(language, placeOf(landing), key);
+      for (const key of ["middle", "too-fast", "look-when"] as const) assert.notEqual(said(key, pad), said(key, falcon));
+      assert.equal(said("landed", pad), said("landed", falcon));
+    }
+  });
+
   test("each starts where the real path is, so many seconds before its end", () => {
     const track = path.tracks[falcon.craft]!;
     const real = craftAt(path, falcon.craft, track.t.at(-1)! - falcon.from);

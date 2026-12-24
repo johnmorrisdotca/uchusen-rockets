@@ -14,7 +14,7 @@ export interface Flight {
   n: number;
   /** The first stage's way home. */
   way: Way;
-  /** The rocket, and from the parting on its second stage. Null where the flight begins at the parting: the second stage then goes its real way. */
+  /** The rocket, and from stage separation on its second stage. Null where the flight begins at stage separation: the second stage then goes its real way. */
   up: Rising | null;
   /** The first stage once it is on its own. */
   home: Home | null;

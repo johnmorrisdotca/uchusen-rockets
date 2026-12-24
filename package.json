@@ -1,6 +1,6 @@
 {
   "name": "@johnmorrisdotca/uchusen-rockets",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "description": "Uchusen Rockets 宇宙船: line drawings and 3D views of rockets, as a web component. Each variant has its own sourced sizes. Build typed rockets from parts, and stack or separate them. No logos. three.js is a peer dependency.",
   "keywords": [
     "rocket",
@@ -65,10 +65,13 @@
     "./dist/launch/element.js",
     "./dist/mission/index.js",
     "./dist/mission/element.js",
+    "./dist/short/index.js",
+    "./dist/short/element.js",
     "./src/replay/element.ts",
     "./src/land/element.ts",
     "./src/launch/element.ts",
-    "./src/mission/element.ts"
+    "./src/mission/element.ts",
+    "./src/short/element.ts"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -123,6 +126,11 @@
       "types": "./dist/mission/index.d.ts",
       "import": "./dist/mission/index.js",
       "default": "./dist/mission/index.js"
+    },
+    "./short": {
+      "types": "./dist/short/index.d.ts",
+      "import": "./dist/short/index.js",
+      "default": "./dist/short/index.js"
     },
     "./element": {
       "types": "./dist/element.d.ts",

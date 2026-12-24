@@ -11,10 +11,10 @@ import { add, ease, frameAt } from "../replay/place.ts";
 import type { Rocket } from "../replay/vehicles.ts";
 import type { ByHand, ReplayView } from "../replay/view.ts";
 import { type Breakup, breakupOf, drift, lostAt, trail } from "./breakup.ts";
-import { advance, begin, type Fly, groundSpeed, type Help, heightOf, type Launch, launchOf, leftNow, orbitOf, STEP, secondsOf, stageOf, type Wish } from "./fly.ts";
+import { advance, begin, type Fly, groundSpeed, type Help, heightOf, type Launch, launchOf, leftNow, orbitOf, STEP, type Stops, secondsOf, stageOf, type Wish } from "./fly.ts";
 import { wishAt } from "./guide.ts";
 import { type Advice, adviceAt, busyAt, MEASURES, type Measure, POINTS, reasonOf, type Score, scoreOf } from "./judge.ts";
-import { Live } from "./live.ts";
+import { Live, launchFrom } from "./live.ts";
 import { drawOrbit } from "./orbit.ts";
 import { LAUNCH_ROCKETS } from "./rockets.ts";
 import { CSS } from "./styles.ts";
@@ -76,6 +76,17 @@ export interface LaunchState {
   score: number | null;
   /** The best score with this help, in this browser. */
   best: number | null;
+  /** What was measured, once it is over: the lowest point of its path and how much higher the highest is, metres, the kilograms of propellant left, and the greatest air load as a part of what breaks it. */
+  measures: Readonly<Record<Measure, number>> | null;
+}
+
+/** A launch of the page's own. Its best scores are kept under its `id`. */
+export interface GivenLaunch {
+  id: string;
+  /** It begins on the way up, so many seconds after the real flight left, once the stages have parted. */
+  from?: number;
+  /** Some of the first stage's engines stop on the way. */
+  stops?: Stops;
 }
 
 /** The part of the lever, from its lower end, where the engines are off, as on the hand landing's. */
@@ -133,6 +144,7 @@ export class UchusenLaunch extends Base {
 
   /** How many frames the element has drawn. */
   frames = 0;
+  private own: GivenLaunch | null = null;
   private launch: Launch | null = null;
   private live: Live | null = null;
   private rocket: Rocket | null = null;
@@ -239,6 +251,21 @@ export class UchusenLaunch extends Base {
 
   get playing(): boolean {
     return this.running;
+  }
+
+  /** A launch of the page's own in place of the whole way from the pad, or null. */
+  get given(): GivenLaunch | null {
+    return this.own;
+  }
+
+  set given(given: GivenLaunch | null) {
+    this.own = given;
+    if (this.shadowRoot) void this.fetch();
+  }
+
+  /** What its best scores are kept under. */
+  private get kept(): string {
+    return `launch-${this.own?.id ?? LAUNCH_ROCKETS[0].id}`;
   }
 
   /** The score out of 100, or null until the launch is over. */
@@ -446,6 +473,7 @@ export class UchusenLaunch extends Base {
   private async fetch(): Promise<void> {
     const turn = ++this.turn;
     this.fly = this.launch = this.live = null;
+    this.reset();
     put(this.nodes.said, say(this.language, "loading"));
     try {
       const chosen = LAUNCH_ROCKETS[0];
@@ -454,7 +482,8 @@ export class UchusenLaunch extends Base {
       const rocket = await loadRocket(entry.rocket, entry.variant);
       if (turn !== this.turn) return;
       const { latitude, longitude, height, turn: stood } = craftAt(path, "stack", 0);
-      this.launch = launchOf(chosen, { latitude, longitude, height }, path.shipOnStack);
+      const whole = { ...launchOf(chosen, { latitude, longitude, height }, path.shipOnStack), stops: this.own?.stops };
+      this.launch = this.own?.from ? launchFrom(whole, path, this.own.from) : whole;
       this.live = new Live(this.launch, path, [...stood]);
       this.rocket = rocket;
       this.line = timelineOf(this.live.path, "ship");
@@ -563,7 +592,7 @@ export class UchusenLaunch extends Base {
     const { launch, fly, rocket } = this;
     this.result = scoreOf(launch!, fly!);
     this.running = false;
-    this.record = fly!.end === "orbit" && keepBest(`launch-${launch!.rocket.id}`, this.assist, this.result.total);
+    this.record = fly!.end === "orbit" && keepBest(this.kept, this.assist, this.result.total);
     if (fly!.end === "broke" || fly!.end === "fell") {
       const craft = this.craft;
       const state = craftAt(this.live!.path, craft, secondsOf(fly!));
@@ -677,7 +706,7 @@ export class UchusenLaunch extends Base {
     const parts = [el("h2", "", undefined, title)];
     const helped = say(language, "assist", { name: say(language, HELP_WORDS[assist]) });
     if (end === "orbit") {
-      const best = bestOf(`launch-${launch!.rocket.id}`, assist);
+      const best = bestOf(this.kept, assist);
       parts.push(el("p", "total", undefined, say(language, "of", { n: total })), el("p", "how", undefined, [helped, this.record ? say(language, "first") : say(language, "best", { n: best ?? total })].join(between)));
       const table = el("table");
       const line = (into: HTMLElement, tag: "th" | "td", texts: readonly string[]): void => {
@@ -687,13 +716,15 @@ export class UchusenLaunch extends Base {
           if (!i || tag === "th") cell.setAttribute("scope", tag === "th" ? "col" : "row");
         }
       };
-      line(el("thead", "", table), "th", [say(language, "what"), say(language, "yours"), say(language, "real"), say(language, "points")]);
+      // the real flight lost no engine: then its orbit says nothing of this one
+      const lines = (texts: readonly [string, string, string, string]): readonly string[] => (launch!.stops ? [texts[0], texts[1], texts[3]] : texts);
+      line(el("thead", "", table), "th", lines([say(language, "what"), say(language, "yours"), say(language, "real"), say(language, "points")]));
       const [low, high] = [launch!.rocket.real.low.value!, launch!.rocket.real.high.value!];
-      const real: Partial<Record<Measure, number>> = { low, round: high - low };
+      const real: Partial<Record<Measure, number>> = launch!.stops ? {} : { low, round: high - low };
       const body = el("tbody", "", table);
-      for (const key of MEASURES) line(body, "td", [say(language, `row-${key}`), valueText(key, values[key], language), real[key] === undefined ? "–" : valueText(key, real[key], language), `${points[key]} / ${POINTS[key].most}`]);
+      for (const key of MEASURES) line(body, "td", lines([say(language, `row-${key}`), valueText(key, values[key], language), real[key] === undefined ? "–" : valueText(key, real[key], language), `${points[key]} / ${POINTS[key].most}`]));
       const { a } = orbitOf(fly);
-      parts.push(table, el("p", "note", undefined, say(language, "orbits", { n: Math.round((2 * Math.PI * Math.sqrt(a ** 3 / 3.986004418e14)) / 60) })), el("p", "note", undefined, say(language, "real-from")));
+      parts.push(table, el("p", "note", undefined, say(language, "orbits", { n: Math.round((2 * Math.PI * Math.sqrt(a ** 3 / 3.986004418e14)) / 60) })), ...(launch!.stops ? [] : [el("p", "note", undefined, say(language, "real-from"))]));
     } else {
       parts.push(el("p", "why", undefined, reasonText(reasonOf(launch!, fly, HELP[assist]), language)));
       parts.push(el("p", "how", undefined, say(language, "reached", { n: Math.round(reached * 100), m: metresText(Math.max(0, fly.top - launch!.pad.height), language) })), el("p", "note", undefined, helped));
@@ -708,7 +739,7 @@ export class UchusenLaunch extends Base {
     const { assist, fly, result } = this;
     const phase = !fly ? "loading" : result ? "over" : this.running ? "flying" : this.started ? "paused" : "ready";
     const rocket = LAUNCH_ROCKETS[0].id;
-    const detail: LaunchState = { rocket, assist, phase, end: fly?.end ?? null, score: this.score, best: bestOf(`launch-${rocket}`, assist) };
+    const detail: LaunchState = { rocket, assist, phase, end: fly?.end ?? null, score: this.score, best: bestOf(this.kept, assist), measures: result?.values ?? null };
     const text = JSON.stringify(detail);
     if (text === this.told) return;
     this.told = text;

@@ -1,6 +1,7 @@
 // The look back after a craft was lost: from when on was it too late, and which one thing would have saved it. Nothing here is guessed: the same flight is flown again from earlier and earlier steps, once with the computer at all the controls and once with it at each of them alone, while the reader's own hands do the rest as they did. It works in small pieces, so that a picture can be drawn between them. Pure.
 import { advance, comesDown, type Fly, type Help, type Input, STANDS, STEP, standsUp, wanted } from "./fly.ts";
 import { roughAt, type Sides, scoreOf, sideOf } from "./judge.ts";
+import { placeOf } from "./landings.ts";
 import { clearance, type Field, leftIn, type Pair } from "./places.ts";
 import { kiloText, type Language, metresText, sayAt, secondsText, type WordKey } from "./words.ts";
 
@@ -158,7 +159,7 @@ const TELLS = 1;
 
 /** What the look back found, in sentences: until when it could still be saved, the one thing that would have done it, and what had brought it so far. */
 export function lookText(field: Field, log: Log, look: Look | null, dry: boolean, sides: Sides, language: Language): string[] {
-  const words = (key: WordKey, put?: Readonly<Record<string, string>>): string => sayAt(language, field.landing.stands.kind, key, put);
+  const words = (key: WordKey, put?: Readonly<Record<string, string>>): string => sayAt(language, placeOf(field.landing), key, put);
   if (!look) return [words("look-none")];
   const { n, by, power, steer, sooner, over, flips } = look;
   const seconds = (s: number): string => secondsText(s, language);

@@ -19,6 +19,8 @@ export const CSS = `
 .mark svg { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; overflow: visible; filter: drop-shadow(0 0 2px rgb(0 0 0 / .9)); }
 .mark span { position: absolute; left: 0; top: 22px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 650; }
 .mark.deck span, .mark.low span { top: -40px; }
+.mark.lands.right span, .mark.lands.left span { left: 26px; top: -9px; transform: none; }
+.mark.lands.left span { left: auto; right: 26px; }
 .deck path { fill: none; stroke: #fff; stroke-width: 2.5; }
 .lands path { fill: none; stroke: #ffd166; stroke-width: 4; stroke-linecap: round; }
 .lands.good path { stroke: #6fd08c; }
@@ -56,6 +58,7 @@ export const CSS = `
 .score th, .score td { padding: 4px 0 4px 10px; border-top: 1px solid rgb(255 255 255 / .2); text-align: right; font-weight: 500; }
 .score thead th { border-top: 0; font-size: 12px; opacity: .85; }
 .score th:first-child { text-align: left; padding-left: 0; }
+.score td { white-space: nowrap; }
 .score td:last-child { font-weight: 700; }
 .score .note { margin: 8px 0 0; font-size: 12px; opacity: .88; }
 .score .back { margin: 8px 0 10px; padding: 8px 12px 10px; border-radius: 10px; background: rgb(255 209 102 / .12); border: 1px solid rgb(255 209 102 / .5); }

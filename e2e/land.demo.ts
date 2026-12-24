@@ -50,13 +50,15 @@ const hide = (page: Page, hidden: boolean) =>
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
     document.dispatchEvent(new Event("visibilitychange"));
   }, hidden ? "hidden" : "visible");
-/** Nothing is drawn for a second and a half. */
-const quiet = async (page: Page, where: string) => {
-  await page.waitForTimeout(500);
-  const before = await frames(page);
-  await page.waitForTimeout(1_500);
-  expect(await frames(page), where).toBe(before);
-};
+/** Nothing is drawn for a second and a half, once the ground's photographs are in: each of them is drawn when it arrives. */
+const quiet = (page: Page, where: string) =>
+  expect
+    .poll(async () => {
+      const before = await frames(page);
+      await page.waitForTimeout(1_500);
+      return (await frames(page)) - before;
+    }, { message: where, timeout: 30_000 })
+    .toBe(0);
 
 test.beforeEach(({ browserName }, info) => {
   test.skip(browserName !== "chromium" || (info.project.name === "chromium-phone" && !info.title.includes("phone")), "flown in the desk Chromium, and the phone's own tests on the phone");

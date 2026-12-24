@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!--family:head-->
+    <link rel="stylesheet" href="family.css" />
+    <link rel="stylesheet" href="demo.css" />
+    <link rel="stylesheet" href="land.css" />
+    <link rel="stylesheet" href="short.css" />
+  </head>
+  <body class="demo land">
+    <main>
+      <!--family:header--><!--frame:header-->
+      <section class="ld sm" aria-label="Short missions" data-say-label="smTitle">
+        <div class="sm-play">
+          <uchusen-short class="ld-stage" id="short" data-testid="short" earth-texture="./textures/"></uchusen-short>
+          <div class="chips ld-go" role="group" aria-label="Flight" data-say-label="ldGo" id="hands"></div>
+          <div class="sm-cards" id="cards" data-testid="cards" role="group" aria-label="Mission" data-say-label="smPick"></div>
+        </div>
+        <div class="ld-side">
+          <h1 data-say="smTitle">Short missions</h1>
+          <div class="sm-goal">
+            <h2 id="name" data-testid="name">New Glenn on Jacklyn</h2>
+            <p id="goal" data-testid="goal">Land the first stage near the centre of the barge.</p>
+          </div>
+          <p class="sm-result" id="result" data-testid="result" role="status"></p>
+          <ol class="sm-levels" id="levels" data-testid="levels"></ol>
+          <div class="sm-real">
+            <h3 data-say="smReal">What really happened</h3>
+            <p id="real" data-testid="real"></p>
+            <p class="ld-note" id="start" data-testid="start"></p>
+          </div>
+          <div class="sm-choices" id="choices"></div>
+          <p class="ld-note" id="helps" data-testid="helps" aria-live="polite"></p>
+          <p class="ld-links"><a id="watch" data-testid="watch" href="replay.html" data-say="ldWatch">Watch the real flight</a> <a href="mission.html" data-say="msTitle">Fly a whole mission</a> <a id="guide" href="docs/guides/short-missions.html" data-say="ldGuide">How to fly it, and the score</a></p>
+        </div>
+      </section>
+      <!--frame:credits-->
+      <!--family:footer-->
+    </main>
+    <!--family:scripts js/short.js-->
+  </body>
+</html>

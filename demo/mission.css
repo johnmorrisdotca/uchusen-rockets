@@ -9,4 +9,9 @@
 }
 @media (max-width: 960px) and (max-height: 500px) {
   .lh.ms .ld-stage { height: 94svh; }
+  /* the longer words get the wider half */
+  .lh.ms #start:not(:has(+ [hidden])) { width: calc(100% + 14px); max-width: none; }
+  .lh.ms #start:not(:has(+ [hidden])) + * { width: calc(100% - 14px); margin-left: 14px; }
+  .lh.ms #start::part(button),
+  .lh.ms #start + *::part(button) { flex: 1 1 auto; min-width: 0; padding-inline: 1px; }
 }

@@ -7,8 +7,9 @@ import { remainsOf, type Wreck } from "../src/land/crash.ts";
 import type { LandState, UchusenLand } from "../src/land/element.ts";
 import { type Fly, needed } from "../src/land/fly.ts";
 import type { Sides } from "../src/land/judge.ts";
-import { type Deck, shipsOf } from "../src/land/landings.ts";
+import { type Deck, landingOf, shipsOf } from "../src/land/landings.ts";
 import { type Field, tiltOf } from "../src/land/places.ts";
+import { loadWay } from "../src/land/way.ts";
 import { paceText, WORDS } from "../src/land/words.ts";
 import { type PageCanvas, type PageNode, page, Reflections, Renderer, renderers, until } from "./stage.ts";
 
@@ -144,7 +145,7 @@ describe("a landing on the page", () => {
     const seen = await open();
     const { land, told, part, numbers } = seen;
     assert.deepEqual([land.landing, land.assist, land.language, land.playing, land.score], ["falcon-9", "both", "en", false, null]);
-    assert.deepEqual(told.at(-1), { landing: "falcon-9", ship: "ocisly", assist: "both", phase: "ready", score: null, best: null, retried: false });
+    assert.deepEqual(told.at(-1), { landing: "falcon-9", ship: "ocisly", assist: "both", phase: "ready", score: null, best: null, retried: false, touch: null, loss: null });
     assert.equal(part("said").textContent, WORDS.en.ready);
     assert.equal(part("advice").textContent, "");
     assert.equal(part("hint").hidden, false);
@@ -167,7 +168,7 @@ describe("a landing on the page", () => {
     const { touch } = seen.inside.fly!;
     assert.equal(touch!.on, "deck", JSON.stringify(touch));
     assert.ok(land.score! >= 75, `${land.score}`);
-    assert.deepEqual(told.at(-1), { landing: "falcon-9", ship: "ocisly", assist: "both", phase: "over", score: land.score, best: land.score, retried: false });
+    assert.deepEqual(told.at(-1), { landing: "falcon-9", ship: "ocisly", assist: "both", phase: "over", score: land.score, best: land.score, retried: false, touch: seen.inside.fly!.touch, loss: null });
     assert.equal(land.playing, false);
     assert.equal(part("score").hidden, true, "the score comes when the smoke has begun to clear");
     run(2);
@@ -506,6 +507,35 @@ describe("another landing", () => {
       assert.ok("Height" in numbers());
       page.body.replaceChildren();
     }
+  }, 30_000);
+});
+
+describe("a landing of the page's own", () => {
+  test("is flown from the path that comes with it, tells what was measured, keeps its own best, and leaves again", async () => {
+    const seen = await open({ ship: "jrti" });
+    const { land, told, part, numbers } = seen;
+    const real = landingOf("falcon-9", "jrti-2015");
+    const landing = { ...real, id: "from-the-page", start: real.start - 2_000, real: { distance: { value: 1.3, source: "wikipedia-falcon-9" } }, burn: 0 } as const;
+    const load = vi.fn(() => loadWay(landing, "jrti-2015"));
+    land.given = { landing, load };
+    await until(() => {
+      page.frame();
+      return told.at(-1)?.landing === landing.id && told.at(-1)?.phase === "ready";
+    }, "the page's landing");
+    page.frame();
+    assert.equal(load.mock.calls.length, 1);
+    assert.deepEqual([land.ship, numbers().Propellant, told.at(-1)!.touch], [null, "6,400 kg", null]);
+    land.play();
+    finish(seen, steer(seen));
+    const { touch } = seen.inside.fly!;
+    assert.deepEqual([told.at(-1)!.touch, told.at(-1)!.loss, told.at(-1)!.best], [touch, null, land.score]);
+    run(3);
+    const text = part("score").textContent;
+    for (const words of ["Real landing", "1.3 m"]) assert.ok(text.includes(words), text);
+    assert.ok(!text.includes("engine burned"), text);
+    land.given = null;
+    await until(() => told.at(-1)?.landing === "falcon-9" && told.at(-1)?.phase === "ready", "the element's own landing again");
+    assert.deepEqual([land.ship, told.at(-1)!.best], ["jrti", null]);
   }, 30_000);
 });
 

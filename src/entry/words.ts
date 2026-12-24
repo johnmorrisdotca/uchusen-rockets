@@ -5,12 +5,12 @@ import type { Advice, Reason } from "./judge.ts";
 
 export const WORDS = {
   en: {
-    turn: "Turn round",
+    turn: "Turn around",
     lands: "Comes down here",
     ship: "Drone ship",
     strain: "Air and heat",
-    "say-turn": "Turn it round now: engines first",
-    "say-turns": "Turning round. Next: the entry burn",
+    "say-turn": "Turn it around now: engines first",
+    "say-turns": "Turning around. Next: the entry burn",
     "say-wait": "Falling engines first. Next: the entry burn",
     "say-ready": "Get ready: engines on soon",
     "say-light": "Engines on now",
@@ -28,7 +28,7 @@ export const WORDS = {
     "end-hot": "Lost: it burned up in the air",
     "end-broke": "Lost: the air crushed it",
     "end-bent": "Lost: it broke up in the air",
-    "why-unturned": "It met the air without its engines in front. Try turning it round soon after the stages part.",
+    "why-unturned": "It met the air without its engines in front. Try turning it around soon after stage separation.",
     "why-unburned": "There was no entry burn, so it met the thick air too fast. Try lighting the engines when the line says so, about 60 km up.",
     "why-short-burn": "The entry burn was too short or too late, so it was still too fast in the thick air. Try burning until the mark is on the ship.",
     "why-leaned": "It leaned too far while the air was thick, and that broke it. Try steering a little at a time.",

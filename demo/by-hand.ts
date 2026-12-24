@@ -23,9 +23,11 @@ export interface FlightPage {
   follow: Readonly<Record<string, string>>;
   /** Choices that are there only while another one has a value: the choice, and that other one with its value. */
   only?: Readonly<Record<string, readonly [name: string, value: string]>>;
+  /** What else the page says, after each change. */
+  also?(language: "en" | "ja"): void;
 }
 
-export function flightPage({ id, words, guide, choices, defaults, follow, only = {} }: FlightPage): void {
+export function flightPage({ id, words, guide, choices, defaults, follow, only = {}, also }: FlightPage): void {
   const flight = get<Flight>(id);
   const names = Object.keys(choices);
   const address = createAddressState({ defaults: { ...defaults } });
@@ -56,6 +58,7 @@ export function flightPage({ id, words, guide, choices, defaults, follow, only =
     go.textContent = word(flight.playing ? "ldPause" : "ldStart");
     again.textContent = word("ldAgain");
     get<HTMLAnchorElement>("guide").href = `docs/${language === "ja" ? "ja/" : ""}guides/${guide}.html`;
+    also?.(language);
   };
 
   for (const name of names) {
@@ -79,6 +82,15 @@ export function flightPage({ id, words, guide, choices, defaults, follow, only =
   const fly = (start: () => void): void => {
     flight.scrollIntoView({ block: "nearest" });
     start();
+    if (flight.playing) return;
+    // it does not fly unseen, and learns only with the next picture that it has come back on the screen
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      seen.disconnect();
+      // its own watch may be told after this one
+      requestAnimationFrame(() => flight.playing || start());
+    });
+    seen.observe(flight);
   };
   go.addEventListener("click", () => (flight.playing ? flight.pause() : fly(() => flight.play())));
   again.addEventListener("click", () => fly(() => flight.restart()));

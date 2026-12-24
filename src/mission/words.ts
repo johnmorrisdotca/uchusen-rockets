@@ -1,18 +1,18 @@
 // What the mission says that its parts do not say already, in English and Japanese. Pure.
 export const WORDS = {
   en: {
-    game: "A whole mission by hand. W gives more power, S gives less. On the way up the left and right arrows lean the nose, and Space drops the first stage. On the way home T turns the first stage round, and the arrow keys steer it. X swaps the two stages. P pauses, R starts again.",
-    "game-home": "Bringing the first stage home by hand. T turns it round. W gives more power, S gives less. The arrow keys steer. P pauses, R starts again.",
-    keys: "Arrows: lean or steer　W / S: power　Space: drop stage　T: turn round　X: swap　P: pause　R: start again",
-    "keys-home": "T: turn round　W / S: power　Arrows: steer　P: pause　R: start again",
+    game: "A whole mission by hand. W gives more power, S gives less. On the way up the left and right arrows lean the nose, and Space drops the first stage. On the way home, T turns the first stage around and the arrow keys steer it. X swaps the two stages. P pauses, R starts again.",
+    "game-home": "Bringing the first stage home by hand. T turns it around. W gives more power, S gives less. The arrow keys steer. P pauses, R starts again.",
+    keys: "Arrows: lean or steer　W / S: power　Space: drop stage　T: turn around　X: swap　P: pause　R: start again",
+    "keys-home": "T: turn around　W / S: power　Arrows: steer　P: pause　R: start again",
     loading: "Loading the flight",
     failed: "The flight could not be loaded.",
     first: "First stage",
     second: "Second stage",
     "fly-first": "Fly the first stage",
     "fly-second": "Fly the second stage",
-    "goes-first": "The first stage is still flying: swap to fly it",
-    "goes-second": "The second stage is still flying: swap to fly it",
+    "goes-first": "The first stage is still flying. Swap to fly it.",
+    "goes-second": "The second stage is still flying. Swap to fly it.",
     both: "Landed, and in orbit",
     one: "One of the two stages made it",
     neither: "Both stages were lost",
@@ -20,7 +20,7 @@ export const WORDS = {
   },
   ja: {
     game: "ひとつの飛行を、始めから終わりまで自分で操縦します。Wで出力を上げ、Sで下げます。上昇中は左右の矢印キーで機体を傾け、スペースキーで第1段を切りはなします。帰りはTで第1段を反転し、矢印キーで動かします。Xで操縦する段を入れかえます。Pで一時停止、Rで最初から。",
-    "game-home": "第1段を自分で操縦して連れて帰ります。Tで反転します。Wで出力を上げ、Sで下げます。矢印キーで動かします。Pで一時停止、Rで最初から。",
+    "game-home": "第1段を自分で操縦して帰還させます。Tで反転します。Wで出力を上げ、Sで下げます。矢印キーで動かします。Pで一時停止、Rで最初から。",
     keys: "矢印：傾き・操縦　W / S：出力　スペース：切りはなす　T：反転　X：入れかえ　P：一時停止　R：最初から",
     "keys-home": "T：反転　W / S：出力　矢印：操縦　P：一時停止　R：最初から",
     loading: "飛行のデータを読み込んでいます",

@@ -1,4 +1,4 @@
-// The page of a mission by hand: it is flown with real keys and with thumbs, from the pad or from the parting of the stages to its end; all of its choices and the picture are on one screen; and nothing is drawn before the start, in a pause or after the end.
+// The page of a mission by hand: it is flown with real keys and with thumbs, from the pad or from stage separation to its end; all of its choices and the picture are on one screen; and nothing is drawn before the start, in a pause or after the end.
 import { type Page, expect as plainExpect } from "@playwright/test";
 import type { UchusenMission } from "../src/mission/element.ts";
 import type { Flight } from "../src/mission/flight.ts";
@@ -58,12 +58,12 @@ test("a stage that nobody steers turns, burns and misses its ship, and the page 
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.clock.install();
-  await open(page, "?start=parting&speed=8&slow=off");
+  await open(page, "?start=separation&speed=8&slow=off");
   await expect(part(page, ".said")).toHaveText("Press Start");
   await button(page, "go").click();
   await expect(button(page, "go")).toHaveText("Pause");
   await page.clock.runFor(1_000);
-  await expect(part(page, ".advice")).toHaveText("Turning round. Next: the entry burn");
+  await expect(part(page, ".advice")).toHaveText("Turning around. Next: the entry burn");
   await flown(page);
   await page.clock.runFor(5_000);
   await expect(part(page, ".score")).toContainText("Lost: it missed");
@@ -73,7 +73,7 @@ test("a stage that nobody steers turns, burns and misses its ship, and the page 
 
 test("by hand with the keys: T turns it round, and without the entry burn it is lost in the air", async ({ page }) => {
   await page.clock.install();
-  await open(page, "?start=parting&assist=none&speed=8&slow=off");
+  await open(page, "?start=separation&assist=none&speed=8&slow=off");
   await button(page, "go").click();
   await page.clock.runFor(1_000);
   expect(await turned(page)).toBe(false);
@@ -93,17 +93,17 @@ test("the choices are the family's buttons, stay in the address, and speak the r
   await button(page, "assist").getByText("Lean", { exact: true }).click();
   await button(page, "speed").getByText("8×", { exact: true }).click();
   await button(page, "hints").getByText("Off", { exact: true }).click();
-  await expect(page.locator("#helps")).toHaveText("The computer leans the rocket as the flight needs. You set the power, drop the first stage, turn it round and steer it home.");
+  await expect(page.locator("#helps")).toHaveText("The computer leans the rocket as the flight needs. You set the power, drop the first stage, turn it around and steer it home.");
   for (const one of ["assist=upright", "speed=8", "hints=off"]) await expect(page).toHaveURL(new RegExp(one));
   await page.reload();
   await expect.poll(() => read(page, (node) => [node.assist, node.speed, node.slow, node.hints].join(" "))).toBe("upright 8 on off");
-  await button(page, "start").getByText("Parting", { exact: true }).click();
+  await button(page, "start").getByText("Separation", { exact: true }).click();
   await expect(button(page, "craft")).toBeHidden();
   await button(page, "start").getByText("Pad", { exact: true }).click();
   await button(page, "craft").getByText("Second", { exact: true }).click();
   expect(await read(page, (node) => [node.start, node.craft].join(" "))).toBe("pad second");
   await page.goto(`${URL}?lang=ja`);
-  await expect(page.locator(".ld-side h1")).toHaveText("ミッションを自分で飛ばす");
+  await expect(page.locator(".ld-side h1")).toHaveText("ミッション全体に挑戦する");
   await expect(page.locator("#guide")).toHaveAttribute("href", "docs/ja/guides/fly-a-mission.html");
 });
 
@@ -118,7 +118,7 @@ test("on a phone the picture, its controls and every choice are on the first scr
       for (const other of boxes.slice(i + 1)) expect(one!.x + one!.width <= other!.x || other!.x + other!.width <= one!.x || one!.y + one!.height <= other!.y || other!.y + other!.height <= one!.y, `two of ${names} lie over each other`).toBe(true);
   };
   await apart(".dial", ".lever", ".drop", ".round");
-  await button(page, "start").getByText("Parting", { exact: true }).click();
+  await button(page, "start").getByText("Separation", { exact: true }).click();
   await apart(".stick", ".lever", ".flip", ".other");
   await button(page, "assist").getByText("None", { exact: true }).click();
   await button(page, "go").tap();
