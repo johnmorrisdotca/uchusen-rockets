@@ -5,7 +5,7 @@ import { beam } from "./droneship.ts";
 import { cyl, pipe, slab, span } from "./fleet/solids.ts";
 import type { MaterialName } from "./materials.ts";
 import type { Piece, Vec3 } from "./pieces.ts";
-import { bow, hull, mix, radome, skins, windows } from "./recoveryship.ts";
+import { along, bow, hull, mix, radome, skins, windows } from "./recoveryship.ts";
 import { boat } from "./tianju.ts";
 
 type Point = readonly [number, number];
@@ -22,14 +22,10 @@ const BRIDGE = 9.8;
 const ROOF = 12.4;
 /** The top of the side along the ship: open at the stern, a low wall along the working deck, a raised deck, and a wall that rises to the bow. */
 const RAIL: readonly Point[] = [[-21, D + 0.1], [-20.98, 5.75], [-7.4, 5.75], [-6.8, 7.25], [9.1, 7.45], [10.6, 8.6], [15, 8.95], [19, 9.3], [FORE, HIGH]];
-const rail = (x: number): number => {
-  const i = RAIL.findIndex(([a]) => a >= x);
-  if (i <= 0) return RAIL[i < 0 ? RAIL.length - 1 : 0][1];
-  return mix(RAIL[i - 1][1], RAIL[i][1], (x - RAIL[i - 1][0]) / (RAIL[i][0] - RAIL[i - 1][0]));
-};
-const both = (line: readonly Point[]): Point[] => [...line, ...[...line].reverse().map(([x, z]): Point => [x, -z])];
+const rail = (x: number): number => along(RAIL, x);
+export const both = (line: readonly Point[]): Point[] => [...line, ...[...line].reverse().map(([x, z]): Point => [x, -z])];
 const loop = (outline: readonly Point[], y: number, skip = -1): Piece => rails(outline.flatMap(([x, z], i): [Vec3, Vec3][] => { const [a, b] = outline[(i + 1) % outline.length]; return i === skip ? [] : [[[x, y, z], [a, y, b]]]; }));
-const flat = (material: MaterialName, outline: readonly Point[], z0: number, z1: number): Piece => ({ kind: "plate", material, frame: { o: [0, 0, (z0 + z1) / 2], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] }, outline, thickness: z1 - z0, plain: true });
+export const flat = (material: MaterialName, outline: readonly Point[], z0: number, z1: number): Piece => ({ kind: "plate", material, frame: { o: [0, 0, (z0 + z1) / 2], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] }, outline, thickness: z1 - z0, plain: true });
 
 /** `crane`: how each ship's own photographs show it, laid over the deck or standing up. */
 export function boosterShip(crane: "laid" | "raised"): Piece[] {
