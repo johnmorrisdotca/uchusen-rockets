@@ -18,7 +18,7 @@ import { onPicture, shotOf, sidesFrom, VIEWS } from "./camera.ts";
 import { scarOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
 import { type Advice, adviceAt, countsFor, type Loss, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
-import { type Landing, type LandingId, landingOf, leastOf, powerAt, shipsOf, wayTo } from "./landings.ts";
+import { type Landing, type LandingId, landingOf, leastOf, placeOf, powerAt, shipsOf, wayTo } from "./landings.ts";
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, type Touch, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
 import { CSS } from "./styles.ts";
@@ -346,7 +346,7 @@ export class UchusenLand extends Base {
 
   /** Words that stay the same for every landing, or this place's own. */
   private say(key: WordKey, put?: Readonly<Record<string, string | number>>): string {
-    return sayAt(this.language, this.chosen.stands.kind, key, put);
+    return sayAt(this.language, placeOf(this.chosen), key, put);
   }
 
   private letGo(): void {
@@ -816,7 +816,7 @@ export class UchusenLand extends Base {
     nodes.numbers.left[1].classList.toggle("low", left < 1_000 || this.spares < SPARE);
     const line = this.running && advice;
     const low = this.spares < SPARE && line && !["low", "out"].includes(line.say) ? `${say(language, "say-low")}${language === "ja" ? "。" : ". "}` : "";
-    set(nodes.advice, line ? low + adviceText(advice, language, field.landing.stands.kind) : "");
+    set(nodes.advice, line ? low + adviceText(advice, language, placeOf(field.landing)) : "");
     nodes.advice.classList.toggle("good", line !== false && line?.say === "good");
     nodes.advice.classList.toggle("urgent", line !== false && ["fast", "light", "flip", "out"].includes(line?.say ?? ""));
     nodes.lands.classList.toggle("good", Math.hypot(...this.lands) <= field.landing.near);

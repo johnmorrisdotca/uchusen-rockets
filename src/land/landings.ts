@@ -20,6 +20,8 @@ export interface Deck {
   hull: readonly [number, number, number];
   ends: readonly [number, number];
   house?: readonly [number, number, number];
+  /** It is no ship but a pad on land: only the words change. */
+  pad?: true;
 }
 
 /** The arms of a launch tower, as they are drawn. Metres from the craft's own axis when it hangs there: no source gives the arms' size. */
@@ -197,6 +199,10 @@ export const leastOf = ({ least }: Landing): number => (typeof least === "number
 export const powerAt = (landing: Landing, way: number): number => leastOf(landing) ** (1 - way);
 /** The lever's way for a power, back from {@link powerAt}. */
 export const wayTo = (landing: Landing, power: number): number => 1 - Math.log(Math.min(1, power)) / Math.log(leastOf(landing));
+
+/** Whose words are said of a place to land. */
+export type Place = Landing["stands"]["kind"] | "pad";
+export const placeOf = ({ stands }: Landing): Place => (stands.kind === "deck" && stands.pad ? "pad" : stands.kind);
 
 /** The ships that a landing can end on, the one that it begins with first. A tower has none. */
 export const shipsOf = (id: string): ShipId[] => (Object.keys(DECKS) as ShipId[]).filter((ship) => DECKS[ship].stage === id);
