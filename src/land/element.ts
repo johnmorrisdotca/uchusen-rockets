@@ -18,7 +18,7 @@ import { remainsOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
 import { type Advice, adviceAt, countsFor, type Loss, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
 import { type Landing, type LandingId, landingOf, leastOf, placeOf, powerAt, shipsOf, wayTo } from "./landings.ts";
-import { markOn, pin } from "./marks.ts";
+import { apart, markOn, pin } from "./marks.ts";
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, type Touch, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
 import { CSS } from "./styles.ts";
@@ -727,8 +727,9 @@ export class UchusenLand extends Base {
     view.resize(width, height);
     view.draw(this.line!, this.state.t, 1, { follow: landing.craft, camera: "chase", reader: UNMOVED, hand }, now);
     const deck = stands.kind === "tower" ? stands.rails : stands.deck;
-    pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180 && !result);
-    pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
+    const frame = pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180 && !result);
+    const at = pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
+    apart(nodes.lands, at, frame, width);
   }
 
   /** The camera on a craft that is lost. It goes on looking as it did, turns from the place to land to where the craft is and then to its fire, and stands farther off for a large one. */

@@ -23,11 +23,21 @@ export function markOn(stage: HTMLElement, name: keyof typeof WAYS): HTMLElement
   return stage.appendChild(node);
 }
 
-/** Puts a mark on the picture, or at its edge where the place itself is outside it. */
-export function pin(node: HTMLElement, { x, y, ahead }: ReturnType<typeof onPicture>, width: number, height: number, shown: boolean): void {
+/** Puts a mark on the picture, or at its edge where the place itself is outside it, and says where: dots from the left and from the top. */
+export function pin(node: HTMLElement, { x, y, ahead }: ReturnType<typeof onPicture>, width: number, height: number, shown: boolean): readonly [number, number] | null {
   node.hidden = !shown || !ahead;
-  if (node.hidden) return;
+  if (node.hidden) return null;
   const [left, top] = [Math.min(width - 24, Math.max(24, x * width)), Math.min(height - 24, Math.max(24, y * height))];
   node.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
   node.classList.toggle("low", top > height - 48);
+  return [left, top];
+}
+
+/** The word of where it comes down stands beside its mark, on the side away from the frame, while it would touch the frame's word. */
+export function apart(node: HTMLElement, at: ReturnType<typeof pin>, frame: ReturnType<typeof pin>, width: number): void {
+  const across = at && frame ? frame[0] - at[0] : 0;
+  const touch = at && frame && Math.abs(across) < 76 && Math.abs(frame[1] - 32 - at[1] - (node.classList.contains("low") ? -32 : 30)) < 20;
+  const right = touch && (across <= 0 ? at[0] < width - 130 : at[0] < 130);
+  node.classList.toggle("right", Boolean(right));
+  node.classList.toggle("left", Boolean(touch && !right));
 }
