@@ -12,6 +12,7 @@
 - Fixed: the poster keeps the shape of A1 paper, however many craft are on it. 修正：ポスターは、載せる機体が何機になっても、A1の用紙と同じ縦横比になります。
 - Fixed: the note about the thickness of the painted Earth's air was behind the rocket. It is now in front of it. 修正：地球の大気の厚さについての説明が、ロケットの後ろに隠れないようにしました。
 - Fixed: the simple shapes shown while a painted model loads leave the graphics memory once the model is in. A page with many painted craft uses less of it. 修正：塗装モデルの読み込み中に表示する簡単な形を、読み込みが終わったらグラフィックスメモリから消すようにしました。塗装モデルが多いページでは、使うメモリが減ります。
+- The package is about 5 MB smaller to download. The drawings and the ready-made `.glb` files are written in a shorter form and look the same. パッケージのダウンロードが約5 MB小さくなりました。線画と、あらかじめ用意した `.glb` ファイルを短い形で書き出すようにしました。見た目は変わりません。
 
 ## [0.47.0] - 2026-12-24
 

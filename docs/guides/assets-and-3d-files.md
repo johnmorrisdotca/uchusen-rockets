@@ -49,6 +49,8 @@ const { scene } = await loader.loadAsync("/static/uchusen-assets/models/starship
 
 The decoder uses WebAssembly. A page with a content security policy has to allow it with `script-src 'wasm-unsafe-eval'`. For a program that cannot read packed files, write an unpacked copy with `npx @gltf-transform/cli copy starship-v3-ship.glb plain.glb`. All other `.glb` files here, and those `build` makes, are not packed.
 
+The shipped `.glb` and `.svg` files draw the same picture as the output of `build`, but they are smaller: identical vertices are stored once, unused gradients are left out and paths are written in a shorter form. Their bytes are therefore different from the output of `build`.
+
 ## Make your own
 
 `build` makes the same bytes, in Node or a browser, with no dependency. The same description always gives the same bytes: no clock, no random number.
