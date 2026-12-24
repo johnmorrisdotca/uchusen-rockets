@@ -1,4 +1,4 @@
-// Works out the flight paths and writes them to src/flightpath/tracks. What the fits found is kept in scripts/flightpath/fitted, so a second run only flies them again.
+// Calculates the flight paths and writes them to src/flightpath/tracks. What the fits found is kept in scripts/flightpath/fitted, so a second run only flies them again.
 //   node scripts/make-flightpaths.ts starship-flight-16            write one flight again from its kept fit
 //   node scripts/make-flightpaths.ts starship-flight-16 --fit      fit it afresh (about half a minute); --fit=climb, back or descent for one part
 //   node scripts/make-flightpaths.ts starship-flight-16 --fit --again   fit it again, starting from its kept fit

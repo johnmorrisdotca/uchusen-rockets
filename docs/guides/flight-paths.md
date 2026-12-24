@@ -2,7 +2,7 @@
 title: Flight paths
 section: how-to
 order: 8
-description: Where the stack, the booster and the ship of each Starship flight were at any second, from the pad to the landing or the moment of loss, and which figures are recorded, planned or calculated.
+description: Position, height, speed and attitude of the booster and the ship at any second of each Starship flight. Heights and speeds are marked as recorded, planned or calculated.
 ---
 
 The `flightpath` entry has the paths of Starship's 16 test flights and of one Falcon 9 landing on a drone ship. For any second of a flight, it returns the position, height, speed, direction and attitude of each craft, and how many engines are burning. It also returns what the height and speed are based on.
@@ -74,7 +74,7 @@ console.log(ship.phase, path.tracks.ship?.ending);
 
 | `basis` | When |
 | --- | --- |
-| `recorded` | Between webcast readings that are at most 25 seconds apart, and within half a second of an event whose flown time is reported |
+| `recorded` | Between webcast readings of the height or the speed that are at most 25 seconds apart, and within half a second of an event whose flown time is reported |
 | `planned` | Within half a second of an event that has only the time published before the launch |
 | `calculated` | Everywhere else. The thrust, gravity and air between the known points give the height and speed |
 
@@ -84,7 +84,7 @@ Each event in `path.events` has its own `basis` and a `source`: the page its tim
 
 ## What is known and what is assumed
 
-Flights 11 to 16 have readings of height and speed from the webcast, about one a second while the picture shows them. They have none for the booster for 50 to 75 seconds after stage separation. The other flights have a few reported heights or none. Every flight also has the times of its events, and every Starship flight has a published orbit, which in most cases is an estimate.
+Flights 11 to 16 have readings of height and speed from the webcast, about one a second while the picture shows them. There is none of the booster for 50 to 75 seconds after stage separation, and none of the ship's height for about 4.5 minutes. On flights 11 to 15 the booster's speed is not shown for its last 5 to 38 seconds. The other flights have a few reported heights or none. Every flight also has the times of its events, and every Starship flight has a published orbit, which in most cases is an estimate.
 
 Each path is calculated so that it passes through the known points and ends as reported. Where that was not enough, something had to be assumed:
 
@@ -114,7 +114,7 @@ On flights 3 and 9 the lowest point of the ship's orbit was also changed, so tha
 
 ## How accurate it is
 
-- **Flights 11 to 16:** the path is within 101 km/h and 1.2 km of every webcast reading. Below a height of 10 km it is within 0.4 km. The readings themselves are in whole kilometres above that height.
+- **Flights 11 to 16:** the path is within 101 km/h and 1.2 km of the readings it was fitted to. They are all the readings of the first 640 seconds, and one every 20 seconds after that. Compared with all 9,621 readings, the largest differences are 110 km/h and 1.2 km. Below a height of 10 km the path is within 0.4 km. Above it the webcast shows whole kilometres only.
 - **Flights 1 to 10:** the path is within 1.6 km of every reported height. Between those heights there is nothing to compare it with, so its error is not known.
 - **Where a flight ends:** a craft that was caught ends at the tower's arms. For the others, see the table above.
 
@@ -128,4 +128,4 @@ Use the paths for pictures, teaching and comparison. They are not tracking data.
 
 The result is stored as points with a cubic curve between them. A long coast in orbit is stored as one point, and the rest of it is calculated when the flight loads. That takes a few milliseconds. All 17 flights together are about 74 KB gzipped, and a page loads only the flights it asks for.
 
-The times and orbits come from SpaceX, Jonathan's Space Report, GCAT, Wikipedia and Spaceflight Now. Each event's `source` names its page. The webcast readings come from the MIT-licensed [flight-replay](https://github.com/egnaro9/flight-replay) project. [NOTICE.md](../../NOTICE.md) has the licences.
+The times and orbits come from SpaceX, Jonathan's Space Report, GCAT, Wikipedia and Spaceflight Now. Each event's `source` names its page. The webcast readings come from the MIT-licensed [flight-replay](https://github.com/egnaro9/flight-replay) project, which read them from the picture. SpaceX has not published them as data. [NOTICE.md](../../NOTICE.md) has the licences.
