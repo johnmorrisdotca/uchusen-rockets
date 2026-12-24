@@ -603,10 +603,10 @@ export class UchusenLaunch extends Base {
       Object.assign(this.state, { latitude, longitude, height: Math.max(4, this.state.height + gone[1]), base: Math.max(0, this.state.base + gone[1]), engines: 0 });
       hand = { state: this.state, pose: { fins: 0, finsOut: 0, legs: 0 }, shot: null, tall: BACK * broken.wide * ease(0, 1.2, this.since), arms: 0, dust: null, legs: null, lost: lostAt(broken, this.since) };
     }
-    // it makes room for the score, at the side or on a phone over it, and on a phone for the lever and the small picture too
+    // it makes room for the score, at the side or on a phone over it, and for what else lies on the picture
     const at = SCORE_AT[broken ? "lost" : "orbit"];
     const room = this.result ? ease(at - 0.6, at + 0.6, this.since) : 0;
-    const aside = width <= 480 ? { x: -0.07, y: (broken ? 0.24 : 0.36) * room - 0.03 * (1 - room), wide: 1.25 + 0.35 * room } : { x: (-room * Math.min(430, width * 0.6)) / (2 * width), y: 0, wide: 1 + 0.2 * room };
+    const aside = width <= 480 ? { x: -0.07, y: (broken ? 0.24 : 0.36) * room - (height <= 340 ? 0.06 : 0.03) * (1 - room), wide: 1.25 + 0.35 * room } : { x: (-room * Math.min(430, width * 0.6)) / (2 * width), y: -0.09 * room, wide: 1 + 0.4 * room };
     view.draw(this.line!, t, 1, { follow, camera: this.camera, reader: this.reader, kept: false, hand, aside }, now);
   }
 
