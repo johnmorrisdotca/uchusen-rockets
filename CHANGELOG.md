@@ -8,6 +8,8 @@
 - Added Buran, alone and on Energia, in line, thick-line and painted looks. ブランを追加しました。単独の姿と、エネルギアに載せた姿があり、どちらも、細い線、太い線、塗装の3つの見た目があります。
 - Added eight craft that land on the Moon, each in line, thick-line and painted looks: Surveyor, Luna 9 (open on the Moon and in flight), Lunokhod 1 (alone and on Luna 17's stage), Chang'e 5, Vikram and SLIM, and two that have not flown yet, Blue Moon Mark 1 and Starship HLS. No Starship HLS has been built, so it is drawn from its maker's pictures. 月に着陸する探査機と宇宙船を8種類追加しました。どれも、細い線、太い線、塗装の3つの見た目があります。サーベイヤー、ルナ9号（月面で開いた姿と、飛行中の姿）、ルノホート1号（単独の姿と、ルナ17号の着陸段に載った姿）、嫦娥5号、ヴィクラム、SLIM と、まだ飛んでいない Blue Moon Mark 1、Starship HLS です。Starship HLS は実物がまだないため、メーカーの画像をもとに描いています。
 - Fixed: the covers on Energia's boosters are nearly as pale as the boosters, and its front fitting stands where Buran's front joint is, as photographs show. 修正：エネルギアのブースターのカバーを、写真のとおり、ブースターに近い明るい色にしました。前の取り付け金具も、ブランの前の結合部がある位置に移しました。
+- Fixed: the poster keeps the shape of A1 paper, however many craft are on it. 修正：ポスターに載せる機体が増えても、A1の用紙と同じ形になるようにしました。
+- Fixed: the note about the thickness of the painted Earth's air was behind the rocket. It is now in front of it. 修正：地球の大気の厚さについての説明が、ロケットの後ろに隠れないようにしました。
 
 ## [0.47.0] - 2026-12-24
 
