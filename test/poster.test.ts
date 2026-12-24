@@ -58,9 +58,10 @@ test("a label carries the height and its unit, and the words that go with a figu
   const webb = posterCraft().find((one) => one.name === "James Webb Space Telescope");
   assert.equal(webb?.height, "4.8 m");
   assert.equal(heightLabel({ value: 146.3, source: "x", brief: "approximately" } as never), "146.3 m");
+  assert.equal(heightLabel({ value: 0.773176, source: "x" } as never), "0.77 m");
   assert.equal(heightLabel({ value: null, source: null } as never), "No source");
   for (const one of posterCraft()) assert.ok(one.height.length <= 12, `${one.name}: ${one.height}`);
   // a cell is never narrower than the longest line of its label
   const long = { ...posterCraft()[0], name: "Short", height: "123456789012 m" };
-  assert.ok(cellOf(long, 3.2) >= long.height.length * 4.6);
+  assert.ok(cellOf(long, 3.2) >= long.height.length * 5);
 });

@@ -44,7 +44,9 @@ const MARK: Record<MakerId, string> = {
 const PAD = 28;
 const GAP = 4;
 const MIN_CELL = 36;
-const LABEL = 102;
+const LABEL = 110;
+/** How far down every other label stands, so that a wide one can reach under its neighbours. */
+const LOWER = 48;
 
 export interface PosterCopy {
   title: string;
@@ -77,9 +79,9 @@ export interface PosterCraft {
   flight: string;
 }
 
-/** A craft's height for its label on the sheet: the number and its unit. What a figure says beside the number belongs on the craft's card, not under a drawing. A craft with no number gives the figure's own words. */
+/** A craft's height for its label on the sheet: the number, to the centimetre, and its unit. What a figure says beside the number belongs on the craft's card, not under a drawing. A craft with no number gives the figure's own words. */
 export const heightLabel = (figure: Parameters<typeof figureWords>[0]): string => {
-  if (figure && figure.value !== null) return typeof figure.value === "number" ? `${figure.value} m` : figure.value;
+  if (figure && figure.value !== null) return typeof figure.value === "number" ? `${Number(figure.value.toFixed(2))} m` : figure.value;
   return figureWords(figure, " m");
 };
 
@@ -151,7 +153,7 @@ const wrapName = (name: string): string[] => {
 };
 
 /** A craft's cell on the sheet: its width at the scale, with a little room, and never narrower than its name or the least a cell may be. */
-export const cellOf = (craft: PosterCraft, unit: number): number => Math.max(MIN_CELL, craft.widthM * unit + 4, Math.max(craft.height.length, ...wrapName(craft.name).map((line) => line.length)) * 4.6);
+export const cellOf = (craft: PosterCraft, unit: number): number => Math.max(MIN_CELL, craft.widthM * unit + 4, Math.max(craft.height.length, ...wrapName(craft.name).map((line) => line.length)) * 5);
 
 /**
  * Rows of craft, shortest first, each row staying within the sheet. A row takes the next craft until the next one would pass the width.
@@ -303,7 +305,7 @@ export function posterSvg(copy: PosterCopy = ENGLISH, look: LookName = "painted"
       }
       parts.push(`<rect x="${x + cell / 2 - 4}" y="${base + 4}" width="8" height="8" rx="2" fill="${MARK[one.maker]}"/>`);
       const lines = wrapName(one.name);
-      const stagger = index % 2 === 1 ? 40 : 0;
+      const stagger = index % 2 === 1 ? LOWER : 0;
       const nameTop = base + 16 + stagger;
       const nameLines = lines.map((line, lineIndex) => `<tspan x="${x + cell / 2}" dy="${lineIndex === 0 ? 0 : 9}">${escapeXml(line)}</tspan>`).join("");
       const flight = one.flight ? `<tspan x="${x + cell / 2}" dy="10">${escapeXml(one.flight)}</tspan>` : "";
