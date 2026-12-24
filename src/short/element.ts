@@ -1,8 +1,7 @@
 // <uchusen-short>: a short part of a real flight with one goal, flown by hand. The flying is <uchusen-land>'s or <uchusen-launch>'s: this puts the right one in its place with its start, and judges what was measured.
 import "../land/element.ts";
-import "../launch/element.ts";
 import type { LandState, UchusenLand } from "../land/element.ts";
-import type { LaunchState, UchusenLaunch } from "../launch/element.ts";
+import { type LaunchState, SPEEDS, type UchusenLaunch } from "../launch/element.ts";
 import { ASSISTS, bestLevel, keepLevel } from "./kept.ts";
 import { type Bars, type Level, levelOf } from "./levels.ts";
 import { missionOf, type ShortMission, type ShortMissionId } from "./missions.ts";
@@ -124,6 +123,11 @@ export class UchusenShort extends Base {
 
   get assist(): ShortAssist {
     return ASSISTS.find((one) => one === this.getAttribute("assist")) ?? "both";
+  }
+
+  /** How many times faster than real a launch flies. */
+  get speed(): number {
+    return SPEEDS.find((one) => String(one) === this.getAttribute("speed")) ?? 2;
   }
 
   get playing(): boolean {

@@ -21,9 +21,11 @@ export interface FlightPage {
   defaults: Readonly<Record<string, string>>;
   /** Paragraphs whose words follow a choice: the paragraph's id, and that choice. */
   follow: Readonly<Record<string, string>>;
+  /** What else the page says, after each change. */
+  also?(language: "en" | "ja"): void;
 }
 
-export function flightPage({ id, words, guide, choices, defaults, follow }: FlightPage): void {
+export function flightPage({ id, words, guide, choices, defaults, follow, also }: FlightPage): void {
   const flight = get<Flight>(id);
   const names = Object.keys(choices);
   const address = createAddressState({ defaults: { ...defaults } });
@@ -50,6 +52,7 @@ export function flightPage({ id, words, guide, choices, defaults, follow }: Flig
     go.textContent = word(flight.playing ? "ldPause" : "ldStart");
     again.textContent = word("ldAgain");
     get<HTMLAnchorElement>("guide").href = `docs/${language === "ja" ? "ja/" : ""}guides/${guide}.html`;
+    also?.(language);
   };
 
   for (const name of names) {

@@ -22,6 +22,8 @@ export interface Moved {
   slides: readonly [east: number, south: number];
   /** Kilograms at the start. */
   start: number;
+  /** What a source gives of the real landing. */
+  real?: Landing["real"];
 }
 
 const REAL = "falcon-9-starlink-2019";
@@ -80,7 +82,7 @@ export function movedWay(real: FlightPath, { id, liftoff, pad, at, aside, slides
 
 /** The landing of a moved flight: the same stage, engine and air as on the flight that it is taken from. */
 export function movedLanding(moved: Moved): Given {
-  const landing: Landing = { ...landingOf("falcon-9", moved.ship), id: moved.id, start: moved.start, burn: 0 };
+  const landing: Landing = { ...landingOf("falcon-9", moved.ship), id: moved.id, start: moved.start, real: moved.real ?? {}, burn: 0 };
   return { landing, load: async () => Promise.all([loadFlightPath(REAL).then((real) => movedWay(real, moved, landing.from)), drawn("falcon-9", moved.variant, moved.ship)]) };
 }
 

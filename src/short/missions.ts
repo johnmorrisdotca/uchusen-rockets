@@ -1,5 +1,6 @@
 // The short missions: parts of real flights, each with one goal and three levels. A new one is one more record here, and its words in `words.ts`.
 import type { SourceId } from "../data/sources.ts";
+import type { FlightPathId } from "../flightpath/catalogue.ts";
 import type { Given } from "../land/element.ts";
 import type { GivenLaunch } from "../launch/element.ts";
 import type { Levels } from "./levels.ts";
@@ -14,6 +15,8 @@ export interface ShortMission {
   date: string;
   /** What is flown, one after the other. Its level is that of the worst of them. */
   flights: readonly Flight[];
+  /** Where the whole real flight can be watched, if this package has its path. */
+  path?: FlightPathId;
   /** Where it ends. */
   ends: "ship" | "pad" | "arms" | "orbit";
   levels: Levels;
@@ -37,6 +40,7 @@ export const MISSIONS = [
   {
     id: "sixty",
     date: "2019-11-11",
+    path: "falcon-9-starlink-2019",
     flights: [{ land: realLanding("falcon-9") }],
     ends: "ship",
     levels: [{}, { distance: 10 }, { distance: 3, speed: kmh(8) }],
@@ -45,6 +49,7 @@ export const MISSIONS = [
   {
     id: "last-push",
     date: "2019-11-11",
+    path: "falcon-9-starlink-2019",
     flights: [{ launch: { id: "last-push", from: 164 } }],
     ends: "orbit",
     levels: [{}, { round: 130_000 }, { round: 100_000 }],
@@ -53,6 +58,7 @@ export const MISSIONS = [
   {
     id: "to-spare",
     date: "2019-11-11",
+    path: "falcon-9-starlink-2019",
     flights: [{ launch: { id: "to-spare" } }],
     ends: "orbit",
     levels: [{}, { left: 5_000 }, { left: 6_500 }],
@@ -70,16 +76,17 @@ export const MISSIONS = [
   {
     id: "two-at-once",
     date: "2019-04-11",
+    path: "falcon-heavy-arabsat-6a",
     flights: [{ land: sideLanding("side-left") }, { land: sideLanding("side-right") }],
     ends: "pad",
     levels: [{ distance: PAD_RADIUS }, { distance: 12 }, { distance: 4 }],
-    sources: ["wikipedia-arabsat-6a", "wikipedia-lz"],
+    sources: ["wikipedia-arabsat-6a"],
   },
   {
     id: "bullseye",
     date: "2016-01-17",
     // about 280 km southwest of Vandenberg (universe-today-jason-3)
-    flights: [{ land: movedLanding({ id: "falcon-9-jason-3", variant: "v1.1", liftoff: "2016-01-17T18:42:18Z", pad: [34.632, -120.611], at: [32.85, -122.76], ship: "jrti", aside: [180, -140], slides: [0, 0], start: 34_000 }) }],
+    flights: [{ land: movedLanding({ id: "falcon-9-jason-3", variant: "v1.1", liftoff: "2016-01-17T18:42:18Z", pad: [34.632, -120.611], at: [32.85, -122.76], ship: "jrti", aside: [180, -140], slides: [0, 0], start: 34_000, real: { distance: { value: 1.3, source: "universe-today-jason-3" } } }) }],
     ends: "ship",
     levels: [{}, { distance: 5 }, { distance: 1.3 }],
     sources: ["universe-today-jason-3"],
@@ -104,6 +111,7 @@ export const MISSIONS = [
   {
     id: "arms",
     date: "2024-10-13",
+    path: "starship-flight-5",
     flights: [{ land: realLanding("super-heavy") }],
     ends: "arms",
     levels: [{}, { distance: 2.5 }, { distance: 1, speed: kmh(6) }],
@@ -115,12 +123,13 @@ export const MISSIONS = [
     // no source read says where the ship lay: it is put to the east, where the flight went
     flights: [{ land: movedLanding({ id: "falcon-9-flight-26", variant: "ft", liftoff: "2016-06-15T14:29:00Z", pad: CAPE, at: [28.2, -73.8], ship: "ocisly", aside: [0, 0], slides: [0, 0], start: 29_600 }) }],
     ends: "ship",
-    levels: [{}, { left: 600 }, { left: 1_200 }],
+    levels: [{}, { left: 700 }, { left: 1_400 }],
     sources: ["universe-today-flight-26"],
   },
   {
     id: "flip",
     date: "2026-12-22",
+    path: "starship-flight-16",
     flights: [{ land: realLanding("starship") }],
     ends: "arms",
     levels: [{}, { distance: 2.5 }, { distance: 1, speed: kmh(6) }],

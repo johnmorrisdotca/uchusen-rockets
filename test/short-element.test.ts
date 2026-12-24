@@ -126,7 +126,7 @@ describe("a short mission on the page", () => {
 
   test("another mission or help takes its place, and what is not known is the first", async () => {
     const { short, told, player } = await open({ mission: "nothing", assist: "nothing" });
-    assert.deepEqual([short.mission, short.assist], ["jacklyn", "both"]);
+    assert.deepEqual([short.mission, short.assist, short.speed], ["jacklyn", "both", 2]);
     short.setAttribute("assist", "power");
     assert.deepEqual([player().getAttribute("assist"), told.at(-1)!.assist], ["power", "power"]);
     short.setAttribute("mission", "to-spare");

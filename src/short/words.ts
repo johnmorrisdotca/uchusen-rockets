@@ -17,13 +17,13 @@ const PAD = { en: "It starts on the pad, with the published masses.", ja: "発�
 
 export const MISSION_WORDS: Readonly<Record<Language, Readonly<Record<ShortMissionId, MissionWords>>>> = {
   en: {
-    jacklyn: { name: "New Glenn on Jacklyn", goal: "Land the first stage near the middle of the barge.", real: "The first stage of the second New Glenn landed on Jacklyn, about 600 km off the coast. It was the first landing of a New Glenn.", start: "Judged start: no record of the path was found, so the height, speed and mass are estimates." },
-    sixty: { name: "Sixty satellites, one booster", goal: "Land the first stage near the middle of the drone ship.", real: "This booster was on its fourth flight. It launched 60 satellites, then landed on the drone ship Of Course I Still Love You.", start: PATH.en },
+    jacklyn: { name: "New Glenn on Jacklyn", goal: "Land the first stage near the centre of the barge.", real: "The first stage of the second New Glenn landed on Jacklyn, about 600 km off the coast. It was the first landing of a New Glenn.", start: "Judged start: no record of the path was found, so the height, speed and mass are estimates." },
+    sixty: { name: "Sixty satellites, one booster", goal: "Land the first stage near the centre of the drone ship.", real: "This booster was on its fourth flight. It launched 60 satellites, then landed on the drone ship Of Course I Still Love You.", start: PATH.en },
     "last-push": { name: "The last push", goal: "Fly the second stage to orbit, and make the orbit as round as you can.", real: "The second stage was planned to burn from 2:44 to 8:49. After one more burn of 2 seconds, it let its 60 satellites go 298 to 300 km up.", start: PATH.en },
     "to-spare": { name: "Propellant to spare", goal: "Fly from the pad to orbit, and save as much propellant as you can.", real: "The real rocket took 60 satellites, 15,600 kg, to orbit. No source that we read says how much propellant was left.", start: PAD.en },
     "first-ship": { name: "The first one on a ship", goal: "Set the first stage down gently and upright on the drone ship.", real: "The first stage landed on Of Course I Still Love You, 300 km off Florida. No rocket stage had landed on a ship before.", start: "Judged start: the fall of a Falcon 9 of 2019, moved to this flight's ship." },
-    "two-at-once": { name: "Two at once", goal: "Land both side boosters, one after the other, near the middle of their pads.", real: "Both side boosters came back and landed on their pads at Cape Canaveral. The centre core landed on a drone ship.", start: PATH.en },
-    bullseye: { name: "The bullseye", goal: "Land as near the middle of the drone ship as you can.", real: "The real first stage came down 1.3 m from the middle. Then one leg did not lock, and it tipped over.", start: "Judged start: the fall of a Falcon 9 of 2019, moved to this flight's ship." },
+    "two-at-once": { name: "Two at once", goal: "Land both side boosters, one after the other, near the centre of their pads.", real: "Both side boosters came back and landed on their pads at Cape Canaveral. The centre core landed on a drone ship.", start: PATH.en },
+    bullseye: { name: "The bullseye", goal: "Land as near the centre of the drone ship as you can.", real: "The real first stage came down 1.3 m from the centre. Then one leg did not lock, and it tipped over.", start: "Judged start: the fall of a Falcon 9 of 2019, moved to this flight's ship." },
     slide: { name: "Stop the slide", goal: "Stop the sideways slide before the legs touch the deck.", real: "The real first stage was lost. A valve had stuck, so it reached the ship moving sideways too fast, and tipped over.", start: "Judged start: the fall of a Falcon 9 of 2019, moved to this flight's ship. We chose the slide." },
     eight: { name: "Eight engines", goal: "Reach orbit, although one of the nine engines stops after 79 seconds.", real: "One of the nine engines stopped after 79 seconds. The other eight burned longer, and the Dragon spacecraft reached orbit. A small second satellite was left too low, and was lost.", start: "It starts on the pad. You fly the Falcon 9 of 2019 with its 60 satellites, not the smaller one of 2012." },
     arms: { name: "Into the arms", goal: "Bring Super Heavy down between the arms of the launch tower.", real: "On the fifth Starship flight, a launch tower caught a returning booster for the first time.", start: PATH.en },
@@ -59,7 +59,7 @@ export const WORDS = {
     speed: "touchdown at {v} or slower",
     "speed-arms": "caught at {v} or slower",
     side: "sideways at {v} or slower",
-    distance: "within {v} of the middle",
+    distance: "within {v} of the centre",
     tilt: "leaning {v} or less",
     left: "{v} of propellant left",
     low: "lowest point {v} up or more",
@@ -67,8 +67,9 @@ export const WORDS = {
     strain: "air load {v} or less",
     "real-bar": "as near as the real one",
     "is-speed": "Speed at touchdown",
+    "is-speed-arms": "Speed at the catch",
     "is-side": "Sideways",
-    "is-distance": "From the middle",
+    "is-distance": "From the centre",
     "is-tilt": "Lean",
     "is-left": "Propellant left",
     "is-low": "Lowest point",
@@ -96,6 +97,7 @@ export const WORDS = {
     strain: "空気の力{v}以下",
     "real-bar": "実際の着陸と同じ近さ",
     "is-speed": "着いたときの速さ",
+    "is-speed-arms": "キャッチのときの速さ",
     "is-side": "横の速さ",
     "is-distance": "中心からの距離",
     "is-tilt": "傾き",
@@ -114,9 +116,15 @@ export const levelText = (level: Level, language: Language): string => say(langu
 const VALUES: Readonly<Record<Measure, (value: number, language: Language) => string>> = { speed: paceText, side: paceText, distance: metresText, tilt: degreesText, left: kiloText, low: pointText, round: pointText, strain: partText };
 export const valueText = (key: Measure, value: number, language: Language): string => VALUES[key](value, language);
 
+/** The words for a measure at the place where a mission ends. */
+const at = (key: Measure, ends: ShortMission["ends"]): Measure | "speed-arms" => (key === "speed" && ends === "arms" ? "speed-arms" : key);
+
+/** What was measured, with its name. */
+export const measureText = (key: Measure, values: readonly number[], { ends }: ShortMission, language: Language): string => `${say(language, `is-${at(key, ends)}`)} ${values.map((value) => valueText(key, value, language)).join(" / ")}`;
+
 /** What a level asks for, in one line. */
 export function barsText({ id, ends, levels }: ShortMission, level: 1 | 2 | 3, language: Language): string {
-  const asks = (Object.entries(levels[level - 1]!) as [Measure, number][]).map(([key, bar]) => say(language, key === "speed" && ends === "arms" ? "speed-arms" : key, valueText(key, bar, language)));
+  const asks = (Object.entries(levels[level - 1]!) as [Measure, number][]).map(([key, bar]) => say(language, at(key, ends), valueText(key, bar, language)));
   // the one figure of a real landing that a source gives
   if (id === "bullseye" && level === 3) asks.push(say(language, "real-bar"));
   return (level === 1 ? [say(language, `ends-${ends}`)] : asks).join(say(language, "and"));
