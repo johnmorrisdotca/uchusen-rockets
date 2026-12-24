@@ -2784,6 +2784,7 @@ export class RocketViewer {
       part.holder.traverse((node) => {
         (node as Mesh).geometry?.dispose();
         if (node instanceof LineSegments2) (node.material as Material).dispose();
+        if (node instanceof SkinnedMesh) node.skeleton.dispose();
       });
       part.model?.traverse((node) => {
         if (!(node instanceof Mesh)) return;
