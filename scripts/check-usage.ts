@@ -165,6 +165,11 @@ await step("node-air", () => {
   if (out !== want) throw new Error(`unexpected output: ${out}`);
 });
 
+await step("node-flight", () => {
+  const out = execFileSync(process.execPath, [join(examples("node"), "flight.mjs")], { cwd: usage, encoding: "utf8" }).trim();
+  if (!/^T\+0 s Liftoff 0\.1 km 0 km\/h 0 recorded\n[\s\S]*\nT\+488 s Ship's engines cut off 162\.6 km 26546 km\/h 0 recorded\n[\s\S]*\ncaught at 81141 s$/.test(out)) throw new Error(`unexpected output: ${out}`);
+});
+
 await step("typescript", () => {
   writeFileSync(join(examples("typescript"), "tsconfig.json"), JSON.stringify({ compilerOptions: { target: "ES2022", module: "esnext", moduleResolution: "bundler", strict: true, noEmit: true, lib: ["es2023", "dom", "dom.iterable"], types: [], skipLibCheck: true }, include: ["index.ts"] }));
   sh(process.execPath, [require.resolve("typescript/bin/tsc"), "-p", join(examples("typescript"), "tsconfig.json")], usage);
@@ -307,6 +312,7 @@ const FILES: Record<string, string[]> = {
   "node/transfer.mjs": ["docs/guides/flight-physics.md", "docs/guides/ja/flight-physics.md"],
   "node/attitude.mjs": ["docs/guides/flight-physics.md", "docs/guides/ja/flight-physics.md"],
   "node/air.mjs": ["docs/guides/flight-physics.md", "docs/guides/ja/flight-physics.md"],
+  "node/flight.mjs": ["docs/guides/flight-paths.md", "docs/guides/ja/flight-paths.md"],
 };
 const normal = (text: string) => text.replace(/\r\n/g, "\n").trim();
 for (const [file, places] of everything ? Object.entries(FILES) : []) {
