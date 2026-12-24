@@ -152,7 +152,7 @@ The Sun was only just rising at the real catch. So that you can see the arms and
 | Engines: 13, each with 230 tonnes of thrust at sea level, 327 s there and 347 s in space | Wikipedia, SpaceX Raptor and SpaceX Super Heavy |
 | Mass without propellant: 275,000 kg | Wikipedia, SpaceX Super Heavy |
 | Least power: three engines at 40% each | no source |
-| Mass at the start: 340,000 kg | no source: what the real burn takes by these figures, and about 17,000 kg more |
+| Mass at the start: 340,000 kg | no source: the mass without propellant, plus what the real burn takes by these figures, plus about 17,000 kg more |
 | The size of the arms and the height of their rails | no source: as this package draws the tower, judged from photographs |
 | How far the arms open, when they close and how hard they can be hit | no source: this package's own choice |
 | How bright the picture is, the colour of the arms and their lamps | no source: this package's own choice |
@@ -181,7 +181,7 @@ The arms, their closing and the height are those of the Super Heavy catch. The p
 | Mass without propellant: 100,000 kg | Wikipedia, SpaceX Starship (spacecraft), for the first ships. It has no figure for this one |
 | How hard the air holds the ship while it lies | fitted, with the real path, to the speed and height read off the webcast |
 | Least power: one engine at 40% | no source |
-| Mass at the start: 127,000 kg | no source: what the real burn takes by these figures, about 11,000 kg, and 16,000 kg more |
+| Mass at the start: 127,000 kg | no source: the mass without propellant, plus what the real burn takes by these figures, about 11,000 kg, plus 16,000 kg more |
 | When the flip starts and how fast it is, how far the ship tips, how fast the engines answer, the limits and the points | no source: this package's own choice |
 
 ## The New Glenn landing
@@ -194,10 +194,10 @@ One engine lands the stage, as it did the real one. With an empty stage its leas
 | --- | --- |
 | Gravity, the turning of the Earth, the air at each height | [Flight physics](flight-physics.md) |
 | The landing burn: one engine, from 8 min 27 s to the landing at 9 min 9 s | NASA, Important Launch Milestones for NASA's ESCAPADE, 13 November 2025. It calls all its times approximate |
-| Engine: 2,446 kN at sea level, 340 s in space, least power 40% | Wikipedia, BE-4. The engine has been made stronger since |
-| Engine at sea level: 310 s | no source: an estimate |
+| Engine: 2,446 kN at sea level, specific impulse 340 s in space, least power 40% | Wikipedia, BE-4. The engine has been made stronger since |
+| Specific impulse at sea level: 310 s | no source: an estimate |
 | Mass without propellant: 100,000 kg | no source: what one engine at its least power holds up |
-| Mass at the start: 130,000 kg | no source: what the burn takes by these figures, and about 10,000 kg more |
+| Mass at the start: 130,000 kg | no source: the mass without propellant, plus what the burn takes by these figures, plus about 10,000 kg more |
 | Height, speed and place at the start | no source: an estimate, chosen so that the computer's burn takes as long as the real one |
 | Where the ship was | about 604 km off the coast: Wikipedia, New Glenn. No source says in which direction: it is put straight east |
 | The free deck, its height of 4.6 m over the sea, and the house at its bow | measured from photographs, as this package draws the ship |
