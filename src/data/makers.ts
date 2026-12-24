@@ -122,6 +122,8 @@ export const MADE_BY: Readonly<Record<string, MadeBy>> = {
   "change-5": { maker: "china", madeBy: { value: "China Academy of Space Technology", source: "eoportal-change-5" } },
   vikram: { maker: "india", madeBy: { value: "ISRO", source: "isro-chandrayaan-3" } },
   slim: { maker: "japan", madeBy: { value: "JAXA", source: "jaxa-slim" } },
+  "blue-moon-mark-1": { maker: "blue-origin", madeBy: { value: "Blue Origin", source: "blue-origin-blue-moon-mark-1" } },
+  "starship-hls": { maker: "spacex", madeBy: { value: "SpaceX, for NASA", source: "nasa-hls-2028" } },
   "sputnik-1": { maker: "ussr", madeBy: { value: "USSR", source: "nasa-history-sputnik-chronology", note: "NASA's chronology lists Sputnik 1 as a launch of the USSR. It names no design bureau." } },
   "fleet-ship-01": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
   "fleet-atc": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },

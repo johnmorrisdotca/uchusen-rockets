@@ -10,6 +10,8 @@ const LANDERS: readonly [keyof typeof ROCKETS, number | null, number | null, num
   ["luna-9", 1.12, 1.6, 1.15, 1.12, "ussr"],
   ["vikram", null, 2, 2.63, 2.84, "india"],
   ["slim", 2.4, 2.7, 2.7, 2.4, "japan"],
+  ["blue-moon-mark-1", 8.05, 3.08, 4.5, 7.9, "blue-origin"],
+  ["starship-hls", 52, 9, 13.73, 52, "spacex"],
 ];
 
 for (const [id, height, width, breadth, top, maker] of LANDERS) {

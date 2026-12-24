@@ -17,7 +17,7 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
     "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu", "fleet-samples",
   ],
   "crew-capsule": ["apollo-soyuz", "gemini", "mercury", "freedom-7", "orion", "starliner", "soyuz-ms", "shenzhou"],
-  lander: ["lunar-module", "viking-lander", "surveyor", "luna-9", "lunokhod-1", "change-5", "vikram", "slim"],
+  lander: ["lunar-module", "viking-lander", "surveyor", "luna-9", "lunokhod-1", "change-5", "vikram", "slim", "blue-moon-mark-1", "starship-hls"],
   probe: ["voyager", "juno", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper"],
   satellite: ["starlink", "lageos", "explorer-1", "vanguard-1", "sputnik-1"],
   "space-telescope": ["hubble", "jwst", "roman"],

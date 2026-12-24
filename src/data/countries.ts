@@ -102,6 +102,8 @@ export const ROCKET_COUNTRIES: Readonly<Record<string, Figure<CountryCode>>> = {
   "change-5": { value: "CN", source: "nssdca-change-5" },
   vikram: { value: "IN", source: "isro-chandrayaan-3", note: "ISRO's own lander." },
   slim: { value: "JP", source: "jaxa-slim", note: "JAXA's own lander." },
+  "blue-moon-mark-1": us("nasa-blue-moon-mark-1-tests", "Built by Blue Origin, of the United States."),
+  "starship-hls": us("wikipedia-spacex", SPACEX),
   "explorer-1": us("nasa-explorer-1-fast-facts", "NASA's page for the first United States satellite."),
   n1: blank("Its source names the USSR. The Soviet Union is not one of the ISO 3166-1 codes this package lists.", "Soviet Union"),
   "titan-ii-glv": us("wikipedia-titan-ii-glv"),
