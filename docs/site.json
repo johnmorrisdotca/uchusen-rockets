@@ -13,6 +13,7 @@
   "entries": {
     ".": { "en": "Rockets, variants, parts and the fit check", "ja": "ロケット・型式・部品・適合チェック" },
     "./build": { "en": "Build a mesh and a drawing", "ja": "メッシュと図面を作る" },
+    "./craft": { "en": "Add a craft of your own", "ja": "自分の機体を加える" },
     "./journey": { "en": "Journey mode: transfers, launch windows and flip-and-burn trips", "ja": "ジャーニーモード：ホーマン遷移・打ち上げ窓・フリップ＆バーンの旅" },
     "./physics": { "en": "Flight physics: orbits, gravity from a scene's bodies, propagation, the rocket equation, burns, transfers, attitude and the air", "ja": "飛行の物理：軌道、天体の重力、時間を進める計算、ロケット方程式、噴射、軌道の乗り換え、姿勢、大気" },
     "./flightpath": { "en": "Real flights, from the pad to the landing: where the craft was at any second", "ja": "実際の飛行の道すじ：発射台から着陸まで、どの時刻に機体がどこにいたか" },

@@ -4,6 +4,8 @@
 
 - Watch a Falcon Heavy fly: Arabsat-6A, of April 2019, with four craft to follow. Both side boosters come down on their landing pads side by side, the centre core lands on its drone ship and the upper stage goes on to orbit. The path is calculated from published times and places. ファルコンヘビーの飛行を見られるようになりました。2019年4月の Arabsat-6A の打ち上げで、4つの機体を追いかけられます。サイドブースター2本は、並んだ着陸地点に同時に降ります。中央コアはドローン船に着陸し、上段は軌道に向かいます。道すじは、公開された時刻と場所から計算したものです。
 - The ground round the launch pads in the flight view now has its true shape and reaches further. Before, the photographs were squeezed from north to south. 飛行の画面で、発射台のまわりの地面が正しい形になり、より遠くまで写るようになりました。これまでは、写真が南北に縮んでいました。
+- Add a craft of your own: `addCraft`, from the new `craft` entry, takes a craft that you describe in code. The same element then shows it, in the same three looks, beside real rockets at true size. `standRocket` puts a real rocket at any place on it, and a part can swing out and turn. 自分の機体を加えられるようになりました。新しい `craft` エントリーの `addCraft` に、コードで書いた機体を渡すと、同じ要素、同じ3つの見た目で表示でき、本物のロケットと実寸で並べられます。`standRocket` を使うと、機体の好きな場所に本物のロケットを立てられます。部品を開いたり、回したりすることもできます。
+- Fixed: a close look set with `lookAt` keeps its place when the picture changes size, for example when you turn a phone. 修正：スマートフォンの向きを変えるなどして画像の大きさが変わっても、`lookAt` で決めたカメラの位置が変わらなくなりました。
 
 ## [0.48.0] - 2026-12-24
 
