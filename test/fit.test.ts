@@ -112,3 +112,10 @@ test("Falcon Heavy's boosters stand beside its core; Dragon's versions are diffe
   assert.equal(check({ rocket: "grasshopper" }).variant?.status, "test-vehicle");
   assert.equal(check({ rocket: "grasshopper" }).size?.height, 32);
 });
+
+test("a part's sourced size is its own rocket's, also where two rockets have a variant of one name", () => {
+  const sourced = (id: string) => PART_ENTRIES.find(({ record }) => record.id === id)?.record.sourced;
+  assert.equal(sourced("skylab-skylab-craft")?.diameter.value, 6.7, "the station's, not Saturn IB's");
+  assert.equal(sourced("space-shuttle-stack-orbiter")?.height.value, 37.24, "the Shuttle's stack, not the launch tower's");
+  assert.equal(sourced("space-shuttle-stack-external-tank")?.height.value, 46.88);
+});
