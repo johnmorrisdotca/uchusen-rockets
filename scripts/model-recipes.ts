@@ -183,25 +183,26 @@ const flapMoves = (hinges: readonly FlapPair[]): Mover[] =>
       return { group, id: `${group}~${i}`, nodes: nodes[i], pivot: [side * low[0], low[1], low[2]] as const, axis: [along[0] / long, (side * along[1]) / long, (side * along[2]) / long] as const, range: [0, FLAPS_MOST] as const };
     }),
   );
-/** What stands in the gap when a flap folds away from the hull: a round root along its hinge, tiled where the flap's tiles are. */
+/** What stands in the gap when a flap folds away from the hull: a round root along its hinge, tiled where the flap's tiles are and a little way round towards the hull, so no steel shows beside it. */
 const flapRoots = (hinges: readonly FlapPair[]): MadePiece[] =>
   hinges.flatMap(({ low, high, back }) =>
     [1, -1].flatMap((side) => {
       const lean = [(side * (high[0] - low[0])) / (high[1] - low[1]), (high[2] - low[2]) / (high[1] - low[1])] as const;
       const middle = deg(side * back);
       return (["tile", "steel"] as const).map((material, half): MadePiece => {
-        const from = middle + (half ? Math.PI / 2 : -Math.PI / 2);
-        return { kind: "lathe", material, segs: 20, at: [side * low[0] - lean[0] * low[1], low[2] - lean[1] * low[1]], lean, arc: () => [from, from + Math.PI], profile: [[0.001, low[1]], [HINGE_R, low[1]], [HINGE_R, high[1]], [0.001, high[1]]] };
+        const tiled = deg(230);
+        const from = middle + (side > 0 ? [Math.PI / 2 - tiled, Math.PI / 2] : [-Math.PI / 2, tiled - Math.PI / 2])[half];
+        return { kind: "lathe", material, segs: 20, at: [side * low[0] - lean[0] * low[1], low[2] - lean[1] * low[1]], lean, arc: () => [from, from + (half ? 2 * Math.PI - tiled : tiled)], profile: [[0.001, low[1]], [HINGE_R, low[1]], [HINGE_R, high[1]], [0.001, high[1]]] };
       });
     }),
   );
 const S24_LONGER = 50.3 - (S24_NOSE - S24_SHIP_BASE) * S24_ACROSS;
 const S24_HINGES: readonly FlapPair[] = [
   { group: "aft-flaps", low: [5, 0.12, 0.04], high: [5, 11.97, 0.04], back: 0, nodes: [objects(20, 22), objects(26, 27)] },
-  raised({ group: "forward-flaps", low: [4.94, 34.25, 0.05], high: [3.42, 41.1, 0.05], back: 0, nodes: [objects(32, 33), objects(36, 37)] }, S24_LONGER),
+  raised({ group: "forward-flaps", low: [4.94, 34.25, 0.05], high: [3.442, 41, 0.05], back: 0, nodes: [objects(32, 33), objects(36, 37)] }, S24_LONGER),
 ];
 const B3_AFT: FlapPair = { group: "aft-flaps", low: [5, 0.12, 0.05], high: [5, 11.95, 0.05], back: 0, nodes: [objects(20, 22), objects(24, 26)] };
-const B3_FORE: FlapPair = { group: "forward-flaps", low: [4.69, 41.65, -1.03], high: [2.86, 48.05, -1.01], back: 33, nodes: [objects(31, 32), objects(35, 36)] };
+const B3_FORE: FlapPair = { group: "forward-flaps", low: [4.49, 42.33, -1.03], high: [2.9, 47.9, -1.01], back: 33, nodes: [objects(31, 32), objects(35, 36)] };
 /** Grid fins turn on their shafts, straight out from the hull: each fin's middle, and its node, in the order this package's own fins have. */
 const finMoves = (fins: readonly (readonly [node: number, x: number, z: number])[], y: number): Mover[] =>
   fins.map(([node, x, z], i) => ({ group: "grid-fins", id: `grid-fins~${i}`, nodes: objects(node), pivot: [x, y, z], axis: [x / Math.hypot(x, z), 0, z / Math.hypot(x, z)], range: [-POSE_LIMITS.fins, POSE_LIMITS.fins] }));
@@ -373,7 +374,7 @@ export const MODEL_RECIPES: ModelRecipe[] = [
     partAt: (y) => (y < B3_INTERFACE ? B3_PARTS.booster : B3_PARTS.ship),
     moves: [...flapMoves([B3_AFT, B3_FORE]), ...b3Fins(65.66)],
     made: { ship: () => flapRoots([B3_AFT, B3_FORE]) },
-    proud: { tile: 0.025, "tile-plain": 0.025 },
+    proud: { tile: 0.025, "tile-plain": 0.025, soot: 0.012 },
     budgets: {
       booster: { steel: { ratio: 0.25, error: 0.03 }, soot: { ratio: 0.3, error: 0.03 }, "engine-metal": { ratio: 0.04, error: 0.03 }, bell: { ratio: 0.05, error: 0.02 }, dark: { ratio: 0.3, error: 0.03 }, "*": { ratio: 0.5, error: 0.02 } },
       ship: { steel: { ratio: 0.4, error: 0.02 }, tile: { ratio: 0.8, error: 0.01 }, "engine-metal": { ratio: 0.05, error: 0.02 }, bell: { ratio: 0.08, error: 0.01 }, "*": { ratio: 0.6, error: 0.02 } },

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "vitest";
 
+import { modelIo } from "../scripts/pack-models.ts";
 import { build } from "../src/build/index.ts";
 import { LEG_STAND, LEGS_DOWN } from "../src/data/falcon.ts";
 import { FLIGHTS } from "../src/data/flights.ts";
@@ -154,4 +156,33 @@ test("a flap's hinge runs along its root on the hull, whichever block it is", ()
       assert.ok(r > 3 && r <= 4.6, `${variant} ${group.id}: ${r}`);
       assert.ok(Math.abs(group.axis[1]) > 0.8, `${variant} ${group.id}`);
     }
+});
+
+test("a painted model turns the same groups about the same hinges, in the same order, and its hull shares their draws", async () => {
+  const io = await modelIo();
+  let walked = 0;
+  for (const [rocket, variant] of [["starship", "v1-flight1"], ["starship", "v1"], ["starship", "v2"], ["starship", "v3"], ["starship", "v4"], ["falcon-9", "v1.1"], ["falcon-9", "ft"], ["falcon-9", "block-5"], ["falcon-heavy", "falcon-heavy"]] as const)
+    for (const one of build({ rocket, variant }).parts) {
+      const file = one.record.painted?.file;
+      const groups = moveGroups(one.pieces);
+      if (!file || groups.length === 0) continue;
+      walked++;
+      const root = (await io.readBinary(new Uint8Array(readFileSync(`models/${file}`)))).getRoot();
+      assert.equal(root.listNodes().filter((node) => node.getMesh()).length, 1, `${file}: one mesh`);
+      for (const group of groups) {
+        const node = root.listNodes().find((each) => each.getExtras().id === group.id);
+        assert.ok(node, `${file}: ${group.id}`);
+        const { axis, range, group: name } = node.getExtras() as { axis: number[]; range: number[]; group: string };
+        assert.equal(name, group.name);
+        assert.ok(range[1] > 0 && Math.abs(Math.hypot(...axis) - 1) < 1e-3, `${file}: ${group.id}`);
+        const [at, own] = [node.getTranslation(), group.pivot];
+        const azimuth = (p: readonly number[]) => Math.atan2(p[0], p[2]);
+        const apart = Math.abs(azimuth(at) - azimuth(own));
+        assert.ok(Math.min(apart, 2 * Math.PI - apart) < 0.45, `${file}: ${group.id} stands on the same side`);
+        if (name !== "grid-fins" || rocket === "falcon-9") assert.ok(Math.abs(at[1] - own[1]) < 3, `${file}: ${group.id} hinges as high: ${at[1]}, ${own[1]}`);
+        // folding goes the same way: a flap or a leg swings the same side out
+        if (name !== "grid-fins") assert.ok(axis[0] * group.axis[0] + axis[1] * group.axis[1] + axis[2] * group.axis[2] > 0.85, `${file}: ${group.id} turns the same way`);
+      }
+    }
+  assert.equal(walked, 16);
 });
