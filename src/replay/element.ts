@@ -490,6 +490,7 @@ export class UchusenReplay extends Base {
     const joined = this.t < path.parted;
     const stack = joined ? craftAt(path, "stack", this.t) : state;
     this.low = stack.base;
+    if (this.low < 250) this.kept = false;
     // one zero for every craft: where the stack's engines stood on the pad. What comes down at sea is counted from the sea, from the parting on
     const home = joined || path.tracks[follow]?.ending === "caught";
     set(nodes.numbers.height[1], lengthText(stack.base - (home ? craftAt(path, "stack", 0).base : 0), language));
