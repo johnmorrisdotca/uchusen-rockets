@@ -66,6 +66,7 @@ for (const { record } of PART_ENTRIES) {
   if (!record.trueTo.length && !inTarball.has(`dist/assets/parts/${record.id}.glb`)) fail(`no part ${record.id}.glb`);
   if (!record.trueTo.length && !inTarball.has(`dist/assets/parts/${record.id}.svg`)) fail(`no part ${record.id}.svg`);
 }
+for (const place of ["starbase", "cape"]) for (const size of ["site", "coast", "region"]) if (!inTarball.has(`dist/assets/ground/${place}-${size}.webp`)) fail(`no picture of the ground: ${place}-${size}`);
 console.log(`ok   every rocket and part has its mesh and a drawing in every look (${assets} variants, ${PART_ENTRIES.length} parts)`);
 
 // 4. Install it into an empty project, with its peers.
@@ -85,6 +86,7 @@ import { build } from ${JSON.stringify(`${pkg.name}/build`)};
 import { planTrip } from ${JSON.stringify(`${pkg.name}/journey`)};
 import { elementsOf } from ${JSON.stringify(`${pkg.name}/physics`)};
 import { craftAt, loadFlightPath } from ${JSON.stringify(`${pkg.name}/flightpath`)};
+import { UchusenReplay } from ${JSON.stringify(`${pkg.name}/replay`)};
 import { UchusenRocket } from ${JSON.stringify(`${pkg.name}/element`)};
 import { UchusenRocket as ReactRocket } from ${JSON.stringify(`${pkg.name}/react`)};
 import { launchByTag, launches } from ${JSON.stringify(`${pkg.name}/launches`)};
@@ -99,7 +101,7 @@ if (!LAUNCH_LOG_SOURCE.credit.startsWith("Data from GCAT") || !/^\\d+(\\.\\d+)+$
 if (sites().length < 50 || siteById("kourou")?.name.ja !== "ギアナ宇宙センター" || !SITES_SOURCE.gcat.credit.startsWith("Data from GCAT")) throw new Error("the sites");
 if (centres().length !== 70 || centreById("goldstone")?.network !== "DSN") throw new Error("the centres and tracking stations");
 if (kidsFacts("saturn-v:saturn-v", "en").length !== 3 || !kidsSvg("lineup", "saturn-v:saturn-v", { ...kidsRoom("a4"), lang: "ja" }).includes("data-badge")) throw new Error("the sheets");
-if (typeof UchusenRocket !== "function" || typeof ReactRocket !== "function") throw new Error("the element");
+if (typeof UchusenRocket !== "function" || typeof ReactRocket !== "function" || typeof UchusenReplay !== "function") throw new Error("the element");
 if (typeof planTrip !== "function" || typeof elementsOf !== "function") throw new Error("journey or physics");
 if (craftAt(await loadFlightPath("starship-flight-16"), "ship", 60).height < 5000) throw new Error("the flight paths");
 const rocket = build({ rocket: "starship", variant: "v3" });

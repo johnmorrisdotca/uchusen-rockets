@@ -8,6 +8,17 @@ import { add, dot, ease, type Frame, frameAt, into, mix, outOf, RAD, sizeOf, sun
 
 /** The cameras a reader can choose from. */
 export const CAMERAS = ["chase", "ground", "tower", "board", "map"] as const;
+/**
+ * A camera of the flight view: behind the craft, on the ground, on the launch tower (or the drone ship), on the hull, or over the Earth.
+ *
+ * @example
+ * ```ts no-run
+ * import type { CameraName } from "@johnmorrisdotca/uchusen-rockets/replay";
+ *
+ * const camera: CameraName = "tower";
+ * document.querySelector("uchusen-replay")?.setAttribute("camera", camera);
+ * ```
+ */
 export type CameraName = (typeof CAMERAS)[number];
 
 /** Where a camera stands, what it looks at, which way is up, and how much it takes in from top to bottom, degrees. */
@@ -18,7 +29,17 @@ export interface Shot {
   fov: number;
 }
 
-/** What the reader has added to a camera: turned round, tilted (degrees) and brought closer. */
+/**
+ * How a reader has moved a camera: turned and tilted, in degrees, and zoomed, where 1 is no zoom.
+ *
+ * @example
+ * ```ts no-run
+ * import type { Reader, UchusenReplay } from "@johnmorrisdotca/uchusen-rockets/replay";
+ *
+ * const reader: Partial<Reader> = { yaw: 40, zoom: 2 };
+ * (document.querySelector("uchusen-replay") as UchusenReplay).look(reader);
+ * ```
+ */
 export interface Reader {
   yaw: number;
   tilt: number;

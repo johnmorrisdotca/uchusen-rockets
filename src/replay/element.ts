@@ -1,10 +1,10 @@
-// <uchusen-replay>: one real flight, watched from the ground to space and back. It holds the clock and the words, and hands each moment to the picture, which comes with three.js only when the element is on screen. At rest it asks for no frame at all: paused, out of sight, in a hidden tab or at its end, nothing is drawn.
+// <uchusen-replay>: one real flight, from the pad to space and back. This file has the clock and the words. The 3D view and three.js load when the element is on screen. It requests no frames while it is paused, off screen, in a hidden tab or at its end.
 import { glProbe } from "../element/probe.ts";
 import { FLIGHT_PATHS, type FlightPathId, loadFlightPath } from "../flightpath/catalogue.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
-import { barAt, barOf, type Bar, endOf, hurryAt, Pace, step, type Timeline, timelineOf, timeOnBar, watched } from "./clock.ts";
 import type { CameraName, Reader } from "./cameras.ts";
+import { type Bar, barAt, barOf, endOf, hurryAt, Pace, step, type Timeline, timelineOf, timeOnBar, watched } from "./clock.ts";
 import type { FlatMap } from "./flat.ts";
 import { readingAt } from "./read.ts";
 import { CSS } from "./styles.ts";
@@ -14,7 +14,18 @@ import { basisText, engineText, eventName, hurryText, type Language, lengthText,
 
 const CAMERA_NAMES: readonly CameraName[] = ["chase", "ground", "tower", "board", "map"];
 
-/** An event of the flight as a page can list it: its time, its name in the element's language, and which craft it is of. */
+/**
+ * An event of a flight, for a list of buttons: its time in seconds from liftoff, its name in the element's language, and its craft. Pass the `id` to `UchusenReplay.jump`.
+ *
+ * @example
+ * ```ts no-run
+ * import type { ReplayEvent, UchusenReplay } from "@johnmorrisdotca/uchusen-rockets/replay";
+ *
+ * const replay = document.querySelector("uchusen-replay") as UchusenReplay;
+ * const names = replay.events.map((event: ReplayEvent) => `${event.t}: ${event.name}`);
+ * console.log(names);
+ * ```
+ */
 export interface ReplayEvent {
   id: string;
   t: number;
@@ -22,7 +33,19 @@ export interface ReplayEvent {
   craft: "ship" | "booster" | "both";
 }
 
-/** What `uchusen-replay` carries in `detail` each time the element's state changes: not on every frame. */
+/**
+ * The `detail` of a `uchusen-replay` event. The element dispatches the event when something other than the time changes, not on every frame.
+ *
+ * @example
+ * ```ts no-run
+ * import type { ReplayState } from "@johnmorrisdotca/uchusen-rockets/replay";
+ *
+ * document.querySelector("uchusen-replay")?.addEventListener("uchusen-replay", (event) => {
+ *   const { flight, playing, t } = (event as CustomEvent<ReplayState>).detail;
+ *   console.log(flight, playing, t);
+ * });
+ * ```
+ */
 export interface ReplayState {
   flight: string;
   ready: boolean;
@@ -32,10 +55,10 @@ export interface ReplayState {
   t: number;
   follow: "ship" | "booster";
   camera: CameraName;
-  /** Whether the coasts are hurried through. */
+  /** Whether long coasts are played fast. */
   hurry: boolean;
   speed: number;
-  /** Shown on a flat map, because this browser cannot draw in 3D: the cameras do nothing. */
+  /** Shown on a flat map, because this browser has no WebGL. The camera then has no effect. */
   flat: boolean;
 }
 
@@ -45,13 +68,37 @@ let assetBase: string | null = null;
 const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
 
 /**
- * Attributes: `flight` (an id from `FLIGHT_PATHS`), `follow` (`ship` or `booster`), `camera` (`chase`, `ground`, `tower`, `board` or `map`), `at` (seconds from liftoff, `T+390`), `speed`, `coast` (`fast`, or `flown` to
- * wait through the coasts as they were), `playing`, `lang` (`en` or `ja`), `assets` (where the package's assets are served from) and `earth-texture` (a folder with `day-2048.webp`, `night-2048.webp` and `clouds-2048.webp`).
+ * The `<uchusen-replay>` element: a real flight in 3D, with its height, speed, distance and engines, and a time bar. Without WebGL it shows the path on a flat map.
+ *
+ * Attributes:
+ *
+ * - `flight`: an id from `FLIGHT_PATHS`. The default is the newest flight.
+ * - `follow`: `ship` or `booster`.
+ * - `camera`: `chase`, `ground`, `tower`, `board` or `map`.
+ * - `at`: seconds from liftoff, such as `390`, `T+390` or `T-5`.
+ * - `speed`: how many times faster than real time. The default is 1.
+ * - `coast`: `fast` (the default) or `flown`, which plays long coasts in real time.
+ * - `playing`: starts to play as soon as the flight has loaded, unless the reader prefers reduced motion.
+ * - `lang`: `en` or `ja`.
+ * - `assets`: the folder with this package's assets.
+ * - `earth-texture`: a folder with `day-2048.webp`, `night-2048.webp` and `clouds-2048.webp`. Without it the Earth has flat land and sea colours.
+ *
+ * @example
+ * ```ts no-run
+ * import type { UchusenReplay } from "@johnmorrisdotca/uchusen-rockets/replay";
+ *
+ * const replay = document.createElement("uchusen-replay") as UchusenReplay;
+ * replay.setAttribute("flight", "starship-flight-16");
+ * replay.setAttribute("follow", "booster");
+ * replay.setAttribute("at", "T+300");
+ * document.body.append(replay);
+ * replay.play();
+ * ```
  */
 export class UchusenReplay extends Base {
   static readonly observedAttributes = ["flight", "follow", "camera", "at", "speed", "coast", "playing", "lang"];
 
-  /** Pictures drawn since the element was made. */
+  /** How many frames the element has drawn. */
   frames = 0;
   private path: FlightPath | null = null;
   private rocket: Rocket | null = null;
@@ -140,7 +187,7 @@ export class UchusenReplay extends Base {
     return FLIGHT_PATHS.find((one) => one.id === asked)?.id ?? FLIGHT_PATHS[0].id;
   }
 
-  /** The craft that is followed: the ship where the flight's path has one, unless `follow` says the booster. */
+  /** The craft the camera follows. The default is the ship, or the booster on a flight that has no path for a ship. */
   get follow(): "ship" | "booster" {
     const { booster, ship } = FLIGHT_PATHS.find((one) => one.id === this.flight)!.ends as { booster?: unknown; ship?: unknown };
     return booster && (!ship || this.getAttribute("follow") === "booster") ? "booster" : "ship";
@@ -163,35 +210,37 @@ export class UchusenReplay extends Base {
     return this.running;
   }
 
-  /** Seconds from liftoff. */
+  /** The current time, in seconds from liftoff. */
   get time(): number {
     return this.t;
   }
 
-  /** When the view of the followed craft starts, a little before liftoff, and when its path ends, in seconds from liftoff. */
+  /** The first time that can be shown, in seconds from liftoff: a few seconds before it. */
   get start(): number {
     return this.line?.from ?? 0;
   }
 
+  /** When the path of the followed craft ends, in seconds from liftoff. */
   get end(): number {
     return this.path ? endOf(this.path, this.follow) : 0;
   }
 
-  /** Liftoff in UTC, once the flight has come. */
+  /** The time of liftoff in UTC, or null until the flight has loaded. */
   get liftoff(): string | null {
     return this.path?.liftoff ?? null;
   }
 
-  /** The id of the followed craft's last event by now, or null before liftoff. */
+  /** The id of the last event before the current time, or null before liftoff. */
   get passed(): string | null {
     return this.state.event?.id ?? null;
   }
 
-  /** The events of the flight, in the element's language. */
+  /** The events of the flight, with names in the element's language. */
   get events(): ReplayEvent[] {
     return (this.path?.events ?? []).map((event) => ({ id: event.id, t: event.t, name: eventName(event, this.language), craft: event.vehicle === "stack" ? "both" : event.vehicle }));
   }
 
+  /** Starts to play. At the end it starts again from the beginning. */
   play(): void {
     if (!this.line) {
       this.running = true;
@@ -204,19 +253,20 @@ export class UchusenReplay extends Base {
     this.tell();
   }
 
+  /** Stops at the current time. */
   pause(): void {
     this.running = false;
     this.tell();
   }
 
-  /** Goes to a time, in seconds from liftoff. An event of the other craft is watched with that craft. */
+  /** Goes to a time, in seconds from liftoff. */
   seek(t: number): void {
     this.t = this.line ? Math.min(this.line.to, Math.max(this.line.from, t)) : t;
     this.redraw();
     this.tell();
   }
 
-  /** Goes to an event by its id, and follows the craft it is of. */
+  /** Goes to two seconds before an event, and follows that event's craft. Ignores an unknown id. */
   jump(id: string): void {
     const event = this.path?.events.find((one) => one.id === id);
     if (!event) return;
@@ -224,13 +274,13 @@ export class UchusenReplay extends Base {
     this.seek(event.t - 2);
   }
 
-  /** Turns, tilts and closes in the camera, degrees and times, on top of where it stands by itself. */
+  /** Turns and tilts the camera, in degrees, and zooms it. The values are added to the camera's own position. */
   look(reader: Partial<Reader>): void {
     this.reader = { ...this.reader, ...reader };
     this.redraw();
   }
 
-  /** What the last picture cost: draw calls and triangles, and the geometries and textures in memory. */
+  /** Draw calls and triangles of the last frame, and the geometries and textures in memory. */
   get cost(): { calls: number; triangles: number; geometries: number; textures: number } {
     return this.view?.drawn ?? { calls: 0, triangles: 0, geometries: 0, textures: 0 };
   }
@@ -531,7 +581,18 @@ export class UchusenReplay extends Base {
   }
 }
 
-/** Where the package's assets are served from, for every flight view with no `assets` attribute of its own. */
+/**
+ * Sets the folder with this package's assets, for every `<uchusen-replay>` with no `assets` attribute. The default is the `assets` folder next to the package's code.
+ *
+ * @param base The folder's URL.
+ *
+ * @example
+ * ```ts no-run
+ * import { setReplayAssets } from "@johnmorrisdotca/uchusen-rockets/replay";
+ *
+ * setReplayAssets("/rockets/assets/");
+ * ```
+ */
 export function setReplayAssets(base: string): void {
   assetBase = base.endsWith("/") ? base : `${base}/`;
 }
