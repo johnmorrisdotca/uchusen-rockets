@@ -1,16 +1,18 @@
 // The landing flown by hand: it starts on the real path, moves as the package's own physics says, answers each control in one way, gives the same landing for the same inputs, and scores what was measured.
 import { strict as assert } from "node:assert";
+import { Raycaster, Vector3 } from "three";
 import { afterEach, beforeAll, describe, test, vi } from "vitest";
 import { SOURCES } from "../src/data/sources.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, type FlightPath } from "../src/flightpath/index.ts";
 import { bestOf, keepBest } from "../src/land/best.ts";
 import { onPicture, shotOf, sidesFrom } from "../src/land/camera.ts";
-import { advance, begin, bite, clearance, comesDown, type Field, type Fly, fieldOf, type Help, type Input, leftIn, needed, noseOf, onDeck, STEP, type Touch, tiltOf } from "../src/land/fly.ts";
+import { advance, begin, bite, clearance, comesDown, type Field, type Fly, fieldOf, type Help, type Input, leftIn, needed, noseOf, onDeck, onShip, STEP, type Touch, tiltOf } from "../src/land/fly.ts";
 import { adviceAt, LIMITS, MEASURES, NEAR, POINTS, scoreOf } from "../src/land/judge.ts";
 import { LANDINGS, type Landing, landingOf } from "../src/land/landings.ts";
 import { adviceText, degreesText, kiloText, measureText, metresText, paceText, powerText, say, WORDS, type WordKey } from "../src/land/words.ts";
-import { DECK } from "../src/replay/site.ts";
+import { Wardrobe } from "../src/replay/craft.ts";
+import { DECK, droneShip } from "../src/replay/site.ts";
 
 type Pair = readonly [number, number];
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
@@ -61,6 +63,28 @@ describe("the landings", () => {
     const { deck, legs } = falcon.stands;
     near(last.height, deck + legs + field.pivot, 0.3);
     assert.equal(deck, DECK, "the deck is the drone ship's");
+  });
+
+  test("the deck that is judged is the deck that is drawn: as wide, as long and as cut at its corners", () => {
+    const ship = droneShip(new Wardrobe(4, false));
+    ship.updateMatrixWorld(true);
+    const over = (x: number, z: number): number => new Raycaster(new Vector3(x, 60, z), new Vector3(0, -1, 0)).intersectObject(ship, true)[0]?.point.y ?? -10;
+    const { clear, hull, wide, long } = falcon.stands;
+    assert.equal(2 * Math.max(...clear.map(([, z]) => z)), wide.value);
+    near(hull[1] - hull[0], long.value!, 0.01);
+    const ship0 = { ...field, along: [1, 0] as const };
+    for (let i = 0; i + 1 < clear.length; i++) {
+      const [[a, p], [b, q]] = [clear[i]!, clear[i + 1]!];
+      const [x, z] = [(a + b) / 2, (p + q) / 2];
+      for (const side of [1, -1]) {
+        // the rail at its edge stands a little over the deck
+        near(over(x, side * (z - 0.9)), DECK, 0.3, `inside the edge at ${x}`);
+        assert.ok(over(x, side * (z + 0.6)) < DECK - 0.5, `outside the edge at ${x}`);
+        assert.ok(onDeck(ship0, x, side * (z - 0.9)) && !onDeck(ship0, x, side * (z + 0.6)));
+      }
+    }
+    for (const x of [hull[0] + 0.5, hull[1] - 0.5]) assert.ok(over(x, 0) > 0 && onShip(ship0, x, 0) && !onDeck(ship0, x, 0), "the ship goes on behind the walls");
+    for (const x of [hull[0] - 1, hull[1] + 1]) assert.ok(over(x, 0) < 0 && !onShip(ship0, x, 0));
   });
 
   test("each figure names a source that the package has, and what the real landing was is left out where nothing says it", () => {
@@ -251,19 +275,17 @@ describe("the flight", () => {
   test("it meets the deck from above, and beside the deck it goes on to the sea", () => {
     const { deck, legs } = falcon.stands;
     const down = (x: number, z: number) => flown(HELPS.none, () => NOTHING, at(deck + legs + field.pivot + 1, { position: [x, deck + legs + field.pivot + 1, z], velocity: [0, -1, 0] }));
-    const on = down(35, 0);
+    const on = down(20, 0);
     assert.equal(on.touch!.on, "deck");
     near(clearance(field, on), 0, 0.2);
-    near(on.touch!.distance, 35, 0.2);
-    assert.equal(down(37, 0).touch!.on, "edge", "a foot is over the end");
-    assert.equal(down(0, 15).touch!.on, "deck");
-    assert.equal(down(0, 17).touch!.on, "edge", "a foot is over the side");
-    assert.equal(down(47, 0).touch!.on, "sea", "past the end");
-    assert.equal(down(0, 27).touch!.on, "sea", "past the side");
-    assert.ok(down(47, 0).position[1] < on.position[1] - 4, "the sea is lower than the deck");
-    assert.ok(onDeck(field, 0, 25) && !onDeck(field, 0, 27));
+    near(on.touch!.distance, 20, 0.2);
+    assert.equal(down(0, 12).touch!.on, "deck");
+    for (const [x, z, where] of [[30, 0, "a foot is behind the wall"], [44, 0, "it stands among the containers"], [0, 18, "a foot is over the side"]] as const) assert.equal(down(x, z).touch!.on, "edge", where);
+    for (const [x, z, where] of [[53, 0, "past the end"], [0, 24, "past the side"], [34, 17, "past the cut corner"]] as const) assert.equal(down(x, z).touch!.on, "sea", where);
+    assert.ok(down(53, 0).position[1] < on.position[1] - 3, "the sea is lower than the deck");
+    assert.ok(onDeck(field, 0, 22) && !onDeck(field, 0, 24));
     const turnedShip = { ...field, along: [0, 1] as const };
-    assert.ok(onDeck(turnedShip, 0, 44) && !onDeck(turnedShip, 44, 0), "the deck lies as the ship does");
+    assert.ok(onDeck(turnedShip, 0, 34) && !onDeck(turnedShip, 34, 0), "the deck lies as the ship does");
     const over = advance(field, on, { steer: [1, 0], power: 1 }, HELPS.both);
     assert.equal(over, on, "after that nothing moves it");
   });

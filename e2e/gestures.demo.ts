@@ -27,7 +27,7 @@ const VIEWS: readonly { name: string; page: string; view: string; controls: stri
   { name: "the comparison's first view", page: "compare.html?picker=off", view: "#hero", controls: "#view-bar", lacks: { turn: "a drag that starts on a floating craft throws that craft, and the middle of this view holds one", roll: "the scale scene stays level" } },
   // The middle of this drawing is one flat colour. At the check's zoom a photograph of that middle cannot see a pan, though the controls still have to move.
   { name: "the compare line-up", page: "compare.html?layout=lineup&picker=off&turn=0", view: "#cmp-view", controls: "#cmp-bar", lacks: { ...FLAT, picture: "the middle of this drawing is one flat colour, so a photograph cannot see a pan" } },
-  { name: "the journey", page: "journey.html?picker=off", view: ".jr-stage", controls: "kazoku-view-controls", lacks: FLAT },
+  { name: "the journey", page: "journey.html", view: ".jr-stage", controls: "kazoku-view-controls", lacks: FLAT },
   { name: "the flight view", page: "replay.html?camera=map&t=100&play=0", view: "#replay", controls: "#view-bar", lacks: FLIGHT },
   { name: "the poster", page: "poster.html", view: "#poster-stage", controls: "kazoku-view-controls", lacks: FLAT },
   { name: "the drone swarm map", page: "swarm.html", view: "#swarm-stage", controls: "kazoku-view-controls", lacks: FLAT },

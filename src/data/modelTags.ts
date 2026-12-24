@@ -9,14 +9,14 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   "launch-vehicle": [
     "starship", "falcon-9", "falcon-heavy", "falcon-1", "saturn-v", "sls", "new-glenn", "electron",
     "vulcan-centaur", "ariane-5", "ariane-6", "atlas-v", "delta-iv-heavy", "h3", "long-march-5",
-    "n1", "titan-ii-glv", "soyuz", "jupiter-c", "mercury-redstone",
+    "n1", "titan-ii-glv", "soyuz", "jupiter-c", "mercury-redstone", "saturn-ib", "new-shepard", "atlas-lv-3b", "vostok-k", "proton", "energia", "long-march-2f", "h2a", "h2b", "delta-ii", "lvm3", "pslv", "vega-c", "antares", "firefly-alpha", "pegasus", "neutron", "long-march-3b",
   ],
   booster: ["grasshopper"],
   spacecraft: [
-    "dragon", "agena", "fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
+    "dragon", "agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
     "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu", "fleet-samples",
   ],
-  "crew-capsule": ["apollo-soyuz", "gemini", "mercury", "freedom-7"],
+  "crew-capsule": ["apollo-soyuz", "gemini", "mercury", "freedom-7", "orion", "starliner", "soyuz-ms"],
   lander: ["lunar-module", "viking-lander"],
   probe: ["voyager", "juno", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper"],
   satellite: ["starlink", "lageos", "explorer-1", "vanguard-1", "sputnik-1"],
@@ -24,7 +24,7 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   "space-station": ["iss", "tiangong", "skylab", "mir", "tiangong-1"],
   "ground-equipment": ["crawler", "landing-zone", "starbase"],
   "launch-tower": ["launch-tower"],
-  "recovery-ship": ["droneship"],
+  "recovery-ship": ["droneship", "recovery-ship", "china-recovery-ship"],
   shuttle: ["space-shuttle"],
   payload: ["roadster"],
   engine: ["fleet-engines"],
@@ -116,7 +116,13 @@ const PART_OVERRIDES: Readonly<Record<string, RocketTagId>> = {
   "tiangong-tiangong-tianzhou": "cargo-module",
   "apollo-soyuz-apollo-soyuz-csm": "crew-capsule",
   "apollo-soyuz-apollo-soyuz-soyuz": "crew-capsule",
+  "orion-orion-craft": "crew-capsule",
+  "starliner-starliner-craft": "crew-capsule",
+  "soyuz-ms-soyuz-ms-craft": "crew-capsule",
 };
+
+// Uncrewed craft drawn as one part.
+const CARGO_SHIPS = new Set(["agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser"]);
 
 export function partTags(record: PartRecord): readonly RocketTagId[] {
   const tags: RocketTagId[] = ["part"];
@@ -149,7 +155,7 @@ export function partTags(record: PartRecord): readonly RocketTagId[] {
     }
   }
   // These parts are each a whole craft.
-  if (record.kind === "spacecraft" && (record.rocket === "agena" || record.rocket === "fleet-atc")) {
+  if (record.kind === "spacecraft" && (CARGO_SHIPS.has(record.rocket) || record.rocket === "fleet-atc")) {
     tags.push("spacecraft");
     if (record.id.startsWith("fleet-atc-crew-shuttle-")) tags.push("shuttle");
     if (record.id.startsWith("fleet-atc-survey-lander-")) tags.push("lander");

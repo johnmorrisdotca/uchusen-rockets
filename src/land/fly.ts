@@ -73,6 +73,8 @@ export interface Field {
   stood: readonly [number, number, number, number];
   /** Distance from the engines' end to the tracked point, metres. */
   pivot: number;
+  /** Where its feet are when it stands there, metres east and south of its middle. */
+  feet: readonly (readonly [number, number])[];
   /** Which way the deck's length lies: a unit vector, east and south. */
   along: readonly [number, number];
   /** The pull at sea level there, less what the Earth's turning takes off, metres a second squared. */
@@ -88,7 +90,8 @@ export function fieldOf(landing: Landing, path: FlightPath, along: readonly [num
   const home = frameAt(last.latitude, last.longitude, 0);
   const out = Math.hypot(home.at[0], home.at[1]);
   const pull = -dot(gravityAt(home.at, EARTH), home.up) - SPIN * SPIN * out * Math.cos(last.latitude * RAD);
-  return { landing, home, stood: [...last.turn], pivot: track.pivot, along, pull, spin: turnInto(home, [0, 0, SPIN]), radius: curvature(last.latitude * RAD)[0] };
+  const feet = [45, 135, 225, 315].map((az) => turned(last.turn, [landing.stands.foot * Math.sin(az * RAD), 0, landing.stands.foot * Math.cos(az * RAD)])).map(([east, , south]) => [east, south] as const);
+  return { landing, home, stood: [...last.turn], feet, pivot: track.pivot, along, pull, spin: turnInto(home, [0, 0, SPIN]), radius: curvature(last.latitude * RAD)[0] };
 }
 
 /** The craft where the real path has it, so many seconds before its end. */
@@ -227,10 +230,22 @@ export function advance(field: Field, fly: Fly, input: Input, help: Help, h = ST
   return next;
 }
 
-/** Whether a place is over the deck and so many metres from its edge, metres east and south of its middle. */
-export function onDeck({ along, landing }: Field, east: number, south: number, spare = 0): boolean {
-  const { long, wide } = landing.stands;
-  return Math.abs(east * along[0] + south * along[1]) <= long.value! / 2 - spare && Math.abs(south * along[0] - east * along[1]) <= wide.value! / 2 - spare;
+/** A place, metres east and south of the middle of the deck, as metres along the ship and to either side of it. */
+const aboard = ({ along }: Field, east: number, south: number): [number, number] => [east * along[0] + south * along[1], Math.abs(south * along[0] - east * along[1])];
+/** Whether a place is on the deck, between the walls at its ends, metres east and south of its middle. */
+export function onDeck(field: Field, east: number, south: number): boolean {
+  const [x, z] = aboard(field, east, south);
+  const { clear } = field.landing.stands;
+  return clear.some(([b, q], i) => {
+    const [a, p] = clear[i - 1] ?? [b, 0];
+    return x >= a && x <= b && z <= p + ((q - p) * (x - a)) / (b - a || 1);
+  });
+}
+/** Whether a place is over any part of the ship. */
+export function onShip(field: Field, east: number, south: number): boolean {
+  const [x, z] = aboard(field, east, south);
+  const [from, to, half] = field.landing.stands.hull;
+  return (x >= from && x <= to && z <= half) || onDeck(field, east, south);
 }
 
 function touching(field: Field, fly: Fly): Touch | null {
@@ -238,10 +253,10 @@ function touching(field: Field, fly: Fly): Touch | null {
   const [x, y, z] = fly.position;
   if (gap > 0) return null;
   // beside the deck it goes on down to the water; it meets the deck only from above
-  const deck = onDeck(field, x, z) && gap > -3 - Math.max(0, -fly.velocity[1]) * 0.1;
-  if (!deck && y - field.pivot > 0) return null;
+  const ship = onShip(field, x, z) && gap > -3 - Math.max(0, -fly.velocity[1]) * 0.1;
+  if (!ship && y - field.pivot > 0) return null;
   const [u, v, w] = fly.velocity;
-  return { on: !deck ? "sea" : onDeck(field, x, z, field.landing.stands.foot) ? "deck" : "edge", speed: Math.hypot(u, v, w), down: Math.max(0, -v), side: Math.hypot(u, w), distance: Math.hypot(x, z), tilt: tiltOf(fly.lean), left: leftIn(field.landing, fly), burned: fly.burned };
+  return { on: !ship ? "sea" : field.feet.every(([east, south]) => onDeck(field, x + east, z + south)) ? "deck" : "edge", speed: Math.hypot(u, v, w), down: Math.max(0, -v), side: Math.hypot(u, w), distance: Math.hypot(x, z), tilt: tiltOf(fly.lean), left: leftIn(field.landing, fly), burned: fly.burned };
 }
 
 const HELPED: Help = { upright: true, power: true };

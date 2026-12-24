@@ -76,7 +76,8 @@ description: 見る人が自分で飛ばす着陸をページに置き、コン�
 | エンジン：宇宙で981 kN、海面で845 kN、宇宙で311秒 | Wikipediaの「SpaceX Merlin」 |
 | 動いているエンジンのいちばん低い出力：40% | Wikipediaの「SpaceX Merlin」 |
 | 推進剤を除いた質量：25,600 kg | Wikipediaの「Falcon 9」。別の記事では22,200 kg |
-| 甲板の大きさ：91.4 m × 51.8 m | Wikipediaの「Autonomous spaceport drone ship」 |
+| ドローン船：船体の長さ91.4 m、甲板の幅46 m | McDonough Marine Service（検索エンジンを通して読んだ一覧）、Space Offshore |
+| 甲板の両端の壁（間は63.7 m）と、切り落とした角 | 写真から測った値。このパッケージが描く船と同じです |
 | 始まりの質量：34,000 kg | 出典なし。実際の道すじを計算したときの質量 |
 | ロケットが向きを変える速さ、エンジンの反応の速さ、失敗の基準、点の配分 | 出典なし。このパッケージが決めた値 |
 

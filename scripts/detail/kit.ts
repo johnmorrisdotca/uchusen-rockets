@@ -357,6 +357,11 @@ export class Part {
     for (const az of azs) this.beam(finish, polar(r + deep / 2 - 0.02, y - tall / 2, az), polar(r + deep / 2 - 0.02, y + tall / 2, az), wide, deep, polar(1, 0, az + 90), colour);
   }
 
+  /** Moves everything made so far up. */
+  lift(by: number): void {
+    for (const [finish, list] of this.faces) this.faces.set(finish, list.map((corner) => ({ ...corner, p: [corner.p[0], corner.p[1] + by, corner.p[2]] })));
+  }
+
   get triangles(): number {
     return [...this.faces.values()].reduce((sum, list) => sum + list.length / 3, 0);
   }

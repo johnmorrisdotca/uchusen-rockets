@@ -12,7 +12,7 @@ import type { Rocket } from "../replay/vehicles.ts";
 import type { ByHand, ReplayView } from "../replay/view.ts";
 import { bestOf, keepBest } from "./best.ts";
 import { onPicture, shotOf, sidesFrom } from "./camera.ts";
-import { advance, begin, clearance, comesDown, type Field, type Fly, fieldOf, type Help, type Input, leftIn, needed, noseOf, STEP, tiltOf } from "./fly.ts";
+import { advance, begin, clearance, comesDown, type Field, type Fly, fieldOf, type Help, type Input, leftIn, needed, noseOf, onShip, STEP, tiltOf } from "./fly.ts";
 import { type Advice, adviceAt, MEASURES, NEAR, POINTS, type Score, type Sides, scoreOf } from "./judge.ts";
 import { type Landing, type LandingId, landingOf } from "./landings.ts";
 import type { Plain } from "./plain.ts";
@@ -499,7 +499,7 @@ export class UchusenLand extends Base {
     const { home, landing } = this.field!;
     const [x, y, z] = this.fly!.position;
     const [latitude, longitude] = metresToPlace(outOf(home, [x, y, z]));
-    return frameAt(latitude / RAD, longitude / RAD, this.fly!.touch?.on === "sea" || Math.hypot(...this.lands) > landing.stands.long.value! / 2 ? 0 : landing.stands.deck);
+    return frameAt(latitude / RAD, longitude / RAD, onShip(this.field!, x, z) ? landing.stands.deck : 0);
   }
 
   private finish(): void {
@@ -536,7 +536,7 @@ export class UchusenLand extends Base {
     else {
       const { along, landing } = this.field!;
       nodes.deck.hidden = nodes.lands.hidden = true;
-      view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, along, long: landing.stands.long.value!, wide: landing.stands.wide.value!, length: this.rocket![landing.craft].height, language: this.language });
+      view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, along, clear: landing.stands.clear, length: this.rocket![landing.craft].height, language: this.language });
     }
   }
 

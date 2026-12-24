@@ -11,8 +11,8 @@ export interface PlainScene {
   lands: readonly [number, number];
   sides: Sides;
   along: readonly [number, number];
-  long: number;
-  wide: number;
+  /** Half the deck's outline, metres along the ship and across it. */
+  clear: readonly (readonly [number, number])[];
   length: number;
   language: Language;
 }
@@ -44,7 +44,7 @@ export class Plain {
     this.names = { side: make("text", { x: "34", y: "99" }), above: make("text", { x: "136", y: "99" }) };
   }
 
-  draw({ fly, lands, sides, along, long, wide, length, language }: PlainScene): void {
+  draw({ fly, lands, sides, along, clear, length, language }: PlainScene): void {
     const flat = ([east, south]: readonly [number, number]): [number, number] => [east * sides.right[0] + south * sides.right[1], east * sides.away[0] + south * sides.away[1]];
     const [x, y] = flat([fly.position[0], fly.position[2]]);
     const [lx, ly] = flat(lands);
@@ -56,12 +56,13 @@ export class Plain {
     const lean = flat(fly.lean)[0];
     const half = Math.max(2.5, (length / 2) * high);
     put("ship", `M${n(at[0] - lean * half)} ${n(at[1] + half)}L${n(at[0] + lean * half)} ${n(at[1] - half)}`);
-    put("side", `M${n(49 - (long / 2) * high)} 91H${n(49 + (long / 2) * high)}`);
+    const [p, q] = [flat(along), flat([-along[1], along[0]])];
+    const end = (i: number) => n(49 + clear.at(i)![0] * p[0] * high);
+    put("side", `M${end(0)} 91H${end(-1)}`);
     // from above: the deck in the middle
     const near = 44 / Math.max(60, Math.hypot(x, y) * 1.1, Math.hypot(lx, ly) * 1.1);
-    const [p, q] = [flat(along), flat([-along[1], along[0]])];
-    const corner = (i: number, k: number) => `${n(150 + ((p[0] * i * long) / 2 + (q[0] * k * wide) / 2) * near)} ${n(48 - ((p[1] * i * long) / 2 + (q[1] * k * wide) / 2) * near)}`;
-    put("deck", `M${corner(-1, -1)}L${corner(1, -1)}L${corner(1, 1)}L${corner(-1, 1)}Z`);
+    const outline = [...clear, ...clear.map(([a, b]) => [a, -b] as const).reverse()];
+    put("deck", `M${outline.map(([a, b]) => `${n(150 + (p[0] * a + q[0] * b) * near)} ${n(48 - (p[1] * a + q[1] * b) * near)}`).join("L")}Z`);
     this.parts.spot.setAttribute("cx", n(150 + x * near));
     this.parts.spot.setAttribute("cy", n(48 - y * near));
     const [cx, cy] = [150 + lx * near, 48 - ly * near];

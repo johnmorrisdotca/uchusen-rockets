@@ -24,8 +24,8 @@ export interface Landing {
   spool: number;
   /** How the air takes hold of it: square metres of its end and of its side, and the drag that the real path was fitted with. */
   body: { base: number; flank: number; drag: number };
-  /** What it stands on, metres: how high its engines and how far out its feet are, the height of the deck above the sea, and the deck's length and width. */
-  stands: { legs: number; foot: number; deck: number; long: Figure; wide: Figure };
+  /** What it stands on, metres: how high its engines and how far out its feet are, the height of the deck above the sea, the hull's length and the deck's width. `clear` is half the outline of the deck between the walls at its ends, along the ship and across it from the middle of the rings, and `hull` is where the hull begins and ends and half its width: both as the ship is drawn. */
+  stands: { legs: number; foot: number; deck: number; long: Figure; wide: Figure; clear: readonly (readonly [number, number])[]; hull: readonly [number, number, number] };
   /** Metres a second, east, up and south. */
   wind: Vec3;
   /** What is known of the real landing, metres a second, metres, degrees and kilograms. Empty where nothing is. */
@@ -49,7 +49,7 @@ export const LANDINGS = [
     least: { value: 0.4, source: "wikipedia-merlin", note: "The first stage's engine. The 39% on the same page is the second stage's." },
     spool: 1.5,
     body: { base: 10.5, flank: 175, drag: 1.867 },
-    stands: { legs: 2, foot: 10.2, deck: 4.8, long: { value: 91.44, source: "wikipedia-asds" }, wide: { value: 51.82, source: "wikipedia-asds" } },
+    stands: { legs: 2, foot: 10.2, deck: 3.92, long: { value: 91.44, source: "mcdonough-barges" }, wide: { value: 46, source: "space-offshore-ocisly" }, clear: [[-28.4, 15.24], [-18, 23], [18, 23], [31, 15.24], [35.3, 15.24]], hull: [-40.5, 50.94, 15.24] },
     wind: [0, 0, 0],
     real: {},
     burn: 27,

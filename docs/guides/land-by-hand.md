@@ -76,7 +76,8 @@ The landing starts on the calculated path of the real flight of 11 November 2019
 | Engine: 981 kN in space, 845 kN at sea level, 311 s in space | Wikipedia, SpaceX Merlin |
 | Least power of a burning engine: 40% | Wikipedia, SpaceX Merlin |
 | Mass without propellant: 25,600 kg | Wikipedia, Falcon 9. Another article gives 22,200 kg |
-| Size of the deck: 91.4 m by 51.8 m | Wikipedia, autonomous spaceport drone ship |
+| The drone ship: a hull 91.4 m long, a deck 46 m wide | McDonough Marine Service (a list read only through a search engine), Space Offshore |
+| The walls at the ends of the deck, 63.7 m apart, and its cut corners | measured from photographs, as this package draws the ship |
 | Mass at the start: 34,000 kg | no source: the mass the real path was calculated with |
 | How fast the rocket turns, how fast the engine answers, the limits and the points | no source: this package's own choice |
 
