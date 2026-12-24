@@ -380,7 +380,17 @@ flight5.variant; // "v1"
 
 `progress-ms`: one form, `progress-ms`. The cargo ship, 7.4 m long and 2.72 m at its widest, with a span of 10.7 m, first flown on 2015-12-21. The length and the span are the same guide's, and the widths are NASA SP-4225's for Progress-M. The probe stands above the length, as on Soyuz. The heights of its three modules are judged from photographs. Maker `russia`, country Russia.
 
-All four were read 2026-12-23. The painted look of each is this package's own model at the same sizes as its line looks. No name, flag or mark is drawn. Slot: `craft`.
+`htv`: one form, `htv`. Kounotori, JAXA's cargo ship, 9.8 m long with its engines and 4.4 m across, first flown on 2009-09-10, from JAXA's press kit for the first flight. JAXA's overview says about 10 m and NASA's guide 9.2 m. The four modules have JAXA's lengths. Solar panels cover one side, and the other has the open cargo bay with its pallet. Where the panels, the bay and the thrusters stand, and the paint, are judged from NASA's photographs. Maker `japan`, country Japan.
+
+`htv-x`: one form, `htv-x`. JAXA's second cargo ship, about 8 m long and 4.4 m across, with a span of about 18.2 m, first flown on 2025-10-26, from JAXA's briefing of June 2025. The hatch is down, as JAXA draws it on its rocket. JAXA's drawing and the photographs make it a little longer for its width than 8 m, so the heights of the modules are fitted to that length. Maker `japan`, country Japan.
+
+`atv`: one form, `atv`. Europe's Automated Transfer Vehicle, 9.794 m long with its probe in and 10.3 m with it out, as drawn, 4.48 m across, with a span of 22.281 m, first flown on 2008-03-09. The first length, the width and the span are ESA's, and the second length is NASA's. The four wings stand halfway between the front and one side; in flight they turned to follow the Sun. Maker `europe`; its country is a blank, because ESA is a group of countries, and `partnersOf("atv")` lists them.
+
+`cygnus`: one form, `cygnus`. The enhanced Cygnus, 6.39 m tall, from Northrop Grumman's profile of its 21st mission, and 3.05 m across, from NASA's guide, first flown on 2015-12-06. The maker of the solar arrays says only that they are more than 11 feet across: here they are 3.7 m, measured against the hull on photographs. Maker `northrop`, country the United States, and `partnersOf("cygnus")` adds Italy for the cargo module.
+
+`dream-chaser`: one form, `dream-chaser`, announced and not flown to orbit. Sierra Space's cargo spaceplane on its cargo module Shooting Star, as it stands for launch: wings folded and solar arrays stowed. 13.71 m tall, this package's own sum of NASA's 30 feet for the spaceplane and 15 feet for Shooting Star, and 15 feet (4.57 m) wide with the wings folded. It is drawn after the photographs of the first one, Tenacity, in NASA's test hall in 2024. Many of the belly's tiles were not fitted then, and they are drawn dark all over. Its back faces the front view. Maker `sierra`, country the United States.
+
+All nine were read 2026-12-23. The painted look of each is this package's own model at the same sizes as its line looks. No name, flag or mark is drawn. Slot: `craft`.
 
 ## Still to come
 

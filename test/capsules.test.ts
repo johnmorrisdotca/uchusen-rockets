@@ -1,4 +1,4 @@
-// Orion, Starliner, Soyuz MS and Progress MS: each keeps its source's sizes, and its line drawing and its painted model fill one box.
+// Ships for crews and cargo: each keeps its source's sizes, and its line drawing and its painted model fill one box.
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { build } from "../src/build/index.ts";
@@ -10,6 +10,11 @@ const CRAFT: readonly [keyof typeof ROCKETS, number, number, number, number, str
   ["starliner", 5.03, 4.57, 5.37, 5.03, "boeing"],
   ["soyuz-ms", 7, 2.72, 10.6, 7.98, "russia"],
   ["progress-ms", 7.4, 2.72, 10.7, 8.38, "russia"],
+  ["htv", 9.8, 4.4, 4.4, 9.8, "japan"],
+  ["htv-x", 8, 4.4, 18.2, 8, "japan"],
+  ["atv", 9.794, 4.48, 22.281, 10.3, "europe"],
+  ["cygnus", 6.39, 3.05, 10.72, 6.39, "northrop"],
+  ["dream-chaser", 13.71, 4.57, 4.57, 13.71, "sierra"],
 ];
 
 for (const [id, height, width, span, top, maker] of CRAFT) {
@@ -28,9 +33,12 @@ for (const [id, height, width, span, top, maker] of CRAFT) {
   });
 }
 
-test("Progress carries cargo and the other three carry crews", () => {
+test("some carry crews and the others carry cargo", () => {
   for (const id of ["orion", "starliner", "soyuz-ms"] as const) assert.ok(ROCKETS[id].tags.includes("crew-capsule"), id);
-  assert.ok(ROCKETS["progress-ms"].tags.includes("spacecraft"));
-  assert.equal(ROCKETS["progress-ms"].tags.includes("crew-capsule"), false);
+  for (const id of ["progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser"] as const) {
+    assert.ok(ROCKETS[id].tags.includes("spacecraft"), id);
+    assert.equal(ROCKETS[id].tags.includes("crew-capsule"), false, id);
+  }
   assert.ok(partnersOf("orion").length > 20, "NASA and ESA's Member States");
+  assert.equal(variantOf("dream-chaser", "dream-chaser")?.firstFlight.value, null);
 });

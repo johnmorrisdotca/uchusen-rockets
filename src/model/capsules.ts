@@ -11,7 +11,7 @@ import { type Frame, type Lathe, type Piece, strut, type Vec3 } from "./pieces.t
 import type { StackBuild } from "./stacks.ts";
 
 type Profile = Lathe["profile"];
-const hull = (material: MaterialName, profile: Profile, rings: readonly number[] = []): Lathe => ({ kind: "lathe", material, segs: 40, body: true, outline: true, profile, rings });
+export const hull = (material: MaterialName, profile: Profile, rings: readonly number[] = []): Lathe => ({ kind: "lathe", material, segs: 40, body: true, outline: true, profile, rings });
 
 /** Orion's body: where the engine section ends, where the white ring starts, where the crew module's cone starts, and the three widths there. The heights and the 4.1 m body are judged from photographs. */
 export const ORION_AT = { foot: 1.2, collar: 4.18, seam: ORION_LONG - ORION_CREW + 0.65, body: 2.05, hip: 3.2, tip: 9.5, top: ORION_LONG - 0.16 } as const;
@@ -123,7 +123,7 @@ const progress = (): Piece[] => [
 
 const OWN = "The painted look is this package's own model at the same sizes. No name, flag or mark is drawn.";
 /** One craft in one part. `min` and `max` are the box its painted model fills, measured from the file. */
-const one = (rocket: string, name: string, height: number, diameter: number, min: Vec3, max: Vec3, drawnFrom: string, pieces: () => Piece[]): StackBuild => ({
+export const one = (rocket: string, name: string, height: number, diameter: number, min: Vec3, max: Vec3, drawnFrom: string, pieces: () => Piece[]): StackBuild => ({
   rocket,
   variant: rocket,
   drawnFrom: `${drawnFrom} ${OWN}`,

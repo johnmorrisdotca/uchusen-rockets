@@ -26,6 +26,8 @@ const MARK: Record<MakerId, string> = {
   "rocket-lab": "#a6843c",
   ula: "#7a6fb3",
   boeing: "#4f7f6b",
+  northrop: "#5b6f94",
+  sierra: "#8a6f9c",
   europe: "#2f6f8a",
   russia: "#a14a4a",
   "us-army": "#5d7348",

@@ -160,6 +160,11 @@ const SPECIFIC: Readonly<Record<string, readonly Partner[]>> = {
     one("US", { en: "The crew module, used by NASA", ja: "NASA が使うクルーモジュール", fr: "Le module d’équipage, utilisé par la NASA" }, "nasa-orion-guide"),
     ...through(ESA_MEMBERS, { en: "Through ESA: the European Service Module, built by Airbus Defence and Space", ja: "ESA を通じて、エアバス・ディフェンス・アンド・スペース社が製造した欧州サービスモジュール", fr: "Par l’intermédiaire de l’ESA\u00a0: le module de service européen, construit par Airbus Defence and Space" }, "esa-orion-service-module", "esa-member-states", false, TODAY),
   ],
+  atv: through(ESA_MEMBERS, { en: "Through ESA: the craft, built in Europe", ja: "ESA を通じて、ヨーロッパで機体を製造", fr: "Par l’intermédiaire de l’ESA\u00a0: le vaisseau, construit en Europe" }, "esa-atv-jules-verne", "esa-member-states", false, TODAY),
+  cygnus: [
+    one("US", { en: "The craft and its service module, built by Northrop Grumman", ja: "ノースロップ・グラマン社が製造した機体とサービスモジュール", fr: "Le vaisseau et son module de service, construits par Northrop Grumman" }, "northrop-cygnus-fact-sheet"),
+    one("IT", { en: "The cargo module, built by Thales Alenia Space", ja: "タレス・アレーニア・スペース社が製造した貨物モジュール", fr: "Le module de fret, construit par Thales Alenia Space" }, "northrop-cygnus-fact-sheet"),
+  ],
   cassini: [
     one("US", { en: "The orbiter, built and run by NASA's Jet Propulsion Laboratory", ja: "NASA ジェット推進研究所が製造・運用した周回機", fr: "L’orbiteur, construit et exploité par le Jet Propulsion Laboratory de la NASA" }, "wikipedia-cassini-huygens"),
     one("IT", { en: "The Italian Space Agency (ASI) provided the high-gain antenna, the radar and the radio science subsystem", ja: "イタリア宇宙機関（ASI）が高利得アンテナ、レーダー、電波科学サブシステムを提供", fr: "L’Agence spatiale italienne (ASI) a fourni l’antenne à grand gain, le radar et le sous-système de radioscience" }, "wikipedia-cassini-huygens", "Italy is also an ESA Member State, and is listed once, here."),

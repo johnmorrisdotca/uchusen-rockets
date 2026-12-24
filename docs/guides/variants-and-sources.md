@@ -51,7 +51,7 @@ SpaceX's May 2025 briefing gives the Block 3 stack as 124.4 m, with a 72.3 m boo
 
 ## A country, and a flag if you want one
 
-Each rocket, built or planned, has `country`: a figure whose value is its ISO 3166-1 alpha-2 code (`US`, `RU`, `CN`), taken from its own article. A craft of several countries or an international body (Apollo and Soyuz, the ISS, Hubble, Orion, Ariane 5 and 6), one whose source names two countries of origin (Electron), and a ship of the SPX fleet have none: the value is `null` and its `note` says why. `MAKER_COUNTRIES` gives each maker group's code, and `COUNTRY_CODES` lists every code ISO 3166-1 assigns.
+Each rocket, built or planned, has `country`: a figure whose value is its ISO 3166-1 alpha-2 code (`US`, `RU`, `CN`), taken from its own article. A craft of several countries or an international body (Apollo and Soyuz, the ISS, Hubble, Orion, ATV, Ariane 5 and 6), one whose source names two countries of origin (Electron), and a ship of the SPX fleet have none: the value is `null` and its `note` says why. `MAKER_COUNTRIES` gives each maker group's code, and `COUNTRY_CODES` lists every code ISO 3166-1 assigns.
 
 ```ts
 import { countryOf, ROCKETS } from "@johnmorrisdotca/uchusen-rockets";

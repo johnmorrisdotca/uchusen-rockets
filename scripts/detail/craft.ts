@@ -1,6 +1,6 @@
 // What the crew and cargo craft's models share: paint laid on a curved hull, lines that follow it, round fittings, dishes and solar wings.
 import { radiusAt } from "../../src/model/pieces.ts";
-import { along, type Finish, linear, type Part, polar, shade, type V3 } from "./kit.ts";
+import { along, chance, type Finish, linear, type Part, polar, shade, type V3 } from "./kit.ts";
 
 /** A hull's outside as [radius, y] points going up. */
 export type Hull = readonly (readonly [number, number])[];
@@ -166,3 +166,61 @@ export function wing(part: Part, o: Wing): void {
 
 /** The hull's colour in tiles, each a little lighter or darker: `rows` are the heights where a tile ends. */
 export const tiles = (colour: string, wide: number, rows: readonly number[], amount: number, seed: (col: number, row: number) => number) => (az: number, y: number) => shade(colour, 1 - amount / 2 + amount * seed(Math.floor((((az % 360) + 360) % 360) / wide), rows.filter((v) => v < y).length));
+
+/** A skin over rows of points, each row as long as the next: `paint` gives a cell its finish and colour, or nothing for a hole. It is smooth, but an edge of more than about 50 degrees stays sharp. It faces away from `inside`, a point for each row. */
+export function skin(part: Part, rows: readonly (readonly V3[])[], inside: (row: number) => V3, paint: (row: number, col: number, mid: V3) => readonly [Finish, string] | null, closed = false): void {
+  const [high, wide] = [rows.length - 1, rows[0].length - 1];
+  const less = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const middle = (j: number, i: number): V3 => [0, 1, 2].map((k) => (rows[j][i][k] + rows[j][i + 1][k] + rows[j + 1][i][k] + rows[j + 1][i + 1][k]) / 4) as unknown as V3;
+  const faces = Array.from({ length: high }, (_, j) =>
+    Array.from({ length: wide }, (_, i) => {
+      const n = cross(less(rows[j + 1][i + 1], rows[j][i]), less(rows[j + 1][i], rows[j][i + 1]));
+      return dot(n, less(middle(j, i), inside(j))) < 0 ? ([-n[0], -n[1], -n[2]] as V3) : n;
+    }),
+  );
+  const normal = (j: number, i: number, own: V3): V3 => {
+    const sum = [0, 0, 0];
+    for (const a of [j - 1, j]) for (const b of [i - 1, i]) {
+      const n = faces[a]?.[closed ? (b + wide) % wide : b];
+      if (n && dot(unit(n), own) > 0.64) for (let k = 0; k < 3; k++) sum[k] += n[k];
+    }
+    return unit(sum as unknown as V3);
+  };
+  for (let j = 0; j < high; j++)
+    for (let i = 0; i < wide; i++) {
+      const fill = paint(j, i, middle(j, i));
+      if (!fill) continue;
+      const [own, c] = [unit(faces[j][i]), linear(fill[1])];
+      const at = (a: number, b: number) => ({ p: rows[a][b], n: normal(a, b, own), c });
+      const [p, q, r, s] = [at(j, i), at(j, i + 1), at(j + 1, i + 1), at(j + 1, i)];
+      part.tri(fill[0], p, q, r);
+      part.tri(fill[0], p, r, s);
+    }
+}
+
+/** Cloth over a hull: a plain finish whose light is broken by soft folds. */
+export function blanket(part: Part, finish: Finish, hull: Hull, colour: (az: number, y: number) => string, segs: number, step: number, fold: number, seed: number): void {
+  const heights = hull.flatMap(([, y], i) => {
+    const next = hull[i + 1]?.[1];
+    const count = next === undefined ? 1 : Math.max(1, Math.round((next - y) / step));
+    return Array.from({ length: count }, (_, k) => (next === undefined ? y : y + ((next - y) * k) / count));
+  });
+  const corner = (i: number, j: number, c: V3) => {
+    const at = (k: number) => chance(i % segs, j, seed + k) - 0.5;
+    const { p, n } = onHull(hull, (i * 360) / segs, heights[j]);
+    return { p, n: unit(along(along(n, polar(1, 0, (i * 360) / segs + 90), at(0) * fold), [0, 1, 0], at(1) * fold)), c };
+  };
+  for (let j = 0; j + 1 < heights.length; j++)
+    for (let i = 0; i < segs; i++) {
+      const c = linear(colour(((i + 0.5) * 360) / segs, (heights[j] + heights[j + 1]) / 2));
+      const [p, q, r, s] = [corner(i, j, c), corner(i + 1, j, c), corner(i + 1, j + 1, c), corner(i, j + 1, c)];
+      if ((i + j) % 2) {
+        part.tri(finish, p, q, r);
+        part.tri(finish, p, r, s);
+      } else {
+        part.tri(finish, p, q, s);
+        part.tri(finish, q, r, s);
+      }
+    }
+}
