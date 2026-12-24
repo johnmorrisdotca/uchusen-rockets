@@ -46,6 +46,12 @@ Read from a script: `element.report` (the label, parts, credits and fit), `eleme
 
 A flight, where a page gives one for the variant, plays from a script or from [`<uchusen-flight>`](flight.md): `element.flight`, `element.flightState`, `play()`, `pause()`, `seek(position)`, `endFlight()`, `engineCharts()`, and an `uchusen-flight` event.
 
+## Holding the flaps, fins and legs
+
+`element.pose = { flaps: { fore: 30, aft: [20, 25] } }` folds a Starship's flaps back, in degrees from straight out: one number for a pair, or the flap towards +X and then the one towards -X. `fins` turns the grid fins on their shafts, one number for all or one for each. `finsOut` and `legs` go from 0 (folded) to 1 (out): `element.pose = { legs: 1, finsOut: 1, fins: 8 }` is a Falcon 9 about to land. `parts` says it for one part alone, by its slot: `{ legs: 1, parts: { centre: { legs: 0 } } }`.
+
+What a pose leaves out stays as the ship is drawn, or as its flight has it, and a part the ship does not have is passed over. An angle past what a part can reach stops there (`POSE_LIMITS`). It turns the painted model, this package's own shapes and the drawing alike, and the view draws again only when it is set. `element.pose = null` lets go.
+
 ## The family's view controls
 
 `<kazoku-view-controls>` from [`@johnmorrisdotca/kazoku-ui`](https://www.npmjs.com/package/@johnmorrisdotca/kazoku-ui) is one set of controls for every project in the family: angle and tilt, auto-turn, zoom, Fit, move, and the same drag, pinch, wheel (the wheel over the view zooms it) and keys everywhere. It never draws; it tells the page what was chosen, and the page hands that to the element with `drive()`. The package does not import it, so it adds nothing to your bundle unless your page uses it.

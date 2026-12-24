@@ -5,6 +5,7 @@ import type { Material } from "@gltf-transform/core";
 import type { Piece as MadePiece } from "../src/model/pieces.ts";
 import { deg } from "../src/framing.ts";
 import { POSE_LIMITS } from "../src/pose.ts";
+import type { Hinge } from "./hinges.ts";
 import { payloadSlot, STARSHIP_DRAWS, ventedRing } from "../src/model/starship.ts";
 import { lightningRod, padGround, TOWER_X } from "../src/model/tower.ts";
 
@@ -28,14 +29,9 @@ export interface MaterialSpecEntry {
   metal: number;
   rough: number;
 }
-export interface Mover {
-  /** The moving group's name in this package's own shapes, and that with a number: the order there. */
-  group: string;
-  id: string;
+export interface Mover extends Hinge {
+  /** The source's nodes that make it. */
   nodes: readonly string[];
-  pivot: readonly [number, number, number];
-  axis: readonly [number, number, number];
-  range: readonly [number, number];
 }
 export interface ModelRecipe {
   id: string;
@@ -66,7 +62,7 @@ export interface ModelRecipe {
   skins?: Record<string, string>;
   /** Pieces this package makes in code that join a part, by the part's id. */
   made?: Record<string, () => readonly MadePiece[]>;
-  /** Shapes that turn, each a node of its own at its hinge: the source's nodes that make it, and in the part's own metres the hinge and its axis, with the least and the most it turns in degrees. */
+  /** Shapes that turn, each about its own hinge. */
   moves?: readonly Mover[];
   /** Materials that stand this many metres out from the axis, so the skin under them, simplified apart from them, never shows through. */
   proud?: Record<string, number>;
@@ -168,7 +164,7 @@ function block2Skin(material: string, [x, y, z]: number[]): string | null {
   return material === "tile-plain" ? "tile" : material;
 }
 /** A pair of flaps: where each hinge begins and ends on the +X side, in metres in the middle of the flap's thickness, how far the flap leans back from straight out, and the nodes of the +X flap and the -X one. */
-interface Hinge {
+interface FlapPair {
   group: string;
   low: readonly [number, number, number];
   high: readonly [number, number, number];
@@ -178,8 +174,8 @@ interface Hinge {
 const HINGE_R = 0.31;
 const FLAPS_MOST = POSE_LIMITS.flaps;
 const objects = (...numbers: number[]): string[] => numbers.map((n) => `Object_${n}`);
-const raised = (hinge: Hinge, up: number): Hinge => ({ ...hinge, low: [hinge.low[0], hinge.low[1] + up, hinge.low[2]], high: [hinge.high[0], hinge.high[1] + up, hinge.high[2]] });
-const flapMoves = (hinges: readonly Hinge[]): Mover[] =>
+const raised = (hinge: FlapPair, up: number): FlapPair => ({ ...hinge, low: [hinge.low[0], hinge.low[1] + up, hinge.low[2]], high: [hinge.high[0], hinge.high[1] + up, hinge.high[2]] });
+const flapMoves = (hinges: readonly FlapPair[]): Mover[] =>
   hinges.flatMap(({ group, low, high, nodes }) =>
     ([1, -1] as const).map((side, i) => {
       const along = [0, 1, 2].map((k) => high[k] - low[k]);
@@ -188,7 +184,7 @@ const flapMoves = (hinges: readonly Hinge[]): Mover[] =>
     }),
   );
 /** What stands in the gap when a flap folds away from the hull: a round root along its hinge, tiled where the flap's tiles are. */
-const flapRoots = (hinges: readonly Hinge[]): MadePiece[] =>
+const flapRoots = (hinges: readonly FlapPair[]): MadePiece[] =>
   hinges.flatMap(({ low, high, back }) =>
     [1, -1].flatMap((side) => {
       const lean = [(side * (high[0] - low[0])) / (high[1] - low[1]), (high[2] - low[2]) / (high[1] - low[1])] as const;
@@ -200,12 +196,12 @@ const flapRoots = (hinges: readonly Hinge[]): MadePiece[] =>
     }),
   );
 const S24_LONGER = 50.3 - (S24_NOSE - S24_SHIP_BASE) * S24_ACROSS;
-const S24_HINGES: readonly Hinge[] = [
+const S24_HINGES: readonly FlapPair[] = [
   { group: "aft-flaps", low: [5, 0.12, 0.04], high: [5, 11.97, 0.04], back: 0, nodes: [objects(20, 22), objects(26, 27)] },
   raised({ group: "forward-flaps", low: [4.94, 34.25, 0.05], high: [3.42, 41.1, 0.05], back: 0, nodes: [objects(32, 33), objects(36, 37)] }, S24_LONGER),
 ];
-const B3_AFT: Hinge = { group: "aft-flaps", low: [5, 0.12, 0.05], high: [5, 11.95, 0.05], back: 0, nodes: [objects(20, 22), objects(24, 26)] };
-const B3_FORE: Hinge = { group: "forward-flaps", low: [4.69, 41.65, -1.03], high: [2.86, 48.05, -1.01], back: 33, nodes: [objects(31, 32), objects(35, 36)] };
+const B3_AFT: FlapPair = { group: "aft-flaps", low: [5, 0.12, 0.05], high: [5, 11.95, 0.05], back: 0, nodes: [objects(20, 22), objects(24, 26)] };
+const B3_FORE: FlapPair = { group: "forward-flaps", low: [4.69, 41.65, -1.03], high: [2.86, 48.05, -1.01], back: 33, nodes: [objects(31, 32), objects(35, 36)] };
 /** Grid fins turn on their shafts, straight out from the hull: each fin's middle, and its node, in the order this package's own fins have. */
 const finMoves = (fins: readonly (readonly [node: number, x: number, z: number])[], y: number): Mover[] =>
   fins.map(([node, x, z], i) => ({ group: "grid-fins", id: `grid-fins~${i}`, nodes: objects(node), pivot: [x, y, z], axis: [x / Math.hypot(x, z), 0, z / Math.hypot(x, z)], range: [-POSE_LIMITS.fins, POSE_LIMITS.fins] }));

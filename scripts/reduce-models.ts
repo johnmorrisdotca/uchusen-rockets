@@ -19,6 +19,7 @@ import { chromium } from "@playwright/test";
 import { MODEL_RECIPES, ROADSTER_RECIPES, type ModelRecipe, type Patch, type Piece, type RecipePart } from "./model-recipes.ts";
 import { meshOf } from "../src/model/pieces.ts";
 import { packModel } from "./pack-models.ts";
+import { follow, hinged } from "./hinges.ts";
 import { readBinaryStl } from "./read-stl.ts";
 import { acquireBrowserLock } from "@johnmorrisdotca/kazoku-ui/testing";
 
@@ -253,15 +254,15 @@ function reduce(bucket: Bucket, ratio: number, error: number, lockBorder = false
   return { positions: new Float32Array(positions), normals: new Float32Array(normals), uvs: new Float32Array(uvs), indices: out };
 }
 
-/** A reduced shape with a code-made one added whole. */
-function joined(shape: ReturnType<typeof reduce>, made: Bucket | undefined): ReturnType<typeof reduce> {
+/** A reduced shape with another one added whole. */
+function joined(shape: ReturnType<typeof reduce>, made: Pick<Bucket, "positions" | "normals" | "indices"> | ReturnType<typeof reduce> | undefined): ReturnType<typeof reduce> {
   if (!made) return shape;
   const base = shape.positions.length / 3;
   return {
     positions: new Float32Array([...shape.positions, ...made.positions]),
     normals: new Float32Array([...shape.normals, ...made.normals]),
-    uvs: new Float32Array([...shape.uvs, ...new Array((made.positions.length / 3) * 2).fill(0)]),
-    indices: new Uint32Array([...shape.indices, ...made.indices.map((i) => i + base)]),
+    uvs: new Float32Array([...shape.uvs, ...("hasUv" in made || !("uvs" in made) ? new Array((made.positions.length / 3) * 2).fill(0) : made.uvs)]),
+    indices: new Uint32Array([...shape.indices, ...Array.from(made.indices, (i) => i + base)]),
   };
 }
 
@@ -383,7 +384,7 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
       }
   }
 
-  for (const [partId, whole] of parts) {
+  for (const [partId, buckets] of parts) {
     if (partId.includes("|")) continue;
     const out = new Document();
     const buffer = out.createBuffer();
@@ -396,21 +397,21 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
     const budget = recipe.budgets[partId] ?? {};
     const lo = [1e9, 1e9, 1e9];
     const hi = [-1e9, -1e9, -1e9];
-    const wholeMade: ReadonlyMap<string, Bucket> = meshOf(recipe.made?.[partId]?.() ?? []).faces;
-    const materials = new Map<string, GMaterial>();
-    const holders = [{ mesh, buckets: whole, made: wholeMade, pivot: [0, 0, 0] }];
-    for (const { id, group, pivot, axis, range } of recipe.moves ?? []) {
-      const buckets = parts.get(`${partId}|${id}`);
-      if (!buckets) continue;
-      // a node at the hinge that the scene turns, and the packed mesh under it
-      const node = out.createNode(id).setTranslation([pivot[0], pivot[1], pivot[2]]).setExtras({ id, group, axis: [...axis], range: [...range] });
-      const own = out.createMesh(id);
-      scene.addChild(node.addChild(out.createNode(`${id}-mesh`).setMesh(own)));
-      holders.push({ mesh: own, buckets, made: new Map(), pivot: [...pivot] });
-    }
-    for (const { mesh, buckets, made, pivot } of holders) for (const name of new Set([...buckets.keys(), ...made.keys()])) {
+    const made: ReadonlyMap<string, Bucket> = meshOf(recipe.made?.[partId]?.() ?? []).faces;
+    // what turns stays in the hull's own shapes, so a part is no more draws than before: every corner names the hinge it follows
+    const turns = (recipe.moves ?? []).filter((move) => parts.has(`${partId}|${move.id}`));
+    const groups = [buckets, ...turns.map((move) => parts.get(`${partId}|${move.id}`) as Map<string, Bucket>)];
+    if (turns.length) hinged(out, root, scene, turns);
+    for (const name of new Set([...groups.flatMap((group) => [...group.keys()]), ...made.keys()])) {
       const { ratio, error } = budget[name] ?? budget["*"] ?? { ratio: 0.2, error: 0.02 };
-      const r = joined(reduce(buckets.get(name) ?? newBucket(), ratio, error, recipe.lockBorder, recipe.holdPicture), made.get(name));
+      const bones: number[] = [];
+      let r: ReturnType<typeof reduce> = { positions: new Float32Array(), normals: new Float32Array(), uvs: new Float32Array(), indices: new Uint32Array() };
+      groups.forEach((group, bone) => {
+        const own = group.get(name);
+        if (own) r = joined(r, reduce(own, ratio, error, recipe.lockBorder, recipe.holdPicture));
+        if (!bone) r = joined(r, made.get(name));
+        while (bones.length < r.positions.length / 3) bones.push(bone);
+      });
       if (r.indices.length === 0) continue;
       const proud = recipe.proud?.[name] ?? 0;
       for (let i = 0; proud && i < r.positions.length; i += 3) {
@@ -423,15 +424,12 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
         for (let c = 0; c < 3; c++) {
           lo[c] = Math.min(lo[c], r.positions[i + c]);
           hi[c] = Math.max(hi[c], r.positions[i + c]);
-          r.positions[i + c] -= pivot[c];
         }
       const spec = recipe.materialSpec[name];
-      const known = materials.get(name);
-      const material: GMaterial = known ?? out.createMaterial(recipe.skins?.[name] ?? name).setBaseColorFactor([...spec.base, 1]).setMetallicFactor(spec.metal).setRoughnessFactor(spec.rough);
-      materials.set(name, material);
+      const material: GMaterial = out.createMaterial(recipe.skins?.[name] ?? name).setBaseColorFactor([...spec.base, 1]).setMetallicFactor(spec.metal).setRoughnessFactor(spec.rough);
       material.setDoubleSided(true);
       const tex = recipe.textures?.[name];
-      if (tex && !known) {
+      if (tex) {
         patchesReady = tex.patches ? await prepare(doc, tex.from, tex.size, tex.patches) : patchesReady;
         const source = doc.getRoot().listMaterials().find((m) => m.getName() === tex.from);
         if (!source) throw new Error(`${recipe.id}: no material ${tex.from}`);
@@ -447,6 +445,7 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
         .setAttribute("POSITION", out.createAccessor().setType("VEC3").setArray(r.positions).setBuffer(buffer))
         .setAttribute("NORMAL", out.createAccessor().setType("VEC3").setArray(r.normals).setBuffer(buffer))
         .setIndices(out.createAccessor().setType("SCALAR").setArray(r.indices).setBuffer(buffer));
+      if (turns.length) follow(out, prim, bones);
       if (tex) prim.setAttribute("TEXCOORD_0", out.createAccessor().setType("VEC2").setArray(r.uvs).setBuffer(buffer));
       mesh.addPrimitive(prim);
     }

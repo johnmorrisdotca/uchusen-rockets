@@ -34,6 +34,7 @@ import {
   Raycaster,
   Scene,
   ShaderMaterial,
+  SkinnedMesh,
   SphereGeometry,
   Spherical,
   SRGBColorSpace,
@@ -1200,7 +1201,9 @@ export class RocketViewer {
   private placeFace(mesh: Mesh, holder: Object3D): void {
     const toPart = new Matrix4();
     const step = new Matrix4();
-    for (let node: Object3D | null = mesh; node && node !== holder; node = node.parent) toPart.premultiply(step.compose(node.position, node.userData.pivot ? NO_TURN : node.quaternion, node.scale));
+    // where a mesh follows its hinges, its corners stand by the first of them, which stays still
+    if (mesh instanceof SkinnedMesh) toPart.copy(mesh.skeleton.boneInverses[0]);
+    for (let node: Object3D | null = mesh instanceof SkinnedMesh ? mesh.skeleton.bones[0] : mesh; node && node !== holder; node = node.parent) toPart.premultiply(step.compose(node.position, node.userData.pivot ? NO_TURN : node.quaternion, node.scale));
     placeSkin(mesh, toPart);
   }
 
@@ -1318,7 +1321,6 @@ export class RocketViewer {
       const way = tip.clone().sub(twin.node.position).applyQuaternion(twin.node.quaternion).add(twin.node.position).sub(node.position);
       node.scale.y = way.length();
       node.quaternion.setFromUnitVectors(UP, way.normalize());
-      node.visible = turned > twin.range[1] * 0.04;
     }
     if (!changed) return;
     this.needsDraw = true;
@@ -2759,6 +2761,7 @@ export class RocketViewer {
     root.traverse((node) => {
       const mesh = node as Mesh;
       mesh.geometry?.dispose();
+      if (mesh instanceof SkinnedMesh) mesh.skeleton.dispose();
       const material = mesh.material;
       if (!material) return;
       for (const one of Array.isArray(material) ? material : [material]) {

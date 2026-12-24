@@ -1021,7 +1021,7 @@ test.describe("a played timeline", () => {
     await seek(7);
     await expect.poll(turned).not.toContain("grid-fins");
     await seek(9);
-    await expect.poll(turned).toContain("first-stage:legs~0=60");
+    await expect.poll(turned).toContain("first-stage:legs~0=106");
     await leave();
     // the first round makes what is kept on purpose (the ground and the flames); the rest make nothing
     const round = async () => {
