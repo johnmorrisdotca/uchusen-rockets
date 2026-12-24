@@ -1,5 +1,5 @@
 // The picture of the flight view. Two passes: what is far (the Earth, the air, the Sun, stars and the track, in kilometres from the eye), and then, over it, what is near (the craft, the tower, flames, in metres from the followed craft). Every place is worked out in double precision first and only differences go to the graphics card, so nothing shakes. It draws when it is told to and never by itself.
-import { ACESFilmicToneMapping, BoxGeometry, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Scene, ShadowMaterial, CircleGeometry, SphereGeometry, MeshBasicMaterial, SRGBColorSpace, TextureLoader, Vector3, type WebGLRenderTarget, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, BoxGeometry, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Scene, ShadowMaterial, CircleGeometry, SphereGeometry, MeshBasicMaterial, SRGBColorSpace, TextureLoader, Vector3, type WebGLRenderTarget, WebGLRenderer } from "three";
 import { PartPlumes, PlumeKit } from "../element/plumes.ts";
 import { pickBells } from "../engines.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
@@ -10,8 +10,8 @@ import { darkness, EARTH_KM, hazeBetween, throughAir } from "./air.ts";
 import { between, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, sideAt, type Sides, sidesOf, type Spot, spotsOf, type Subject, tremble } from "./cameras.ts";
 import { endOf, type Timeline } from "./clock.ts";
 import { drawn, drop, type Mover, painted, turnParts, Wardrobe } from "./craft.ts";
-import { Cloud, EntryGlow, Plume } from "./effects.ts";
-import { groundMaps, NEAR_REACH, WIDE_REACH } from "./ground.ts";
+import { Cloud, EntryGlow, Plume, Wisps } from "./effects.ts";
+import { padMap, siteOf, wrapGround } from "./ground.ts";
 import { add, ease, type Frame, frameAt, heightOf, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
 import { armsAt, glowAt, HELD, poseAt, pressureAt } from "./pose.ts";
 import { LaunchTower, tanks } from "./site.ts";
@@ -37,6 +37,8 @@ export interface Looking {
   follow: "ship" | "booster";
   camera: CameraName;
   reader: Reader;
+  /** The reader asked for the tower while the craft was already high: the tower's camera is kept, else it is the ground's for as long as the craft is out of the tower's reach. */
+  kept?: boolean;
 }
 
 /** Where a craft is on the picture, for a small mark when it is too small to see: parts of the picture from its top left corner, and how tall the craft is in dots. */
@@ -47,6 +49,8 @@ export interface Mark {
   tall: number;
 }
 
+/** How high the engines are, metres, when the tower's camera has nothing but flame to show. */
+const CLEAR = 260;
 const POLE = 1.0033640898;
 const SUN = 5;
 
@@ -84,6 +88,7 @@ export class ReplayView {
   private wardrobe: Wardrobe;
   private kit = new PlumeKit();
   private cloud = new Cloud();
+  private wisps = new Wisps();
   private shade: Mesh<CircleGeometry, ShadowMaterial>;
   private site = new Group();
   private tower: LaunchTower;
@@ -97,6 +102,8 @@ export class ReplayView {
   private spots: Partial<Record<Vehicle, Spot[]>> = {};
   private pad: Frame = frameAt(0, 0, 0);
   private padTurn = 0;
+  /** The pad and the places where the craft come down: the low clouds are laid out round the nearest. */
+  private lands: Frame[] = [];
   private towerEye: Frame = frameAt(0, 0, 0);
   private rails = 123;
   private size = { width: 1, height: 1, ratio: 1 };
@@ -143,7 +150,7 @@ export class ReplayView {
     this.tower = new LaunchTower(this.wardrobe);
     this.tanks = tanks(this.wardrobe);
     this.site.add(this.tower.group, this.tanks, this.shade, this.cloud.mesh);
-    this.near.add(this.sun, this.sun.target, this.fill, this.site);
+    this.near.add(this.sun, this.sun.target, this.fill, this.site, this.wisps.mesh);
     this.shadows(this.site);
     void this.tower.paint(`${options.assets}models/`).then(
       () => {
@@ -238,11 +245,37 @@ export class ReplayView {
     }
     this.ways = [new Way(path, "ship", "#ffc46b"), new Way(path, "booster", "#7fd0ff")];
     for (const way of this.ways) this.globe.add(way.mesh);
-    const maps = groundMaps(start.latitude, start.longitude, this.options.light ? 1024 : 2048);
-    this.sky.picture("uNear", maps.near);
-    this.sky.picture("uWide", maps.wide);
-    this.sky.uniforms.uReach.value.set(NEAR_REACH, WIDE_REACH);
+    this.lands = [this.pad, ...(["ship", "booster"] as const).filter((craft) => path.tracks[craft]).map((craft) => {
+      const last = craftAt(path, craft, endOf(path, craft));
+      return frameAt(last.latitude, last.longitude, 0);
+    })];
+    this.ground(start.latitude, start.longitude, turn);
     this.reflected.sun = Number.NaN;
+  }
+
+  /** The ground round the pad: our own map of it at once, and the photographs when they have come. */
+  private ground(latitude: number, longitude: number, turn: number): void {
+    const { uniforms } = this.sky;
+    const size = this.options.light ? 1024 : 2048;
+    const site = siteOf(latitude, longitude);
+    uniforms.uPadAt.value.set(...site.at);
+    uniforms.uGround.value.set(0, 1);
+    this.sky.picture("uNear", padMap(site, size));
+    const loader = new TextureLoader();
+    void Promise.all((["site", "coast", "region"] as const).map((sheet) => loader.loadAsync(`${this.options.assets}ground/${site.name}-${sheet}.webp`))).then(
+      (sheets) => {
+        if (this.gone || turn !== this.loading) {
+          for (const one of sheets) one.dispose();
+          return;
+        }
+        this.sky.picture("uNear", padMap(site, size, sheets[0]!.image as HTMLImageElement));
+        for (const [i, name] of (["uSite", "uCoast", "uRegion"] as const).entries()) this.sky.picture(name, wrapGround(sheets[i]!));
+        uniforms.uGround.value.x = 1;
+        this.reflected.sun = Number.NaN;
+        this.options.changed();
+      },
+      () => undefined,
+    );
   }
 
   /** A place given in the tower's own metres, in the pad's. */
@@ -284,7 +317,9 @@ export class ReplayView {
 
   /** Where the chosen camera stands at this moment. */
   private shot(path: FlightPath, line: Timeline, here: Frame, subject: Subject, looking: Looking, rate: number): Shot {
-    const { camera, follow, reader } = looking;
+    const { follow, reader } = looking;
+    const lowest = subject.state.t < path.parted ? craftAt(path, "stack", subject.state.t).base : subject.state.base;
+    const camera = looking.camera === "tower" && !looking.kept && lowest > (subject.state.climb < 0 ? 1.7 * CLEAR : CLEAR) ? "ground" : looking.camera;
     const aspect = this.size.width / this.size.height;
     const { state } = subject;
     const plain: Reader = { yaw: 0, tilt: 0, zoom: 1 };
@@ -346,6 +381,13 @@ export class ReplayView {
     uniforms.uTurn.value.setFromMatrix4(this.camera.matrixWorld);
     this.look(eye, here, sun);
     uniforms.uHigh.value = ease(6, 60, eyeKm);
+    uniforms.uLow.value = ease(62, 28, eyeKm);
+    const [nearest] = this.lands.map((land) => ({ land, away: sizeOf(into(here, land.at)) })).sort((a, b) => a.away - b.away);
+    const land = nearest!.land;
+    uniforms.uFromLow.value.set(...into(land, eye));
+    turnTo(uniforms.uLowTurn.value, land, here);
+    const under = into(land, here.at);
+    this.wisps.set(under[0], state.height, under[2]);
     const back = looking.camera === "map" ? 1 : drawnBack(rate);
     uniforms.uLift.value = 0.05 * back;
     this.farCamera.quaternion.copy(this.camera.quaternion);
@@ -424,8 +466,7 @@ export class ReplayView {
     uniforms.uSun.value.set(...sun);
     const from = into(this.pad, eye);
     uniforms.uFromPad.value.set(...from);
-    const [a, b, c] = [turnInto(this.pad, east), turnInto(this.pad, up), turnInto(this.pad, south)];
-    uniforms.uPad.value.set(a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]);
+    turnTo(uniforms.uPad.value, this.pad, here);
   }
 
   /** What the hull reflects: the same sky and Earth, looked at from the craft. Made again when the light or the height has changed enough to see, and at most about twice a second. */
@@ -489,6 +530,12 @@ export class ReplayView {
       }
     }
     this.heat(states.ship, joined, seconds);
+    for (const { mesh } of [this.cloud, this.wisps]) {
+      const { uniforms } = mesh.material;
+      uniforms.uSun!.value.setRGB(light[0] * SUN, light[1] * SUN, light[2] * SUN);
+      uniforms.uSky!.value.setRGB(0.32, 0.44, 0.62).multiplyScalar(SUN * 0.32 * Math.max(...light));
+      (uniforms.uToSun!.value as Vector3).copy(this.sun.position).sub(this.sun.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
+    }
 
     const at = into(here, this.pad.at);
     const away = sizeOf(at);
@@ -499,16 +546,13 @@ export class ReplayView {
     this.site.quaternion.setFromRotationMatrix(turnHere.set(a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1));
     this.tower.group.rotation.y = this.padTurn;
     this.tower.set(armsAt(path, t), this.rails);
-    this.clouds(path, t, light);
+    this.clouds(path, t);
   }
 
   /** The steam of the launch, and what the last engines blow up under a craft that comes back to the tower. */
-  private clouds(path: FlightPath, t: number, light: readonly [number, number, number]): void {
+  private clouds(path: FlightPath, t: number): void {
     const { uniforms } = this.cloud.mesh.material;
-    uniforms.uSun!.value.setRGB(light[0] * SUN, light[1] * SUN, light[2] * SUN);
-    uniforms.uSky!.value.setRGB(0.32, 0.44, 0.62).multiplyScalar(SUN * 0.32 * Math.max(...light));
     (uniforms.uWind!.value as Vector3).set(-2.4, 0, -1.2);
-    (uniforms.uToSun!.value as Vector3).copy(this.sun.position).sub(this.sun.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
     const ends = (["booster", "ship"] as const).filter((craft) => path.tracks[craft]?.ending === "caught").map((craft) => endOf(path, craft));
     const back = ends.find((end) => t > end - 8 && t < end + 60);
     if (back === undefined) this.cloud.set(t + 1.5, 9, 210, 0.6);
@@ -561,6 +605,7 @@ export class ReplayView {
     this.shade.geometry.dispose();
     this.shade.material.dispose();
     this.cloud.dispose();
+    this.wisps.dispose();
     this.kit.dispose();
     this.wardrobe.dispose();
     this.stars.dispose();
@@ -577,6 +622,12 @@ export class ReplayView {
     this.renderer.forceContextLoss();
     this.canvas.remove();
   }
+}
+
+/** The turn from one place's axes to another's. */
+function turnTo(out: Matrix3, to: Frame, from: Frame): void {
+  const [a, b, c] = [turnInto(to, from.east), turnInto(to, from.up), turnInto(to, from.south)];
+  out.set(a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]);
 }
 
 /** Height of the followed craft's origin over the ground at the pad: what the flames stop at. */

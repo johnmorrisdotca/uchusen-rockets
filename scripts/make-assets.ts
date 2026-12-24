@@ -82,4 +82,6 @@ for (const name of readdirSync(join(root, "models"))) {
   copyFileSync(join(root, "models", name), join(out, "models", name));
   models++;
 }
+mkdirSync(join(out, "ground"), { recursive: true });
+for (const name of readdirSync(join(root, "models", "ground"))) copyFileSync(join(root, "models", "ground", name), join(out, "ground", name));
 console.log(`assets: ${meshes} meshes, ${drawings} drawings and ${models} painted models in ${out}`);

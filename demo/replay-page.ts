@@ -21,17 +21,14 @@ const find = <T extends HTMLElement>(id: string): T => document.getElementById(i
 const address = createAddressState({ defaults: { flight: FLIGHT_PATHS[0].id, follow: "", camera: "chase", speed: "1", coast: "fast", t: "", play: "" } });
 const replay = find<UchusenReplay>("replay");
 const bar = find<ReplayBarElement>("replay-bar");
-const choices = { flight: find<ChoiceButtonsElement>("flight"), follow: find<ChoiceButtonsElement>("follow"), camera: find<ChoiceButtonsElement>("camera"), coast: find<ChoiceButtonsElement>("coast") };
+const flights = find("flight");
+const choices = { follow: find<ChoiceButtonsElement>("follow"), camera: find<ChoiceButtonsElement>("camera"), coast: find<ChoiceButtonsElement>("coast") };
 const events = find("events");
 const about = find("about");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 const entry = (): FlightPathEntry => FLIGHT_PATHS.find((one) => one.id === replay.flight) ?? FLIGHT_PATHS[0];
 const both = (key: string) => ({ label: word("en", key), labelJa: word("ja", key) });
-/** A flight's button: its number and how its ship ended. */
-const flightLabel = (one: FlightPathEntry, language: "en" | "ja"): string => (one.rocket === "starship" ? `${one.id.split("-").pop()} ${word(language, `rpEnd_${one.ends.ship}`)}` : word(language, `rpFlight_${one.rocket}`));
-
-choices.flight.options = FLIGHT_PATHS.map((one) => ({ value: one.id, label: flightLabel(one, "en"), labelJa: flightLabel(one, "ja") }));
 choices.camera.options = ["chase", "ground", "tower", "board", "map"].map((value) => ({ value, ...both(`rpCamera_${value}`) }));
 choices.coast.options = ["fast", "flown"].map((value) => ({ value, ...both(`rpCoast_${value}`) }));
 
@@ -56,8 +53,34 @@ function speak(): void {
   const day = replay.liftoff ? new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(new Date(replay.liftoff)) : "";
   about.textContent = [day, ...crafts.map((craft) => word(language, `rpTold_${name(craft)}_${one.ends[craft]}`))].filter(Boolean).join(language === "ja" ? "。" : ". ").replace(/。。/g, "。");
   find("landing").textContent = word(language, one.ends[replay.follow] === "lost" ? "rpLast" : "rpLanding");
+  fly();
   list();
 }
+
+/** A grid of the flights, each with its number and, under it, how its ship ended; another rocket's flight has a row to itself. */
+function fly(): void {
+  const language = chosen();
+  flights.replaceChildren(
+    ...FLIGHT_PATHS.map((one) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chip";
+      button.dataset.flight = one.id;
+      const [number, end] = [document.createElement("b"), document.createElement("small")];
+      number.textContent = one.rocket === "starship" ? one.id.split("-").pop()! : word(language, `rpFlight_${one.rocket}`);
+      end.textContent = word(language, `rpEnd_${(one.ends as { ship?: string }).ship ?? one.ends.booster}`);
+      if (one.rocket !== "starship") button.classList.add("wide");
+      button.append(number, " ", end);
+      button.addEventListener("click", () => pick(one.id));
+      return button;
+    }),
+  );
+  chose();
+}
+
+const chose = (): void => {
+  for (const button of flights.children) button.setAttribute("aria-pressed", String((button as HTMLElement).dataset.flight === replay.flight));
+};
 
 /** One button for each event of the followed craft; a press goes there. */
 function list(): void {
@@ -90,16 +113,18 @@ function pick(id: string): void {
   ask = "landing";
   replay.removeAttribute("follow");
   replay.setAttribute("flight", id);
+  chose();
   address.setMany({ flight: id, follow: null, t: null });
 }
 
-choices.flight.addEventListener("kazoku-choicechange", ((event: CustomEvent<{ value: string; reason: string }>) => {
-  if (event.detail.reason === "user") pick(event.detail.value);
-}) as EventListener);
 for (const key of ["follow", "camera", "coast"] as const)
   choices[key].addEventListener("kazoku-choicechange", ((event: CustomEvent<{ value: string; reason: string }>) => {
     if (event.detail.reason === "user") replay.setAttribute(key, event.detail.value);
   }) as EventListener);
+// the tower pressed once more, while the ground's camera stands in for it, is the tower's and stays so
+choices.camera.addEventListener("click", () => {
+  if (choices.camera.value === "tower" && replay.camera === "tower") replay.setAttribute("camera", "tower");
+});
 bar.addEventListener("kazoku-replay", ((event: CustomEvent<{ action: string; reason: string }>) => {
   if (event.detail.reason !== "user") return;
   if (event.detail.action === "play") replay.play();
@@ -142,7 +167,6 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
 }) as EventListener);
 
 for (const [name, value] of [["flight", address.get("flight")], ["follow", address.get("follow")], ["camera", address.get("camera")], ["speed", address.get("speed")], ["coast", address.get("coast")]] as const) if (value) replay.setAttribute(name, value);
-choices.flight.value = replay.flight;
 bar.setAttribute("speed", String(replay.speed));
 // the bar stands beside the picture, not on it, so it takes the page's colour and not the picture's
 bindStage(replay, ({ yaw, tilt, zoom }) => replay.look({ yaw: yaw ?? 0, tilt: tilt ?? 0, zoom: zoom ?? 1 })).style.setProperty("--kazoku-surface", "var(--surface)");

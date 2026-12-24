@@ -166,6 +166,18 @@ The flight paths in `src/flightpath/tracks` are worked out by the scripts in `sc
 
 The Falcon 9 path has no readings of its own. Its climb was started from the first stage's speeds and heights on another flight to a drone ship, KoreaSat 5A, read off the webcast by [Telemetry-Data](https://github.com/shahar603/Telemetry-Data) (The Unlicense, public domain); they are in `scripts/flightpath/readings/koreasat-5a.json`, and nothing in the path is called recorded because of them.
 
+## The ground in the flight view (public domain)
+
+The pictures in `models/ground/` (`dist/assets/ground/` in the package) are made by `scripts/make-ground.ts` from these photographs, read 2026-12-23. The land is the photographs', cut, brought to one light and pressed; the open sea and the lakes with no light in them are painted. None of the agencies endorses this project.
+
+| Pictures | Source | Credit |
+|---|---|---|
+| `starbase-site.webp`, `cape-site.webp`: 6 km each way | USGS, The National Map, USGS Imagery Only, https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer: aerial photographs of the National Agriculture Imagery Program, a US Government work in the public domain | USDA, USGS The National Map: Orthoimagery |
+| `starbase-coast.webp`, `cape-coast.webp`: 60 km each way | NASA Global Imagery Browse Services, layer Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual, 2000-12-01, https://gibs.earthdata.nasa.gov/ | Imagery from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS); Landsat data from the USGS |
+| `starbase-region.webp`, `cape-region.webp`: 600 km each way | NASA Global Imagery Browse Services, layer BlueMarble_NextGeneration | NASA Earth Observatory, Blue Marble: Next Generation, through GIBS |
+
+The outline of the world's land in `src/replay/world.ts` is [Natural Earth](https://www.naturalearthdata.com)'s, at 1:110 million, public domain.
+
 ## Facts
 
 Sizes are plain facts, each with its source in `src/data/sources.ts` and on the demo page. A figure is blank where no source gives one. Where sources disagree, the data keeps the one chosen and names the others.

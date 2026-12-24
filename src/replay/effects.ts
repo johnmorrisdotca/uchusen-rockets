@@ -1,5 +1,5 @@
 // The fire and the steam of a flight: one long plume behind the engines, clouds where it meets the ground, and the glow of an entry. All of it is a picture, worked out from the time and the air, so that the same moment always looks the same and a jump along the flight needs nothing played through.
-import { AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector3 } from "three";
+import { AdditiveBlending, BufferGeometry, Color, CustomBlending, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Vector3 } from "three";
 
 const NOISE = /* glsl */ `
 float hash(vec2 p) {
@@ -100,10 +100,12 @@ uniform float uRadius;
 uniform float uTime;
 varying vec2 vCorner;
 varying float vStrong;
+varying float vBehind;
 void main() {
   vec4 view = modelViewMatrix * vec4(0.0, -0.4 * uRadius, 0.0, 1.0);
   // most of the light goes the way the flame goes
   float into_ = smoothstep(-0.25, 1.0, dot(normalize(normalMatrix * vec3(0.0, -1.0, 0.0)), normalize(-view.xyz)));
+  vBehind = smoothstep(0.965, 0.995, dot(normalize(normalMatrix * vec3(0.0, -1.0, 0.0)), normalize(-view.xyz)));
   // far off it is still a spark
   float size = max(uRadius * (2.0 + 3.6 * into_ * into_), -view.z * 0.004);
   view.xy += position.xy * size;
@@ -117,10 +119,14 @@ uniform vec3 uHot;
 uniform vec3 uCool;
 varying vec2 vCorner;
 varying float vStrong;
+varying float vBehind;
 void main() {
   float r = length(vCorner);
   float light = exp(-r * r * 26.0) * 2.2 + 0.05 * pow(max(0.0, 1.0 - r), 2.0) / (r + 0.06);
-  gl_FragColor = vec4(mix(uCool, uHot, exp(-r * r * 14.0)) * light * vStrong * step(r, 1.0), 1.0);${OUT}
+  // from right behind the light is so strong that what stands round the engines, the fins above all, is lost in it
+  float veil = vBehind * smoothstep(0.7, 0.36, r);
+  vec3 colour = mix(uCool, uHot, exp(-r * r * 14.0)) * light * vStrong + mix(uCool, uHot, smoothstep(0.55, 0.12, r)) * veil * (0.5 + 3.0 * exp(-r * r * 22.0));
+  gl_FragColor = vec4(colour * step(r, 1.0), veil);${OUT}
 }`;
 
 /** One long plume for all the engines of a craft that burn. Its own height 0 is the engines' end, and it points down. */
@@ -147,7 +153,7 @@ export class Plume {
     square.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
     square.setIndex([0, 1, 2, 0, 2, 3]);
     const { uRadius, uTime, uHot, uCool } = material.uniforms;
-    this.flare = new Mesh(square, new ShaderMaterial({ vertexShader: FLARE_VERTEX, fragmentShader: FLARE_FRAGMENT, transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uRadius: uRadius!, uTime: uTime!, uHot: uHot!, uCool: uCool! } }));
+    this.flare = new Mesh(square, new ShaderMaterial({ vertexShader: FLARE_VERTEX, fragmentShader: FLARE_FRAGMENT, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms: { uRadius: uRadius!, uTime: uTime!, uHot: uHot!, uCool: uCool! } }));
     this.flare.frustumCulled = false;
     this.flare.renderOrder = 7;
     this.mesh.add(this.flare);
@@ -175,6 +181,9 @@ export class Plume {
     }
   }
 }
+
+/** How far apart the same wisp comes back, metres. */
+const WISP_BOX = 2_400;
 
 const CLOUD_VERTEX = /* glsl */ `
 attribute vec4 seed;
@@ -264,6 +273,70 @@ export class Cloud {
     uniforms.uBurst!.value = burst;
     uniforms.uReach!.value = reach;
     uniforms.uThick!.value = thick;
+  }
+
+  dispose(): void {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
+
+const WISP_VERTEX = /* glsl */ `
+attribute vec4 seed;
+uniform vec3 uAt;
+uniform float uMuch;
+varying vec2 vCorner;
+varying float vAlpha;
+varying float vSeed;
+varying float vLow;
+void main() {
+  // fixed to the world: the same few wisps over and over, every ${WISP_BOX} m, thinning out before one has to jump
+  vec2 off = mod(seed.xy * ${WISP_BOX}.0 - uAt.xz + ${WISP_BOX / 2}.0, ${WISP_BOX}.0) - ${WISP_BOX / 2}.0;
+  float size = 60.0 + 190.0 * seed.w * seed.w;
+  vec3 middle = vec3(off.x, 1650.0 + 1050.0 * seed.z - uAt.y, off.y);
+  vec4 view = modelViewMatrix * vec4(middle, 1.0);
+  view.xy += position.xy * vec2(1.35, 0.8) * size;
+  vCorner = position.xy;
+  vSeed = seed.z * 37.0;
+  vLow = 100.0;
+  vAlpha = uMuch * smoothstep(20.0, 160.0, -view.z) * smoothstep(${WISP_BOX / 2}.0, ${(WISP_BOX * 0.3).toFixed(1)}, length(off));
+  gl_Position = projectionMatrix * view;
+}`;
+
+const WISPS = 46;
+
+/** The small clouds a craft goes through on its way up and down: something close by to see its speed on. Ours, not the weather of the day. */
+export class Wisps {
+  readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
+
+  constructor() {
+    const shape = new InstancedBufferGeometry();
+    shape.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    shape.setIndex([0, 1, 2, 0, 2, 3]);
+    const part = (i: number, k: number) => Math.abs((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1);
+    shape.setAttribute("seed", new InstancedBufferAttribute(Float32Array.from({ length: WISPS * 4 }, (_, i) => part(Math.floor(i / 4) + 101, (i % 4) + 1)), 4));
+    shape.instanceCount = WISPS;
+    const material = new ShaderMaterial({
+      vertexShader: WISP_VERTEX,
+      fragmentShader: CLOUD_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uAt: { value: new Vector3() }, uMuch: { value: 0 }, uThick: { value: 0.5 }, uSun: { value: new Color() }, uSky: { value: new Color() }, uFire: { value: new Color(0, 0, 0) }, uToSun: { value: new Vector3(0, 0, 1) } },
+    });
+    this.mesh = new Mesh(shape, material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 3;
+    this.mesh.visible = false;
+  }
+
+  /** Where the craft is, metres from a place on the ground: east, up, south. */
+  set(x: number, height: number, z: number): void {
+    const much = Math.min(1, Math.max(0, Math.min((height - 700) / 500, (4_600 - height) / 900)));
+    this.mesh.visible = much > 0;
+    const { uniforms } = this.mesh.material;
+    uniforms.uMuch!.value = much;
+    (uniforms.uAt!.value as Vector3).set(x % WISP_BOX, height, z % WISP_BOX);
   }
 
   dispose(): void {

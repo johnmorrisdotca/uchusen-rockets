@@ -24,12 +24,12 @@
             <button type="button" class="chip" id="landing" data-testid="landing" data-say="rpLanding">Watch the landing</button>
             <button type="button" class="chip" id="whole" data-testid="whole" data-say="rpWhole">Watch from liftoff</button>
           </div>
-          <kazoku-choice-buttons id="flight" data-testid="flight"></kazoku-choice-buttons>
+          <div class="rp-flights" id="flight" data-testid="flight" role="group" aria-label="Flight" data-say-label="rp_flight"></div>
           <p id="about" data-testid="about" aria-live="polite"></p>
           <kazoku-choice-buttons id="follow" data-testid="follow"></kazoku-choice-buttons>
           <kazoku-choice-buttons id="camera" data-testid="camera"></kazoku-choice-buttons>
           <kazoku-view-controls id="view-bar" data-testid="view-bar" for="replay" zoom-min="0.4" zoom-max="6"></kazoku-view-controls>
-          <p class="rp-note" data-say="rpNote">Where the craft was is worked out from the heights and speeds shown on the webcasts. The label over the picture says what each moment rests on.</p>
+          <p class="rp-note" data-say="rpNote">Where the craft was is worked out from the heights and speeds shown on the webcasts. The label over the picture says what each moment rests on. The clouds are only there to show the speed: they are not the weather of that day.</p>
         </div>
       </section>
       <!--frame:credits-->

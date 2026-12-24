@@ -96,9 +96,9 @@ const NUMBERS: Record<Language, Intl.NumberFormat> = { en: new Intl.NumberFormat
 const count = (n: number, language: Language): string => NUMBERS[language].format(n);
 
 /** A height or a distance given in metres: metres when it is small, and kilometres with a place after the point until ten. */
-export function lengthText(metres: number, language: Language): string {
-  const m = Math.max(0, metres);
-  if (m < 1_000) return `${count(Math.round(m), language)} m`;
+export function lengthText(m: number, language: Language): string {
+  // without "|| 0" a hair under nought reads "-0"
+  if (m < 1_000) return `${count(Math.round(m) || 0, language)} m`;
   if (m < 9_950) return `${(m / 1000).toFixed(1)} km`;
   return `${count(Math.round(m / 1000), language)} km`;
 }

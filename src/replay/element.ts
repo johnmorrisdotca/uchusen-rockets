@@ -61,6 +61,11 @@ export class UchusenReplay extends Base {
   private frame = 0;
   private last = 0;
   private late = { sum: 0, count: 0 };
+  /** 30 pictures a second instead of 60, for a screen that cannot keep up. */
+  private half = false;
+  private kept = false;
+  /** Height of the lowest engines over the ground at the last picture. */
+  private low = 0;
   private seen = false;
   private watch: IntersectionObserver | null = null;
   private measure: ResizeObserver | null = null;
@@ -98,7 +103,13 @@ export class UchusenReplay extends Base {
   }
 
   attributeChangedCallback(name: string, before: string | null, after: string | null): void {
-    if (before === after || !this.shadowRoot) return;
+    if (!this.shadowRoot) return;
+    // the tower asked for once more, or while the craft is already high: then it is kept
+    if (name === "camera") this.kept = after === "tower" && this.low > 300;
+    if (before === after) {
+      if (name === "camera") this.redraw();
+      return;
+    }
     if (name === "flight") void this.fetch();
     else if (name === "at") {
       const t = readTime(after);
@@ -183,6 +194,7 @@ export class UchusenReplay extends Base {
     }
     if (this.t >= this.line.to) this.t = this.line.from;
     this.running = true;
+    this.half = false;
     this.wake();
     this.tell();
   }
@@ -414,7 +426,7 @@ export class UchusenReplay extends Base {
     this.frame = 0;
     if (!this.awake || !this.line || !this.path) return;
     // a fast screen asks twice as often as anyone can see: 60 pictures a second are enough
-    if (this.running && this.last && now - this.last < 12) {
+    if (this.running && this.last && now - this.last < (this.half ? 28 : 12)) {
       this.frame = requestAnimationFrame(this.tick);
       return;
     }
@@ -434,14 +446,17 @@ export class UchusenReplay extends Base {
     if (this.running) this.frame = requestAnimationFrame(this.tick);
   };
 
-  /** A screen that cannot keep up gets fewer dots. */
+  /** A screen that cannot keep up for a second and a half gets half the pictures, and if that is not enough, fewer dots. */
   private pace(gap: number): void {
     const { late } = this;
     if (gap > 200) return;
     late.sum += gap;
-    if (++late.count < 50) return;
-    if (late.sum / late.count > 24) this.view?.ease();
+    late.count++;
+    if (late.sum < 1500) return;
+    const usual = late.sum / late.count;
     late.sum = late.count = 0;
+    if (!this.half) this.half = usual > 21;
+    else if (usual > 42) this.view?.ease();
   }
 
   private paint(now: number, rate: number): void {
@@ -453,7 +468,7 @@ export class UchusenReplay extends Base {
     const { clientWidth, clientHeight } = nodes.stage;
     if (!clientWidth || !clientHeight) return;
     view.resize(clientWidth, clientHeight);
-    view.draw(this.line!, this.t, rate, { follow, camera: this.camera, reader: this.reader }, now);
+    view.draw(this.line!, this.t, rate, { follow, camera: this.camera, reader: this.reader, kept: this.kept }, now);
     this.frames++;
     for (const craft of ["ship", "booster"] as const) {
       const mark = view.marks.find((one) => one.craft === craft);
@@ -472,16 +487,18 @@ export class UchusenReplay extends Base {
     };
     set(nodes.clock, timeText(this.t));
     const start = path.tracks.stack;
-    // the height of the engines' end over the mount: 0 on the pad, as a webcast counts
-    const rest = craftAt(path, follow, 0).base;
-    set(nodes.numbers.height[1], lengthText(state.base - rest < 0 ? 0 : state.base - rest, language));
+    const joined = this.t < path.parted;
+    const stack = joined ? craftAt(path, "stack", this.t) : state;
+    this.low = stack.base;
+    // one zero for every craft: where the stack's engines stood on the pad. What comes down at sea is counted from the sea, from the parting on
+    const home = joined || path.tracks[follow]?.ending === "caught";
+    set(nodes.numbers.height[1], lengthText(stack.base - (home ? craftAt(path, "stack", 0).base : 0), language));
     set(nodes.numbers.speed[1], speedText(state.speed, language));
     const pad = into(frameAt(start.latitude[0]!, start.longitude[0]!, 0), frameAt(state.latitude, state.longitude, 0).at);
     const chord = Math.hypot(pad[0], pad[1], pad[2]);
     set(nodes.numbers.away[1], lengthText(2 * 6_371_000 * Math.asin(Math.min(1, chord / 12_742_000)), language));
-    const joined = this.t < path.parted;
     const bells = this.rocket![joined ? "booster" : follow].bells.length;
-    set(nodes.numbers.engines[1], engineText(joined ? craftAt(path, "stack", this.t).engines : state.engines, bells, language));
+    set(nodes.numbers.engines[1], engineText(stack.engines, bells, language));
     const [name, why] = basisText(state.basis, language);
     set(nodes.kind, name);
     set(nodes.why, why);

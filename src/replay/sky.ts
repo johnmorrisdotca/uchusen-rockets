@@ -1,5 +1,6 @@
 // Everything far away, in one look at each pixel: the Earth with its land, sea, cloud and night lights, the air that scatters the Sun's light, the Sun itself. The same shader makes the picture and the reflections on the hull. Distances are kilometres; the eye's height comes in from double-precision numbers, so the horizon is steady from two metres up to a few Earths away.
 import { BufferGeometry, ClampToEdgeWrapping, DataTexture, DataUtils, Float32BufferAttribute, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix3, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SRGBColorSpace, type Texture, Vector2, Vector3 } from "three";
+import { NEAR_REACH } from "./ground.ts";
 import { AIR_KM, airTable, EARTH_KM, MIE, MIE_KM, RAYLEIGH, RAYLEIGH_KM, TABLE_ANGLES, TABLE_HEIGHTS } from "./air.ts";
 
 const VERTEX = /* glsl */ `
@@ -36,9 +37,17 @@ uniform vec3 uHas;
 // the eye from the pad, and the pad's own axes: metres
 uniform vec3 uFromPad;
 uniform mat3 uPad;
+// the pad from the middle of the three photographs; how much of them and of the map of the pad itself there is to show
+uniform vec2 uPadAt;
+uniform vec2 uGround;
 uniform sampler2D uNear;
-uniform sampler2D uWide;
-uniform vec2 uReach;
+uniform sampler2D uSite;
+uniform sampler2D uCoast;
+uniform sampler2D uRegion;
+// the same for the low clouds, which have a middle of their own
+uniform vec3 uFromLow;
+uniform mat3 uLowTurn;
+uniform float uLow;
 uniform float uHigh;
 uniform float uLift;
 uniform float uDisc;
@@ -61,6 +70,24 @@ float noise(vec2 p) {
 }
 float rough(vec2 p) {
   return 0.5 * noise(p) + 0.26 * noise(p * 2.3 + 5.1) + 0.15 * noise(p * 5.1 + 1.7) + 0.09 * noise(p * 11.3 + 8.3);
+}
+
+// a thin, broken layer of small clouds, in kilometres: how thick it is at a place
+float puffs(vec2 at) {
+  float where = noise(at * 0.055 + 4.7);
+#ifdef LIGHT
+  float d = 0.52 * noise(at * 0.5) + 0.29 * noise(at * 1.45 + 5.1) + 0.19 * noise(at * 4.6 + 1.7);
+#else
+  float d = 0.5 * noise(at * 0.5) + 0.27 * noise(at * 1.35 + 5.1) + 0.15 * noise(at * 3.4 + 1.7) + 0.08 * noise(at * 9.1 + 8.3) + 0.035 * (noise(at * 27.0 + 2.9) - 0.5);
+#endif
+  return smoothstep(0.71 - 0.2 * where, 0.89 - 0.12 * where, d);
+}
+
+// one of the photographs of the ground: its colour, and in w how much of it is seen here, less towards its edges
+vec4 sheet(sampler2D from, vec2 at, float reach, float soft, vec2 dx, vec2 dy) {
+  vec2 uv = at / reach * 0.5 + 0.5;
+  vec2 edge = smoothstep(vec2(0.0), vec2(soft), uv) * (1.0 - smoothstep(vec2(1.0 - soft), vec2(1.0), uv));
+  return vec4(textureGrad(from, uv, dx / reach * 0.5, dy / reach * 0.5).rgb, edge.x * edge.y);
 }
 
 vec3 sunThrough(float height, float sine) {
@@ -93,31 +120,39 @@ vec3 land(vec3 on, vec3 up, vec3 way, float far, out float wet, out float cloud)
     c = mix(c, clamp(c * (0.35 + 1.3 * rough(km * 0.06 + 3.0)) , 0.0, 1.0), closer);
     cloud = smoothstep(0.08, 0.85, c) * uHigh;
   }
-  // round the pad our own map, two sheets of it, one inside the other
+  // round the pad photographs, one inside the other, and in the middle our own map of the pad
   vec3 m = uFromPad + uPad * way * far * 1000.0;
-  float r = length(m.xz);
-  if (far > 0.0 && r < uReach.y * 1.5) {
-    vec2 w = m.xz / uReach.y * 0.5 + 0.5;
-    vec4 wide = texture2D(uWide, w);
-    vec2 edge = smoothstep(vec2(0.0), vec2(0.18), w) * (1.0 - smoothstep(vec2(0.82), vec2(1.0), w));
-    float grain = rough(m.xz * 0.0016) * 0.6 + rough(m.xz * 0.013 + 7.0) * 0.4;
-    vec3 there = wide.rgb;
-    // water is the only thing on the maps that is bluer than it is red
-    float sea = smoothstep(0.0, 0.05, wide.b - wide.r);
-    vec2 n = m.xz / uReach.x * 0.5 + 0.5;
-    vec2 inner = smoothstep(vec2(0.0), vec2(0.12), n) * (1.0 - smoothstep(vec2(0.88), vec2(1.0), n));
-    float close = inner.x * inner.y;
-    if (close > 0.0) {
-      vec4 near = texture2D(uNear, n);
-      there = mix(there, near.rgb, close);
-      sea = mix(sea, smoothstep(0.0, 0.05, near.b - near.r), close);
-      float dots = 1.0 - smoothstep(0.3, 3.0, length(fwidth(m.xz)));
-      grain = mix(grain, 0.6 * grain + 0.4 * rough(m.xz * 0.11), close);
-      grain += dots * 0.35 * (rough(m.xz * 1.3) - 0.5);
+  vec2 dmx = dFdx(m.xz);
+  vec2 dmy = dFdy(m.xz);
+  float dot_ = max(length(dmx), length(dmy));
+  if (far > 0.0 && m.y > -1e6) {
+    vec2 p = m.xz + uPadAt;
+    vec4 one = vec4(0.0);
+    if (uGround.x > 0.0) {
+      one = sheet(uRegion, p, 6e5, 0.16, dmx, dmy);
+      colour = mix(colour, one.rgb, one.w * uGround.x);
+      float seen = one.w * uGround.x;
+      one = sheet(uCoast, p, 6e4, 0.12, dmx, dmy);
+      colour = mix(colour, one.rgb, one.w * uGround.x);
+      one = sheet(uSite, p, 6e3, 0.1, dmx, dmy);
+      colour = mix(colour, one.rgb, one.w * uGround.x);
+      // water is the only thing in them that is bluer than it is red
+      wet = mix(wet, smoothstep(0.0, 0.05, colour.b - colour.r), seen);
     }
-    there *= mix(0.62 + 0.76 * grain, 0.93 + 0.14 * grain, sea);
-    colour = mix(colour, there, edge.x * edge.y);
-    wet = mix(wet, sea, edge.x * edge.y);
+    float pad = 0.0;
+    if (uGround.y > 0.0) {
+      one = sheet(uNear, m.xz, ${NEAR_REACH.toFixed(1)}, 0.12, dmx, dmy);
+      pad = one.w * uGround.y;
+      colour = mix(colour, one.rgb, pad);
+      wet = mix(wet, smoothstep(0.0, 0.05, one.b - one.r), pad);
+    }
+    // closer than their dots the ground gets a grain of its own
+    float fine = (1.0 - smoothstep(12.0, 60.0, dot_)) * max(uGround.x, pad);
+    if (fine > 0.0) {
+      float grain = 0.55 * rough(p * 0.011) + 0.45 * rough(p * 0.09 + 7.0);
+      grain += (1.0 - smoothstep(0.3, 3.0, dot_)) * 0.35 * (rough(m.xz * 1.3) - 0.5);
+      colour *= mix(1.0, mix(0.72 + 0.56 * grain, 0.94 + 0.12 * grain, wet), fine);
+    }
   }
   return colour;
 }
@@ -147,6 +182,32 @@ void main() {
   }
   if (ground >= 0.0) end = ground;
 
+  float puff = 0.0;
+  float puffAt = -1.0;
+  vec3 puffLight = vec3(0.0);
+#ifndef ROUND
+  if (uLow > 0.0) {
+    const float LAYER = 2.2;
+    float over = uOver - LAYER * (2.0 * R + LAYER);
+    float inside = b * b - over;
+    // from above the near side of the layer, from below the far one
+    if (inside > 0.0 && (over < 0.0 || b < 0.0)) puffAt = over > 0.0 ? over / (-b + sqrt(inside)) : b < 0.0 ? sqrt(inside) - b : -over / (b + sqrt(inside));
+    if (ground >= 0.0 && puffAt > ground) puffAt = -1.0;
+    vec2 at = (uFromLow + uLowTurn * seen * (max(puffAt, 0.0) / stretch) * 1000.0).xz * 0.001;
+    // too far off to tell one from the next: an even veil
+    float apart = 1.0 - smoothstep(0.25, 1.6, max(length(dFdx(at)), length(dFdy(at))));
+    if (puffAt > 0.0) {
+      float thick = mix(0.16, puffs(at), apart);
+      vec3 toSun = uLowTurn * (uSun * uEarth);
+      float behind = puffs(at + toSun.xz * 0.32);
+      float sine = (sunEye + puffAt * sunWay) / (R + LAYER);
+      // the layer has no thickness to fly through: it opens where the eye comes to it
+      puff = thick * 0.86 * uLow * smoothstep(0.1, 1.3, puffAt) * (1.0 - smoothstep(120.0, 260.0, puffAt));
+      puffLight = (sunThrough(LAYER, sine) * mix(1.0, 0.42, behind * thick) * smoothstep(-0.02, 0.25, sine) * 0.8 + vec3(0.09, 0.13, 0.2) * smoothstep(-0.12, 0.35, sine)) * 1.08 / 3.14159;
+    }
+  }
+#endif
+
   if (ground >= 0.0) {
     vec3 on = uEye + round * ground;
     vec3 ball = normalize(on);
@@ -156,6 +217,14 @@ void main() {
     vec3 base = land(on, up, seen, ground / stretch, wet, cloud);
     float high = dot(ball, uSun);
     vec3 sun = sunThrough(0.0, high) * uLight;
+#ifndef ROUND
+    if (uLow > 0.0 && high > 0.08) {
+      vec3 toSun = uLowTurn * (uSun * uEarth);
+      vec2 at = (uFromLow + uLowTurn * seen * (ground / stretch) * 1000.0).xz * 0.001 + toSun.xz / max(toSun.y, 0.08) * 2.2;
+      float apart = 1.0 - smoothstep(0.25, 1.6, max(length(dFdx(at)), length(dFdy(at))));
+      sun *= 1.0 - 0.5 * uLow * mix(0.16, puffs(at), apart) * (1.0 - smoothstep(60.0, 200.0, ground));
+    }
+#endif
     vec3 sky = uLight * vec3(0.05, 0.09, 0.17) * smoothstep(-0.12, 0.35, high);
       float view = max(dot(-round, up), 0.0);
     // the sea: dark, with the sky in it at a low angle and the Sun on its waves
@@ -206,7 +275,15 @@ void main() {
       // light that has been scattered more than once, as an even glow
       vec3 again = RAY * rayHere * 0.055 * smoothstep(-0.16, 0.3, sine) * vec3(0.75, 0.95, 1.1);
       vec3 here = sun * (RAY * rayHere * ray + ${MIE.toExponential()} * mieHere * haze) + again;
-      gained += through * here * (1.0 - part) / max(lost, vec3(1e-7));
+      vec3 glow = here / max(lost, vec3(1e-7));
+      float until = t + 0.5 * long_;
+      if (puff > 0.0 && puffAt >= until - long_ && puffAt < until) {
+        vec3 first = exp(-lost * (puffAt - until + long_));
+        gained += through * (glow * (1.0 - first) + first * puffLight * puff);
+        through *= first * (1.0 - puff);
+        part = exp(-lost * (until - puffAt));
+      }
+      gained += through * glow * (1.0 - part);
       through *= part;
     }
     colour = colour * through + gained * uLight;
@@ -274,9 +351,15 @@ function uniformsOf() {
     uHas: { value: new Vector3(0, 0, 0) },
     uFromPad: { value: new Vector3(1e9, 0, 0) },
     uPad: { value: new Matrix3() },
+    uPadAt: { value: new Vector2() },
+    uGround: { value: new Vector2(0, 0) },
     uNear: { value: blank(120, 110, 90) as Texture },
-    uWide: { value: blank(120, 110, 90) as Texture },
-    uReach: { value: new Vector2(1, 1) },
+    uSite: { value: blank(120, 110, 90) as Texture },
+    uCoast: { value: blank(120, 110, 90) as Texture },
+    uRegion: { value: blank(120, 110, 90) as Texture },
+    uFromLow: { value: new Vector3() },
+    uLowTurn: { value: new Matrix3() },
+    uLow: { value: 0 },
     uHigh: { value: 1 },
     uLift: { value: 0 },
     uDisc: { value: 1 },
@@ -295,7 +378,7 @@ export class Sky {
     const shape = new BufferGeometry();
     shape.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     const common = { vertexShader: VERTEX, fragmentShader: FRAGMENT, depthTest: false, depthWrite: false };
-    const material = new ShaderMaterial({ ...common, uniforms: this.uniforms, defines: { STEPS: light ? 9 : 16 } });
+    const material = new ShaderMaterial({ ...common, uniforms: this.uniforms, defines: { STEPS: light ? 9 : 16, ...(light && { LIGHT: "" }) } });
     this.screen = new Mesh(shape, material);
     this.screen.frustumCulled = false;
     this.screen.renderOrder = -10;
@@ -303,7 +386,7 @@ export class Sky {
   }
 
   /** Swaps a picture in, and lets the one it takes the place of go. */
-  picture(name: "uDay" | "uNight" | "uCloud" | "uNear" | "uWide", texture: Texture): void {
+  picture(name: "uDay" | "uNight" | "uCloud" | "uNear" | "uSite" | "uCoast" | "uRegion", texture: Texture): void {
     this.uniforms[name].value.dispose();
     this.uniforms[name].value = texture;
     if (name === "uDay") this.uniforms.uHas.value.x = 1;
@@ -312,7 +395,7 @@ export class Sky {
   }
 
   dispose(): void {
-    for (const name of ["uAir", "uDay", "uNight", "uCloud", "uNear", "uWide"] as const) this.uniforms[name].value.dispose();
+    for (const name of ["uAir", "uDay", "uNight", "uCloud", "uNear", "uSite", "uCoast", "uRegion"] as const) this.uniforms[name].value.dispose();
     this.screen.geometry.dispose();
     this.screen.material.dispose();
     this.round.dispose();

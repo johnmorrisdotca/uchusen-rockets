@@ -43,6 +43,8 @@ export interface Sides {
 
 /** The way a craft must be moving over the ground, metres a second, before it says which way it flies. */
 const SURE = 250;
+/** Where the camera stands from a craft that has come home, a compass direction: both launch coasts run about north and south. */
+const ALONG = 179;
 
 export function sidesOf(path: FlightPath, follow: Vehicle): Sides {
   const state = emptyState();
@@ -59,6 +61,19 @@ export function sidesOf(path: FlightPath, follow: Vehicle): Sides {
       side.push(wanted + 180 * Math.round((before - wanted) / 180));
     }
   if (!t.length) return { t: [0], side: [180] };
+  // back at the launch site it is watched looking north along the coast, land on one side and sea on the other, with the Sun behind the camera: it turns there while the craft falls
+  const tracked = path.tracks[follow] ?? path.tracks.stack;
+  const end = tracked.t[tracked.t.length - 1]!;
+  const from = craftAt(path, follow, 0);
+  const [north, east] = [from.latitude, from.longitude];
+  const to = craftAt(path, follow, end, state);
+  const last = side[side.length - 1]!;
+  const along = ALONG + 360 * Math.round((last - ALONG) / 360);
+  if (Math.hypot(north - to.latitude, east - to.longitude) < 0.5 && Math.abs(last - along) > 25) {
+    while (t.length > 1 && t[t.length - 1]! > end - 230) [t.length, side.length] = [t.length - 1, side.length - 1];
+    t.push(end - 90);
+    side.push(along);
+  }
   // evened out over its neighbours, so that a sharp turn is followed gently
   const even = side.map((_, i) => {
     let [sum, count] = [0, 0];
@@ -109,7 +124,9 @@ export function chase({ state, length, middle }: Subject, side: number, tower: n
   const tall = Math.max(length * 1.75, near);
   const flat = Math.sqrt(Math.max(0, state.speed ** 2 - state.climb ** 2));
   const back = state.heading === null ? 0 : 24 * ease(60, 700, flat) * Math.sign(Math.cos((state.heading + 90 - side) * RAD));
-  const above = mix(1.5, 13, ease(4_000, 110_000, state.height)) + reader.tilt;
+  // high enough over the craft for the ground to fill the lower half of the picture, with the horizon near its top
+  const dip = Math.acos(EARTH_R / (EARTH_R + Math.max(0, state.height))) / RAD;
+  const above = mix(1.5, mix(12.5 + 0.8 * dip, 13, ease(70_000, 130_000, state.height)), ease(600, 5_000, state.height)) + reader.tilt;
   const away = fit(tall, Math.max(length * 1.25, near * 0.8), aspect) / reader.zoom;
   const low = Math.min(1, near / Math.max(tall, 1));
   const middleOf: Vec3 = [nose[0] * (middle - length * 0.12), nose[1] * (middle - length * 0.12), nose[2] * (middle - length * 0.12)];
