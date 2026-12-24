@@ -48,16 +48,14 @@ const PARTS = LUNAR_MODULE_BUILDS[0]!.parts;
 const BELL = 0.43;
 
 /** What the hull reflects: the black sky, and the ground in the light. */
-function roundabout(): Scene {
-  const scene = new Scene();
+function roundabout(): Mesh<SphereGeometry, ShaderMaterial> {
   const material = new ShaderMaterial({
     side: BackSide,
     vertexShader: "varying vec3 vWay; void main() { vWay = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: "varying vec3 vWay; uniform vec3 uSun; void main() { vec3 way = normalize(vWay); float low = smoothstep(0.02, -0.12, way.y); float sun = smoothstep(0.985, 0.998, dot(way, uSun)); gl_FragColor = vec4(vec3(0.34, 0.32, 0.29) * low * (0.75 + 0.4 * dot(way, -uSun)) + sun * 22.0, 1.0); }",
     uniforms: { uSun: { value: SUNWARD } },
   });
-  scene.add(new Mesh(new SphereGeometry(10, 32, 24), material));
-  return scene;
+  return new Mesh(new SphereGeometry(10, 32, 24), material);
 }
 
 /** The burning gas under the engine: with no air it spreads at once and hardly shows. */
@@ -135,6 +133,7 @@ export class MoonView {
   private spray = spray();
   private flash = flash();
   private shade = new WebGLRenderTarget(CAST_DOTS, CAST_DOTS, { minFilter: LinearMipmapLinearFilter, generateMipmaps: true });
+  private mirror: WebGLRenderTarget;
   private shadeCamera = new OrthographicCamera(-1, 1, 1, -1, 1, 200);
   private shadeScene = new Scene();
   private black = new MeshBasicMaterial({ color: "#ffffff", side: 2 });
@@ -169,9 +168,12 @@ export class MoonView {
 
     const pmrem = new PMREMGenerator(renderer);
     const around = roundabout();
-    this.scene.environment = pmrem.fromScene(around, 0.02).texture;
+    this.mirror = pmrem.fromScene(new Scene().add(around), 0.02);
+    this.scene.environment = this.mirror.texture;
     this.scene.environmentIntensity = LIGHT;
     pmrem.dispose();
+    around.geometry.dispose();
+    around.material.dispose();
     this.sun.castShadow = !options.light;
     this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.normalBias = 0.03;
@@ -318,7 +320,7 @@ export class MoonView {
       node.material.dispose();
     });
     for (const { value } of [...Object.values(this.shared), this.uniform("uBright"), this.uniform("uBrightWide")]) if (value && typeof value === "object" && "isTexture" in value) (value as Texture).dispose();
-    this.scene.environment?.dispose();
+    this.mirror.dispose();
     this.shade.dispose();
     this.black.dispose();
     this.wardrobe.dispose();

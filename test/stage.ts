@@ -295,8 +295,8 @@ Object.assign(globalThis, {
   fetch: async (request: Request | string) => {
     const url = typeof request === "string" ? request : request.url;
     page.fetched.push(url);
-    const bytes = page.files ? await readFile(`models/${url.split("/").pop()}`) : null;
-    return { ok: Boolean(bytes), status: bytes ? 200 : 404, statusText: "", url, headers: new Headers(), arrayBuffer: async () => bytes!.buffer.slice(bytes!.byteOffset, bytes!.byteOffset + bytes!.byteLength) };
+    const bytes = page.files ? await readFile(`models/${url.includes("/ground/") ? "ground/" : ""}${url.split("/").pop()}`) : null;
+    return { ok: Boolean(bytes), status: bytes ? 200 : 404, statusText: "", url, headers: new Headers(), ...(url.endsWith(".bin") && bytes ? { body: new Blob([bytes]).stream() } : {}), arrayBuffer: async () => bytes!.buffer.slice(bytes!.byteOffset, bytes!.byteOffset + bytes!.byteLength) };
   },
 });
 
@@ -331,6 +331,7 @@ export class Renderer {
   readonly shadowMap = { enabled: false, type: 0, autoUpdate: true };
   readonly info = { autoReset: true, render: { calls: 0, triangles: 0 }, memory: { geometries: 0, textures: 0 }, reset: () => void Object.assign(this.info.render, { calls: 0, triangles: 0 }) };
   toneMappingExposure = 1;
+  autoClear = true;
   ratio = 1;
   readonly sizes: [number, number][] = [];
   /** The scenes of the last picture, the far one first, and then those of a small picture in it. */
@@ -371,6 +372,9 @@ export class Renderer {
     if (!this.cut) this.pictures = [];
     this.fresh = true;
   }
+  readonly setClearColor = (): void => undefined;
+  /** Where it draws: on the page, or on a picture of its own. */
+  readonly setRenderTarget = (): void => undefined;
   clearDepth(): void {
     this.fresh = true;
   }
@@ -386,7 +390,7 @@ export class Renderer {
 
   render(scene: Scene, camera: Camera): void {
     if (this.gone) throw new Error("drawn after it was let go");
-    if (!this.fresh) throw new Error("drawn behind what is there already");
+    if (!this.fresh && !this.autoClear) throw new Error("drawn behind what is there already");
     this.fresh = false;
     scene.updateMatrixWorld();
     if (!camera.parent) camera.updateMatrixWorld();
