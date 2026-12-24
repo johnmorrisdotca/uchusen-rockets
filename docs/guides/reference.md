@@ -9,7 +9,7 @@ description: The API reference, limits, accessibility, browser support, language
 
 ## API
 
-The reference is a site, made from the source's own doc comments: every export has a summary, its parameters, what it returns, and an example that runs when the site is built. [Open the reference](https://johnmorrisdotca.github.io/uchusen-rockets/docs/).
+The API reference is a website generated from the source's doc comments. Every export has a summary, its parameters, its return value and an example that runs when the site is built. [Open the reference](https://johnmorrisdotca.github.io/uchusen-rockets/docs/).
 
 ```ts
 import { ROCKETS, PART_ENTRIES, SOURCES, MODEL_CREDITS } from "@johnmorrisdotca/uchusen-rockets";
@@ -24,17 +24,17 @@ Object.keys(MODEL_CREDITS).length > 10; // true
 
 ## Limits
 
-Uchusen Rockets is made for learning, teaching, comparing and drawing. It is not made for engineering, for mission planning or for anything that needs more than its sources give, and it says where each number stops:
+Uchusen Rockets is made for learning, teaching, comparison and drawing. It is not for engineering, mission planning or anything that needs more than its sources provide. These are its limits:
 
-- **Sizes.** A figure is as exact as its source, shown to the digits the source gives. Where sources disagree the page lists them side by side (Block 3's height has several), and a rocket announced but not built, such as Starship Block 4, shows its sizes as estimates.
-- **The journey.** The planets' positions are real, from NASA JPL's approximate orbit elements, good to about an arc minute (about 20,000 km at Mars). The trips are simple models (Hohmann transfers with patched conics, and flip-and-burn for the fleet ships), checked against the figures NASA prints (about 259 days to Mars), so they show what a trip costs, not what a mission would fly; a craft's burn length and turn times that no source gives are marked "est.".
-- **The flight physics.** Point masses and a body's J2 to J4, rigid-body turning with thrusters, and simple layered air (Orbiter's 2006 models, and the 1976 standard to 86 km), with no push of sunlight: measured against JPL Horizons, the Moon after 28 days is within a kilometre and the ISS after 100 minutes within 0.2 km. Good for showing how a craft flies, not for navigating one.
-- A rocket is only as good as its sources. A figure no source gives is blank, never estimated, and a blank is shown as one.
-- A flame's length and its shock diamonds, how parts move between flight phases, smoke and the ground falling away are pictures, not measurements.
-- A part with no licensed model is painted by this package's own code from photographs and sizes. It is a likeness, not a scan.
-- A flight exists only for the variants a published timeline covers. A custom build has none.
-- A painted model is up to 8 MiB and is fetched when the painted look requests it. Shipped meshes of real rockets are up to 600 KiB and their drawings up to 80 KiB. [The assets guide](assets-and-3d-files.md#size-budgets) lists the fleet limits.
-- There is no logo, wordmark or flag on anything, so a rocket is never "the real livery".
+- **Sizes.** A figure is only as exact as its source, and is shown with the source's precision. Where sources disagree, the page lists them side by side (Block 3's height has several). A rocket that is announced but not built, such as Starship Block 4, shows its sizes as estimates.
+- **The journey.** The planets' positions come from NASA JPL's approximate orbit elements and are accurate to about an arc minute (about 20,000 km at Mars). The trips are simple models (Hohmann transfers with patched conics, and flip-and-burn for the fleet ships), checked against NASA's published figures (about 259 days to Mars). They show what a trip costs, not what a real mission would fly. Where no source gives a craft's burn length or turn times, they are marked "est.".
+- **The flight physics.** The model uses point masses and a body's J2 to J4 terms, rigid-body rotation with thrusters, and simple layered atmospheres (Orbiter's 2006 models, and the 1976 standard atmosphere to 86 km), without solar radiation pressure. Measured against JPL Horizons with the Earth's J2, the Moon is within a kilometre after 28 days and the ISS within 0.2 km after 100 minutes. It is good for showing how a craft flies, not for navigating one.
+- A rocket is only as accurate as its sources. A figure that no source gives is left blank, never estimated, and is shown as blank.
+- A flame's length and its shock diamonds, the movement of parts between flight phases, smoke and the ground falling away are illustrative, not measured.
+- A part without a licensed model is painted by this package's own code, based on photographs and sizes. It is an approximation, not a scan.
+- Only variants covered by a published timeline have a flight. Custom builds have none.
+- A painted model is up to 8 MiB and is fetched only for the painted look. The included meshes of real rockets are up to 600 KiB and their drawings up to 80 KiB. [The assets guide](assets-and-3d-files.md#size-budgets) lists the fleet limits.
+- No logo, wordmark or flag appears on any rocket, so it never shows the real livery.
 
 ```ts
 import { variantOf } from "@johnmorrisdotca/uchusen-rockets";
@@ -44,10 +44,10 @@ variantOf("starship", "2019")?.facts.diameter.value; // null
 
 ## Accessibility
 
-- The element has an accessible name from its `label` attribute, or from the fit report's label (such as "Block 3 (V3)") when there is none. The 3D view's canvas says how to turn it.
-- A reader who asked for reduced motion gets no spin, no flames, no played flight and a cut instead of an animated move. The slider and charts still work.
-- Turning works by drag, touch and the keyboard: the arrow keys turn it, the wheel over the view, a pinch, `+` and `-` zoom, Home puts it back. With the pointer anywhere else the wheel scrolls the page, and so it does when the zoom is already at its end.
-- The demo's controls are at least 44 pixels tall and work with a keyboard. The view bar shows the zoom (1×, 2.4×) and says it once it settles. The Wide button or the T key (`?wide=on`) gives the view the page's width and moves the panel below it.
+- The element's accessible name comes from its `label` attribute, or from the fit report's label (such as "Block 3 (V3)") if there is none. The 3D view's canvas explains how to turn it.
+- With reduced motion there is no spin, no flames and no flight playback, and parts switch at once instead of animating. The slider and charts still work.
+- Turn it by dragging, by touch or with the arrow keys. Zoom with the mouse wheel over the view, a pinch, or `+` and `-`; Home resets the view. The wheel scrolls the page when the pointer is elsewhere or the zoom is at its limit.
+- The demo's controls are at least 44 pixels tall and work with a keyboard. The view bar shows the zoom (1×, 2.4×) and announces it once it settles. The Wide button or the T key (`?wide=on`) widens the view to the full page and moves the panel below it.
 
 ```html
 <uchusen-rocket rocket="starship" variant="v3" label="Starship Block 3, taken apart" show="apart"></uchusen-rocket>
@@ -55,18 +55,18 @@ variantOf("starship", "2019")?.facts.diameter.value; // null
 
 ## Browser and runtime support
 
-- Using the package needs Node 22 or later. Working on it needs 22.18 or later.
-- In a browser, any current one. The 3D view needs WebGL; without it the drawing stays.
-- The test suite runs the demo in Chromium and WebKit at a phone's width and a desk's, and the packed package on Linux, macOS and Windows, on Node 22 and 24.
+- Using the package needs Node 22 or later. Developing it needs Node 22.18 or later.
+- It works in any current browser. The 3D view needs WebGL; without it the drawing stays.
+- The test suite runs the demo in Chromium and WebKit at phone and desktop widths, and tests the packed package on Linux, macOS and Windows with Node 22 and 24.
 - `three` `>=0.170.0` and `react` `>=18` are optional peer dependencies.
 
 ## Languages
 
-The documentation is in English and Japanese: each guide in [docs/guides](.) has a twin in [docs/guides/ja](ja), and the documentation site switches between them. The rockets' own names are plain descriptive words and are the same in both.
+The documentation is in English and Japanese. Each guide in [docs/guides](.) has a Japanese version in [docs/guides/ja](ja), and the documentation site switches between them. The rockets' names are plain descriptive words, the same in both languages.
 
 ## Architecture
 
-The data is typed once. A part is a table of numbers: its real size in metres and the joints it mates at. A mesh and a drawing come from the same pieces, so they cannot disagree with each other or with the data. The root and `build` entries import neither three.js nor the DOM; the element loads three.js only for a 3D view.
+Each figure is entered once. A part is a table of numbers: its real size in metres and its joints. The mesh and the drawing are generated from the same pieces, so they always agree with each other and with the data. The root and `build` entries import neither three.js nor the DOM; the element loads three.js only for a 3D view.
 
 ```ts
 import { build } from "@johnmorrisdotca/uchusen-rockets/build";
@@ -76,13 +76,13 @@ const b = build({ rocket: "falcon-9", variant: "block-5" }).glb().bytes;
 a.length === b.length; // true
 ```
 
-A mesh is a pure function of its description: the same description gives the same bytes. [Architecture](architecture.md) has the layers.
+A mesh is a pure function of its description: the same description gives the same bytes. [Architecture](architecture.md) describes the layers.
 
-A new control uses one that already exists, or extends it. The page shell is `scripts/page.ts` (the family header and the page bar). The view bar is `demo/viewBinder.ts`. The painted Earth is `demo/earth.ts` (`mountStillEarth`). A hand-off names the shared parts it used. Those parts replaced 301 lines of page copies: 133 in the one bar, 85 in the chip and the look row, 39 in the view listeners, 26 in the yard's globe, 11 in the view, parts and engines words, and 7 in the builder's theme.
+In the demo, new controls reuse or extend existing ones. The page shell is `scripts/page.ts` (the family header and the page bar), the view bar is `demo/viewBinder.ts` and the painted Earth is `demo/earth.ts` (`mountStillEarth`). Moving to these shared parts removed 301 lines of duplicated page code: 133 in the page bar, 85 in the chip and the look row, 39 in the view listeners, 26 in the yard's globe, 11 in the view, parts and engines labels, and 7 in the builder's theme.
 
 ## Development
 
-Biome checks lint, Vitest measures V8 coverage against four thresholds, and Playwright checks the demo with axe and compares screenshots in Linux Chromium. The coverage thresholds can only rise.
+Biome checks lint, Vitest measures V8 coverage against four thresholds, and Playwright checks the demo with axe and compares screenshots in Linux Chromium. Coverage thresholds can be raised but not lowered.
 
 ```sh
 pnpm install
@@ -100,7 +100,7 @@ pnpm screenshots    # the pictures in docs/images
 
 ## Roadmap
 
-`PLANNED_ROCKETS` lists rockets with sourced facts and no shape yet. It is empty: Ariane 6 now has a shape.
+`PLANNED_ROCKETS` lists rockets that have sourced facts but no shape yet. It is currently empty, now that Ariane 6 has one.
 
 ```ts
 import { PLANNED_ROCKETS } from "@johnmorrisdotca/uchusen-rockets";
@@ -108,4 +108,4 @@ import { PLANNED_ROCKETS } from "@johnmorrisdotca/uchusen-rockets";
 PLANNED_ROCKETS.map((rocket) => rocket.id).length === 0; // true
 ```
 
-A rocket goes in only when a source documents it.
+A rocket is added only when a source documents it.

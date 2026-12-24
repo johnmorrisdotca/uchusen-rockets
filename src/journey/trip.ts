@@ -7,7 +7,7 @@ import { swingAt, swingPoint, type Swing } from "./assist.ts";
 import { APOLLO_RETURN_S, ENTRY_ALTITUDE_KM, atmosphereReturn, conicPoint, leaveForPlanet, type Conic } from "./lunar.ts";
 import { accelerating, circularSpeed, escapeBurn, flipAndBurn, hohmann, transferPoint, wrapPi } from "./physics.ts";
 
-/** The kinds of phase a trip is made of: the countdown, the climb, the burns, the coast, the turn round, the braking and the arrival. */
+/** The kinds of phase a trip is made of: the countdown, the climb, the burns, the coast, the turnaround, the braking and the arrival. */
 export type PhaseId = "preheat" | "ignition" | "ascent" | "burn" | "coast" | "flip" | "brake" | "flyby" | "accelerate" | "decelerate" | "arrival";
 
 /**
@@ -552,7 +552,7 @@ function planMoon(source: BodySource, craft: BallisticCraft, to: string, departM
     verdict = { level: "flyby", line, because, playable: true };
   } else {
     const line = `Not rated: no published figure covers leaving the Moon for ${toName}.`;
-    because.push("The burns below are worked from the physics; nothing says this craft can make them from the Moon.");
+    because.push("The burns below are calculated from the physics; nothing says this craft can make them from the Moon.");
     verdict = { level: "not-rated", line, because, playable: true };
   }
   if (estimated.length > 0) because.push(`Estimated, not from a source: ${[...new Set(estimated)].join(", ")}.`);
@@ -629,8 +629,8 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
   } else if (via === "jupiter" && from === "earth" && (to === "saturn" || to === "uranus" || to === "neptune")) {
     const swung = swingAt(source, to, departMs);
     if (!swung) {
-      return unavailable(craft, from, to, departMs, `No swing past Jupiter lines up on the way to ${stopName(source, to)}.`, [
-        "The search looks at Earth-Jupiter windows over the next twenty years. None of them can be turned, at five Jupiter radii, onto the destination.",
+      return unavailable(craft, from, to, departMs, `No Jupiter flyby can reach ${stopName(source, to)}.`, [
+        "The search looks at Earth-Jupiter windows over the next twenty years. None of them can bend the path, at five Jupiter radii, toward the destination.",
       ]);
     }
     mu = GM_KM3_S2.sun!;
@@ -723,7 +723,7 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
     verdict = { level: "flyby", line: `Flyby only: not enough fuel on board to stop at ${stopName(source, to)} (${Math.round(dv2 * 1000).toLocaleString("en-US")} m/s needed, ${Math.round(dvAvailable!).toLocaleString("en-US")} m/s on board).`, because, playable: true };
   } else {
     verdict = { level: verdictCap.level, line: verdictCap.line, because, playable: true };
-    if (verdictCap.level === "not-rated") because.push("The burns below are worked from the physics; nothing says this craft can lift them.");
+    if (verdictCap.level === "not-rated") because.push("The burns below are calculated from the physics; nothing says this craft can lift them.");
   }
   let assist: Trip["assist"] = undefined;
   if (swing) {

@@ -14,34 +14,34 @@ const NOTICE = "https://github.com/johnmorrisdotca/uchusen-rockets/blob/main/NOT
 /** The family's footer. The credits are the page frame's credit line just above it (`frame`). */
 export const footer = (): string => familyFooter({ id });
 const TITLE = "Uchusen Rockets 宇宙船: rockets drawn from sourced sizes";
-const DESCRIPTION = "Rockets drawn from sourced sizes: a line drawing, thick lines and a painted 3D view of each variant, together, apart and each part alone, for a page of your own. A web component, an SVG string and a typed model.";
+const DESCRIPTION = "Line drawings and painted 3D views of rockets made from sourced sizes. Show each variant assembled, separated or one part at a time, on your own page. Available as a web component, an SVG string and a typed model.";
 
 const TITLES = {
   "index.html": [TITLE, DESCRIPTION],
-  "compare.html": ["Uchusen Rockets 宇宙船: compare craft", "Up to three rockets, spacecraft or ships of the SPX fleet in one 3D view, each at its true size on one ground, with the Earth behind them."],
-  "journey.html": ["Uchusen Rockets 宇宙船: journey mode", "Fly a real rocket or a ship of the SPX fleet from the Earth to the Moon or a planet: launch windows from real positions, the burns, the flip, and the numbers as it goes."],
-  "replay.html": ["Uchusen Rockets 宇宙船: watch a real flight", "Pick a real Starship flight and watch it from the ground to space, round the Earth and back to the catch, with the height, speed and engines of every second."],
+  "compare.html": ["Uchusen Rockets 宇宙船: compare craft", "Rockets, spacecraft and SPX fleet ships side by side in one 3D view, each at its true size, with the Earth behind them."],
+  "journey.html": ["Uchusen Rockets 宇宙船: journey mode", "Fly a real rocket or a ship of the SPX fleet from the Earth to the Moon or a planet: launch windows from real positions, the burns, the flip and live figures during the trip."],
+  "replay.html": ["Uchusen Rockets 宇宙船: watch a real flight", "Pick a real Starship flight and watch it from launch, around the Earth and back to landing, with the height, speed and engines at every second."],
   "land.html": ["Uchusen Rockets 宇宙船: land it yourself", "Fly the last part of a real landing by hand, in the browser, and get a score: a Falcon 9 down onto its drone ship, or Super Heavy or Starship into the arms of the launch tower."],
-  "launch.html": ["Uchusen Rockets 宇宙船: launch it yourself", "Fly a Falcon 9 from its pad to orbit by hand, in the browser: lean it over, look after the power, drop the empty stage, and get a score."],
+  "launch.html": ["Uchusen Rockets 宇宙船: launch it yourself", "Fly a Falcon 9 from its pad to orbit by hand, in the browser: lean it over, set the power, drop the empty stage, and get a score."],
   "mission.html": ["Uchusen Rockets 宇宙船: fly a whole mission", "Bring the first stage of a Falcon 9 home by hand, in the browser: turn it round, slow it down with the entry burn, steer it through the air and land it on its drone ship, for a score."],
-  "poster.html": ["Uchusen Rockets 宇宙船: Rockets of the World", "Every built craft at one true scale, with the SPX ships in their own row, to print or to zoom."],
+  "poster.html": ["Uchusen Rockets 宇宙船: Rockets of the World", "Every built craft at one true scale, with the SPX ships in their own row. Zoom in or print it."],
   "beam.html": ["Uchusen Rockets 宇宙船: tractor beam", "A soft cone from a drone to the part it carries, in the painted look, the line look, and as a dotted line when motion is reduced."],
-  "swarm.html": ["Uchusen Rockets 宇宙船: drone swarm", "Boxes stand in for the drones. They fly outside the hull and move in on the last leg, at the busiest moment of the build."],
-  "inspect.html": ["Uchusen Rockets 宇宙船: inspect", "A finished ship sits still. From one drone to a hundred fly around it, pause to look, and move on. Nothing is built."],
-  "fleet-db.html": ["Uchusen Rockets 宇宙船: fleet record", "The SPX ships, then one ship's sections, chosen in one row and kept in the address."],
-  "fleet-compare.html": ["Uchusen Rockets 宇宙船: three ships at one scale", "The explorer, the command ship and the heavy transport stand side by side at one scale, from their own models, and the view stays in the address."],
-  "yard.html": ["Uchusen Rockets 宇宙船: yard", "Three bays side by side. The name is a placeholder. Choose a bay, the lounge, the visitor port or the free spine, and play that bay's ship being built."],
+  "swarm.html": ["Uchusen Rockets 宇宙船: drone swarm", "Boxes represent the drones. They fly outside the hull and move in on the final leg, at the busiest moment of the build."],
+  "inspect.html": ["Uchusen Rockets 宇宙船: inspect", "A finished ship stays still while one to a hundred drones fly around it, pausing to look before moving on. Nothing is built."],
+  "fleet-db.html": ["Uchusen Rockets 宇宙船: fleet record", "The SPX ships, then one ship's sections. Pick them from a row of buttons; the choice is kept in the URL."],
+  "fleet-compare.html": ["Uchusen Rockets 宇宙船: three ships at one scale", "The explorer, the command ship and the heavy transport side by side at one scale, drawn from their own models. The view is kept in the URL."],
+  "yard.html": ["Uchusen Rockets 宇宙船: yard", "Three bays side by side. The name is temporary. Choose a bay, the lounge, the visitor port or the free spine, and play that bay's ship being built."],
   "kids.html": ["Uchusen Rockets 宇宙船: sheets for children", "Printable sheets for children: a rocket to colour, a rocket to cut out and stand up, and rockets beside a person and a building at one scale, on A4 or US Letter, in English and Japanese. Print them or save a PDF."],
-  "embed-page.html": ["Uchusen Rockets 宇宙船: embed", "Choose a rocket and copy the code that puts exactly that on a page of your own. The same choices open the bare frame."],
+  "embed-page.html": ["Uchusen Rockets 宇宙船: embed", "Choose a rocket and copy the code that puts it on your own page. The same choices open the plain embed frame."],
 } as const;
 /** What each page is, in both languages, for the page frame's header line (and its title and description in the reader's language). The English is the page's title and description above. */
 interface PageName { en: string; ja: string; jaDescription: string }
 
 const WHAT: Record<string, PageName> = {
   "index.html": { en: "rockets drawn from sourced sizes", ja: "出典のある寸法から描いたロケット", jaDescription: "出典のある寸法から描いたロケットです。線の絵、太い線、彩色の 3D で、組み立てた姿、ばらした姿、部品ひとつずつを見られ、自分のページにも置けます。" },
-  "compare.html": { en: "compare craft", ja: "機体をくらべる", jaDescription: "ロケット、宇宙船、SPX 艦隊の船を3つまで、同じ地面に本当の大きさで並べて、地球を背にした 3D で見くらべます。" },
+  "compare.html": { en: "compare craft", ja: "機体をくらべる", jaDescription: "ロケット、宇宙船、SPX 艦隊の船を、本当の大きさで横に並べて、地球を背にした 3D で見くらべます。" },
   "journey.html": { en: "journey mode", ja: "旅のモード", jaDescription: "本物のロケットや SPX 艦隊の船で、地球から月や惑星へ飛びます。実際の位置から出発の時期を決め、噴射、向きの反転、飛行中の数値を見られます。" },
-  "replay.html": { en: "watch a real flight", ja: "実際の飛行を見る", jaDescription: "実際のスターシップの飛行を選び、打ち上げから宇宙、地球のまわり、タワーでのキャッチまでを見られます。高さ、速さ、動いているエンジンの数も出ます。" },
+  "replay.html": { en: "watch a real flight", ja: "実際の飛行を見る", jaDescription: "実際のスターシップの飛行を選び、打ち上げから地球のまわりを経て、着陸までを見られます。高さ、速さ、動いているエンジンの数も出ます。" },
   "land.html": { en: "land it yourself", ja: "自分で着陸させる", jaDescription: "実際の着陸の最後の部分を、ブラウザーで自分で操縦して、点数に挑戦できます。ファルコン9をドローン船に、スーパーヘビーやスターシップをタワーのアームに降ろします。" },
   "launch.html": { en: "launch it yourself", ja: "自分で打ち上げる", jaDescription: "ファルコン9を発射台から軌道まで、ブラウザーで自分で操縦します。機体を傾け、出力を調整し、空になった第1段を切りはなして、点数に挑戦できます。" },
   "mission.html": { en: "fly a whole mission", ja: "ミッションを自分で飛ばす", jaDescription: "ファルコン9の第1段を、ブラウザーで自分で操縦して連れて帰ります。反転し、再突入の噴射で減速し、空気の中を動かしながら、ドローン船に着陸させて、点数に挑戦できます。" },

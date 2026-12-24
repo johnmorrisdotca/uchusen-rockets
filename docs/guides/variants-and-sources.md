@@ -11,7 +11,7 @@ Rockets change. Starship Block 1 is not Block 3, and a Falcon 9 from 2012 is not
 
 ## A figure names its source, or is blank
 
-Every size, count and date in the data is a `Figure`: a value, the id of the source it came from, and a date where the source has one. A figure with no source is blank (`value` is `null`) and is never estimated to fill a gap. The one exception is a remainder worked out from sourced figures, such as what a sourced whole leaves after its sourced parts: it carries `estimate: true` and a `derivation` that says how, and a card shows it as "about".
+Every size, count and date in the data is a `Figure`: a value, the id of the source it came from, and a date where the source has one. A figure with no source is blank (`value` is `null`) and is never estimated to fill a gap. The one exception is a remainder calculated from sourced figures, such as what a sourced whole leaves after its sourced parts: it carries `estimate: true` and a `derivation` that says how, and a card shows it as "about".
 
 ```ts
 import { SOURCES, variantOf } from "@johnmorrisdotca/uchusen-rockets";
@@ -59,7 +59,7 @@ import { countryOf, ROCKETS } from "@johnmorrisdotca/uchusen-rockets";
 console.log(ROCKETS["falcon-9"]?.country.value, countryOf("iss").value, countryOf("iss").note);
 ```
 
-`country` is one country, or none. Every country that took part is `partnersOf(id)`: each partner has a `country` code (an ISO 3166-1 code, or a former country's code that hata draws, such as `SUHH` for the Soviet Union), what it contributed in `contribution.en`, `contribution.ja` and `contribution.fr`, and its `source`. The Space Shuttle has the United States, Canada (Canadarm) and the ten countries of Spacelab; the ISS has its five partners and the ESA countries NASA lists; Apollo and Soyuz have `US` and `SUHH`. A rocket with one country has one partner, "Its country of origin". Where ESA is the contributor the countries carry `via`: when `via.named` is false they are ESA's Member States today (`ESA_MEMBER_STATES`), because the pages read do not say which states paid for that craft, so show them as one group if you want to be exact.
+`country` is one country, or none. Every country that took part is `partnersOf(id)`: each partner has a `country` code (an ISO 3166-1 code, or a former country's code that hata draws, such as `SUHH` for the Soviet Union), what it contributed in `contribution.en`, `contribution.ja` and `contribution.fr`, and its `source`. The Space Shuttle has the United States, Canada (Canadarm) and the ten countries of Spacelab; the ISS has its five partners and the ESA countries NASA lists; Apollo and Soyuz have `US` and `SUHH`. A rocket with one country has one partner, "Its country of origin". Where ESA is the contributor the countries carry `via`: when `via.named` is false they are ESA's Member States today (`ESA_MEMBER_STATES`), because the sources read do not say which states paid for that craft, so show them as one group if you want to be exact.
 
 ```ts
 import { partnersOf } from "@johnmorrisdotca/uchusen-rockets";
@@ -67,7 +67,7 @@ import { partnersOf } from "@johnmorrisdotca/uchusen-rockets";
 for (const partner of partnersOf("space-shuttle").slice(0, 2)) console.log(partner.country, partner.contribution.en, partner.source);
 ```
 
-The element's `flags` attribute shows the rocket's flag in the corner of the picture, beside the drawing and never on it. The flags come from `@johnmorrisdotca/hata`, an optional peer: install it, and the element loads it with a dynamic import the first time a flag is needed. Without it the element draws as before, with no flag and no error. `setFlagLoader` hands over a module of your own, such as one that imports only the flags your page shows.
+The element's `flags` attribute shows the rocket's flag in the corner of the picture, beside the drawing and never on it. The flags come from `@johnmorrisdotca/hata`, an optional peer: install it, and the element loads it with a dynamic import the first time a flag is needed. Without it the element draws as before, with no flag and no error. `setFlagLoader` accepts your own module, such as one that imports only the flags your page shows.
 
 ## Find models by kind
 
@@ -89,7 +89,7 @@ A variant's `status` is `flown`, `announced`, `artist-model`, `test-vehicle` or 
 
 ## One kind, three cars: the Roadster
 
-`roadster` shows that a model is labelled as what it shows. Its three variants are chosen in one row. `first-generation` is the car that flew, with Starman at the wheel, `status: "flown"`. The two `second-generation` models are `status: "announced"`: shown as a prototype in 2017 and never flown, and their notes say so. Each is scaled to a sourced figure, the first to its length and the others to their wheelbase, and a size no source gives stays blank. Falcon Heavy takes any of the three in its payload slot: `test-flight` carries the first, as it flew, and `test-flight-second-generation` and `test-flight-second-generation-2` carry the others, `status: "announced"` and named as not flown, with no flight to play.
+The package labels every model as exactly what it shows, and `roadster` is an example. Its three variants are chosen in one row. `first-generation` is the car that flew, with Starman at the wheel, `status: "flown"`. The two `second-generation` models are `status: "announced"`: shown as a prototype in 2017 and never flown, and their notes say so. Each is scaled to a sourced figure, the first to its length and the others to their wheelbase, and a size no source gives stays blank. Falcon Heavy takes any of the three in its payload slot: `test-flight` carries the first, as it flew, and `test-flight-second-generation` and `test-flight-second-generation-2` carry the others, `status: "announced"` and named as not flown, with no flight to play.
 
 ```ts
 import { ROCKETS } from "@johnmorrisdotca/uchusen-rockets";

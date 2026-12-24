@@ -2,14 +2,14 @@
 title: Bundlers and CDNs
 section: how-to
 order: 9
-description: Use the rocket from unpkg, with Vite, or with webpack, as examples that are built and opened in a browser.
+description: Use the rocket from unpkg, with Vite or with webpack, with examples that are built and tested in a browser.
 ---
 
-A page can load the element from a CDN with no build step, or a bundler can include it. Each example here is a file in [`examples/`](https://github.com/johnmorrisdotca/uchusen-rockets/tree/main/examples) that `pnpm test:usage` builds against the package as npm packs it and opens in a browser, and this page holds each one word for word. [Getting started](getting-started.md) has the jsDelivr page.
+A page can load the element from a CDN with no build step, or a bundler can include it. Each example here is a file in [`examples/`](https://github.com/johnmorrisdotca/uchusen-rockets/tree/main/examples). `pnpm test:usage` builds it against the package as npm packs it and opens it in a browser, and this page matches the file exactly. [Getting started](getting-started.md) has a jsDelivr example.
 
 ## unpkg
 
-unpkg serves the package's files as they are, so the page names `dist/element.js` and an import map points `three`, and `three/addons/` (three.js's loaders and controls), at three.js on the same CDN. The element loads three.js only when it draws a 3D view.
+unpkg serves the package's files as they are, so the page loads `dist/element.js`, and an import map points `three` and `three/addons/` (three.js's loaders and controls) to three.js on the same CDN. The element loads three.js only when it draws a 3D view.
 
 ```html
 <!doctype html>
@@ -29,11 +29,11 @@ unpkg serves the package's files as they are, so the page names `dist/element.js
 </html>
 ```
 
-The `@0` takes the newest 0.x release; name a full version such as `@0.4.0` to pin one.
+`@0` loads the latest 0.x release. To pin a version, give it in full, such as `@0.4.0`.
 
 ## Vite
 
-Install the package and three.js (`npm install @johnmorrisdotca/uchusen-rockets three`). Import the element once; Vite finds three.js for the 3D view, and the page that asks for no 3D never loads it.
+Install the package and three.js (`npm install @johnmorrisdotca/uchusen-rockets three`). Import the element once. Vite resolves three.js for the 3D view, and a page with no 3D view never loads it.
 
 ```html
 <!doctype html>
@@ -60,7 +60,7 @@ rocket.setAttribute("label", `${variantOf("falcon-9", "block-5")?.name}, drawn f
 
 ## webpack
 
-The same import works in webpack 5. The config below is the whole of it.
+The same import works in webpack 5. This is the complete configuration.
 
 ```js no-run
 import "@johnmorrisdotca/uchusen-rockets/element";

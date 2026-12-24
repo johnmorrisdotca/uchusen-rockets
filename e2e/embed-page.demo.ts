@@ -61,8 +61,8 @@ test("the builder and the Embed page name the view, the parts and the engines as
   await expect(page.getByTestId("show-apart")).toHaveText("Apart");
   await expect(page.getByTestId("show-booster")).toHaveText("Super Heavy");
   await expect(page.getByTestId("show-ship")).toHaveText("Ship");
-  await expect(page.getByTestId("engines-off")).toHaveText("Dark");
-  await expect(page.getByTestId("engines-on")).toHaveText("Lit");
+  await expect(page.getByTestId("engines-off")).toHaveText("Off");
+  await expect(page.getByTestId("engines-on")).toHaveText("On");
   await page.goto(`${BASE}embed-page.html?lang=ja`);
   await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
   await expect(page.getByTestId("view-front")).toHaveText("正面");

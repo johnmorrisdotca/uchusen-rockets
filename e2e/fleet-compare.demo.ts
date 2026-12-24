@@ -36,7 +36,7 @@ test("the three ships stand at one scale, the view stays in the address, and the
   const command = await metresOf("cmp-length-fleet-ship-03");
   expect(transport).toBe(1818);
   expect(transport).toBeGreaterThan(command * 2);
-  await expect(page.getByTestId("cmp-length-source")).toHaveText("Length is the figure in the ship's record.");
+  await expect(page.getByTestId("cmp-length-source")).toHaveText("Length comes from the ship's record.");
   await expect(page.getByTestId("look-painted")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("nav a[aria-current='page']")).toHaveText("Compare");
   const frame = await page.getByTestId("cmp-view").boundingBox();

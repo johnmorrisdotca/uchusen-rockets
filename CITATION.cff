@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use Uchusen Rockets in your work, please cite it as below, and credit the models and numbers it draws on (NOTICE.md)."
 title: "Uchusen Rockets"
 type: software
-version: 0.48.0
-date-released: "2026-12-24"
+version: 0.49.0
+date-released: "2026-12-25"
 authors:
   - family-names: Morris
     given-names: John
@@ -11,7 +11,7 @@ repository-code: "https://github.com/johnmorrisdotca/uchusen-rockets"
 repository-artifact: "https://www.npmjs.com/package/@johnmorrisdotca/uchusen-rockets"
 url: "https://johnmorrisdotca.github.io/uchusen-rockets/"
 license: MIT
-abstract: "Rockets drawn from sourced sizes: line drawings and painted 3D views of each variant, together, apart and each part alone, rockets at one scale beside a person and a building, and journeys to other worlds, as a web component, an SVG string and a typed model. Every size names its source; every model and picture is credited in NOTICE.md."
+abstract: "Line drawings and painted 3D views of rockets made from sourced sizes: each variant assembled, separated or one part at a time, rockets at one scale beside a person and a building, and journeys to other worlds. Available as a web component, an SVG string and a typed model. Every size cites its source; every model and picture is credited in NOTICE.md."
 keywords:
   - rocket
   - rockets
