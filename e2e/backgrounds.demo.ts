@@ -121,6 +121,20 @@ test("two planets and a moon stand behind the rocket, and the picture before is 
   expect(problems).toEqual([]);
 });
 
+test("the line about the air is in front of the rocket, and the flag stands clear of it", async ({ page }) => {
+  await page.goto(`${URL}?background=earth&rocket=atlas-lv-3b&look=painted`);
+  const line = page.locator('[data-testid="air-line"]');
+  await expect(line).toBeVisible({ timeout: 30_000 });
+  const flag = page.locator('[data-testid="hero"] .flag');
+  await expect(flag).toBeVisible();
+  const [words, colours] = [await line.boundingBox(), await flag.boundingBox()];
+  expect((colours?.y ?? 0) + (colours?.height ?? 0)).toBeLessThanOrEqual(words?.y ?? 0);
+  const airLabel = await page.locator('[data-testid="earth"] chikyu-earth-realistic').getAttribute("air-label");
+  expect(airLabel, "said once").toBe("off");
+  await page.locator('[data-testid="look-line"]').click();
+  await expect(line, "the drawn globe has no air").toBeHidden();
+});
+
 test("each look uses its own kind of picture for the body and for a moon beside it", async ({ page }) => {
   const problems = watch(page);
   const sky = page.locator('[data-testid="sky"]');

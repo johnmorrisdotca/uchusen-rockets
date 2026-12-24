@@ -149,6 +149,8 @@ function realisticEarth(): ChikyuEarthRealistic {
   // a picture behind a rocket needs no more than a canvas pixel to a CSS pixel, however dense the screen
   made.setAttribute("max-ratio", "1");
   made.setAttribute("role", "presentation");
+  // the Earth's own line would lie behind the rocket; a page with one in front shows that instead
+  if (document.querySelector(".air-line")) made.setAttribute("air-label", "off");
   return made;
 }
 
