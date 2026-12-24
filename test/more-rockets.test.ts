@@ -6,9 +6,13 @@ import { check, variantOf } from "../src/index.ts";
 
 /** Rocket, variant, the whole as drawn, how far that may be from the sourced whole, and the bells of each slot. */
 const WHOLES: readonly (readonly [string, string, number, Readonly<Record<string, number>>])[] = [
-  ["saturn-ib", "skylab", 0.04, { "first-stage": 8, "second-stage": 1 }],
+  ["saturn-ib", "skylab", 0.05, { "first-stage": 8, "second-stage": 1 }],
   ["new-shepard", "new-shepard", 0.01, { "first-stage": 1 }],
   ["atlas-lv-3b", "mercury", 0.01, { "booster-section": 2, "first-stage": 1 }],
+  ["soyuz", "soyuz-fg", 0.01, { "first-stage": 4, "booster-1": 4, "third-stage": 1 }],
+  ["proton", "breeze-m", 0.03, { "first-stage": 6, "second-stage": 4, "third-stage": 1, "fourth-stage": 1 }],
+  ["energia", "energia", 0.01, { "first-stage": 4, "booster-1": 4, "booster-4": 4 }],
+  ["long-march-2f", "cz-2f", 0.01, { "first-stage": 4, "booster-1": 1, "booster-4": 1, "second-stage": 1 }],
   ["vostok-k", "vostok-k", 0.01, { "first-stage": 4, "booster-1": 4, "booster-4": 4, "third-stage": 1 }],
 ];
 

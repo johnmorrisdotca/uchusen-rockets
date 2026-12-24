@@ -19,7 +19,7 @@ export const SATURN_IB_VARIANTS: readonly Variant[] = [
       diameter: m(6.61, { note: "21.7 feet, the second stage. The first stage is 21.4 feet across its tanks and 22.8 feet across its tail, and 40.7 feet across its fins." }),
       parts: {
         "first-stage": m(30.14, { note: "To station 1186.804, where the stages part, with the interstage. The S-IB alone is 80.2 feet, 24.44 m." }),
-        "second-stage": m(12.09, { note: "The S-IVB from station 1186.804 to 1662.859. Its engine hangs below that, inside the interstage." }),
+        "second-stage": blank("The S-IVB is 12.09 m from station 1186.804 to 1662.859 of the flight manual. It is drawn with its engine, which hangs 5.6 m below that inside the interstage.", "12.09 m without its engine"),
         adapter: m(9.45, { note: "The instrument unit and the spacecraft's adapter, station 1662.859 to 2034.859." }),
         "service-module": m(7.49, { source: "wikipedia-apollo-csm", note: "24 feet 7 inches with its engine's nozzle, which nests in the adapter; 14 feet 10 inches without." }),
         capsule: m(3.48, { source: "wikipedia-apollo-csm", note: "11 feet 5 inches, with its docking probe and heat shield." }),

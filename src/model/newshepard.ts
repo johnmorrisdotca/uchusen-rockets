@@ -1,4 +1,5 @@
 // New Shepard from a table of numbers: the whole and the width are sourced. Where the capsule begins, the ring fin, the fins, the legs and the windows are judged from photographs.
+import { blank } from "../data/types.ts";
 import { deg } from "../framing.ts";
 import { merlin } from "./falcon.ts";
 import { brace, fins, floor, raceway, skirt } from "./kit.ts";
@@ -13,6 +14,7 @@ const CAP_R = 3.81 / 2;
 /** How far the hull's foot stands off the ground on its legs. */
 const UP = 1.55;
 const REACH = 2.62;
+const OVER_FINS = blank("No source read here gives the width over its fins. The rocket is 3.81 m across.");
 
 function booster(landed: boolean): Piece[] {
   const up = landed ? UP : 0;
@@ -71,7 +73,7 @@ export const NEW_SHEPARD_BUILDS: readonly StackBuild[] = [
     variant: "new-shepard",
     drawnFrom,
     parts: [
-      { slot: "first-stage", kind: "first-stage", name: "New Shepard booster", height: BOOSTER, diameter: REACH * 2, top: [BOOSTER, CAP_R * 2], painted: { file: "new-shepard-first-stage.glb", credit: null }, pieces: () => booster(false) },
+      { slot: "first-stage", kind: "first-stage", name: "New Shepard booster", height: BOOSTER, diameter: REACH * 2, sourcedDiameter: OVER_FINS, top: [BOOSTER, CAP_R * 2], painted: { file: "new-shepard-first-stage.glb", credit: null }, pieces: () => booster(false) },
       { slot: "capsule", kind: "capsule", name: "New Shepard crew capsule", height: CAPSULE, diameter: CAP_R * 2, bottom: [0, CAP_R * 2], painted: { file: "new-shepard-capsule.glb", credit: null }, pieces: capsule },
     ],
   },
@@ -79,6 +81,6 @@ export const NEW_SHEPARD_BUILDS: readonly StackBuild[] = [
     rocket: "new-shepard",
     variant: "landed",
     drawnFrom,
-    parts: [{ slot: "first-stage", kind: "first-stage", name: "New Shepard booster, landed", height: BOOSTER + UP, diameter: REACH * 2, painted: { file: "new-shepard-landed.glb", credit: null }, pieces: () => booster(true) }],
+    parts: [{ slot: "first-stage", kind: "first-stage", name: "New Shepard booster, landed", height: BOOSTER + UP, diameter: REACH * 2, sourcedDiameter: OVER_FINS, painted: { file: "new-shepard-landed.glb", credit: null }, pieces: () => booster(true) }],
   },
 ];

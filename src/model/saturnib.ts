@@ -8,8 +8,8 @@ import type { StackBuild, StackPart } from "./stacks.ts";
 
 const IN = 0.0254;
 const JOINT = 962.304 * IN;
-const FIRST = 1186.804 * IN;
-const SECOND = (1662.859 - 1186.804) * IN;
+const FIRST = 30.14;
+const SECOND = 12.09;
 /** How far the J-2 hangs below the second stage's joint, inside the interstage. */
 const NEST = 5.6;
 const R = 6.61 / 2;

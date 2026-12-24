@@ -17,7 +17,7 @@ export const NEW_SHEPARD_VARIANTS: readonly Variant[] = [
     slots: ["first-stage", "capsule"],
     note: `The booster with its legs folded and the crew capsule on top. It flies up past 100 km and comes straight back: the capsule lands under parachutes and the booster on its legs. ${JUDGED}`,
     facts: {
-      height: { value: 19.2, source: S, note: "63 feet. Other pages say 18 m." },
+      height: { value: 19.2, source: S, note: "63 feet.", others: [{ value: 18, source: "space-com-new-shepard", note: "60 feet (18 m) in its list of the rocket's specifications." }] },
       diameter: WIDE,
       parts: { "first-stage": blank("No source read here gives the booster's length: 15.8 m is drawn, judged from photographs."), capsule: blank("No source read here gives the capsule's height: 3.4 m is drawn, judged from photographs.") },
       engines: { "first-stage": ENGINE },

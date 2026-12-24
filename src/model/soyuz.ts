@@ -5,8 +5,8 @@ import { deg } from "../framing.ts";
 import { merlin } from "./falcon.ts";
 import { brace, fairingShell, floor, tube } from "./kit.ts";
 import type { Piece } from "./pieces.ts";
-import { radial } from "./pieces.ts";
-import type { StackBuild } from "./stacks.ts";
+import { pointOf, radial, strut } from "./pieces.ts";
+import type { StackBuild, StackPart } from "./stacks.ts";
 
 const WHOLE = 46.3;
 const CORE = 27.1;
@@ -70,16 +70,43 @@ const painted = (part: string) => ({ file: `soyuz-${part}.glb`, credit: null });
 const STAND = WAIST + BOOST_R;
 export const place = (az: number) => ({ x: STAND * Math.sin(deg(az)), z: STAND * Math.cos(deg(az)) });
 
-export const SOYUZ_BUILDS: readonly StackBuild[] = [
-  {
-    rocket: "soyuz",
-    variant: "soyuz-2",
-    drawnFrom: FROM,
-    parts: [
-      { slot: "first-stage", kind: "first-stage", name: "Block A, the core, Soyuz-2", height: CORE, diameter: CORE_R * 2, top: [CORE, THIRD_R * 2], sourcedDiameter: { value: 2.95, source: "wikipedia-soyuz-2" }, painted: painted("first-stage"), pieces: () => core(CORE, BOOST, OPEN) },
-      ...[45, 135, 225, 315].map((az, i) => ({ slot: `booster-${i + 1}`, kind: "liquid-booster" as const, name: `Booster ${i + 1}, Soyuz-2`, height: BOOST, diameter: BOOST_R * 2, place: place(az), sourcedDiameter: SOYUZ_BOOSTER_DIAMETER, painted: painted(`booster-${i + 1}`), pieces: () => booster(az, BOOST) })),
-      { slot: "third-stage", kind: "third-stage", name: "Block I, third stage, Soyuz-2", height: THIRD, diameter: THIRD_R * 2, bottom: [0, THIRD_R * 2], top: [THIRD, THIRD_R * 2], sourcedDiameter: { value: 2.66, source: "wikipedia-soyuz-2" }, painted: painted("third-stage"), pieces: third },
-      { slot: "fairing", kind: "fairing", name: "Fairing, Soyuz-2", height: FAIRING, diameter: FAIRING_R * 2, bottom: [0, THIRD_R * 2], sourcedDiameter: blank("No source read here gives it."), painted: painted("fairing"), pieces: () => fairingShell("white", FAIRING_R, FAIRING, FAIRING * 0.5, 1.35, THIRD_R) },
-    ],
-  },
+/** The crewed form's shroud and escape tower, which share what its sourced whole leaves. */
+const SHROUD = 9.2;
+const SHROUD_R = 1.5;
+const NECK = 0.42;
+const TOWER = Math.round((49.5 - CORE - THIRD - SHROUD) * 1000) / 1000;
+
+function shroud(): Piece[] {
+  const [low, high] = [7.75, SHROUD];
+  return [
+    { kind: "lathe", material: "white", segs: 40, body: true, outline: true, profile: [[THIRD_R, 0], [SHROUD_R, 0.3], [SHROUD_R, low], [NECK + 0.06, high - 0.1], [NECK, high]], rings: [0.3, 2.1, low] },
+    floor(THIRD_R, 0),
+    ...[45, 135, 225, 315].map((az) => strut("engine-pale", pointOf(radial(deg(az)), SHROUD_R + 0.34, 3.5), pointOf(radial(deg(az)), SHROUD_R + 0.14, 5.4), 1.45, 0.14, { plain: false })),
+  ];
+}
+
+function tower(): Piece[] {
+  const nozzle = (y: number, az: number, out: number, exit: number) => strut("dark", pointOf(radial(deg(az)), 0.24, y + 0.45), pointOf(radial(deg(az)), out, y), exit, exit);
+  return [
+    { kind: "lathe", material: "white", segs: 24, body: true, outline: true, profile: [[NECK, 0], [0.3, 0.3], [0.3, 2.9], [0.36, 2.95], [0.36, 3.6], [0.22, 3.75], [0.17, 5.05], [0.3, 5.1], [0.3, 5.3], [0.16, 5.36], [0.16, TOWER - 0.06], [0.001, TOWER]], rings: [0.3, 2.95, 5.2] },
+    ...[0, 60, 120, 180, 240, 300].map((az) => nozzle(2.45, az, 0.62, 0.26)),
+  ];
+}
+
+const soyuz2: StackBuild = {
+  rocket: "soyuz",
+  variant: "soyuz-2",
+  drawnFrom: FROM,
+  parts: [
+    { slot: "first-stage", kind: "first-stage", name: "Block A, the core, Soyuz-2", height: CORE, diameter: CORE_R * 2, top: [CORE, THIRD_R * 2], sourcedDiameter: { value: 2.95, source: "wikipedia-soyuz-2" }, painted: painted("first-stage"), pieces: () => core(CORE, BOOST, OPEN) },
+    ...[45, 135, 225, 315].map((az, i) => ({ slot: `booster-${i + 1}`, kind: "liquid-booster" as const, name: `Booster ${i + 1}, Soyuz-2`, height: BOOST, diameter: BOOST_R * 2, place: place(az), sourcedDiameter: SOYUZ_BOOSTER_DIAMETER, painted: painted(`booster-${i + 1}`), pieces: () => booster(az, BOOST) })),
+    { slot: "third-stage", kind: "third-stage", name: "Block I, third stage, Soyuz-2", height: THIRD, diameter: THIRD_R * 2, bottom: [0, THIRD_R * 2], top: [THIRD, THIRD_R * 2], sourcedDiameter: { value: 2.66, source: "wikipedia-soyuz-2" }, painted: painted("third-stage"), pieces: third },
+    { slot: "fairing", kind: "fairing", name: "Fairing, Soyuz-2", height: FAIRING, diameter: FAIRING_R * 2, bottom: [0, THIRD_R * 2], sourcedDiameter: blank("No source read here gives it."), painted: painted("fairing"), pieces: () => fairingShell("white", FAIRING_R, FAIRING, FAIRING * 0.5, 1.35, THIRD_R) },
+  ],
+};
+const crewed: readonly StackPart[] = [
+  ...soyuz2.parts.filter((part) => part.slot !== "fairing").map((part) => ({ ...part, name: part.name.replace("Soyuz-2", "Soyuz-FG") })),
+  { slot: "fairing", kind: "fairing", name: "Shroud over the spacecraft, Soyuz-FG", height: SHROUD, diameter: SHROUD_R * 2, bottom: [0, THIRD_R * 2], top: [SHROUD, NECK * 2], sourcedDiameter: blank("No source read here gives it."), painted: painted("crew-fairing"), pieces: shroud },
+  { slot: "escape-tower", kind: "tower", name: "Escape tower, Soyuz-FG", height: TOWER, diameter: NECK * 2, bottom: [0, NECK * 2], sourcedDiameter: blank("No source read here gives it."), painted: painted("crew-escape-tower"), pieces: tower },
 ];
+export const SOYUZ_BUILDS: readonly StackBuild[] = [soyuz2, { rocket: "soyuz", variant: "soyuz-fg", drawnFrom: FROM.replace("the fairing's length", "how the shroud and the escape tower share what the whole leaves"), parts: crewed }];

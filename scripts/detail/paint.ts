@@ -86,3 +86,11 @@ export function lattice(part: Part, r0: number, y0: number, r1: number, y1: numb
   const step = 360 / bays;
   for (let i = 0; i < bays; i++) for (const way of [0.5, -0.5]) part.pipe("white", [polar(r0, y0, start + i * step), polar(r1, y1, start + (i + way) * step)], rod, colour, 6);
 }
+
+/** A plain bell for a rocket with many of them: its outside, its dark inside and the block above it. `length` is from the lip to the top of the block. */
+export function bell(part: Part, at: readonly [number, number], y: number, exit: number, length: number, colour: string, segs = 16): void {
+  const neck = y + length * 0.66;
+  const out: [number, number][] = [1, 0.95, 0.84, 0.68, 0.48, 0.3].map((r, i) => [exit * r, y + ((neck - y) * i) / 5]);
+  part.turn("bell", { at, segs, profile: [...out, [exit * 0.42, neck + 0.02], [exit * 0.42, y + length]], colour, tone: (_, h) => 0.8 + 0.35 * Math.min(1, (h - y) / (neck - y)) });
+  part.turn("bell", { at, segs, profile: [[0.001, y + (neck - y) * 0.7], [exit * 0.42, y + (neck - y) * 0.66], [exit * 0.8, y + (neck - y) * 0.3], [exit * 0.96, y + 0.005], [exit, y]], colour: "#1d1a19" });
+}

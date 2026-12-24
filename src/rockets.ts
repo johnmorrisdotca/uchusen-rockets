@@ -30,6 +30,9 @@ import { SATURN_IB_VARIANTS } from "./data/saturnib.ts";
 import { NEW_SHEPARD_VARIANTS } from "./data/newshepard.ts";
 import { ATLAS_LV_3B_VARIANTS } from "./data/atlasmercury.ts";
 import { VOSTOK_K_VARIANTS } from "./data/vostokk.ts";
+import { PROTON_VARIANTS } from "./data/proton.ts";
+import { ENERGIA_VARIANTS } from "./data/energia.ts";
+import { LONG_MARCH_2F_VARIANTS } from "./data/longmarch2f.ts";
 import { MERCURY_REDSTONE_VARIANTS } from "./data/mercuryredstone.ts";
 import { JUPITER_C_VARIANTS } from "./data/jupiterc.ts";
 import { ISS_VARIANTS } from "./data/iss.ts";
@@ -211,6 +214,9 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   "new-shepard": { id: "new-shepard", name: "New Shepard", status: "built", ...MADE_BY["new-shepard"], variants: NEW_SHEPARD_VARIANTS, defaultVariant: "new-shepard" },
   "atlas-lv-3b": { id: "atlas-lv-3b", name: "Atlas LV-3B (Mercury-Atlas)", status: "built", ...MADE_BY["atlas-lv-3b"], variants: ATLAS_LV_3B_VARIANTS, defaultVariant: "mercury" },
   "vostok-k": { id: "vostok-k", name: "Vostok-K", status: "built", ...MADE_BY["vostok-k"], variants: VOSTOK_K_VARIANTS, defaultVariant: "vostok-k" },
+  proton: { id: "proton", name: "Proton-M", status: "built", ...MADE_BY["proton"], variants: PROTON_VARIANTS, defaultVariant: "breeze-m" },
+  energia: { id: "energia", name: "Energia", status: "built", ...MADE_BY["energia"], variants: ENERGIA_VARIANTS, defaultVariant: "energia" },
+  "long-march-2f": { id: "long-march-2f", name: "Long March 2F", status: "built", ...MADE_BY["long-march-2f"], variants: LONG_MARCH_2F_VARIANTS, defaultVariant: "cz-2f" },
   "soyuz": { id: "soyuz", name: "Soyuz", status: "built", ...MADE_BY["soyuz"], variants: SOYUZ_VARIANTS, defaultVariant: "soyuz-2" },
   "lunar-module": { id: "lunar-module", name: "Apollo lunar module", status: "built", ...MADE_BY["lunar-module"], variants: LUNAR_MODULE_VARIANTS, defaultVariant: "lunar-module" },
   "apollo-soyuz": { id: "apollo-soyuz", name: "Apollo and Soyuz", status: "built", ...MADE_BY["apollo-soyuz"], variants: APOLLO_SOYUZ_VARIANTS, defaultVariant: "apollo-soyuz" },

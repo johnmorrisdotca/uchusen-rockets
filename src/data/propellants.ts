@@ -63,6 +63,10 @@ export const PROPELLANTS: readonly EnginePropellant[] = [
   { id: "h-1", name: "H-1", names: ["H-1"], propellant: { value: "LOX / RP-1", source: "nasa-saturn-ib-manual", date: "2026-12-23", note: "Eight H-1 engines that burn lox and RP-1 fuel." }, flame: "kerosene" },
   { id: "atlas-ma-5", name: "XLR-89 and XLR-105", names: ["XLR-89", "XLR-105"], propellant: { value: "RP-1 / LOX", source: "wikipedia-atlas-lv-3b", date: "2026-12-23", note: "The infobox: RP-1 and LOX, for the boosters and for the sustainer." }, flame: "kerosene" },
   { id: "rd-0109", name: "RD-0109", names: ["RD-0109"], propellant: { value: "LOX / RP-1", source: "wikipedia-vostok-k", date: "2026-12-23", note: "The infobox: LOX and RP-1, for every stage." }, flame: "kerosene" },
+  { id: "rd-276", name: "RD-276, RD-0210, RD-0211 and RD-0213", names: ["RD-276", "RD-0210", "RD-0211", "RD-0213"], propellant: { value: "N2O4 / UDMH", source: "ils-proton-guide", date: "2026-12-23", note: "All three stages and the Breeze M use nitrogen tetroxide and unsymmetrical dimethylhydrazine (UDMH)." }, flame: "hypergolic" },
+  { id: "yf-20", name: "YF-20B and YF-24B", names: ["YF-20B", "YF-24B"], propellant: { value: "N2O4 / UDMH", source: "wikipedia-long-march-2f", date: "2026-12-23", note: "The infobox, for the boosters and for both stages." }, flame: "hypergolic" },
+  { id: "rd-170", name: "RD-170", names: ["RD-170"], propellant: { value: "RP-1 / LOX", source: "wikipedia-energia", date: "2026-12-23", note: "The infobox, for the boosters." }, flame: "kerosene" },
+  { id: "rd-0120", name: "RD-0120", names: ["RD-0120"], propellant: { value: "LH2 / LOX", source: "wikipedia-energia", date: "2026-12-23", note: "The infobox, for the core." }, flame: "hydrogen" },
   { id: "lm-descent", name: "Lunar module descent engine", names: ["LM descent engine"], propellant: { value: "Aerozine 50 fuel / nitrogen tetroxide oxidizer", source: "wikipedia-lunar-module", date: "2026-11-03", note: "Aerozine 50 and nitrogen tetroxide." }, flame: "hypergolic" },
 ];
 

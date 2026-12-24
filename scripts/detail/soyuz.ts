@@ -1,4 +1,4 @@
-// Soyuz-2 in detail: the open frame between the stages, the boosters' foot with its thirty-two bells, tunnels and fins, and its grey, white and orange, judged from NASA's photographs at Baikonur. No flag, no lettering, no emblem.
+// Soyuz-2 and the crewed form's shroud and escape tower in detail: the open frame between the stages, the boosters' foot with its thirty-two bells, tunnels and fins, and its grey, white and orange, judged from NASA's photographs at Baikonur. No flag, no lettering, no emblem.
 import { type Part, polar, shade } from "./kit.ts";
 import { crown, DARK, type Detail, fairing, lattice, mottle, WHITE, well } from "./paint.ts";
 
@@ -99,7 +99,7 @@ export const booster = (stand: number, { boost: BOOST, paint: PAINT, segs: [roun
   part.pipe(fine ? "engine-metal" : "bell", [skin(17.4, stand + 180, -0.02), [at[0] + lean[0] * BOOST, BOOST, at[1] + lean[1] * BOOST]], 0.12, "#9a9c98", 10, 0.07);
   // the square fin at its foot, whose tip gives the sourced width over the fins
   part.fin("white", stand, [[BOOST_R - 0.12, base], [SPAN - (WAIST + BOOST_R), base], [SPAN - (WAIST + BOOST_R), base + 1.4], [BOOST_R - 0.15, base + 1.8]], 0.14, shade(PAINT, 1.1), 0.6);
-  part.turn(fine ? "soot" : "bell", { profile: [[0.001, base + 0.02], [BOOST_R, base]], colour: "#4b4a47", segs: round });
+  part.turn("bell", { profile: [[0.001, base + 0.02], [BOOST_R, base]], colour: "#4b4a47", segs: round });
   engine(part, [stand + 28, stand - 28], bell);
 };
 
@@ -121,10 +121,47 @@ const shroud = (part: Part) => {
   part.boxes("white", 1.65, 3.2, [45, 135, 225, 315], 0.7, 0.9, 0.05, shade(WHITE, 0.92));
 };
 
+/** The shroud of the crewed form: its foot, its barrel with the four grid panels folded against it, and the cone the escape tower stands on. */
+function crewShroud(part: Part): void {
+  const [r, low, high] = [1.5, 7.75, 9.2];
+  part.turn("white", { profile: [[THIRD_R, 0], [r, 0.3], [r, low], [0.48, high - 0.1], [0.42, high]], segs: 48, colour: WHITE });
+  for (const y of [0.32, 2.1, low]) part.band("white", r, y - 0.04, y + 0.04, 0.025, shade(WHITE, 0.86), { segs: 48 });
+  for (const az of [0, 180]) {
+    part.beam("white", polar(r + 0.01, 0.35, az), polar(r + 0.01, low, az), 0.14, 0.05, polar(1, 0, az + 90), shade(WHITE, 0.84));
+    // the bowed covers over the spacecraft's periscope and its vents
+    part.tunnel("white", r, 3.4, r, 6.4, az + 90, 0.42, 0.26, WHITE, 0.6);
+  }
+  for (const az of [45, 135, 225, 315]) {
+    const side = polar(1, 0, az + 90);
+    const at = (across: number, up: number, out: number) => {
+      const p = polar(r + 0.36 - (0.2 * (up - 3.5)) / 1.9 + out, up, az);
+      return [p[0] + side[0] * across, up, p[2] + side[2] * across] as const;
+    };
+    part.beam("white", at(0, 3.5, 0), at(0, 5.4, 0), 1.45, 0.08, side, "#a5a187");
+    for (let i = 0; i <= 5; i++) part.beam("white", at(-0.72 + i * 0.288, 3.5, 0.05), at(-0.72 + i * 0.288, 5.4, 0.05), 0.06, 0.1, side, "#d3cfb8");
+    for (let i = 0; i <= 6; i++) part.beam("white", at(-0.74, 3.5 + i * 0.316, 0.05), at(0.74, 3.5 + i * 0.316, 0.05), 0.06, 0.1, [0, 1, 0], "#d3cfb8");
+    part.boxes("white", r, 1.3, [az], 0.3, 0.24, 0.08, shade(WHITE, 0.9));
+  }
+  well(part, THIRD_R, 0, 0.8);
+}
+
+/** The escape tower: the main motor with its ring of nozzles, the thin upper motor, and the small ones at its head. */
+function crewTower(part: Part): void {
+  const top = 6.5;
+  part.turn("white", { profile: [[0.42, 0], [0.3, 0.3], [0.3, 2.9], [0.36, 2.95], [0.36, 3.6], [0.22, 3.75], [0.17, 5.05], [0.3, 5.1], [0.3, 5.3], [0.16, 5.36], [0.16, top - 0.06], [0.001, top]], segs: 24, colour: WHITE });
+  for (const [r, y] of [[0.3, 0.34], [0.3, 1.5], [0.36, 3.3], [0.16, 6]] as const) part.band("white", r, y - 0.04, y + 0.04, 0.03, shade(WHITE, 0.85), { segs: 24 });
+  for (let i = 0; i < 6; i++) {
+    part.pipe("bell", [polar(0.3, 2.95, i * 60), polar(0.62, 2.45, i * 60)], 0.08, "#6b4a3a", 12, 0.17);
+    part.pipe("bell", [polar(0.24, 5.2, i * 60 + 30), polar(0.36, 5.02, i * 60 + 30)], 0.04, BELL, 8, 0.07);
+  }
+}
+
 const changes = "Made by this package's own code. No model was used. Its paint and small parts are judged from photographs, and no flag, lettering or emblem is drawn.";
 export const SOYUZ: readonly Detail[] = [
   { file: "soyuz-first-stage", title: "Block A, the core, Soyuz-2", changes, make: (part) => core(part) },
   ...[45, 135, 225, 315].map((az, i) => ({ file: `soyuz-booster-${i + 1}`, title: `Booster ${i + 1}, Soyuz-2`, changes, make: booster(az) })),
   { file: "soyuz-third-stage", title: "Block I, third stage, Soyuz-2", changes, make: third },
+  { file: "soyuz-crew-fairing", title: "Shroud over the spacecraft, Soyuz-FG", changes, make: crewShroud },
+  { file: "soyuz-crew-escape-tower", title: "Escape tower, Soyuz-FG", changes, make: crewTower },
   { file: "soyuz-fairing", title: "Fairing, Soyuz-2", changes, make: shroud },
 ];

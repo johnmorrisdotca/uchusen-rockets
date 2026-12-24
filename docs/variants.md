@@ -208,6 +208,30 @@ The maker's page could not be read, so the sizes are its article's. The split be
 
 The sizes are from the table on Russian Space Web's page about the rocket. The spacecraft under the fairing is not drawn, only the round opening over its hatch. How the 9.61 m above Block A is shared, the lean of the boosters and the paint are judged from photographs, and no name or mark is drawn.
 
+## Proton-M
+
+| Variant | Whole | First stage | Second stage | Third stage | Breeze M | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `breeze-m` | 58.2 m; the guide says about 60 m | 21.18 m | 17.05 m | 4.11 m | 2.65 m, 4 m across | 15.255 m, 4.35 m across | 7.4 m over the outer tanks, 4.1 m above | 2001-04-07 |
+
+The widths, the Breeze M and the fairing are from the launch company's planner's guide, and the three lower stages' lengths from the article. The guide's drawing gives the fairing's outline and puts the Breeze M's first 0.583 m below it and the rest inside it, so the parts add to 58.18 m. The six outer tanks do not come off in flight. The noses, the open frame, the engines' size and the paint are judged from photographs, and no name, flag or mark is drawn.
+
+## Energia
+
+| Variant | Whole | Core | Boosters | Across | First flew |
+| --- | --- | --- | --- | --- | --- |
+| `energia` | 58.765 m | 58.765 m, 7.75 m across | four, 39.46 m, 3.92 m across | 17.65 m over the boosters | 1987-05-15 |
+
+The load rode on the core's back, and that place is empty here. Where the boosters stand, their slanted tops, the covers over their parachutes, the core's nose and the paint are judged from photographs and drawings, and no name or mark is drawn.
+
+## Long March 2F
+
+| Variant | Whole | First stage | Boosters | Second stage | Fairing | Escape tower | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `cz-2f` | 58.34 m, the crewed form | 23.7 m | four, 15.33 m, 2.25 m across | 15.52 m | not given: 12.5 m is drawn; 3.8 m across | not given: 6.62 m is drawn | 3.35 m, the core | 1999-11-19 |
+
+The form with no escape tower, the CZ-2F/T, is 52.03 m and is not listed. How the 19.12 m above the second stage is shared, the outlines and the paint are judged from photographs, and no name, flag or mark is drawn.
+
 ## N1
 
 | Variant | Whole | Block A | Block B | Block V | Block G | Block D | Payload, shroud and escape tower | First flew |
@@ -245,8 +269,9 @@ The parts add to 17 m, and no source read here says what the other metre is: it 
 | Variant | Whole | Block A, the core | Booster | Block I, third stage | Across | First flew |
 | --- | --- | --- | --- | --- | --- | --- |
 | `soyuz-2` | 46.3 m | 27.1 m, 2.95 m across | 19.6 m, 2.68 m across | 6.7 m, 2.66 m across | 10.3 m over the fins | 2004-11-08 |
+| `soyuz-fg` | 49.5 m (ESA); NASA gives 49.3 m and Wikipedia 51 m | the same | the same | the same | 10.3 m over the fins | 2001-05-20 |
 
-The fairing's length is what the whole leaves, here a plain one. The waist and the boosters' lean are judged from photographs.
+On the `soyuz-2` the fairing's length is what the whole leaves, here a plain one. The `soyuz-fg` is the form that carried crews: a shroud of 9.2 m with four folded panels and an escape tower of 6.5 m share what its whole leaves, judged from photographs. The waist and the boosters' lean are judged from photographs.
 
 ## Drone ships and landing zones
 
