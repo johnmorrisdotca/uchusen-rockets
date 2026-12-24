@@ -94,3 +94,14 @@ export function bell(part: Part, at: readonly [number, number], y: number, exit:
   part.turn("bell", { at, segs, profile: [...out, [exit * 0.42, neck + 0.02], [exit * 0.42, y + length]], colour, tone: (_, h) => 0.8 + 0.35 * Math.min(1, (h - y) / (neck - y)) });
   part.turn("bell", { at, segs, profile: [[0.001, y + (neck - y) * 0.7], [exit * 0.42, y + (neck - y) * 0.66], [exit * 0.8, y + (neck - y) * 0.3], [exit * 0.96, y + 0.005], [exit, y]], colour: "#1d1a19" });
 }
+
+/** A thin raised ring round a hull, as light as one can be: two sloping faces that meet at its middle. */
+export function ridge(part: Part, r: number, y: number, half: number, out: number, colour: string, segs = 32): void {
+  part.turn("white", { profile: [[r, y - half], [r + out, y], [r, y + half]], segs, colour });
+}
+
+/** A skin of stiffeners from one radius to another, light and dark by turns: `count` pairs, without a rib's own faces. */
+export function flutes(part: Part, r0: number, y0: number, r1: number, y1: number, count: number, colour: string): void {
+  const step = 180 / count;
+  part.turn("white", { profile: [[r0, y0], [r1, y1]], segs: count * 2, colour: (az) => (Math.floor(((az % 360) + 360) / step) % 2 ? shade(colour, 1.05) : shade(colour, 0.9)) });
+}

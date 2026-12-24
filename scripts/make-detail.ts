@@ -21,11 +21,15 @@ import { SOYUZ } from "./detail/soyuz.ts";
 import { ATLAS, VULCAN } from "./detail/ula.ts";
 import { VOSTOK } from "./detail/vostok.ts";
 import { PROTON } from "./detail/proton.ts";
+import { DELTA_II } from "./detail/deltaii.ts";
+import { H2 } from "./detail/h2.ts";
 import { LONG_MARCH_2F } from "./detail/longmarch2f.ts";
+import { LVM3 } from "./detail/lvm3.ts";
+import { PSLV } from "./detail/pslv.ts";
 import { ENERGIA } from "./detail/energia.ts";
 import { NEW_SHEPARD } from "./detail/newshepard.ts";
 
-const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3, ...ATLAS, ...VULCAN, ...ELECTRON, ...LONG_MARCH, ...SATELLITES, ...EARLY, ...VOSTOK, ...NEW_SHEPARD, ...PROTON, ...LONG_MARCH_2F, ...ENERGIA];
+const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3, ...ATLAS, ...VULCAN, ...ELECTRON, ...LONG_MARCH, ...SATELLITES, ...EARLY, ...VOSTOK, ...NEW_SHEPARD, ...PROTON, ...LONG_MARCH_2F, ...H2, ...DELTA_II, ...LVM3, ...PSLV, ...ENERGIA];
 const only = process.argv[2] ?? "";
 let [triangles, bytes] = [0, 0];
 for (const detail of DETAILS) {

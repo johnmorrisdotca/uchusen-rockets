@@ -11,7 +11,7 @@ import { blank, type Figure } from "./types.ts";
  * console.log(MAKERS.spacex, Object.keys(MAKERS).length);
  * ```
  */
-export const MAKERS = { spacex: "SpaceX", nasa: "NASA", "blue-origin": "Blue Origin", "rocket-lab": "Rocket Lab", ula: "United Launch Alliance", europe: "Europe", japan: "Japan", russia: "Russia", "us-army": "US Army", "us-navy": "US Navy", ussr: "USSR", china: "China", fleet: "SPX", sites: "Sites" } as const;
+export const MAKERS = { spacex: "SpaceX", nasa: "NASA", "blue-origin": "Blue Origin", "rocket-lab": "Rocket Lab", ula: "United Launch Alliance", europe: "Europe", japan: "Japan", russia: "Russia", "us-army": "US Army", "us-navy": "US Navy", ussr: "USSR", china: "China", india: "India", fleet: "SPX", sites: "Sites" } as const;
 /**
  * The id of a group in `MAKERS`.
  *
@@ -60,6 +60,11 @@ export const MADE_BY: Readonly<Record<string, MadeBy>> = {
   proton: { maker: "russia", madeBy: { value: "Khrunichev Center", source: "wikipedia-proton-m" } },
   energia: { maker: "ussr", madeBy: { value: "NPO Energia", source: "wikipedia-energia", note: "The infobox's manufacturer." } },
   "long-march-2f": { maker: "china", madeBy: { value: "China Academy of Launch Vehicle Technology", source: "wikipedia-long-march-2f" } },
+  h2a: { maker: "japan", madeBy: { value: "Mitsubishi Heavy Industries", source: "wikipedia-h2a" } },
+  h2b: { maker: "japan", madeBy: { value: "Mitsubishi Heavy Industries", source: "wikipedia-h2b", note: "The article: JAXA and Mitsubishi Heavy Industries developed it together, and Mitsubishi Heavy Industries made it." } },
+  "delta-ii": { maker: "ula", madeBy: { value: "McDonnell Douglas, then Boeing, then United Launch Alliance", source: "wikipedia-delta-ii", note: "The infobox gives each maker's years: 1989 to 1997, 1997 to 2006 and 2006 to 2018." } },
+  lvm3: { maker: "india", madeBy: { value: "ISRO", source: "wikipedia-lvm3" } },
+  pslv: { maker: "india", madeBy: { value: "ISRO", source: "wikipedia-pslv" } },
   soyuz: { maker: "russia", madeBy: { value: "RKTs Progress, Russia", source: "wikipedia-soyuz-2" } },
   "lunar-module": { maker: "nasa", madeBy: { value: "Operated by NASA; built by Grumman", source: "wikipedia-lunar-module" } },
   "apollo-soyuz": { maker: "nasa", madeBy: { value: "Operated by NASA and the Soviet space program; Apollo built by North American Rockwell, Soyuz by NPO Energia", source: "wikipedia-apollo-soyuz" } },

@@ -13,6 +13,11 @@ const WHOLES: readonly (readonly [string, string, number, Readonly<Record<string
   ["proton", "breeze-m", 0.03, { "first-stage": 6, "second-stage": 4, "third-stage": 1, "fourth-stage": 1 }],
   ["energia", "energia", 0.01, { "first-stage": 4, "booster-1": 4, "booster-4": 4 }],
   ["long-march-2f", "cz-2f", 0.01, { "first-stage": 4, "booster-1": 1, "booster-4": 1, "second-stage": 1 }],
+  ["h2a", "202", 0.01, { "first-stage": 1, "srb-left": 1, "second-stage": 1 }],
+  ["h2b", "h2b", 0.01, { "first-stage": 2, "srb-left": 1, "srb-far": 1, "second-stage": 1 }],
+  ["delta-ii", "7925-95", 0.01, { "first-stage": 1, "booster-1": 1, "booster-9": 1, "second-stage": 1, "third-stage": 1 }],
+  ["lvm3", "lvm3", 0.01, { "first-stage": 2, "srb-left": 1, "second-stage": 1 }],
+  ["pslv", "xl", 0.01, { "first-stage": 1, "booster-1": 1, "booster-6": 1, "second-stage": 1, "third-stage": 1, "fourth-stage": 2 }],
   ["vostok-k", "vostok-k", 0.01, { "first-stage": 4, "booster-1": 4, "booster-4": 4, "third-stage": 1 }],
 ];
 

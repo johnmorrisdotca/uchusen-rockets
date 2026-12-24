@@ -33,6 +33,11 @@ import { VOSTOK_K_VARIANTS } from "./data/vostokk.ts";
 import { PROTON_VARIANTS } from "./data/proton.ts";
 import { ENERGIA_VARIANTS } from "./data/energia.ts";
 import { LONG_MARCH_2F_VARIANTS } from "./data/longmarch2f.ts";
+import { H2A_VARIANTS } from "./data/h2a.ts";
+import { H2B_VARIANTS } from "./data/h2b.ts";
+import { DELTA_II_VARIANTS } from "./data/deltaii.ts";
+import { LVM3_VARIANTS } from "./data/lvm3.ts";
+import { PSLV_VARIANTS } from "./data/pslv.ts";
 import { MERCURY_REDSTONE_VARIANTS } from "./data/mercuryredstone.ts";
 import { JUPITER_C_VARIANTS } from "./data/jupiterc.ts";
 import { ISS_VARIANTS } from "./data/iss.ts";
@@ -217,6 +222,11 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   proton: { id: "proton", name: "Proton-M", status: "built", ...MADE_BY["proton"], variants: PROTON_VARIANTS, defaultVariant: "breeze-m" },
   energia: { id: "energia", name: "Energia", status: "built", ...MADE_BY["energia"], variants: ENERGIA_VARIANTS, defaultVariant: "energia" },
   "long-march-2f": { id: "long-march-2f", name: "Long March 2F", status: "built", ...MADE_BY["long-march-2f"], variants: LONG_MARCH_2F_VARIANTS, defaultVariant: "cz-2f" },
+  h2a: { id: "h2a", name: "H-IIA", status: "built", ...MADE_BY["h2a"], variants: H2A_VARIANTS, defaultVariant: "202" },
+  h2b: { id: "h2b", name: "H-IIB", status: "built", ...MADE_BY["h2b"], variants: H2B_VARIANTS, defaultVariant: "h2b" },
+  "delta-ii": { id: "delta-ii", name: "Delta II", status: "built", ...MADE_BY["delta-ii"], variants: DELTA_II_VARIANTS, defaultVariant: "7925-95" },
+  lvm3: { id: "lvm3", name: "LVM3", status: "built", ...MADE_BY["lvm3"], variants: LVM3_VARIANTS, defaultVariant: "lvm3" },
+  pslv: { id: "pslv", name: "PSLV", status: "built", ...MADE_BY["pslv"], variants: PSLV_VARIANTS, defaultVariant: "xl" },
   "soyuz": { id: "soyuz", name: "Soyuz", status: "built", ...MADE_BY["soyuz"], variants: SOYUZ_VARIANTS, defaultVariant: "soyuz-2" },
   "lunar-module": { id: "lunar-module", name: "Apollo lunar module", status: "built", ...MADE_BY["lunar-module"], variants: LUNAR_MODULE_VARIANTS, defaultVariant: "lunar-module" },
   "apollo-soyuz": { id: "apollo-soyuz", name: "Apollo and Soyuz", status: "built", ...MADE_BY["apollo-soyuz"], variants: APOLLO_SOYUZ_VARIANTS, defaultVariant: "apollo-soyuz" },
@@ -370,6 +380,11 @@ export const SLOT_NAMES: Readonly<Record<string, string>> = {
   "fifth-stage": "Fifth stage",
   payload: "Payload and escape tower",
   "aft-shroud": "Aft shroud",
+  "booster-9": "Booster 9",
+  "booster-8": "Booster 8",
+  "booster-7": "Booster 7",
+  "booster-6": "Booster 6",
+  "booster-5": "Booster 5",
   "booster-section": "Booster section",
   "equipment-section": "Equipment section",
   "forward-shell": "Forward shell",

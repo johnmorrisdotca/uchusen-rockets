@@ -224,6 +224,46 @@ The widths, the Breeze M and the fairing are from the launch company's planner's
 
 The load rode on the core's back, and that place is empty here. Where the boosters stand, their slanted tops, the covers over their parachutes, the core's nose and the paint are judged from photographs and drawings, and no name or mark is drawn.
 
+## H-IIA
+
+| Variant | Whole | First stage | Boosters | Second stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `202` | 53 m | 37.2 m | two, 15.1 m, 2.5 m across | 9.2 m, of which 3.8 m shows | 12 m, 4.07 m across | 4 m | 2001-08-29 |
+
+The sizes are from JAXA's pamphlet. The lengths overlap: the second stage's engine and lower tank hang inside the first stage's black top. The 204, the 2022 and the 2024 are not listed. The boosters' place and struts, the bands and the paint are judged from photographs, and no name, flag or mark is drawn.
+
+## H-IIB
+
+| Variant | Whole | First stage | Boosters | Second stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `h2b` | 56.6 m | 38 m | four, 15.1 m, 2.5 m across; its own table says 15 m | 11 m, 4 m across, of which 3.6 m shows | 15 m, 5.1 m across | 5.2 m, the first stage | 2009-09-10 |
+
+The sizes are from JAXA's table of its test flight. It carried the HTV cargo ship, which is not drawn. The boosters' place and struts, the fairing's outline, the bands and the paint are judged from photographs, and no name, flag or mark is drawn.
+
+## Delta II
+
+| Variant | Whole | First stage | Motors | Interstage | Second stage | Third stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `7925-95` | 38.9 m | 26.1 m | nine GEM-40, 13 m, 1.016 m across | not given: the whole leaves 4.312 m | 6 m | Star-48B, 2.032 m, 1.245 m across | 8.488 m, 2.896 m across | 2.44 m | 1990-11-26 |
+
+The widths, the third stage's motor and the fairing are from the maker's planner's guide, whose drawing gives the fairing's outline, and the rest from the article. The second and third stages are hidden until the interstage and the fairing go. The motors' nozzles lean out by 10 degrees and three are longer than the rest: both are drawn straight and alike. The motors' place and the paint are judged from the guide's figures and photographs, and no name, flag or mark is drawn.
+
+## LVM3
+
+| Variant | Whole | Core stage | Boosters | Upper stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `lvm3` | 43.5 m | 21.4 m, hung 1.75 m above the boosters' feet | two, 26.22 m, 3.2 m across; the rocket's page says 25 m | 13.5 m, of which 9.45 m shows | not given: 10.9 m is drawn; 5 m across | 4 m | 2017-06-05 |
+
+The sizes are from ISRO's page and the brochure of the LVM3-M5 flight. How high the core hangs is read from ISRO's drawing of the 2014 rocket. How much of the upper stage shows, the fairing's length and outline and the paint are judged from that drawing and photographs, and no name, flag or mark is drawn.
+
+## PSLV
+
+| Variant | Whole | First stage | Strap-on motors | Second stage | Ring | Third stage | Fourth stage | Fairing | Across | First flew |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `xl` | 44.4 m; the rocket's page says 44 m | 20 m | six, 12 m, 1 m across | 12.8 m | not given: the whole leaves 3.3 m | 3.6 m, 2 m across | 3 m, 1.34 m across | 8.3 m, 3.2 m across | 2.8 m | 2008-10-22 |
+
+The sizes are from ISRO's page of the PSLV-C30 flight, and the fairing's from the article. The third stage is hidden in the ring and the fourth in the fairing. The forms with four, two or no strap-on motors are not listed. The motors' place, the fairing's outline and the paint are judged from photographs, and no name, flag or mark is drawn.
+
 ## Long March 2F
 
 | Variant | Whole | First stage | Boosters | Second stage | Fairing | Escape tower | Across | First flew |

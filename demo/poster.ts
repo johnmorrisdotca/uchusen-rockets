@@ -31,6 +31,7 @@ const MARK: Record<MakerId, string> = {
   "us-navy": "#4a6180",
   ussr: "#6a5a4a",
   china: "#8a3b3b",
+  india: "#96602f",
   japan: "#8a3d4a",
   fleet: "#8a7048",
   sites: "#6e6e6e",

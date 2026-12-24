@@ -67,6 +67,14 @@ export const PROPELLANTS: readonly EnginePropellant[] = [
   { id: "yf-20", name: "YF-20B and YF-24B", names: ["YF-20B", "YF-24B"], propellant: { value: "N2O4 / UDMH", source: "wikipedia-long-march-2f", date: "2026-12-23", note: "The infobox, for the boosters and for both stages." }, flame: "hypergolic" },
   { id: "rd-170", name: "RD-170", names: ["RD-170"], propellant: { value: "RP-1 / LOX", source: "wikipedia-energia", date: "2026-12-23", note: "The infobox, for the boosters." }, flame: "kerosene" },
   { id: "rd-0120", name: "RD-0120", names: ["RD-0120"], propellant: { value: "LH2 / LOX", source: "wikipedia-energia", date: "2026-12-23", note: "The infobox, for the core." }, flame: "hydrogen" },
+  { id: "le-7a", name: "LE-7A and LE-5B", names: ["LE-7A", "LE-5B"], propellant: { value: "LH2 / LOX", source: "jaxa-h2a-pamphlet", date: "2006-03-20", note: "\"Lox/LH2\", in the table of the major specifications, for both stages." }, flame: "hydrogen" },
+  { id: "rs-27a", name: "RS-27A", names: ["RS-27A"], propellant: { value: "RP-1 / LOX", source: "wikipedia-delta-ii", date: "2026-12-23", note: "The infobox, for the first stage." }, flame: "kerosene" },
+  { id: "gem-40", name: "GEM-40", names: ["GEM-40"], propellant: { value: "Ammonium perchlorate, HTPB and aluminium", source: "wikipedia-delta-ii", date: "2026-12-23", note: "The infobox, for the 7000 series' motors." }, flame: "solid" },
+  { id: "aj10-118k", name: "AJ10-118K", names: ["AJ10-118K"], propellant: { value: "N2O4 / Aerozine 50", source: "wikipedia-delta-ii", date: "2026-12-23", note: "The infobox, for the second stage." }, flame: "hypergolic" },
+  { id: "star-48b", name: "Star-48B", names: ["Star-48B"], propellant: { value: "Ammonium perchlorate, aluminium and HTPB", source: "ula-delta-ii-guide", date: "2006-12", note: "Ammonium perchlorate and aluminum with a hydroxyl terminated polybutadiene (HTPB) binder." }, flame: "solid" },
+  { id: "s200", name: "S200", names: ["S200"], propellant: { value: "HTPB and ammonium perchlorate", source: "wikipedia-lvm3", date: "2026-12-23", note: "The infobox, for the two boosters." }, flame: "solid" },
+  { id: "ce-20", name: "CE-20", names: ["CE-20"], propellant: { value: "LH2 / LOX", source: "isro-lvm3", date: "2026-12-23", note: "\"28 tonnes of LOX + LH2\", for the upper stage." }, flame: "hydrogen" },
+  { id: "vikas", name: "Vikas", names: ["Vikas"], propellant: { value: "N2O4 / UDMH", source: "isro-pslv", date: "2026-12-23", note: "\"UDMH + N2O4\", for the PSLV's second stage." }, flame: "hypergolic" },
   { id: "lm-descent", name: "Lunar module descent engine", names: ["LM descent engine"], propellant: { value: "Aerozine 50 fuel / nitrogen tetroxide oxidizer", source: "wikipedia-lunar-module", date: "2026-11-03", note: "Aerozine 50 and nitrogen tetroxide." }, flame: "hypergolic" },
 ];
 
