@@ -19,7 +19,12 @@ body.land main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
 @media (max-width: 900px) {
   body.land header .intro p { display: none; }
   body.land header .intro { min-height: 0; }
-  body.land .page-row kazoku-page-header { display: none; }
+  /* the page's title comes after the landing, which needs the first screen */
+  body.land main { display: flex; flex-direction: column; }
+  body.land .page-row { display: contents; }
+  body.land .page-row > .page-links { flex: none; }
+  body.land .page-row > kazoku-page-header { order: 1; }
+  .ld ~ * { order: 2; }
   .ld { grid-template-columns: minmax(0, 1fr); }
   .ld-stage { height: clamp(300px, 100svh - 22.5rem, 54svh); min-height: 0; }
   .ld-side h1 { display: none; }
