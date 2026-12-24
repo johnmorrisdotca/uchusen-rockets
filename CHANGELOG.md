@@ -2,17 +2,17 @@
 
 ## [Unreleased]
 
-- Added eighteen rockets, each in line, thick-line and painted looks and with stages that part: Saturn IB with Apollo, New Shepard (flying and landed), Atlas LV-3B with Mercury, Vostok-K, Proton-M, Energia, Long March 2F, Long March 3B, H-IIA, H-IIB, Delta II, LVM3, PSLV-XL, Vega-C, Antares 230, Firefly Alpha, Pegasus XL and Neutron. Neutron is drawn as announced; it has not flown. The Soyuz-FG that carried crews is there too. ロケットを18種類追加しました。どれも、細い線、太い線、塗装の見た目があり、段ごとに切り離せます。アポロを載せたサターンIB、New Shepard（飛行中と着陸後）、マーキュリー宇宙船を載せたアトラス LV-3B、ボストークK、プロトンM、エネルギア、長征2号F、長征3号B、H-IIA、H-IIB、デルタII、LVM3、PSLV-XL、Vega-C、Antares 230、Firefly Alpha、Pegasus XL、Neutron です。Neutron はまだ飛んでいないため、発表された姿で描いています。飛行士を運んだ Soyuz-FG も追加しました。
+- Added eighteen rockets, each in line, thick-line and painted looks and with stages that part: Saturn IB with Apollo, New Shepard (flying and landed), Atlas LV-3B with Mercury, Vostok-K, Proton-M, Energia, Long March 2F, Long March 3B, H-IIA, H-IIB, Delta II, LVM3, PSLV-XL, Vega-C, Antares 230, Firefly Alpha, Pegasus XL and Neutron. Neutron is drawn as announced; it has not flown. The Soyuz-FG that carried crews is there too. ロケットを18種類追加しました。どれも、線画、太い線、塗装の見た目があり、段ごとに切り離せます。アポロを載せたサターンIB、New Shepard（飛行中と着陸後）、マーキュリー宇宙船を載せたアトラス LV-3B、ボストークK、プロトンM、エネルギア、長征2号F、長征3号B、H-IIA、H-IIB、デルタII、LVM3、PSLV-XL、Vega-C、Antares 230、Firefly Alpha、Pegasus XL、Neutron です。Neutron はまだ飛んでいないため、発表された姿で描いています。飛行士を運んだソユーズFG も追加しました。
 - Added nine ships that carry people or cargo: Orion with its European service module, Starliner, Soyuz MS, Progress MS, Cygnus, HTV (Kounotori), HTV-X, ATV and Dream Chaser, which has not flown yet. 人や荷物を運ぶ宇宙船を9種類追加しました。欧州サービスモジュールを付けたオリオン、スターライナー、ソユーズMS、プログレスMS、シグナス、こうのとり（HTV）、HTV-X、ATV と、まだ飛んでいないドリームチェイサーです。
 - Added five makers to the catalogue: Boeing, Northrop Grumman, Firefly Aerospace, Sierra Space and India. 一覧のメーカーに、ボーイング、ノースロップ・グラマン、Firefly Aerospace、シエラ・スペース、インドを追加しました。
 - Added Jacklyn, New Glenn's landing barge, with a landed first stage on its deck. ニューグレンの着陸用の船 Jacklyn を追加しました。甲板に、着陸した第1段が立っています。
-- Added four recovery ships: Bob and Doug, which tow the drone ships and lift fairings from the sea, and Shannon and Megan, each with a Dragon on its stern. 回収船を4隻追加しました。Bob と Doug は、ドローン船を引き、海に落ちたフェアリングを引き上げます。Shannon と Megan は、船尾に Dragon を載せています。
-- Added two of China's recovery ships: Linghangzhe, which catches a stage on wires, and Xingji Guihang. 中国の回収船を2隻追加しました。ワイヤーでロケットの段を受け止める Linghangzhe と、Xingji Guihang です。
+- Added four recovery ships: Bob and Doug, which tow the drone ships and lift fairings from the sea, and Shannon and Megan, each with a Dragon on its stern. 回収船を4隻追加しました。Bob と Doug は、ドローン船を引っぱり、フェアリングを海から引き上げます。Shannon と Megan は、それぞれ船尾に Dragon を載せています。
+- Added two of China's recovery ships: Linghangzhe, which catches a stage on wires, and Xingji Guihang. 中国の回収船を2隻追加しました。Xingji Guihang と、ワイヤーでロケットの段を受け止める Linghangzhe です。
 - Added Landing Zone 2 and Landing Zone 40. Landing Zones 1 and 4 are redrawn, each as wide as its source says and with its own ground and burn marks. 着陸地点の Landing Zone 2 と Landing Zone 40 を追加しました。Landing Zone 1 と 4 は描き直しました。パッドの幅は出典どおりで、まわりの地面と焼け跡も、それぞれ違います。
 - The three drone ships are no longer alike: each has its own deck, walls, equipment and thrusters, with worn paint and a rusty hull. 3隻のドローン船を、別々の姿にしました。甲板、壁、機器、スラスターが船ごとに違い、塗装は傷み、船体にはさびがあります。
-- In the flight view, the drone ship sits deeper in the sea and Falcon 9 lands with its feet on the deck. The round launch pad is burnt concrete in a gravel apron. 飛行の画面で、ドローン船がより深く海に浮かび、ファルコン9は甲板に脚をつけて着陸します。丸い発射台は、焼け跡のあるコンクリートになり、まわりに砂利を敷きました。
+- In the flight view, the drone ship sits deeper in the sea and Falcon 9 lands with its feet on the deck. The round launch pad is burnt concrete in a gravel apron. 飛行の画面では、ドローン船が前より深く海につかり、ファルコン9は甲板に脚をつけて着陸します。丸い発射台は焼け跡のあるコンクリートにして、まわりに砂利を敷きました。
 - Fixed: the Space Shuttle's tank, boosters and orbiter give their heights and the source. They said that no source gives them. 修正：スペースシャトルのタンク、ブースター、オービターの高さを、出典つきで示すようにしました。これまでは「出典がない」となっていました。
-- Fixed: the Japanese label of a landing pad said "launch pad". 修正：着陸パッドの日本語の表示が「発射台」になっていました。
+- Fixed: the Japanese label of a landing pad said "launch pad". 修正：着陸パッドの日本語の表示が「発射台」になっていたのを直しました。
 
 ## [0.46.0] - 2026-12-24
 
