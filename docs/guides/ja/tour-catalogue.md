@@ -128,6 +128,7 @@ rocket.svg({ look: "thick", view: "below", show: "booster" }).startsWith("<svg")
 | `.../assets/*` | すぐ使えるファイル：`starship-v3.glb`、`starship-v3.svg`、`starship-v3-booster.thick.svg`、`parts/raptor-vacuum.glb`、`models/starship-v3-ship.glb` | なし |
 | `.../journey` | ジャーニーモード。行き先、打ち上げ可能な期間、旅のモデル。[ジャーニーのガイド](journey.md)をご覧ください。 | なし |
 | `.../physics` | 飛行の物理：位置と速度からの軌道（`elementsOf`、`stateOf`）、場面の天体の重力（`gravityAt`）、時間を進めた機体の運動（`propagate`、`path`）、ロケット方程式（`deltaV`、`burnSeconds`、`massFlow`）、噴射を飛ばすか一度に行う（`flyBurn`、`flyPlan`、`impulse`）、遷移（`biElliptic`、`planeChange`、`nodes`、`crossings`）、スラスターと自動操縦のモードによる姿勢（`stepCraft`、`fireFor`、`killRotation`、`holdDirection`）、地球、火星、金星の大気と抗力（`atmosphereAt`、`standardAtmosphere`、`dragAcceleration`）。一部は Orbiter（MIT）から移植し、JPL Horizons と比べて測っています | なし |
+| `.../flightpath` | Starship の16回の試験飛行と、ドローン船に着陸した Falcon 9 の道すじ：どの秒でも、位置、高さ、速さ、姿勢、動いているエンジンの数と、数字が何にもとづくかがわかります（`FLIGHT_PATHS`、`loadFlightPath`、`craftAt`、`emptyState`）。飛行は1つずつ読み込みます。[実際の飛行の道すじのガイド](flight-paths.md)をご覧ください | なし |
 | `.../launches` | 打ち上げ記録：1957年からの軌道打ち上げの試み7,425件（`launches`、`launchByTag`、`findLaunches`、`countLaunches`、`launchTotals`）。該当する場合はこのパッケージのロケットにつなぎます（`LAUNCH_VEHICLE_LINKS`）。約1.1 MB のデータファイル1つで、このエントリーだけが読み込みます。[NOTICE.md](../../../NOTICE.md) のとおり GCAT を明記してください | なし |
 | `.../sites` | 55の宇宙港と射場（`sites`、`siteById`、`findSites`）と、70の宇宙機関の拠点と追跡局（`centres`、`centreById`）。どちらも英語と日本語の名前、座標、出典があります。GCAT の部分を表示する場合は、[NOTICE.md](../../../NOTICE.md) のとおり GCAT を明記してください | なし |
 | `.../launches/source` | `LAUNCH_LOG_SOURCE`：打ち上げ記録のクレジットと出典の情報 | なし |

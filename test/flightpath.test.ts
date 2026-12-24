@@ -1,5 +1,6 @@
 // The flight paths: every sourced point is met, nothing jumps, nothing goes under the ground, and each ends as its flight did.
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
 import { describe, test } from "vitest";
 import { metresToPlace, placeToMetres, RAD } from "../src/flightpath/earth.ts";
 import { craftAt, emptyState, FLIGHT_PATHS, type FlightPath, type FlightPathId, loadFlightPath, type Vehicle } from "../src/flightpath/index.ts";
@@ -281,5 +282,15 @@ test("a place becomes metres and comes back", () => {
   for (const [latitude, longitude, height] of [[25.9971, -97.1581, 47], [-33, 170, 275_000], [0, 0, 0], [89, 10, 1000]] as const) {
     const [a, b, c] = metresToPlace(placeToMetres(latitude * RAD, longitude * RAD, height));
     assert.ok(Math.abs(a / RAD - latitude) < 1e-9 && Math.abs(b / RAD - longitude) < 1e-9 && Math.abs(c - height) < 1e-3);
+  }
+});
+
+test("the guides give the largest differences that the paths have", async () => {
+  const within = new Map(await Promise.all(FLIGHT_PATHS.map(async ({ id }) => [id, (await loadFlightPath(id)).within] as const)));
+  const most = (from: number, to: number, key: "speed" | "height") => Math.max(...Array.from({ length: to - from + 1 }, (_, i) => within.get(`starship-flight-${from + i}` as FlightPathId)?.[key] ?? 0));
+  for (const guide of ["docs/guides/flight-paths.md", "docs/guides/ja/flight-paths.md"]) {
+    const text = readFileSync(guide, "utf8");
+    assert.match(text, new RegExp(`${most(11, 16, "speed")} km/h.{1,5}${most(11, 16, "height").toFixed(1)} km`), guide);
+    assert.ok(text.includes(`${most(1, 10, "height").toFixed(1)} km`), guide);
   }
 });

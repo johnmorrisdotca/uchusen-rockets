@@ -1,4 +1,4 @@
-// Works out one flight: fits what has not been fitted yet, flies it, and packs it. For the flight path scripts only.
+// Calculates one flight: fits what has not been fitted yet, flies it, and packs it. For the flight path scripts only.
 import { existsSync, readFileSync } from "node:fs";
 import type { PackedFlight, PackedTrack } from "../../src/flightpath/decode.ts";
 import { openFlight } from "../../src/flightpath/decode.ts";
