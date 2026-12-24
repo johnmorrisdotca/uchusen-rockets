@@ -24,7 +24,8 @@ function shipPose(path: FlightPath, state: CraftState): RocketPose {
   const { t } = state;
   const entry = timeOf(path, "entry");
   if (entry === undefined || t < entry - 90) return { flaps: { fore: 0, aft: 0 } };
-  const flip = timeOf(path, "flip") ?? Number.POSITIVE_INFINITY;
+  // a ship that was lost on the way in never turned upright
+  const flip = timeOf(path, "flip") ?? 1e9;
   const out = ease(entry - 90, entry - 60, t);
   // steering, harder where the air is thick
   const trim = 2 + 8 * push(state);
