@@ -207,6 +207,7 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
         const upright = whole && land ? BURN.slice(1, -1).flatMap((s) => [v[`tipEast${s}`]! / 0.08, v[`tipNorth${s}`]! / 0.08]) : [];
         // it falls flat: the nose never far above or below the way it lies
         const lies = land ? LYING.map((s) => Math.max(0, Math.abs(v[`raise${s}`]!) - 12) / 3) : [];
+        const drags = facts.adrift ? [Math.max(0, 2 - v.flat!) / 0.1] : [];
         const least = whole && land ? BURN.slice(1).map((s) => Math.min(0, v[`push${s}`]! - 5) / 0.5) : [];
         const climb: number[] = [];
         for (const leg of legs)
@@ -226,10 +227,10 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
           const got = orbitOf(burnt.states.at(-1)!);
           more.push((got.apogee - after.apogee) / after.within, (got.perigee - after.perigee) / after.within);
         }
-        parts = Object.entries({ read, end, bend, upright, lies, least, climb, passed, more })
+        parts = Object.entries({ read, end, bend, upright, lies, drags, least, climb, passed, more })
           .map(([key, list]) => `${key} ${list.reduce((sum, one) => sum + one * one, 0).toFixed(2)}`)
           .join(", ");
-        return [...read, ...end, ...bend, ...upright, ...lies, ...least, ...climb, ...passed, ...more];
+        return [...read, ...end, ...bend, ...upright, ...lies, ...drags, ...least, ...climb, ...passed, ...more];
       },
       { log: facts.log && `${facts.log} ${name}`, pull: 0.5, rounds },
     );

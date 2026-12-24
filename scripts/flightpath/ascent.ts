@@ -28,6 +28,8 @@ export interface ClimbFacts {
   shipCutoff?: number;
   /** The orbit the ship is on at cutoff, kilometres above the equator's radius, and degrees. `within` is how closely it is known. */
   orbit?: { apogee: number; perigee: number; inclination: number; within: number };
+  /** Its height at cutoff, km, where nothing was read there: left out, 150. */
+  cutoffHeight?: number;
   /** Degrees over the ground, where no orbit gives it. */
   heading?: number;
   /** The readings are another flight's: follow them only this many times more loosely. */
@@ -211,11 +213,13 @@ export function fitClimb(facts: ClimbFacts): Values {
           misses.push((got.apogee - facts.orbit.apogee) / (0.3 * w), (got.perigee - facts.orbit.perigee) / (0.6 * w), (got.inclination - facts.orbit.inclination) / (0.03 * slack));
         }
         mark("orbit");
-        if (!facts.shipReadings.length) {
-          // with nothing read off, it cuts off still climbing and at the height the webcasts of the others show
+        if (!facts.shipReadings.some(([t]) => Math.abs(t - facts.shipCutoff!) < 60)) {
+          // with nothing read off there, it cuts off still climbing and at the height the webcasts of the others show
           const here = hereAt(end.state);
-          misses.push((here.height / 1000 - 150) / 5, Math.min(0, dot(here.velocity, here.up) - 60) / 10);
+          misses.push((here.height / 1000 - (facts.cutoffHeight ?? 150)) / (facts.cutoffHeight ? 0.5 : 5), Math.min(0, dot(here.velocity, here.up) - 60) / 10);
         }
+        // nor does it sink on the way when only a point or two is known
+        if (facts.shipReadings.length < 10) for (const [i, one] of ship.entries()) if (i % 5 === 0) misses.push(Math.min(0, dot(hereAt(one).velocity, hereAt(one).up)) / 10);
         mark("cutoff");
         return misses;
       },
