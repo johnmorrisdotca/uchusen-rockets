@@ -1306,7 +1306,7 @@ export const WORDS: Record<"en" | "ja", Record<string, string>> = {
     ldAgain: "最初から",
     ld_landing: "着陸",
     // \u200b: where the name may break on a narrow button
-    "ldLanding_falcon-9": "ファルコン9",
+    "ldLanding_falcon-9": "ファル\u200bコン9",
     "ldLanding_super-heavy": "スーパー\u200bヘビー",
     ldLanding_starship: "スター\u200bシップ",
     "ldLanding_new-glenn": "ニュー\u200bグレン",

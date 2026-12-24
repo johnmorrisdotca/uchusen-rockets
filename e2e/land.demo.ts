@@ -28,14 +28,14 @@ const off = (page: Page): Promise<readonly [number, number]> =>
     return [lands[0] * sides.right[0] + lands[1] * sides.right[1], lands[0] * sides.away[0] + lands[1] * sides.away[1]] as const;
   });
 /** Flies to the end with the arrow keys, and waits for the score. */
-const steered = async (page: Page) => {
+const steered = async (page: Page, seconds = 60) => {
   const held = new Set<string>();
   const hold = async (key: string, on: boolean) => {
     if (on === held.has(key)) return;
     held[on ? "add" : "delete"](key);
     await page.keyboard[on ? "down" : "up"](key);
   };
-  for (let i = 0; i < 600 && (await read(page, (node) => node.score)) === null; i++) {
+  for (let i = 0; i < seconds * 10 && (await read(page, (node) => node.score)) === null; i++) {
     const [x, y] = await off(page);
     for (const [key, on] of [["ArrowRight", x < -7], ["ArrowLeft", x > 7], ["ArrowUp", y < -7], ["ArrowDown", y > 7]] as const) await hold(key, on);
     await page.clock.runFor(100);
@@ -234,7 +234,8 @@ test("Apollo 11 lands on the Moon: no choice of ships, its own words, and points
   await ready(page);
   await button(page, "go").click();
   await expect.poll(() => read(page, (node) => node.playing)).toBe(true);
-  await steered(page);
+  // it glides down for a minute and a half
+  await steered(page, 150);
   expect(await read(page, (node) => node.score)).toBeGreaterThan(80);
 });
 
