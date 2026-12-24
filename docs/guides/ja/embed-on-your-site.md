@@ -63,7 +63,7 @@ console.log(query.toString(), rocketFromParams(query));
 
 ## クレジットは彩色したロケットについていく
 
-彩色モデルは CC BY 4.0 のままであるか、該当の行にそう書かれていればパブリックドメインです。`embedCode` は `check` に、どの部品が表示されているかを尋ね、その部品のクレジットを、彩色したすべての出力形式（要素のキャプション、iframe のキャプション、モジュール、SVG の説明、data URL）に書き込みます。
+彩色モデルには、それぞれのライセンスがあります。多くは CC BY 4.0 で、パブリックドメイン、CC0、MIT のものもあります。`embedCode` は `check` に、どの部品が表示されているかを尋ね、その部品のクレジットを、彩色したすべての出力形式（要素のキャプション、iframe のキャプション、モジュール、SVG の説明、data URL）に書き込みます。
 
 ```ts
 import { paintedCredit } from "@johnmorrisdotca/uchusen-rockets";

@@ -58,7 +58,7 @@ Every part's flaps, fins and chines are drawn from proportions, not from publish
 | `block-5` Block 5 | 69.8 m; 65.7 m with Dragon 2, 63.7 m with Dragon 1. One table and SpaceX-API say 70 m | 47.7 m with its interstage | 13.8 m | 13.1 m | 2018-05-11 |
 | `block-5-dragon-2` Block 5 with Dragon 2 | 65.7 m as stated; the parts add to 64.8 m | The same | The same | Trunk, capsule | 2019-03-02 |
 
-All are 3.7 m across. The second stage's vacuum engine is drawn 3.3 m across at the end of its nozzle, the diameter Wikipedia's Merlin infobox gives for the vacuum engine (0.92 m at sea level); the v1.0's Merlin 1C Vacuum has no source here and keeps a narrower drawn bell. Block 4 first flew on 2017-08-14, and neither the Falcon 9 article nor the Full Thrust article gives it sizes of its own, so it is not listed apart. The Full Thrust article's infobox says 71 m with a fairing, citing SpaceX's user's guide, and its own Block 5 box says 69.8 m. `SpaceX-API` (Apache-2.0, archived in 2024) has one row for Falcon 9 and one for Falcon Heavy, not one per version, read from its repository's docs. It gives the fairing's 13.1 m; the Falcon 9 article rounds that to 13 m.
+All are 3.7 m across. The second stage's vacuum engine is drawn 3.3 m across at the end of its nozzle, the diameter Wikipedia's Merlin infobox gives for the vacuum engine (0.92 m at sea level); the v1.0's Merlin 1C Vacuum has no source here and keeps a narrower drawn bell. Block 4 first flew on 2017-08-14, and neither the Falcon 9 article nor the Full Thrust article gives it separate sizes, so it is not listed separately. The Full Thrust article's infobox says 71 m with a fairing, citing SpaceX's user's guide, and its own Block 5 box says 69.8 m. `SpaceX-API` (Apache-2.0, archived in 2024) has one row for Falcon 9 and one for Falcon Heavy, not one per version, read from its repository's docs. It gives the fairing's 13.1 m; the Falcon 9 article rounds that to 13 m.
 
 ## Falcon Heavy, Dragon and Grasshopper
 
@@ -78,7 +78,7 @@ All are 3.7 m across. The second stage's vacuum engine is drawn 3.3 m across at 
 | `falcon-1` | 21.3 m (70 feet), SpaceX's guide; Wikipedia's infobox says 21 m, its table 21.3 m and 22.25 m | 3.5 m, 1.54 m across | 1.7 m; the guide says 5.5 feet | 2006-03-24 | Flown, five times |
 | `falcon-1e` | 27.4 m (90 feet), announced; Wikipedia's table says 26.83 m | 4.4 m, 1.7 m across, announced | 1.7 m, announced | Never flew | Announced, never flown |
 
-No source read here gives a stage's own length, so those are blank and drawn in proportion to the whole.
+None of the sources read gives a stage's own length, so those are blank and drawn in proportion to the whole.
 
 ## Saturn V
 
@@ -86,7 +86,7 @@ No source read here gives a stage's own length, so those are blank and drawn in 
 | --- | --- | --- | --- | --- | --- | --- |
 | `saturn-v` | 110.64 m (363 feet, Apollo 4 press kit), with the Apollo spacecraft | 42.06 m (138 feet, the press kit) | 24.87 m (81 feet 7 inches; the press kit says 81.5 feet) | 17.86 m (58 feet 7 inches; the press kit says 58.4 feet) | 10.06 m (33 feet, the press kit); the third stage 6.6 m | 1967-11-09 |
 
-The figures are the article's feet in metres, and each note keeps the feet. The adapter is added from two articles, the service module's 7.49 m includes its nozzle, and the capsule is 3.48 m. The escape tower has no size in a source read here, so it is what the whole leaves. The lunar module is hidden in the adapter and is not drawn.
+The figures are the article's feet in metres, and each note keeps the feet. The adapter is added from two articles, the service module's 7.49 m includes its nozzle, and the capsule is 3.48 m. The escape tower has no size in the sources read, so it takes the rest of the whole length. The lunar module is hidden in the adapter and is not drawn.
 
 ## Space Shuttle
 
@@ -94,7 +94,7 @@ The figures are the article's feet in metres, and each note keeps the feet. The 
 | --- | --- | --- | --- | --- | --- |
 | `stack` | 56 m, stacked | 46.88 m (153.8 feet; the 1981 news reference's overview says 47 m), 8.41 m across (the news reference's overview says 8.7 m, and its tank sections 8.4 m) | 45.46 m (149.16 feet, the news reference), 3.71 m across (a figure in that book says 3.8 m) | 37.24 m long and 23.79 m span, the news reference's table | 1981-04-12 |
 
-No source read here says where the parts stand against each other, so the gaps and the orbiter's outline are judged from photographs. Its front view is the orbiter's belly side, behind the tank.
+None of the sources read says where the parts stand against each other, so the gaps and the orbiter's outline are judged from photographs. Its front view is the orbiter's belly side, behind the tank.
 
 `stack` is painted by NASA's own models, each its part's sourced length, with every mark painted out and the orbiter's bay shut.
 
@@ -106,7 +106,7 @@ No source read here says where the parts stand against each other, so the gaps a
 | --- | --- | --- | --- | --- | --- | --- |
 | `block-1` | 98.15 m (322 feet, the October 2024 fact sheet) | 64.6 m (the article; the fact sheet says more than 212 feet), 8.41 m across (27.6 feet on the fact sheet; the article says 8.4 m) | 53.95 m (177 feet on the fact sheet), 3.71 m across; the fact sheet says 12 feet | 3.96 m (13 feet) | 3.3 m (the article; the reference guide says 11 feet, 3.35 m), 5.03 m across (16.5 feet) | 2022-11-16 |
 
-No source read here gives the upper stage or the abort tower a length, so they share what the whole leaves.
+None of the sources read gives the upper stage or the abort tower a length, so they share the rest of the whole length.
 
 ## Vulcan Centaur
 
@@ -114,16 +114,16 @@ No source read here gives the upper stage or the abort tower a length, so they s
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `vc2s` | 61.6 m (the article; the 2023 guide does not give a whole) | 33.3 m | 10.66 m | 21.98 m, two, 1.62 m across | 15.5 m (51 feet, the guide) | 5.4 m (the guide's booster and fairing) | 2024-01-08 |
 
-The VC2S is the form that flew first: two solid boosters and the standard fairing. The article gives the Centaur V as 10.66 m in its low-orbit form and 12.6 m in its high-energy form, and the 10.66 m is drawn. The October 2023 user's guide gives the 5.4 m and the 15.5 m fairing (the long one 21.3 m) and does not give the stage lengths. It gives no length for the adapter between the Centaur and the fairing, so that is what the whole leaves (2.14 m). The boosters stand against the core, the engines' sizes and the paint are judged from photographs, and no name or mark is drawn. The no-booster, four-booster and six-booster forms and the long fairing (67.3 m) are not listed.
+The VC2S is the form that flew first: two solid boosters and the standard fairing. The article gives the Centaur V as 10.66 m in its low-orbit form and 12.6 m in its high-energy form, and the 10.66 m is drawn. The October 2023 user's guide gives the 5.4 m and the 15.5 m fairing (the long one 21.3 m) and does not give the stage lengths. It gives no length for the adapter between the Centaur and the fairing, so it takes the rest of the whole length (2.14 m). The boosters stand against the core, the engines' sizes and the paint are judged from photographs, and no name or mark is drawn. The no-booster, four-booster and six-booster forms and the long fairing (67.3 m) are not listed.
 
 ## Ariane 5
 
 | Variant | Whole | Core | Boosters | Upper stage | Fairing | Across | First flew |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `eca` | 46 m, the least of a range, 46 to 52 m | 23.8 m, one Vulcain 2 | two, 31.6 m, 3.06 m across | ESC, 4.711 m, one HM7B | about 17.489 m, worked out: what the 46 m leaves | 5.4 m | 2002-12-11, which failed; the first success was 2005-02-12 |
-| `es` | the same 46 m | the same 23.8 m | the same two | EPS, 3.4 m, one Aestus | about 18.8 m, worked out: what the 46 m leaves | 5.4 m | 2008-03-09 |
+| `eca` | 46 m, the least of a range, 46 to 52 m | 23.8 m, one Vulcain 2 | two, 31.6 m, 3.06 m across | ESC, 4.711 m, one HM7B | about 17.489 m, calculated: the rest of the 46 m | 5.4 m | 2002-12-11, which failed; the first success was 2005-02-12 |
+| `es` | the same 46 m | the same 23.8 m | the same two | EPS, 3.4 m, one Aestus | about 18.8 m, calculated: the rest of the 46 m | 5.4 m | 2008-03-09 |
 
-The stage infoboxes of the article give the boosters, the core and each upper stage a length. The whole is a range, 46 to 52 m, because it varies with the version and the payload, and the least is drawn; the fairing has no length in the article, so its length is an estimate (`estimate: true`, with its `derivation`: the 46 m less the sourced core and upper stage), drawn as wide as the vehicle with a plain rounded nose. The article's text also says the core's tank is 30.5 m high: the infobox's 23.8 m is the one drawn, and the 30.5 m is kept beside it in `others`. The ECA+ has the ECA's lengths, and the G, G+ and GS have the ES's, so those four are not listed apart. The boosters' place, the engines' size and the paint are not sourced, and no name or mark is drawn.
+The stage infoboxes of the article give the boosters, the core and each upper stage a length. The whole is a range, 46 to 52 m, because it varies with the version and the payload, and the least is drawn; the fairing has no length in the article, so its length is an estimate (`estimate: true`, with its `derivation`: the 46 m less the sourced core and upper stage), drawn as wide as the vehicle with a plain rounded nose. The article's text also says the core's tank is 30.5 m high: the infobox's 23.8 m is the one drawn, and the 30.5 m is kept beside it in `others`. The ECA+ has the ECA's lengths, and the G, G+ and GS have the ES's, so those four are not listed separately. The boosters' place, the engines' size and the paint are not sourced, and no name or mark is drawn.
 
 ## Ariane 6
 
@@ -132,7 +132,7 @@ The stage infoboxes of the article give the boosters, the core and each upper st
 | `a62` | 63 m (the article; ArianeGroup says 56 m with the short fairing and 62 m with the long) | not given apart: what the whole leaves under the fairing, 49 m. ArianeGroup gives 32 m and 12 m, not drawn apart | two P120C boosters, 22 m equipped (the motor alone is 13.5 m), 3.4 m across | short, 14 m (the manual) | 5.4 m (the manual) | 2024-07-09 |
 | `a64` | 63 m | the same 49 m | four P120C boosters, 22 m equipped (the motor alone is 13.5 m), 3.4 m across | short, 14 m | 5.4 m | February 2026, the day not given |
 
-The article gives one height, 63 m. The 62 and the 64 do not differ in it there. ArianeGroup gives 56 m with the short fairing and 62 m with the long one, kept beside the 63 m. They differ by booster count, two or four, and by the article's mass, about 530 t and about 860 t. The article gives neither liquid stage a length, so they are drawn as one part, what the 63 m leaves under the 14 m fairing. ArianeGroup gives them apart, 32 m and 12 m, and those are not drawn as two parts. The short fairing is 14 m in the user's manual and on ArianeGroup's page; the long one is 20 m, and the article also says 11 m, or 18 m with the cone. The short one is drawn. The long fairing and the P160C are not listed. ArianeGroup says the P160C motor is one metre longer and the booster's outside size does not change. The boosters' place, the engine's size and the paint are judged from photographs, and no name or mark is drawn.
+The article gives one height, 63 m. The 62 and the 64 do not differ in it there. ArianeGroup gives 56 m with the short fairing and 62 m with the long one, kept beside the 63 m. They differ by booster count, two or four, and by the article's mass, about 530 t and about 860 t. The article gives neither liquid stage a length, so they are drawn as one part, the rest of the 63 m under the 14 m fairing. ArianeGroup gives them apart, 32 m and 12 m, and those are not drawn as two parts. The short fairing is 14 m in the user's manual and on ArianeGroup's page; the long one is 20 m, and the article also says 11 m, or 18 m with the cone. The short one is drawn. The long fairing and the P160C are not listed. ArianeGroup says the P160C motor is one metre longer and the booster's outside size does not change. The boosters' place, the engine's size and the paint are judged from photographs, and no name or mark is drawn.
 
 ## Atlas V
 
@@ -154,8 +154,8 @@ The second stage's diameter, 5.1 m, is the Delta IV article's 5 m DCSS; the Heav
 
 | Variant | Whole | First stage | Second stage | Boosters | Fairing | Across | First flew |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `22s` | 57 m, short fairing (JAXA's specifications page) | 37 m, two LE-9 | 12 m, one LE-5B-3 | two SRB-3, 15 m (the plan table says 14.6 m), 2.5 m across | not given: what the 57 m leaves, 8 m | 5.27 m (the page says the stages are 5.2 m) | 2023-03-07 |
-| `24l` | 63 m, long fairing (the same page) | 37 m, two LE-9 | 12 m, one LE-5B-3 | four SRB-3, 15 m (the plan table says 14.6 m), 2.5 m across | not given: what the 63 m leaves, 14 m. The fairing page says the long fairing is 16.4 m | 5.27 m (the page says the stages are 5.2 m) | 2025-10-26 |
+| `22s` | 57 m, short fairing (JAXA's specifications page) | 37 m, two LE-9 | 12 m, one LE-5B-3 | two SRB-3, 15 m (the plan table says 14.6 m), 2.5 m across | not given: the rest of the 57 m, 8 m | 5.27 m (the page says the stages are 5.2 m) | 2023-03-07 |
+| `24l` | 63 m, long fairing (the same page) | 37 m, two LE-9 | 12 m, one LE-5B-3 | four SRB-3, 15 m (the plan table says 14.6 m), 2.5 m across | not given: the rest of the 63 m, 14 m. The fairing page says the long fairing is 16.4 m | 5.27 m (the page says the stages are 5.2 m) | 2025-10-26 |
 
 The stage blocks give lengths and no diameters, so the vehicle's 5.27 m is drawn. JAXA's specifications page says the stages are 5.2 m across, kept beside the 5.27 m, and does not give the stage lengths. The fairing has no length of its own in the drawing. The fairing page says the long fairing is 16.4 m, about twice the short one, and does not give the short one's length. The SRB-3 table, marked as the plan, says 14.6 m, kept beside the drawn 15 m. The 30S, the 22L and the wide fairing are not listed. The boosters' place, the engine sizes and the paint are judged from photographs, and no name or mark is drawn.
 
@@ -173,7 +173,7 @@ The extended fairing is 63.2 m, and the CZ-5B has no second stage. Neither is li
 | --- | --- | --- | --- | --- | --- | --- |
 | `redstone` | 25.41 m (83.38 feet) | not given: what the 25.41 m leaves after the spacecraft's 7.9 m, 17.51 m | 3.3 m, the existing Mercury capsule | not given: what 7.9 m leaves after 3.3 m, 4.6 m | 1.78 m (5.83 feet) | 1960-11-21 |
 
-The launch-vehicle article gives the whole, the diameter, one Rocketdyne A-7 and the payload as the Mercury spacecraft, read 2026-11-13, and that name is the variant's payload figure. It gives no stage length. The capsule is the part already drawn for Friendship 7. The spacecraft's article gives 3.3 m without the tower and 7.9 m with it. The launch-vehicle article does not say whether 25.41 m includes that spacecraft, and the drawing takes it as included. The black and white bands and the engine's size are judged from photographs. The four fins and their rudders are measured from figure 4-1 of NASA's report on the project, TM X-53107, which draws them and gives the tail unit's 9.27 feet but not their span. No name or mark is drawn. That report ( https://ntrs.nasa.gov/citations/19670028606 ) gives the booster 59.00 feet, 17.98 m; the 17.51 m the article's whole leaves is what is drawn. In the painted look the booster and the tower are this package's own models. Jupiter-C's numbers are not used.
+The launch-vehicle article gives the whole, the diameter, one Rocketdyne A-7 and the payload as the Mercury spacecraft, read 2026-11-13, and that name is the variant's payload figure. It gives no stage length. The capsule is the part already drawn for Friendship 7. The spacecraft's article gives 3.3 m without the tower and 7.9 m with it. The launch-vehicle article does not say whether 25.41 m includes that spacecraft, and the drawing takes it as included. The black and white bands and the engine's size are judged from photographs. The four fins and their rudders are measured from figure 4-1 of NASA's report on the project, TM X-53107, which draws them and gives the tail unit's 9.27 feet but not their span. No name or mark is drawn. That report ( https://ntrs.nasa.gov/citations/19670028606 ) gives the booster 59.00 feet, 17.98 m; the 17.51 m left from the article's whole length is drawn. In the painted look the booster and the tower are this package's own models. Jupiter-C's numbers are not used.
 
 ## Saturn IB
 
@@ -325,9 +325,9 @@ The form with no escape tower, the CZ-2F/T, is 52.03 m and is not listed. How th
 
 | Variant | Whole | Block A | Block B | Block V | Block G | Block D | Payload, shroud and escape tower | First flew |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `n1` | 105.3 m | 30.09 m, 16.875 m across, thirty NK-15 | 20.461 m, 10.3 m across, eight NK-15V | 11.51 m, 7.6 m across, four NK-19 | 7.91 m, 4.1 m across, one NK-21 | 5.5 m, 3.7 m across, one RD-58 | about 43.239 m, 5.92 m across, worked out: what the whole leaves above Block V | 1969-02-21, the first of four launches, all failed |
+| `n1` | 105.3 m | 30.09 m, 16.875 m across, thirty NK-15 | 20.461 m, 10.3 m across, eight NK-15V | 11.51 m, 7.6 m across, four NK-19 | 7.91 m, 4.1 m across, one NK-21 | 5.5 m, 3.7 m across, one RD-58 | about 43.239 m, 5.92 m across, calculated: the rest of the whole above Block V | 1969-02-21, the first of four launches, all failed |
 
-The five blocks have the lengths and maximum widths of RussianSpaceWeb's stage pages, and the whole is the Wikipedia infobox's 105.3 m (RussianSpaceWeb's table gives 105 m). Block D's length is RussianSpaceWeb's 5.5 m; Wikipedia's article on Blok D says 5.70 m in its text and 6.28 m in its infobox, and both are kept in `others`. Block D's width is the 3.7 m its page gives as the most it measured. The article says the lower three stages were shaped as a single frustum, so each block is drawn narrowing evenly to the next one's width, with an open truss between them; how evenly is an estimate (the `Block shapes` figure). RussianSpaceWeb's page on the shroud gives it 5.92 m across, a cone on a cylinder, and says it covers Blocks G and D as well as the lander and the crew's ship. No source gives its length apart from the escape tower's, so the two are one part whose length is an estimate, what the whole leaves above Block V. The truss heights, the shroud's cones and the tower are judged from photographs. Block A's page says thirty engines in two circles, twenty-four and six. The engines' size and the paint are not sourced, and no name or mark is drawn.
+The five blocks have the lengths and maximum widths of RussianSpaceWeb's stage pages, and the whole is the Wikipedia infobox's 105.3 m (RussianSpaceWeb's table gives 105 m). Block D's length is RussianSpaceWeb's 5.5 m; Wikipedia's article on Blok D says 5.70 m in its text and 6.28 m in its infobox, and both are kept in `others`. Block D's width is the 3.7 m its page gives as the most it measured. The article says the lower three stages were shaped as a single frustum, so each block is drawn narrowing evenly to the next one's width, with an open truss between them; how evenly is an estimate (the `Block shapes` figure). RussianSpaceWeb's page on the shroud gives it 5.92 m across, a cone on a cylinder, and says it covers Blocks G and D as well as the lander and the crew's ship. No source gives its length apart from the escape tower's, so the two are one part whose length is an estimate, the rest of the whole above Block V. The truss heights, the shroud's cones and the tower are judged from photographs. Block A's page says thirty engines in two circles, twenty-four and six. The engines' size and the paint are not sourced, and no name or mark is drawn.
 
 ## Titan II GLV
 
@@ -335,7 +335,7 @@ The five blocks have the lengths and maximum widths of RussianSpaceWeb's stage p
 | --- | --- | --- | --- | --- | --- | --- |
 | `glv` | 109 ft, 33.2 m, with the spacecraft; the three parts drawn add to 32.674 m | 21.395 m, one LR87-AJ-7 | 5.669 m above the separation plane, one LR91-AJ-7 | the Gemini entry's shapes, 5.61 m | 3.048 m (10 ft) | 1964-04-08 |
 
-The two stages' lengths are read from the stations of NASA's figure 3-1 in the Gemini IV mission report: the first stage's takes in the interstage, and the second stage's is what the figure puts above the separation plane. The popular 7.78 m and 8.23 m for the second stage most likely include the interstage or the engine, and no NASA text gives a stage length. The article's 109 ft is the stack with the Gemini spacecraft; the same figure gives 107.6 ft, 32.8 m, from the top of the spacecraft to the engine bells, kept in `others`. The spacecraft is the Gemini entry's own, at its sourced 5.61 m, not a second drawing: its plain shapes in the line looks and NASA's model in the painted look. The two painted stages are this package's own models. The three sourced lengths add to 32.674 m and the article's 109 ft is 33.2 m, 0.549 m more. No source read here says what the difference is, so the gap is left undrawn. Both stages are drawn as wide as the vehicle, the only width given. The first stage has the two nozzles the article's text gives the LR87. The engines' size, the paint and the openings between the stages are judged from photographs, and no name or mark is drawn.
+The two stages' lengths are read from the stations of NASA's figure 3-1 in the Gemini IV mission report: the first stage's takes in the interstage, and the second stage's is what the figure puts above the separation plane. The popular 7.78 m and 8.23 m for the second stage most likely include the interstage or the engine, and no NASA text gives a stage length. The article's 109 ft is the stack with the Gemini spacecraft; the same figure gives 107.6 ft, 32.8 m, from the top of the spacecraft to the engine bells, kept in `others`. The spacecraft is the Gemini entry's own, at its sourced 5.61 m, not a second drawing: its plain shapes in the line looks and NASA's model in the painted look. The two painted stages are this package's own models. The three sourced lengths add to 32.674 m and the article's 109 ft is 33.2 m, 0.549 m more. None of the sources read says what the difference is, so the gap is left undrawn. Both stages are drawn as wide as the vehicle, the only width given. The first stage has the two nozzles the article's text gives the LR87. The engines' size, the paint and the openings between the stages are judged from photographs, and no name or mark is drawn.
 
 ## New Glenn
 
@@ -343,7 +343,7 @@ The two stages' lengths are read from the stations of NASA's figure 3-1 in the G
 | --- | --- | --- | --- | --- | --- |
 | `7x2` | 98 m | 57.5 m | 23.4 m | 7 m | 2025-01-16 |
 
-The fairing has no length in a source read here, so it is what the whole leaves. The 9×4 is not listed: its article gives it only as about 400 feet, with no parts.
+The fairing has no length in the sources read, so it takes the rest of the whole length. The 9×4 is not listed: its article gives it only as about 400 feet, with no parts.
 
 ## Electron
 
@@ -351,7 +351,7 @@ The fairing has no length in a source read here, so it is what the whole leaves.
 | --- | --- | --- | --- | --- | --- | --- |
 | `electron` | 18 m (the guide) | 12.1 m (the article; the guide does not give it) | 2.4 m (the article; the guide does not give it) | 2.5 m (the guide) | 1.2 m (the guide) | 2017-05-25 |
 
-The parts add to 17 m, and no source read here says what the other metre is: it is drawn as an interstage, with no size of its own. The guide says the first launch was in 2017 and does not give the day.
+The parts add to 17 m, and none of the sources read says what the other metre is: it is drawn as an interstage, with no size of its own. The guide says the first launch was in 2017 and does not give the day.
 
 ## Soyuz
 
@@ -360,7 +360,7 @@ The parts add to 17 m, and no source read here says what the other metre is: it 
 | `soyuz-2` | 46.3 m | 27.1 m, 2.95 m across | 19.6 m, 2.68 m across | 6.7 m, 2.66 m across | 10.3 m over the fins | 2004-11-08 |
 | `soyuz-fg` | 49.5 m (ESA); NASA gives 49.3 m and Wikipedia 51 m | the same | the same | the same | 10.3 m over the fins | 2001-05-20 |
 
-On the `soyuz-2` the fairing's length is what the whole leaves, here a plain one. The `soyuz-fg` is the form that carried crews: a shroud of 9.2 m with four folded panels and an escape tower of 6.5 m share what its whole leaves, judged from photographs. The waist and the boosters' lean are judged from photographs.
+On the `soyuz-2` the fairing takes the rest of the whole length, and is drawn plain. The `soyuz-fg` is the form that carried crews: a shroud of 9.2 m with four folded panels and an escape tower of 6.5 m share the rest of its whole length, judged from photographs. The waist and the boosters' lean are judged from photographs.
 
 ## Drone ships, recovery ships and landing zones
 
@@ -401,7 +401,7 @@ No name, target mark or logo is drawn: a deck or pad that is painted has plain r
 | `stack` | The same | Block 3 stacked on the mount | |
 | `catch` | The same | The arms closed under Block 3's booster's grid fins, as on Flight 5 | 2024-10-13, first catch |
 
-The tower's 13 m footprint is OpenStreetMap's. No source read here gives the arms' length or the mount's size, so those are judged from photographs. Its nine sections are Wikipedia's. The arms are a part: `check({ rocket: "launch-tower", variant: "stack", parts: { arms: "launch-tower-catch-arms" } })` is a custom build, and it says so.
+The tower's 13 m footprint is OpenStreetMap's. None of the sources read gives the arms' length or the mount's size, so those are judged from photographs. Its nine sections are Wikipedia's. The arms are a part: `check({ rocket: "launch-tower", variant: "stack", parts: { arms: "launch-tower-catch-arms" } })` is a custom build, and it says so.
 
 ## Starbase
 
@@ -421,11 +421,11 @@ These are mappers' figures, not surveys. The tanks' and houses' numbers are not 
 
 ## Apollo and Soyuz
 
-`apollo-soyuz`: Apollo (11 m, 3.9 m across) docked to Soyuz (7.48 m, 2.72 m across) as flown on 1975-07-15, stood on end with Apollo's engine down. No source read here gives the docking module's size or the length of the three docked, so it is drawn at Apollo's scale and the whole is what they add to. Painted, it is NASA's model; its line looks are this package's own plain shapes.
+`apollo-soyuz`: Apollo (11 m, 3.9 m across) docked to Soyuz (7.48 m, 2.72 m across) as flown on 1975-07-15, stood on end with Apollo's engine down. None of the sources read gives the docking module's size or the length of the three docked, so it is drawn at Apollo's scale and the whole is what they add to. Painted, it is NASA's model; its line looks are this package's own plain shapes.
 
 ## Gemini
 
-`gemini`: 5.61 m long (the article's 18 feet 5 inches; NASA's early-years summary says 5.5 m, and the 1968 technical summary says 18.82 feet) and 3 m wide (10 feet, the early-years summary), first flown on 1964-04-08, uncrewed, and with a crew on 1965-03-23. No source read here gives where the adapter ends: that is measured from NASA's model. Painted, it is NASA's model; its line looks are this package's own plain shapes.
+`gemini`: 5.61 m long (the article's 18 feet 5 inches; NASA's early-years summary says 5.5 m, and the 1968 technical summary says 18.82 feet) and 3 m wide (10 feet, the early-years summary), first flown on 1964-04-08, uncrewed, and with a crew on 1965-03-23. None of the sources read gives where the adapter ends: that is measured from NASA's model. Painted, it is NASA's model; its line looks are this package's own plain shapes.
 
 ## Mercury
 
@@ -443,7 +443,7 @@ It is 27 parts in slots, each cut from NASA's model by where it stands and paint
 
 ## Tiangong 天宮
 
-`tiangong`: China's station, 55.6 m long and 39 m across as its article gives it, its first module launched on 2021-04-29. It stands on end like the ISS, Tianhe's axis up and its aft at the foot, so its height here is the laboratories' wings tip to tip and its width is across the two laboratories. Ten parts in slots, each drawn from its own published dimensions: `tianhe` (the core module's body, 4.2 m across) and `hub` (its docking node) stack up the axis with `shenzhou-forward` (9.25 m by 2.8 m, with its 17 m wings) at the forward port; `tianzhou` (10.6 m by 3.35 m, with its 14.9 m wings) hangs under the aft port; `wentian` and `mengtian` (17.9 m by 4.2 m each) lie out from the node, Wentian to the left; `wentian-arrays` and `mengtian-arrays` are each laboratory's two wings, over 55 m tip to tip and 110 m² each; `tianhe-arrays` are Tianhe's own, with no size in a source read here; and `shenzhou-nadir` lies out from the nadir port. Painted, it is w29572227's model with its flags and agency mark left out, one file a part, each at its own sourced size; its line looks are this package's own plain shapes.
+`tiangong`: China's station, 55.6 m long and 39 m across as its article gives it, its first module launched on 2021-04-29. It stands on end like the ISS, Tianhe's axis up and its aft at the foot, so its height here is the laboratories' wings tip to tip and its width is across the two laboratories. Ten parts in slots, each drawn from its own published dimensions: `tianhe` (the core module's body, 4.2 m across) and `hub` (its docking node) stack up the axis with `shenzhou-forward` (9.25 m by 2.8 m, with its 17 m wings) at the forward port; `tianzhou` (10.6 m by 3.35 m, with its 14.9 m wings) hangs under the aft port; `wentian` and `mengtian` (17.9 m by 4.2 m each) lie out from the node, Wentian to the left; `wentian-arrays` and `mengtian-arrays` are each laboratory's two wings, over 55 m tip to tip and 110 m² each; `tianhe-arrays` are Tianhe's own, with no size in the sources read; and `shenzhou-nadir` lies out from the nadir port. Painted, it is w29572227's model with its flags and agency mark left out, one file a part, each at its own sourced size; its line looks are this package's own plain shapes.
 
 ## Nancy Grace Roman Space Telescope
 
@@ -451,11 +451,11 @@ It is 27 parts in slots, each cut from NASA's model by where it stands and paint
 
 ## Hubble Space Telescope
 
-`hubble`: 13.2 m by 4.2 m (NASA's about page and design page agree on 13.2 m; the design page says 4.2 m and the about page's size table says 4.3 m, which is kept beside it), launched on 1990-04-24, as nine parts in slots: `aft-shroud`, `equipment-section`, `forward-shell`, `light-shield` and `aperture-door` stack up the axis, `array-left` and `array-right` lie out from the forward shell along X, and `antenna-near` and `antenna-far` along Z. Its parts' lengths and its arrays' size have no figure in a source read here: they are the licensed model's, at the sourced length and width, each a blank with the model's figure in its note. Painted, it is Cybertron B-127's model with its wordmark and logos painted out and its door turned shut, one file a part; its line looks are this package's own plain shapes.
+`hubble`: 13.2 m by 4.2 m (NASA's about page and design page agree on 13.2 m; the design page says 4.2 m and the about page's size table says 4.3 m, which is kept beside it), launched on 1990-04-24, as nine parts in slots: `aft-shroud`, `equipment-section`, `forward-shell`, `light-shield` and `aperture-door` stack up the axis, `array-left` and `array-right` lie out from the forward shell along X, and `antenna-near` and `antenna-far` along Z. Its parts' lengths and its arrays' size have no figure in the sources read: they are the licensed model's, at the sourced length and width, each a blank with the model's figure in its note. Painted, it is Cybertron B-127's model with its wordmark and logos painted out and its door turned shut, one file a part; its line looks are this package's own plain shapes.
 
 ## Roadster
 
-`first-generation`: the car Falcon Heavy carried on its test flight, launched on 2018-02-06 at 20:45 UTC from Kennedy LC-39A, about 1,300 kg, with Starman, a mannequin in a pressure suit, in the driver's seat. Its article calls it a 2010 car of the first generation. The first generation is 3,946 mm long, 1,873 mm wide and 1,127 mm high with its roof on, on a 2,352 mm wheelbase; the model, its author's 2008 car of the same generation, is scaled to that length, and the small differences between the years are not drawn. It flew with its roof off and its bonnet bare carbon, and is drawn so. Its orbit round the Sun, from the same article at the epoch of 1 May 2018: 0.98613 to 1.6637 astronomical units, once in 1.525 years. No source gives Starman's size: he is drawn at a grown man's size, seated, in a white suit with dark trim and a white helmet with a dark visor, his right hand on the wheel and his left arm on the door. He is this package's own shapes in every look and shares the car's origin, so he sits in the seat of whichever car he is built with.
+`first-generation`: the car Falcon Heavy carried on its test flight, launched on 2018-02-06 at 20:45 UTC from Kennedy LC-39A, about 1,300 kg, with Starman, a mannequin in a pressure suit, in the driver's seat. Its article calls it a 2010 car of the first generation. The first generation is 3,946 mm long, 1,873 mm wide and 1,127 mm high with its roof on, on a 2,352 mm wheelbase; the model, its author's 2008 car of the same generation, is scaled to that length, and the small differences between the years are not drawn. It flew with its roof off and its bonnet bare carbon, and is drawn so. Its orbit around the Sun, from the same article at the epoch of 1 May 2018: 0.98613 to 1.6637 astronomical units, once in 1.525 years. No source gives Starman's size: he is drawn at a grown man's size, seated, in a white suit with dark trim and a white helmet with a dark visor, his right hand on the wheel and his left arm on the door. He is this package's own shapes in every look and shares the car's origin, so he sits in the seat of whichever car he is built with.
 
 `second-generation` and `second-generation-2`: two models of the second generation, by two authors, the second with a third author's wheels. It was shown as a prototype on 2017-11-16 and has not been produced or flown. Its article gives only its wheelbase, 2,825 mm, and its width as about 2,000 mm: each model is scaled to the wheelbase, and its length and height are the model's. They are painted the first generation's red under the same materials, so the three compare under one light, and Starman sits in them for comparison only. metarex.4d's model has no picture: its lamps, glass and wheels are modelled, each in one of the shared materials. Michael's body is one baked picture, its white made the shared red, on minchou19's modelled wheels.
 

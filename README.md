@@ -2,8 +2,8 @@
 
 <h1 align="center">Uchusen Rockets <sub>宇宙船</sub></h1>
 
-<p align="center"><a name="the-name"></a><strong>Rockets drawn from sourced sizes, that you drop into a page, take apart and turn round.</strong><br>
-Uchūsen means "spaceship". Each modelled variant comes with its own sourced sizes: a line drawing, thick lines and a painted 3D view, together, apart and each part alone, and a typed model that checks whether a rocket really goes together. The SPX fleet ships are original designs.</p>
+<p align="center"><a name="the-name"></a><strong>Rocket drawings and 3D views made from sourced sizes. Add one to a web page, take it apart and turn it around.</strong><br>
+Uchūsen means "spaceship". Each modelled variant has its own sourced sizes and is drawn with thin lines, with thick lines or as a painted 3D view: assembled, separated or one part at a time. A typed part model checks whether the parts really fit together. The SPX fleet ships are original designs.</p>
 
 <p align="center" lang="ja"><strong>出典のある寸法で描いたロケットを、ページに置いて、分解して、回せます。</strong><br>
 「宇宙船」は「うちゅうせん」と読みます。モデル化した型式には、それぞれ出典のある寸法があります。線画、太い線、塗装した 3D の表示を、組み立てた形、分解した形、部品ごとに見られます。ロケットの部品が本当に組み合わさるかを確かめる、型つきのモデルもあります。SPX の船団の宇宙船は独自のデザインです。</p>
@@ -23,28 +23,28 @@ Uchūsen means "spaceship". Each modelled variant comes with its own sourced siz
 
 <p align="center" lang="ja"><a href="https://johnmorrisdotca.github.io/uchusen-rockets/"><strong>デモを開く →</strong></a> · <a href="./docs/guides/ja/getting-started.md">ガイド</a> · <a href="https://johnmorrisdotca.github.io/uchusen-rockets/builder.html">コード作成ツール</a> · <a href="https://johnmorrisdotca.github.io/uchusen-rockets/journey.html?lang=ja">ジャーニーモード</a> · <a href="https://johnmorrisdotca.github.io/uchusen-rockets/docs/">ドキュメントサイト</a></p>
 
-**[Open the demo](https://johnmorrisdotca.github.io/uchusen-rockets/)**: rockets drawn from sourced sizes that you turn, take apart, set side by side to scale and fly to another world, in English and Japanese. It runs in the browser of a phone, a tablet or a computer: nothing to install, no account, and it is free.
+**[Open the demo](https://johnmorrisdotca.github.io/uchusen-rockets/)** to see rockets drawn from sourced sizes. Turn them, take them apart, compare them side by side at the same scale, or fly one to another world. It is free, in English and Japanese, and runs in the browser on a phone, tablet or computer, with nothing to install and no account.
 
 **[デモを開く](https://johnmorrisdotca.github.io/uchusen-rockets/)**：出典のある寸法で描いたロケットを、回して、分解して、同じ縮尺で並べて、別の天体へ飛ばせます。英語と日本語に対応しています。スマートフォン、タブレット、パソコンのブラウザーで使えます。インストールもアカウントも不要で、無料です。
 
 <p align="center"><img alt="The journey page on a desk: a Falcon Heavy leaving the Earth for Mars, with the planets to pick from and the launch dates beside it" src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/journey-desk.webp" width="620"> <img alt="The same page on a phone: the Falcon Heavy above the Earth, with the view buttons and the zoom buttons under it" src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/journey-phone.webp" width="200"></p>
 
-Every size on a rocket names its source, and a size no source gives is left blank, never estimated. The limits of that picture are in [Limits](docs/guides/reference.md#limits), and every model and picture is credited in [NOTICE.md](NOTICE.md) and in the footer of each demo page.
+Every size on a rocket cites its source. If no source gives a size, it is left blank: the package never estimates one. [Limits](docs/guides/reference.md#limits) explains what the figures and pictures can and cannot tell you. Every model and picture is credited in [NOTICE.md](NOTICE.md) and in the footer of each demo page.
 
 ロケットのすべての寸法には出典があり、出典にない寸法は推定せず空欄にします。この絵の限界は[制限](docs/guides/ja/reference.md#制限)にあります。すべてのモデルと画像の出典は、[NOTICE.md](NOTICE.md) と各デモページの下部に記載しています。
 
 ## Who it is for / こんな方に
 
-- **Rocket geeks:** every variant with its own sourced sizes ([Starship Block 3, each size with its source](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=starship&variant=v3&look=painted)), [the engines from below](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=starship&variant=v3&show=booster&view=below&look=painted), [the parts taken apart](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=falcon-9&variant=block-5&show=apart&look=painted), [the block-by-block comparison](https://johnmorrisdotca.github.io/uchusen-rockets/#compare) and [the fleet database](https://johnmorrisdotca.github.io/uchusen-rockets/fleet-db.html).
+- **Rocket geeks:** every variant has its own sourced sizes ([Starship Block 3, each size with its source](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=starship&variant=v3&look=painted)). See [the engines from below](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=starship&variant=v3&show=booster&view=below&look=painted), [the parts taken apart](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=falcon-9&variant=block-5&show=apart&look=painted), [the block-by-block comparison](https://johnmorrisdotca.github.io/uchusen-rockets/#compare) and [the fleet database](https://johnmorrisdotca.github.io/uchusen-rockets/fleet-db.html).
   <br>**ロケットが好きな方へ**。型式ごとに出典のある寸法があります（[Starship Block 3。寸法ごとに出典つき](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=starship&variant=v3&look=painted)）。[下から見たエンジン](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=starship&variant=v3&show=booster&view=below&look=painted)、[分解した部品](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=falcon-9&variant=block-5&show=apart&look=painted)、[Block ごとの比較](https://johnmorrisdotca.github.io/uchusen-rockets/#compare)、[船団のデータベース](https://johnmorrisdotca.github.io/uchusen-rockets/fleet-db.html)も見られます。
-- **Teachers and students:** [rockets to scale beside a person and a ten-storey building](https://johnmorrisdotca.github.io/uchusen-rockets/#compare), and [the journey to another world](https://johnmorrisdotca.github.io/uchusen-rockets/journey.html) from the planets' real positions, with the numbers as it goes. Every size has its source on the page, so a class can ask where a figure comes from.
+- **Teachers and students:** [rockets to scale beside a person and a ten-storey building](https://johnmorrisdotca.github.io/uchusen-rockets/#compare), and [the journey to another world](https://johnmorrisdotca.github.io/uchusen-rockets/journey.html), planned from the planets' real positions, with live figures as it plays. The page shows the source of every size, so a class can check where a number comes from.
   <br>**先生と生徒の方へ**。[人と10階建ての建物の横に、同じ縮尺で並べたロケット](https://johnmorrisdotca.github.io/uchusen-rockets/#compare)と、惑星の実際の位置から計算する[別の天体への旅](https://johnmorrisdotca.github.io/uchusen-rockets/journey.html)があり、進むにつれて数値が出ます。すべての寸法の出典がページにあるので、数値がどこから来たかを調べられます。
-- **Model makers and writers:** the drawings as SVG and the meshes as `.glb` files, with the source of each dimension ([assets guide](docs/guides/assets-and-3d-files.md)); [the code builder](https://johnmorrisdotca.github.io/uchusen-rockets/builder.html) copies the code, or saves an SVG or a PNG, for the rocket you chose. Credit what you show: a painted model's licence travels with it.
+- **Model makers and writers:** SVG drawings and `.glb` meshes, with the source of each dimension ([assets guide](docs/guides/assets-and-3d-files.md)). [The code builder](https://johnmorrisdotca.github.io/uchusen-rockets/builder.html) copies the code for the rocket you choose, or saves it as an SVG or a PNG. Credit what you show: a painted model's licence applies wherever you use it.
   <br>**模型を作る方、文章を書く方へ**。図は SVG、メッシュは `.glb` ファイルで、寸法ごとの出典が付きます（[ファイルのガイド](docs/guides/ja/assets-and-3d-files.md)）。[コード作成ツール](https://johnmorrisdotca.github.io/uchusen-rockets/builder.html)は、選んだロケットのコードをコピーしたり、SVG や PNG を保存したりできます。表示するものの出典を示してください。塗装モデルのライセンスは一緒に付いてきます。
-- **Researchers and outreach staff:** every figure is a value, its source and its date, and where sources disagree the page lists them. Read [Limits](docs/guides/reference.md#limits) first, then [NOTICE.md](NOTICE.md) and the [sources guide](docs/guides/variants-and-sources.md), and see [How to cite](#how-to-cite--引用方法).
+- **Researchers and outreach staff:** every figure has a value, a source and a date, and where sources disagree the page lists them all. Read [Limits](docs/guides/reference.md#limits) first, then [NOTICE.md](NOTICE.md) and the [sources guide](docs/guides/variants-and-sources.md). See also [How to cite](#how-to-cite--引用方法).
   <br>**研究や普及活動に関わる方へ**。すべての数値は、値、出典、日付の組で、出典が食い違う場合はページに並べて示します。先に[制限](docs/guides/ja/reference.md#制限)を読み、次に [NOTICE.md](NOTICE.md) と[出典のガイド](docs/guides/ja/variants-and-sources.md)をご覧ください。[引用方法](#how-to-cite--引用方法)もあります。
-- **Developers:** one tag, no build step, and a drawing that is there before any 3D has loaded; and rockets as typed data, with a check that says whether a mix of parts goes together. The install and the API are below.
-  <br>**開発者へ**。タグ1つで使え、ビルドは不要で、3D の読み込み前から図が表示されます。ロケットは型つきのデータで、部品の組み合わせが合うかも確かめられます。インストール方法と API は下にあります。
+- **Developers:** one HTML tag, no build step when you load it from a CDN, and a drawing that shows before the 3D view loads. Rockets are also typed data, with a function that checks whether a mix of parts fits together. Installation and the API are below.
+  <br>**開発者へ**。タグ1つで使え、CDN から読み込めばビルドは不要で、3D の読み込み前から図が表示されます。ロケットは型つきのデータで、部品の組み合わせが合うかも確かめられます。インストール方法と API は下にあります。
 
 ## Try it now, nothing to install / インストールせずに試す
 
@@ -70,9 +70,9 @@ Every size on a rocket names its source, and a size no source gives is left blan
 
 ## For teachers and families / 先生とご家族へ
 
-Uchusen Rockets works on a phone or a tablet as well as on a computer, in the browser, and it is free: the code is MIT-licensed, and nothing is installed or signed up for. A class can [fly a journey](https://johnmorrisdotca.github.io/uchusen-rockets/journey.html), set [every rocket beside a person and a building](https://johnmorrisdotca.github.io/uchusen-rockets/#compare) to see how big they are, or open [the poster](https://johnmorrisdotca.github.io/uchusen-rockets/poster.html), print [a rocket to colour, a rocket to cut out or a to-scale line-up](https://johnmorrisdotca.github.io/uchusen-rockets/kids.html) on A4 or US Letter in English or Japanese, and then look at where a size comes from: each one links its source. [The scale guide](docs/guides/scale-lineups.md), [the printable sheets guide](docs/guides/printable-sheets.md) and [the journey guide](docs/guides/journey.md) say what each page shows, and [the embed guide](docs/guides/embed-on-your-site.md) shows how to put a rocket on your own page. The painted models are other people's work under Creative Commons licences, credited in [NOTICE.md](NOTICE.md) and at the foot of each demo page.
+Uchusen Rockets works in the browser on a phone, tablet or computer. It is free: the code is MIT-licensed, with nothing to install and no sign-up. A class can [fly a journey](https://johnmorrisdotca.github.io/uchusen-rockets/journey.html), compare [every rocket beside a person and a building](https://johnmorrisdotca.github.io/uchusen-rockets/#compare), or open [the poster](https://johnmorrisdotca.github.io/uchusen-rockets/poster.html). It can also print [a rocket to colour, a rocket to cut out or a to-scale line-up](https://johnmorrisdotca.github.io/uchusen-rockets/kids.html) on A4 or US Letter, in English or Japanese. Each size links to its source. The [scale guide](docs/guides/scale-lineups.md), the [printable sheets guide](docs/guides/printable-sheets.md) and the [journey guide](docs/guides/journey.md) describe each page, and the [embed guide](docs/guides/embed-on-your-site.md) shows how to put a rocket on your own page. The painted models are other people's work, under Creative Commons or MIT licences or in the public domain. They are credited in [NOTICE.md](NOTICE.md) and at the foot of each demo page.
 
-Uchusen Rockets は、パソコンだけでなく、スマートフォンやタブレットのブラウザーでも無料で使えます。コードは MIT ライセンスで、インストールや登録は不要です。授業では、[地球から火星への旅をたどり](https://johnmorrisdotca.github.io/uchusen-rockets/journey.html)、大きさが分かるように[すべてのロケットを人と建物の横に並べ](https://johnmorrisdotca.github.io/uchusen-rockets/#compare)、[ポスター](https://johnmorrisdotca.github.io/uchusen-rockets/poster.html)を開き、[色を塗るロケット、切り抜くロケット、同じ縮尺の並び](https://johnmorrisdotca.github.io/uchusen-rockets/kids.html)を英語か日本語で A4 か US レターに印刷して、寸法がどこから来たかを調べられます。どの寸法にも出典へのリンクがあります。各ページの内容は[縮尺のガイド](docs/guides/ja/scale-lineups.md)、[印刷用シートのガイド](docs/guides/ja/printable-sheets.md)、[ジャーニーのガイド](docs/guides/ja/journey.md)に、自分のページにロケットを置く方法は[埋め込みのガイド](docs/guides/ja/embed-on-your-site.md)にあります。塗装モデルは、クリエイティブ・コモンズのライセンスで公開されたほかの人の作品で、[NOTICE.md](NOTICE.md) と各デモページの下部に出典を示しています。
+Uchusen Rockets は、パソコンだけでなく、スマートフォンやタブレットのブラウザーでも無料で使えます。コードは MIT ライセンスで、インストールや登録は不要です。授業では、[地球から火星への旅をたどり](https://johnmorrisdotca.github.io/uchusen-rockets/journey.html)、大きさが分かるように[すべてのロケットを人と建物の横に並べ](https://johnmorrisdotca.github.io/uchusen-rockets/#compare)、[ポスター](https://johnmorrisdotca.github.io/uchusen-rockets/poster.html)を開き、[色を塗るロケット、切り抜くロケット、同じ縮尺の並び](https://johnmorrisdotca.github.io/uchusen-rockets/kids.html)を英語か日本語で A4 か US レターに印刷して、寸法がどこから来たかを調べられます。どの寸法にも出典へのリンクがあります。各ページの内容は[縮尺のガイド](docs/guides/ja/scale-lineups.md)、[印刷用シートのガイド](docs/guides/ja/printable-sheets.md)、[ジャーニーのガイド](docs/guides/ja/journey.md)に、自分のページにロケットを置く方法は[埋め込みのガイド](docs/guides/ja/embed-on-your-site.md)にあります。塗装モデルはほかの人の作品で、クリエイティブ・コモンズや MIT のライセンス、またはパブリックドメインで公開されています。[NOTICE.md](NOTICE.md) と各デモページの下部に出典を示しています。
 
 <p align="center"><img alt="Block 3 of the rocket as a painted 3D view, stainless steel with black tiles, beside its controls and its sizes, each with a source." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/main-painted.jpg" width="820"></p>
 
@@ -109,28 +109,28 @@ npm install @johnmorrisdotca/uchusen-rockets three
 <uchusen-rocket rocket="starship" variant="v2" show="booster" look="thick" view="below"></uchusen-rocket>
 ```
 
-That is all a page needs with a bundler. The drawing shows at once; when the element comes on screen and the browser can draw WebGL, the 3D view takes over without a jump. Drag to turn it, use the arrow keys, or leave it to its slow spin. `engines="on"` lights each engine at full thrust, in the painted look and as a drawn flame in the line looks, and a reader who asked for reduced motion has them off. A flame's length and its shock diamonds are a picture, not a measurement. `beside="on"` stands Starship with Super Heavy next to the rocket at true scale, to see how big it is. [A flight](docs/flight.md) plays each phase with the engines that burn in it, from published timelines. With no WebGL, under Save-Data, or on any failure, the drawing stays.
+With a bundler, that is all a page needs. The drawing shows immediately. When the element is on screen and the browser supports WebGL, the 3D view replaces it without a jump. Drag it or use the arrow keys to turn it; otherwise it spins slowly. `engines="on"` lights every engine at full thrust, with a flame in the painted look and a drawn flame in the line looks. Engines stay off for readers who prefer reduced motion. Flame length and shock diamonds are illustrative, not measured. `beside="on"` puts Starship and Super Heavy next to the rocket at true scale, to compare sizes. [A flight](docs/flight.md) plays each phase with the engines that burn in it, from published timelines. Without WebGL, with Save-Data on, or after an error, the drawing stays.
 
 バンドラーを使うページなら、これだけです。図はすぐに表示されます。要素が画面に入り、ブラウザーが WebGL を描ければ、位置がずれることなく 3D の表示に切り替わります。ドラッグか矢印キーで回せます。そのままにするとゆっくり回ります。`engines="on"` は、すべてのエンジンを全推力で点火します（塗装の見た目では光、線の見た目では描いた炎）。動きを減らす設定の人にはオフです。炎の長さとショックダイヤモンドは絵であり、測定ではありません。`beside="on"` は、大きさが分かるように、Super Heavy に載った Starship をロケットの横に同じ縮尺で立てます。[飛行](docs/flight.md)は、公表された時系列から、各段階で燃えるエンジンを点けて再生します。WebGL がないとき、データ節約の設定、何かが失敗したときは、図のままです。
 
 ## Features / 特長
 
-- Launch vehicles, spacecraft, stations, ground equipment and original fleet ships. The stations, Hubble and Jupiter-C have separately selectable parts.
+- Launch vehicles, spacecraft, stations, ground equipment and original fleet ships. The stations, Hubble and Jupiter-C have parts you can select separately.
   <br>打ち上げロケット、宇宙船、宇宙ステーション、地上設備、独自デザインの船団の船があります。ステーション、ハッブル、Jupiter-C は部品を個別に選べます。
-- Three looks (`line`, `thick`, `painted`), five views, together, apart and each part alone, for every one of them.
+- For every one of them: three looks (`line`, `thick`, `painted`), five views, and the parts assembled, separated or one at a time.
   <br>どれにも、3つの見た目（`line`、`thick`、`painted`）、5つの視点、組み立てた形、分解した形、部品ごとの表示があります。
-- A drawing made by code, and a 3D view that takes over without a jump. With no WebGL, under Save-Data or on any failure, the drawing stays.
+- A drawing generated by code, which the 3D view replaces without a jump. Without WebGL, with Save-Data on or after an error, the drawing stays.
   <br>コードで描いた図と、位置がずれずに切り替わる 3D の表示。WebGL がないとき、データ節約の設定、何かが失敗したときは、図のままです。
-- Lit engines at full thrust in the colour of what they burn, and flights played phase by phase from published timelines, with grid fins, legs and flaps that turn.
+- Engines that light at full thrust, in the colour of their propellant. Flights play phase by phase from published timelines, and grid fins, legs and flaps move.
   <br>燃やすものの色で全推力のエンジンを点け、公表された時系列から飛行を段階ごとに再生します。グリッドフィン、着陸脚、フラップが動きます。
-- `check` and `build`: a typed part record, a fit check, a `.glb` mesh and an SVG, in Node or a browser, with no three.js.
+- `check` and `build`: typed part records, a fit check, a `.glb` mesh and an SVG, in Node or a browser, without three.js.
   <br>`check` と `build`：型つきの部品記録、組み合わせの確認、`.glb` のメッシュと SVG。Node かブラウザーで、three.js は不要です。
-- `<uchusen-lineup>`: rockets at one scale with a ruler, a person and a building.
+- `<uchusen-lineup>`: rockets side by side at one scale, with a ruler, a person and a building.
   <br>`<uchusen-lineup>`：ロケットを、ものさし、人、建物と一緒に同じ縮尺で並べます。
-- Six ways to copy a rocket into your own page, with the credit written in.
+- Six ways to copy a rocket into your own page, with the model credit included.
   <br>ロケットを自分のページに入れるコードを6つの方法でコピーでき、クレジットも書き込まれます。
-- A strict content security policy is enough. No network request but the painted model you ask for.
-  <br>厳格なコンテンツセキュリティポリシーで使えます。ネットワーク通信は、指定した塗装モデルの読み込みだけです。
+- It works under a strict content security policy. The only network requests are for files your page asks for, such as a painted model.
+  <br>厳格なコンテンツセキュリティポリシーで使えます。ネットワーク通信は、塗装モデルなど、ページが指定したファイルの読み込みだけです。
 
 ## Use it in your project / 自分のプロジェクトで使う
 
@@ -142,15 +142,15 @@ npm install @johnmorrisdotca/uchusen-rockets three
 import "@johnmorrisdotca/uchusen-rockets/element";
 ```
 
-Import the element once, anywhere in your client code, and use the tag. `three` is an optional peer dependency, loaded only for a 3D view. Copy `node_modules/@johnmorrisdotca/uchusen-rockets/dist/assets` to a folder your site serves and call `setAssetBase("/that/folder/")` if you want painted models. [Getting started](docs/guides/getting-started.md) and [React and other frameworks](docs/guides/react-and-frameworks.md) go through it step by step.
+Import the element once, anywhere in your client code, and use the tag. `three` is an optional peer dependency, loaded only for a 3D view. To use painted models, copy `node_modules/@johnmorrisdotca/uchusen-rockets/dist/assets` to a folder your site serves and call `setAssetBase("/that/folder/")`. [Getting started](docs/guides/getting-started.md) and [React and other frameworks](docs/guides/react-and-frameworks.md) give the steps.
 
 クライアント側のコードのどこかで要素を1回読み込み、タグを使います。`three` は任意の peer 依存で、3D 表示のときだけ読み込みます。塗装モデルを使う場合は、`node_modules/@johnmorrisdotca/uchusen-rockets/dist/assets` をサイトが配信するフォルダーにコピーし、`setAssetBase("/that/folder/")` を呼びます。手順は[はじめに](docs/guides/ja/getting-started.md)と [React とその他のフレームワーク](docs/guides/ja/react-and-frameworks.md)にあります。
 
 ## Licences, credits and a word on trademarks / ライセンス、クレジット、商標について
 
-The code, the code-made meshes and the drawings are under the MIT licence. **The painted models are not: they stay under Creative Commons Attribution 4.0, or public domain where the row says so, and using them means crediting them.** `check(description).credits` says which belong to a rocket.
+The code, the meshes generated by code and the drawings are under the MIT licence. **The painted models are not MIT code: each keeps its own licence. Most are under Creative Commons Attribution 4.0, so you must credit the author.** Others are public domain, CC0 or MIT. `check(description).credits` lists the models a rocket uses.
 
-コード、コードで作るメッシュ、図は MIT ライセンスです。**塗装モデルは違います。クリエイティブ・コモンズ表示 4.0（CC BY 4.0）か、表にそう書いてあるものはパブリックドメインのままで、使うには作者の表示が必要です**。どれがロケットに当たるかは `check(description).credits` で分かります。
+コード、コードで作るメッシュ、図は MIT ライセンスです。**塗装モデルには、それぞれのライセンスがあります。多くはクリエイティブ・コモンズ表示 4.0（CC BY 4.0）なので、作者の表示が必要です。** パブリックドメイン、CC0、MIT のものもあります。ロケットがどのモデルを使うかは `check(description).credits` で分かります。
 
 ```ts
 import { check } from "@johnmorrisdotca/uchusen-rockets";
@@ -161,15 +161,15 @@ check({ rocket: "starship", variant: "v3" }).credits[0].licence; // "CC BY 4.0"
 
  **Starbase の座標と輪郭、地図の高さ、塔の 13 m の底面は © OpenStreetMap contributors で、ODbL 1.0 です。MIT ではありません**（https://www.openstreetmap.org/copyright）。
 
-**The launch log (`.../launches`) is data from GCAT, the General Catalog of Artificial Space Objects, by Jonathan C. McDowell, under CC BY 4.0, not MIT. Whatever shows it must credit it: Data from GCAT (J. McDowell, planet4589.org/space/gcat).** [NOTICE.md](NOTICE.md) has the licence, the release and what was changed.
+**The launch log (`.../launches`) is data from GCAT, the General Catalog of Artificial Space Objects, by Jonathan C. McDowell, under CC BY 4.0, not MIT. If you show it, you must credit it: Data from GCAT (J. McDowell, planet4589.org/space/gcat).** [NOTICE.md](NOTICE.md) has the licence, the release and the changes made.
 
 **打ち上げ記録（`.../launches`）は、Jonathan C. McDowell 氏の General Catalog of Artificial Space Objects（GCAT）のデータで、CC BY 4.0 です。MIT ではありません。表示するものには、次の表示が必要です：Data from GCAT (J. McDowell, planet4589.org/space/gcat)**。ライセンス、版、変更点は [NOTICE.md](NOTICE.md) にあります。
 
-**The spaceports and launch sites (`.../sites`) are data from Wikidata (CC0, public domain) and GCAT (CC BY 4.0), not MIT. Where GCAT's part (the launch counts) is shown, credit it: Data from GCAT (J. McDowell, planet4589.org/space/gcat).** [NOTICE.md](NOTICE.md) says what was taken, what was typed by hand and what was changed.
+**The spaceports and launch sites (`.../sites`) are data from Wikidata (CC0, public domain) and GCAT (CC BY 4.0), not MIT. If you show GCAT's part (the launch counts), credit it: Data from GCAT (J. McDowell, planet4589.org/space/gcat).** [NOTICE.md](NOTICE.md) lists what was taken, what was typed by hand and what was changed.
 
 **宇宙港と射場（`.../sites`）は、Wikidata（CC0、パブリックドメイン）と GCAT（CC BY 4.0）のデータで、MIT ではありません。GCAT の部分（打ち上げ回数）を表示する場合は、次の表示が必要です：Data from GCAT (J. McDowell, planet4589.org/space/gcat)**。何を取り込み、何を手入力し、何を変えたかは [NOTICE.md](NOTICE.md) にあります。
 
-The fleet's default hull lettering uses Microma JP outlines for Latin letters, digits, hiragana, katakana and Japanese punctuation. Kanji use M PLUS 1p Bold. Both Microma JP notices ship under SIL Open Font License 1.1 ([Michroma](LICENSES/OFL-Michroma.txt), [M PLUS 2](LICENSES/OFL-M-PLUS-2.txt)). The [M PLUS 1p Bold notice](LICENSES/OFL-MPLUS1p.txt) ships under the same licence.
+The fleet's default hull lettering uses Microma JP outlines for Latin letters, digits, hiragana, katakana and Japanese punctuation. Kanji use M PLUS 1p Bold. Both Microma JP notices are included under the SIL Open Font License 1.1 ([Michroma](LICENSES/OFL-Michroma.txt), [M PLUS 2](LICENSES/OFL-M-PLUS-2.txt)). The [M PLUS 1p Bold notice](LICENSES/OFL-MPLUS1p.txt) is included under the same licence.
 
 船団の船体の既定の文字は、ラテン文字、数字、ひらがな、カタカナ、日本語の句読点に Microma JP の輪郭を使います。漢字は M PLUS 1p Bold です。Microma JP の2つの通知は、SIL Open Font License 1.1 で同梱します（[Michroma](LICENSES/OFL-Michroma.txt)、[M PLUS 2](LICENSES/OFL-M-PLUS-2.txt)）。[M PLUS 1p Bold の通知](LICENSES/OFL-MPLUS1p.txt)も同じライセンスで同梱します。
 
@@ -189,7 +189,7 @@ The fleet's default hull lettering uses Microma JP outlines for Latin letters, d
 | Hubble Space Telescope | Hubble space telescope | [Cybertron B-127](https://sketchfab.com/robo-reboot) | [Sketchfab](https://sketchfab.com/3d-models/hubble-space-telescope-e22236fab9634c959c0525c7ab9c83d7) | Wordmark and logos painted out, a logo decal left out, rescaled to the sourced length and width, its door shut, its nine parts separated<br>ワードマークとロゴを塗りつぶし、ロゴのデカールを除外、出典の長さと幅に合わせて拡大縮小、扉を閉め、9つの部品を分離 |
 | Tiangong | tianGong | [w29572227](https://sketchfab.com/w29572227) | [Sketchfab](https://sketchfab.com/3d-models/tiangong-aca22b1dd6d242c1ae7b88de2f483b77) | Flags and mark left out, reduced, each module rescaled to its sourced size, its ten parts separated<br>旗とマークを除外、軽量化、各モジュールを出典の寸法に合わせて拡大縮小、10の部品を分離 |
 
-The other painted models are public domain or CC0: Discovery is a scan by the [Smithsonian Institution, National Air and Space Museum](https://3d.si.edu/), and the rest are by [NASA](https://science.nasa.gov/3d-resources/) and NASA VTAD. [The table of them](docs/guides/tour-flight-and-models.md#public-domain-painted-models) gives each source and what was changed.
+The other painted models are public domain or CC0: Discovery is a scan by the [Smithsonian Institution, National Air and Space Museum](https://3d.si.edu/), and the rest are by [NASA](https://science.nasa.gov/3d-resources/) and NASA VTAD. [Their table](docs/guides/tour-flight-and-models.md#public-domain-painted-models) lists each source and the changes made.
 
 ほかの塗装モデルはパブリックドメインか CC0 です。Discovery は [Smithsonian Institution, National Air and Space Museum](https://3d.si.edu/) のスキャンで、残りは [NASA](https://science.nasa.gov/3d-resources/) と NASA VTAD のものです。出典と変更点は[その一覧表](docs/guides/ja/tour-flight-and-models.md#パブリックドメインの塗装モデル)にあります。
 
@@ -197,19 +197,19 @@ Starlink V3's painted model is by [William Jacobs](https://github.com/wjacobs203
 
 Starlink V3 の塗装モデルは [William Jacobs](https://github.com/wjacobs20301) の作品で、[MIT ライセンス](NOTICE.md#starlink-v3s-model-mit)です。翼はこのパッケージが組み立てています。
 
-Every model in the table above is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). NASA is named as the source of its models, as its guidelines ask, with no suggestion that it endorses this package, and no NASA logo, insignia, flag or lettering is shipped: [NOTICE.md](NOTICE.md) says what that rests on. Versions with no model of their own were made by changing the nearest one: Starship Blocks 2 and 4 from Block 3, the later Block 1 booster from the first one, and the earlier Falcon 9s and Falcon Heavy from Falcon 9 Block 5. [NOTICE.md](NOTICE.md) lists every change.
+Every model in the table above is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). As NASA's guidelines ask, NASA is named as the source of its models. This does not mean that NASA endorses this package, and the package includes no NASA logo, insignia, flag or lettering: [NOTICE.md](NOTICE.md) explains the terms. A version without a model of its own uses a modified copy of the nearest one. Starship Blocks 2 and 4 come from Block 3, the later Block 1 booster from the first one, and the earlier Falcon 9s and Falcon Heavy from Falcon 9 Block 5. [NOTICE.md](NOTICE.md) lists every change.
 
 上の表のモデルは、すべて [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) です。NASA のモデルは、そのガイドラインの求めに従って出典を NASA と示しています。NASA がこのパッケージを推奨しているという意味ではなく、NASA のロゴ、記章、旗、文字は含めていません。その根拠は [NOTICE.md](NOTICE.md) にあります。専用のモデルがない型式は、いちばん近い型式のモデルに手を加えて作りました。Starship の Block 2 と Block 4 は Block 3 を、のちの Block 1 のブースターは最初のブースターを、以前の Falcon 9 と Falcon Heavy は Falcon 9 Block 5 をもとにしています。変更点はすべて [NOTICE.md](NOTICE.md) にあります。
 
-**No mesh or drawing carries a logo, a wordmark or a flag.** Rocket names appear only as plain descriptive words. The element's `flags` attribute can show a rocket's country flag in the corner of the picture, beside the drawing and never on it, from the optional peer `@johnmorrisdotca/hata` (see [Variants and sourced sizes](docs/guides/variants-and-sources.md)). All trademarks belong to their owners, and this project is not affiliated with or endorsed by SpaceX, NASA or any other maker or agency named here. [NOTICE.md](NOTICE.md) names each source and what was taken from it.
+**No mesh or drawing has a logo, a wordmark or a flag on it.** Rocket names appear only as plain descriptive words. The element's `flags` attribute shows the rocket's country flag in a corner of the picture, never on the rocket itself. It needs the optional peer dependency `@johnmorrisdotca/hata` (see [Variants and sourced sizes](docs/guides/variants-and-sources.md)). All trademarks belong to their owners, and this project is not affiliated with or endorsed by SpaceX, NASA or any other maker or agency named here. [NOTICE.md](NOTICE.md) names each source and what was taken from it.
 
 **どのメッシュや図にも、ロゴ、ワードマーク、旗はありません**。ロケットの名前は、ふつうの説明の言葉としてだけ使います。要素の `flags` 属性を使うと、任意の peer 依存の `@johnmorrisdotca/hata` から、ロケットの国旗を画像の隅に表示できます。図の横で、図の上には重ねません（[型式と出典つきの寸法](docs/guides/ja/variants-and-sources.md)）。商標はすべて各所有者のものです。このプロジェクトは、SpaceX、NASA、ここに名前があるほかのメーカーや機関と提携しておらず、推奨も受けていません。各出典と、そこから使ったものは [NOTICE.md](NOTICE.md) にあります。
 
 ## Examples / 使用例
 
-Every `ts` block in this README and in the guides runs against the built package (`pnpm test:readme`).
+Every `ts` block in this README and in the guides is run against the built package (`pnpm test:readme`), except blocks marked `no-run` or `no-check`.
 
-この README とガイドの `ts` のブロックは、すべてビルドしたパッケージで実行しています（`pnpm test:readme`）。
+この README とガイドの `ts` のブロックは、`no-run` と `no-check` の付いたものを除き、すべてビルドしたパッケージで実行しています（`pnpm test:readme`）。
 
 ```ts
 import { check, variantOf } from "@johnmorrisdotca/uchusen-rockets";
@@ -241,43 +241,43 @@ cleanLook("shiny"); // "line"
 cleanView("below"); // "below"
 ```
 
-Anything from outside is treated as text: an attribute that is not in its list falls back to the default and nothing else.
+All outside input is treated as text. For `look`, `view` and `show`, an unknown value falls back to the default.
 
-外から来るものはすべてテキストとして扱います。一覧にない属性値は、既定値になるだけです。
+外部からの入力はすべてテキストとして扱います。`look`、`view`、`show` の一覧にない値は、既定値になります。
 
 ## Guides / ガイド
 
-Each guide has a Japanese twin in [docs/guides/ja](docs/guides/ja).
+Each guide has a Japanese version in [docs/guides/ja](docs/guides/ja).
 
 各ガイドには、`docs/guides/ja` に日本語版があります。
 
 | Guide / ガイド | What it is for / 内容 |
 | --- | --- |
 | [Getting started](docs/guides/getting-started.md) · [日本語](docs/guides/ja/getting-started.md) | A rocket on a page in ten minutes<br>10分でロケットをページに置く |
-| [Put a rocket on a page](docs/guides/tour-embed.md) · [日本語](docs/guides/ja/tour-embed.md) | Loading from a CDN or an iframe, the ways to copy a rocket into your page, the code builder, rockets to scale and React<br>CDN や iframe からの読み込み、ページに入れるコードの方法、コード作成ツール、同じ縮尺の並び、React  |
-| [The rockets, variants and parts](docs/guides/tour-catalogue.md) · [日本語](docs/guides/ja/tour-catalogue.md) | Which rockets and ships there are, variants with their sources, building from parts and what each entry point holds<br>ロケットと宇宙船の一覧、型式と出典、部品からの組み立て、各エントリーポイントの中身 |
+| [Put a rocket on a page](docs/guides/tour-embed.md) · [日本語](docs/guides/ja/tour-embed.md) | Loading from a CDN or an iframe, copying a rocket into your page, the code builder, rockets to scale and React<br>CDN や iframe からの読み込み、ページに入れるコードの方法、コード作成ツール、同じ縮尺の並び、React  |
+| [The rockets, variants and parts](docs/guides/tour-catalogue.md) · [日本語](docs/guides/ja/tour-catalogue.md) | Which rockets and ships there are, variants and their sources, building from parts and what each entry point exports<br>ロケットと宇宙船の一覧、型式と出典、部品からの組み立て、各エントリーポイントの中身 |
 | [Flights and painted models](docs/guides/tour-flight-and-models.md) · [日本語](docs/guides/ja/tour-flight-and-models.md) | Lit engines and flights, NASA's models and the table of the public-domain painted models<br>エンジンの点火と飛行、NASA のモデル、パブリックドメインの塗装モデルの一覧 |
 | [API, limits and development](docs/guides/reference.md) · [日本語](docs/guides/ja/reference.md) | The API reference, limits, accessibility, browser support, languages, architecture, development and the roadmap<br>API リファレンス、制限、アクセシビリティ、対応環境、言語、アーキテクチャ、開発、ロードマップ |
-| [Looks, views and parts](docs/guides/looks-views-and-parts.md) · [日本語](docs/guides/ja/looks-views-and-parts.md) | The three choices that change what you see<br>見えるものを変える3つの選択 |
+| [Looks, views and parts](docs/guides/looks-views-and-parts.md) · [日本語](docs/guides/ja/looks-views-and-parts.md) | Choosing the look, the view and the parts<br>見えるものを変える3つの選択 |
 | [Build a rocket from parts](docs/guides/build-from-parts.md) · [日本語](docs/guides/ja/build-from-parts.md) | Part records, the fit check, `build`, the builder<br>部品の記録、組み合わせの確認、`build`、ビルダー |
-| [Lit engines and flights](docs/guides/engines-and-flights.md) · [日本語](docs/guides/ja/engines-and-flights.md) | Engines at full thrust, flights, what is sourced<br>全推力のエンジン、飛行、出典があるもの |
+| [Lit engines and flights](docs/guides/engines-and-flights.md) · [日本語](docs/guides/ja/engines-and-flights.md) | Engines at full thrust, flights, and which figures are sourced<br>全推力のエンジン、飛行、出典があるもの |
 | [Watch a real flight](docs/guides/watch-a-real-flight.md) · [日本語](docs/guides/ja/watch-a-real-flight.md) | `<uchusen-replay>`: Starship and Falcon 9 flights in 3D, from the launch to the landing<br>`<uchusen-replay>`：スターシップとファルコン9の飛行を、打ち上げから着陸まで3Dで表示 |
 | [Land a rocket by hand](docs/guides/land-by-hand.md) · [日本語](docs/guides/ja/land-by-hand.md) | `<uchusen-land>`: fly the last part of a real landing and get a score<br>`<uchusen-land>`：実際の着陸の最後の部分を自分で操縦して、点数に挑戦する |
 | [Flight paths](docs/guides/flight-paths.md) · [日本語](docs/guides/ja/flight-paths.md) | Where the booster and the ship were at any second of each Starship flight: position, height, speed and attitude<br>スターシップの各飛行で、ブースターと宇宙船がどの秒にどこにいたか：位置、高さ、速さ、姿勢 |
 | [Rockets to scale](docs/guides/scale-lineups.md) · [日本語](docs/guides/ja/scale-lineups.md) | `<uchusen-lineup>` and `lineupSvg`<br>`<uchusen-lineup>` と `lineupSvg` |
 | [Printable sheets for children](docs/guides/printable-sheets.md) · [日本語](docs/guides/ja/printable-sheets.md) | A rocket to colour, one to cut out and stand up, and a to-scale line-up beside a person and a building, on A4 or US Letter, in English, Japanese and French<br>色を塗るロケット、切り抜いて立てるロケット、人と建物を添えた同じ縮尺の並び。A4 か US レター、英語、日本語、フランス語 |
-| [Journey mode](docs/guides/journey.md) · [日本語](docs/guides/ja/journey.md) | Fly a rocket or a fleet ship to the Moon or a planet: windows, burns, the flip<br>ロケットか船団の船で月や惑星へ：期間、噴射、反転 |
-| [Flight physics](docs/guides/flight-physics.md) · [日本語](docs/guides/ja/flight-physics.md) | Orbits, gravity from the bodies of a scene, propagation, the rocket equation, burns, transfers, attitude and thrusters, the air, and how exact they are<br>軌道、場面の天体の重力、伝播、ロケット方程式、噴射、遷移、姿勢とスラスター、大気、どのくらい正確か |
-| [Put a rocket on your own site](docs/guides/embed-on-your-site.md) · [日本語](docs/guides/ja/embed-on-your-site.md) | Six ways, and the credit<br>6つの方法と、クレジット |
+| [Journey mode](docs/guides/journey.md) · [日本語](docs/guides/ja/journey.md) | Fly a rocket or a fleet ship to the Moon or a planet: launch windows, burns and the flip<br>ロケットか船団の船で月や惑星へ：打ち上げの時期、噴射、反転 |
+| [Flight physics](docs/guides/flight-physics.md) · [日本語](docs/guides/ja/flight-physics.md) | Orbits, gravity from several bodies, propagation, the rocket equation, burns, transfers, attitude and thrusters, the air, and how accurate the results are<br>軌道、場面の天体の重力、伝播、ロケット方程式、噴射、遷移、姿勢とスラスター、大気、どのくらい正確か |
+| [Put a rocket on your own site](docs/guides/embed-on-your-site.md) · [日本語](docs/guides/ja/embed-on-your-site.md) | Six ways to embed one, and how to credit it<br>6つの方法と、クレジット |
 | [React and other frameworks](docs/guides/react-and-frameworks.md) · [日本語](docs/guides/ja/react-and-frameworks.md) | React, Vue, Svelte, Angular<br>React、Vue、Svelte、Angular |
 | [Bundlers and CDNs](docs/guides/bundlers-and-cdn.md) · [日本語](docs/guides/ja/bundlers-and-cdn.md) | unpkg, Vite, webpack<br>unpkg、Vite、webpack |
 | [TypeScript and Node](docs/guides/typescript-and-node.md) · [日本語](docs/guides/ja/typescript-and-node.md) | Types, and the core in Node<br>型と、Node でのコア |
 | [Ready files and 3D models](docs/guides/assets-and-3d-files.md) · [日本語](docs/guides/ja/assets-and-3d-files.md) | The `.glb` and `.svg` files<br>`.glb` と `.svg` のファイル |
-| [Variants and sourced sizes](docs/guides/variants-and-sources.md) · [日本語](docs/guides/ja/variants-and-sources.md) | Why a figure names its source<br>数値が出典を示す理由 |
+| [Variants and sourced sizes](docs/guides/variants-and-sources.md) · [日本語](docs/guides/ja/variants-and-sources.md) | Variant sizes and their sources<br>数値が出典を示す理由 |
 | [Licences, credits and trademarks](docs/guides/licences-and-credits.md) · [日本語](docs/guides/ja/licences-and-credits.md) | What is MIT, CC BY, public domain, ODbL<br>MIT、CC BY、パブリックドメイン、ODbL の対象 |
-| [Architecture](docs/guides/architecture.md) · [日本語](docs/guides/ja/architecture.md) | How the layers fit<br>層の組み合わせ方 |
+| [Architecture](docs/guides/architecture.md) · [日本語](docs/guides/ja/architecture.md) | How the layers fit together<br>層の組み合わせ方 |
 | [Troubleshooting](docs/guides/troubleshooting.md) · [日本語](docs/guides/ja/troubleshooting.md) | Why the 3D view or the model is missing<br>3D 表示やモデルが出ない理由 |
-| [Upgrading](docs/guides/upgrading.md) · [日本語](docs/guides/ja/upgrading.md) | What to look for between versions<br>バージョンを上げるときに確かめること |
+| [Upgrading](docs/guides/upgrading.md) · [日本語](docs/guides/ja/upgrading.md) | What to check when you upgrade<br>バージョンを上げるときに確かめること |
 | [The launch log](docs/guides/launch-log.md) · [日本語](docs/guides/ja/launch-log.md) | Every orbital launch since 1957: lookups, counts, links to the rockets, the GCAT credit<br>1957年からのすべての軌道打ち上げ：検索、件数、ロケットへのリンク、GCAT の表示 |
 | [Launch sites, centres and tracking stations](docs/guides/sites.md) · [日本語](docs/guides/ja/sites.md) | Bilingual place names, locations, operators and launch-site history<br>2つの言語の地名、位置、運用者、射場の歴史 |
 
@@ -293,7 +293,7 @@ GitHub の「Cite this repository」ボタンは [CITATION.cff](CITATION.cff) �
 
 ## Contributing / 開発に参加する
 
-Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). The rules that matter most: a figure names its source or is blank, no logos or marks, a mesh is a pure function of its description, and anything from outside is text.
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). The main rules: every figure cites its source or is left blank; no logos or marks; a mesh depends only on its description; and all outside input is treated as text.
 
 不具合の報告、アイデア、プルリクエストを歓迎します。[CONTRIBUTING.md](CONTRIBUTING.md) をご覧ください。大事なルールは次のとおりです。数値は出典を示すか空欄にする、ロゴやマークは入れない、メッシュは説明だけで決まる純粋な関数にする、外から来るものはすべてテキストとして扱う。
 
@@ -448,6 +448,6 @@ Uchusen Rockets は、同じサイトのために作られた 49 個のパッケ
 **このパッケージは Uchusen Rockets です。** 49 個のデモはすべて同じヘッダーとフッターを使い、どのデモからもほかのデモに移れます。
 <!-- family:end -->
 
-## The rest / 関連資料
+## More documents / 関連資料
 
 [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md) · [NOTICE.md](NOTICE.md) · MIT licence, CC BY 4.0 for the painted models, and ODbL 1.0 for the map data

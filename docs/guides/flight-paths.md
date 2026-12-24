@@ -39,7 +39,7 @@ The craft are `stack`, `booster` and `ship`. `path.crafts` lists the craft that 
 | `basis` | What the height and speed are based on: `recorded`, `planned` or `calculated` |
 | `phase` | `waiting` on the pad, `joined` to the stack, `flying` or `ended` |
 
-After the end of its path a craft stays at its last point, and `phase` is `ended`. The track's `ending` is `caught`, `landed`, `splashdown`, `lost`, `orbit` or `parted`. The path of a `lost` craft stops at the last moment that a source describes. Its fall after that is not included.
+After its path ends, a craft stays at the last point, and `phase` is `ended`. The track's `ending` is `caught`, `landed`, `splashdown`, `lost`, `orbit` or `parted`. The path of a `lost` craft stops at the last moment a source describes. The fall after that is not included.
 
 The same on a server, as a plain script (`examples/node/flight.mjs`):
 
@@ -111,7 +111,7 @@ Each path is calculated so that it passes through the known points and ends as r
 
 The distance of 30 km for a booster comes from other flights. Flight 6's booster came down 32 km from the pad, and the readings of flights 11, 13 and 14 give 28 to 50 km.
 
-The stack of flight 1 and the ships of flights 3, 8 and 9 had lost their steering, and sources say that they turned over. `craftAt` adds the turning to `turn`, and the track's `tumble` has its start, number of turns, axis and source. The turning starts slowly and does not change the path. Except on flight 1, the number of turns is chosen, and `tumble.chosen` is `true`.
+The stack of flight 1 and the ships of flights 3, 8 and 9 lost attitude control, and sources say that they tumbled. `craftAt` adds the turning to `turn`, and the track's `tumble` has its start, number of turns, axis and source. The turning starts slowly and does not change the path. Except on flight 1, the number of turns is chosen, and `tumble.chosen` is `true`.
 
 On flights 3 and 9 the lowest point of the ship's orbit was also changed, so that the ship passes through the height where it was lost. It is −39 km on flight 3, where the sources give −50 and −54 km. It is −8 km on flight 9, where they give 5 and −15 km.
 

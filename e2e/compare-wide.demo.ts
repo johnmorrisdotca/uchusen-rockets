@@ -50,7 +50,7 @@ test("a third craft is added, the choices are kept in the address, and a reload 
   await page.locator('[data-testid="cw-add"]').click();
   await expect(craftChips(page)).toHaveCount(3);
   await expect(page.locator('[data-testid="cw-add"]')).toBeVisible();
-  await expect(page.locator('[data-testid="cw-count"]')).toContainText("3 of up to");
+  await expect(page.locator('[data-testid="cw-count"]')).toContainText("3 of ");
   await expect(page.locator('[data-testid="cw-table"] tbody tr')).toHaveCount(3);
   // the added craft is a fleet ship, so the browser is on that kind: come back to the real rockets, then SLS joins the row
   await page.locator('[data-testid="kind-rocket"]').click();
@@ -214,7 +214,7 @@ test("six craft stay on the page at a desk's width", async ({ page }, info) => {
   await page.locator('[data-testid="cw-add"]').click();
   await page.locator('[data-testid="rocket-sls"]').click();
   await expect(craftChips(page)).toHaveCount(6);
-  await expect(page.locator('[data-testid="cw-count"]')).toContainText("6 of up to");
+  await expect(page.locator('[data-testid="cw-count"]')).toContainText("6 of ");
   await expect(page.locator('[data-testid="cw-craft-0"] .craft-pic svg')).toHaveCount(1);
   const frame = await page.locator('[data-testid="cw-craft"]').evaluate((node) => {
     const box = node.getBoundingClientRect();

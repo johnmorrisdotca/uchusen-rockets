@@ -2,10 +2,10 @@
 title: React and other frameworks
 section: how-to
 order: 8
-description: Use the rocket in React with the wrapper, and in Vue, Svelte, Angular or plain HTML as a custom element, each as an example that is built and opened in a browser.
+description: Use the rocket in React with the wrapper, and in Vue, Svelte, Angular or plain HTML as a custom element. Each example is built and tested in a browser.
 ---
 
-`<uchusen-rocket>` is a standard custom element, so every framework can use it. React gets a thin wrapper because it has trouble passing objects to custom elements. Every example on this page is a file in [`examples/`](https://github.com/johnmorrisdotca/uchusen-rockets/tree/main/examples). `pnpm test:usage` builds each one against the package as npm packs it, opens it in a browser and waits for the rocket to be drawn, and checks that this page holds the file word for word.
+`<uchusen-rocket>` is a standard custom element, so every framework can use it. React has a thin wrapper because it has trouble passing objects to custom elements. Every example on this page is a file in [`examples/`](https://github.com/johnmorrisdotca/uchusen-rockets/tree/main/examples). `pnpm test:usage` builds each one against the package as npm packs it, opens it in a browser, waits for the rocket to be drawn and checks that this page matches the file exactly.
 
 ## React
 
@@ -35,7 +35,7 @@ import vue from "@vitejs/plugin-vue";
 export default { plugins: [vue({ template: { compilerOptions: { isCustomElement: (tag: string) => tag.startsWith("uchusen-") } } })] };
 ```
 
-Then import the element once the component is on the page, never while a server renders it:
+Then import the element after the component mounts, never during server rendering:
 
 ```html
 <script setup lang="ts">
@@ -56,7 +56,7 @@ onMounted(() => {
 
 ## Svelte
 
-Svelte passes attributes straight through. `onMount` never runs on the server, so the import waits for a browser.
+Svelte passes attributes straight through. `onMount` never runs on the server, so the import only happens in a browser.
 
 ```html
 <script lang="ts">
@@ -75,7 +75,7 @@ Svelte passes attributes straight through. `onMount` never runs on the server, s
 
 ## Angular
 
-Add `CUSTOM_ELEMENTS_SCHEMA` to the component that uses the tag. `ngOnInit` also runs when a server renders, so the import waits for a browser.
+Add `CUSTOM_ELEMENTS_SCHEMA` to the component that uses the tag. `ngOnInit` also runs during server rendering, so check for a browser before the import.
 
 ```ts no-check
 import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit } from "@angular/core";
@@ -99,11 +99,11 @@ export class RocketViewComponent implements OnInit {
 
 ## No framework
 
-A module import in a page, or a CDN script with an import map, is the same thing. [Getting started](getting-started.md) has the page, and [Bundlers and CDNs](bundlers-and-cdn.md) has unpkg, Vite and webpack. Static sites that cannot run script use the [embed page](embed-on-your-site.md).
+Import the module in a page, or load the CDN script with an import map. [Getting started](getting-started.md) has a complete page, and [Bundlers and CDNs](bundlers-and-cdn.md) covers unpkg, Vite and webpack. Sites that cannot run scripts can use the [embed page](embed-on-your-site.md).
 
 ## Painted models and bundlers
 
-A painted rocket loads its licensed model from a folder of `.glb` files. By default that folder is `./assets/` beside the element's module. A bundler moves the module, so copy `node_modules/@johnmorrisdotca/uchusen-rockets/dist/assets` somewhere your site serves, and tell the page once:
+A painted rocket loads its licensed model from a folder of `.glb` files. By default that folder is `./assets/`, next to the element's module. A bundler moves the module, so copy `node_modules/@johnmorrisdotca/uchusen-rockets/dist/assets` to a folder your site serves, and set its location once:
 
 ```ts no-run
 import { setAssetBase } from "@johnmorrisdotca/uchusen-rockets/element";
@@ -111,4 +111,4 @@ import { setAssetBase } from "@johnmorrisdotca/uchusen-rockets/element";
 setAssetBase("/static/uchusen-assets/");
 ```
 
-or set the `assets` attribute on one element. Until the model is in, and if it never arrives, the package's own paint shows. [Troubleshooting](troubleshooting.md) covers the content security policy a strict page needs.
+or set the `assets` attribute on one element. Until the model loads, or if it fails to load, the package's own paint shows. [Troubleshooting](troubleshooting.md) covers strict content security policies.

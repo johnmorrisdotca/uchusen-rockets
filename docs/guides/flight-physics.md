@@ -2,16 +2,16 @@
 title: Flight physics
 section: how-to
 order: 8
-description: Orbits from a position and a speed, gravity from the bodies of a scene, a craft moved forward in time, the rocket equation, burns, transfers, turning with thrusters and the air. Ported in part from Orbiter and measured against JPL Horizons.
+description: Orbits from a position and a velocity, gravity from several bodies, propagation, the rocket equation, burns, transfers, attitude control with thrusters and the atmosphere. Partly ported from Orbiter and checked against JPL Horizons.
 ---
 
-The `physics` entry is the arithmetic of flying a craft: what orbit a position and a speed make, the pull of the bodies around it, where it is after a while, what a burn costs, how to fly from one orbit to another, how the craft turns, and what the air does to it. It is pure (no DOM, no clock, no dependency), so it runs in Node, in a test or under your own page, and it works in SI units throughout: metres, seconds, kilograms, newtons. A gravitational parameter is in m^3/s^2, so the journey's `GM_KM3_S2` values are multiplied by `1e9`.
+The `physics` entry has the calculations for flying a craft: the orbit for a given position and velocity, the gravity of the surrounding bodies, the craft's position after a given time, the cost of a burn, transfers between orbits, rotation, and atmospheric effects. It is pure (no DOM, clock or dependencies), so it runs in Node, in a test or in your own page. It uses SI units throughout: metres, seconds, kilograms and newtons. A gravitational parameter is in m^3/s^2, so multiply the journey's `GM_KM3_S2` values by `1e9`.
 
-Parts of it are ported from [Orbiter](https://github.com/orbitersim/orbiter), the open-source space flight simulator (MIT licence, Copyright (c) 2000-2026 Martin Schweiger); [Where it comes from](#where-it-comes-from) names each file. Burns, transfers, turning the craft with its thrusters and the air are here.
+Parts of it are ported from [Orbiter](https://github.com/orbitersim/orbiter), the open-source space flight simulator (MIT licence, Copyright (c) 2000-2026 Martin Schweiger). [Where it comes from](#where-it-comes-from) names each file.
 
-## An orbit from a position and a speed
+## An orbit from a position and a velocity
 
-`elementsOf` gives the shape of the orbit and where the craft is on it; `stateOf` gives where it is a time later, by Kepler's equation, with no other pull. Both work for closed orbits and for open (hyperbolic) paths.
+`elementsOf` returns the shape of the orbit and the craft's position on it. `stateOf` returns where the craft is some time later, using Kepler's equation and no other forces. Both work for closed orbits and open (hyperbolic) paths.
 
 ```ts
 import { elementsOf, stateOf } from "@johnmorrisdotca/uchusen-rockets/physics";
@@ -25,9 +25,9 @@ const halfway = stateOf(orbit, orbit.period / 2);
 console.log("at apogee:", (halfway.position[0] / 1000).toFixed(0), "km,", halfway.velocity[1].toFixed(0), "m/s");
 ```
 
-## Gravity from the bodies of a scene
+## Gravity from several bodies
 
-`gravityAt(position, bodies)` adds up the pull of every body you hand it, each a point mass, and a body's flattening when you give its `zonal` terms (J2, and J3 and J4 if you have them, with the radius they are given for and the body's pole). The flattening is what turns a low orbit's plane round the Earth by several degrees a day; leave it out far from a planet.
+`gravityAt(position, bodies)` sums the gravity of all the bodies you pass in, each treated as a point mass. Give a body `zonal` terms to include its flattening (J2, plus J3 and J4 if you have them, with their reference radius and the body's pole). The Earth's flattening rotates the plane of a low orbit by several degrees a day. Far from a planet you can leave it out.
 
 ```ts
 import { gravityAt, type GravityBody } from "@johnmorrisdotca/uchusen-rockets/physics";
@@ -37,11 +37,11 @@ const g = gravityAt([6_778_137, 0, 0], [earth]);
 console.log(Math.hypot(...g).toFixed(3), "m/s^2 at 400 km over the equator");
 ```
 
-The bodies must be in the craft's frame and at the craft's time. For the best answer that frame should not itself be pulled: the solar system's barycentre is the right one for a flight between the planets. A frame centred on the Sun or on the Earth works for drawing, but leaves out how the others pull that centre: flown from the Sun's centre, the Tesla Roadster of the table below is about 900 km off after a month.
+The bodies must be given in the craft's reference frame, at the craft's time. For the most accurate results, use a frame that is not itself accelerating: the solar system barycentre for interplanetary flight. A frame centred on the Sun or the Earth is fine for drawing, but ignores how the other bodies pull the centre. In a Sun-centred frame, the Tesla Roadster in the table below is about 900 km off after a month.
 
-## Moving a craft forward
+## Propagation
 
-`propagate(start, seconds, options)` moves a craft in steps of at most `options.step` seconds, under any `acceleration(t, position, velocity)` you give: gravity from the scene, an engine's thrust over the craft's mass, or both. `path` gives evenly spaced points for drawing an orbit, and `step` takes one step.
+`propagate(start, seconds, options)` advances a craft in steps of at most `options.step` seconds, under the `acceleration(t, position, velocity)` function you provide: gravity, engine thrust divided by mass, or both. `path` returns evenly spaced points for drawing an orbit, and `step` takes a single step.
 
 ```ts
 import { elementsOf, gravityAt, path, propagate, type GravityBody } from "@johnmorrisdotca/uchusen-rockets/physics";
@@ -61,16 +61,16 @@ The methods are Orbiter's:
 
 | Method | What it is | Use it for |
 | --- | --- | --- |
-| `sy4` (the default) | Yoshida's fourth-order symplectic method | Long coasts under gravity: the energy of an orbit does not drift, however many turns |
-| `sy6`, `sy8` | Sixth and eighth order | The same with longer steps or fewer metres of error, for more pulls a step |
-| `sy2` | The leapfrog | Quick looks: second order |
-| `rk4` | The classic fourth-order Runge-Kutta | A pull that depends on the speed, such as air; its energy creeps over many turns |
+| `sy4` (the default) | Yoshida's fourth-order symplectic method | Long coasts under gravity: the orbit's energy does not drift, however many orbits |
+| `sy6`, `sy8` | Sixth and eighth order | Longer steps or less error, at the cost of more gravity evaluations per step |
+| `sy2` | The leapfrog method | Quick estimates: second order |
+| `rk4` | The classic fourth-order Runge-Kutta | Forces that depend on velocity, such as drag. Its energy drifts over many orbits |
 
-Over 100 turns of an oval orbit at 20-second steps, `sy4`, `sy6` and `sy8` keep the orbit's energy and angular momentum to 1.5 parts in ten million million (1.5e-13), and `rk4` lets the energy creep by 5 parts in a hundred million (5e-8).
+Over 100 orbits of an elliptical orbit with 20-second steps, `sy4`, `sy6` and `sy8` conserve energy and angular momentum to within 1.5 parts in ten trillion (1.5e-13), while `rk4`'s energy drifts by 5 parts in a hundred million (5e-8).
 
 ## The rocket equation
 
-An `Engine` is what Orbiter calls a thruster: its thrust in vacuum and its exhaust speed in vacuum, which is the specific impulse times standard gravity (`exhaustSpeedOf`). The propellant it burns is the thrust over the exhaust speed. In air, as in Orbiter, the propellant flow stays the same and the thrust falls on a straight line through a second exhaust speed at a reference pressure (`thrustAt`).
+An `Engine` is what Orbiter calls a thruster. It has a vacuum thrust and a vacuum exhaust velocity, which is the specific impulse times standard gravity (`exhaustSpeedOf`). The propellant flow is the thrust divided by the exhaust velocity. In an atmosphere, as in Orbiter, the propellant flow stays the same and the thrust falls linearly with pressure, fixed by a second exhaust velocity at a reference pressure (`thrustAt`).
 
 ```ts
 import { burnSeconds, deltaV, exhaustSpeedOf, massAfter, massFlow, thrustAt, type Engine } from "@johnmorrisdotca/uchusen-rockets/physics";
@@ -84,7 +84,7 @@ const firstStage: Engine = { thrust: 1_000_000, exhaustSpeed: exhaustSpeedOf(330
 console.log(thrustAt(firstStage, 101_325).toFixed(0), "N at sea level");
 ```
 
-The same arithmetic on a server, as a plain script (`examples/node/orbit.mjs`, run against the package as npm packs it):
+The same calculations on a server, as a plain script (`examples/node/orbit.mjs`, run against the package as npm packs it):
 
 ```js
 import { GM_KM3_S2 } from "@johnmorrisdotca/uchusen-rockets/journey";
@@ -106,7 +106,7 @@ It prints `92.6 minutes round, back where it started` and `1249 m/s`.
 
 ## Burns
 
-A burn is either all at once (`impulse`, the way a plan treats a short burn) or flown (`flyBurn`): the engine pushes for a time, or until it has given a change of speed, while gravity pulls and the craft's mass falls at the engine's flow. The push points `prograde` (along the speed), `retrograde`, `normal` (along the orbit's angular momentum), `antinormal`, `radial-out`, `radial-in`, or along a fixed vector; the named directions are taken from the body the craft orbits (`centre`, still at the origin unless you say). `flyPlan` flies a list of burns with the coasts between them, starting each so that its middle falls on its planned time (`burnStart`), as Orbiter's plane-alignment display times one, and a burn stops early, marked `short`, if the propellant runs out (`dryMass`).
+A burn is either instantaneous (`impulse`, how a plan treats a short burn) or simulated over time (`flyBurn`). In a simulated burn, the engine fires for a set time or until it reaches a change in velocity, while gravity acts and the mass falls with the propellant flow. The thrust points `prograde` (along the velocity), `retrograde`, `normal` (along the orbit's angular momentum), `antinormal`, `radial-out`, `radial-in` or along a fixed vector. The named directions are relative to the body the craft orbits (`centre`, stationary at the origin unless you specify it). `flyPlan` flies a list of burns with coasts between them. It starts each burn so that its midpoint falls on the planned time (`burnStart`), as Orbiter's plane-alignment display does. A burn stops early, marked `short`, if the propellant runs out (`dryMass`).
 
 ```ts
 import { elementsOf, exhaustSpeedOf, flyBurn, gravityAt, impulse } from "@johnmorrisdotca/uchusen-rockets/physics";
@@ -125,7 +125,17 @@ console.log("flown:", flown.seconds.toFixed(1), "s,", flown.propellant.toFixed(0
 
 ## Transfers
 
-The closed forms plan a transfer and the burns fly it. `hohmann` of the `journey` entry gives the two burns and the time of a Hohmann transfer in any one set of units, so it takes metres and m^3/s^2 too. Here `biElliptic` adds the three-burn transfer by a far point, `speedChangeFor` the burn that sets an orbit's size (the vis-viva equation, as Orbiter's transfer display rescales a burn), `planeChange` the change of speed that turns the orbit's plane, with or without a change of size (the law of cosines), `nodes` where and when a craft's orbit crosses another plane, and the cost there (Orbiter's plane-alignment display), `relativeInclination` the angle between two planes, and `crossings` where two orbits in one plane meet (Orbiter's transfer display). `timeToTrueAnomaly` and `stateAtTrueAnomaly` say when the craft reaches a point of its orbit and how it moves there, for timing a burn.
+Closed-form formulas plan a transfer, and the burns fly it. `hohmann`, from the `journey` entry, returns the two burns and the duration of a Hohmann transfer in any consistent units, so metres and m^3/s^2 work too. The `physics` entry adds:
+
+| Function | What it gives |
+| --- | --- |
+| `biElliptic` | The three-burn transfer through a distant point |
+| `speedChangeFor` | The burn that changes the size of an orbit (the vis-viva equation, as Orbiter's transfer display rescales a burn) |
+| `planeChange` | The change in velocity that rotates the orbit's plane, with or without a change in size (the law of cosines) |
+| `nodes` | Where and when a craft's orbit crosses another plane, and the cost of changing plane there (Orbiter's plane-alignment display) |
+| `relativeInclination` | The angle between two planes |
+| `crossings` | Where two coplanar orbits meet (Orbiter's transfer display) |
+| `timeToTrueAnomaly`, `stateAtTrueAnomaly` | When the craft reaches a point on its orbit and how it is moving there, for timing a burn |
 
 ```ts
 import { biElliptic, elementsOf, nodes, planeChange, timeToTrueAnomaly } from "@johnmorrisdotca/uchusen-rockets/physics";
@@ -144,7 +154,7 @@ const far = biElliptic(gm, 6_778_000, 20 * 6_778_000, 100 * 6_778_000);
 console.log(far.total.toFixed(0), "m/s in", (far.seconds / 86_400).toFixed(1), "days by a far point");
 ```
 
-A Hohmann transfer flown with two finite burns, each centred on its point, as a plain script (`examples/node/transfer.mjs`, run against the package as npm packs it):
+A Hohmann transfer flown with two finite burns, each centred on its burn point, as a plain script (`examples/node/transfer.mjs`, run against the package as npm packs it):
 
 ```js
 import { hohmann, GM_KM3_S2 } from "@johnmorrisdotca/uchusen-rockets/journey";
@@ -167,13 +177,13 @@ console.log((plan.dv1 + plan.dv2).toFixed(0), "m/s,", (20_000 - flown.mass).toFi
 console.log("ends", Math.round(Math.abs(orbit.a - r2) / 1000), "km from the circle, eccentricity", orbit.e.toFixed(4));
 ```
 
-It prints `3854 m/s, 14279 kg of propellant` and `ends 4 km from the circle, eccentricity 0.0000`. A weaker engine burns longer, and more of each burn is off its point: with this craft's 91 kN engine the same plan ends 404 km short, with an eccentricity of 0.025, so a plan for a weak engine splits a long burn or corrects it afterwards.
+It prints `3854 m/s, 14279 kg of propellant` and `ends 4 km from the circle, eccentricity 0.0000`. A weaker engine burns longer, so more of each burn happens away from the ideal point. With this craft's 91 kN engine, the same plan ends 404 km short, with an eccentricity of 0.025. For a weak engine, split a long burn or correct it afterwards.
 
 ## Attitude and thrusters
 
-Which way a craft points is a quaternion `[w, x, y, z]` that turns the craft's own frame into the scene's (`rotateVector`, `unrotateVector`, `quatFromAxisAngle`, `turnBy`); its turn rate is in its own frame. `angularAcceleration` is Euler's equation for a craft with principal moments of inertia along its axes, `stepSpin` and `spinFor` turn it forward in time, and `stepCraft` moves its place and its attitude in one step, so that an engine pushing along the nose follows the turning nose (Orbiter's `RK4_LinAng`). `gravityGradientTorque` is the slow turn a body's gravity gives a long craft.
+A craft's attitude is a quaternion `[w, x, y, z]` that rotates the craft's frame into the scene's frame (`rotateVector`, `unrotateVector`, `quatFromAxisAngle`, `turnBy`). Its angular velocity is in its own frame. `angularAcceleration` is Euler's equation for a craft with principal moments of inertia along its axes. `stepSpin` and `spinFor` advance the rotation in time. `stepCraft` advances position and attitude together, so thrust along the nose follows the nose as it turns (Orbiter's `RK4_LinAng`). `gravityGradientTorque` is the slow torque that gravity applies to a long craft.
 
-A `Thruster` is a push at a point of the craft: `thrusterPush` gives the force, the torque (`position x force`) and the propellant of any levels, `torqueLimits` the largest torque about each axis each way (each thruster in the group of the axis it turns most, as Orbiter's attitude groups are), and `fireFor` the levels that give a wanted torque. The autopilot's modes are Orbiter's: `killRotation` stops a tumble (a tenth of the torque that would stop it in one control step, until the rate is below 1e-5 rad/s), and `holdDirection` turns the nose to a direction and keeps it there (a turn rate of at most 5 degrees a second, less within 20 degrees, each axis held to 40 per cent of its thrusters), rolling to a roof direction if one is given. A direction can be the orbit's own, from `directionOf` of the burns. The craft's nose is `[0, 1, 0]` unless you say, as this package's rockets stand along +y.
+A `Thruster` applies a force at a point on the craft. `thrusterPush` returns the force, torque (`position x force`) and propellant use for any throttle levels. `torqueLimits` returns the maximum torque about each axis in each direction, with each thruster grouped under the axis it turns most, like Orbiter's attitude groups. `fireFor` returns the levels that produce a requested torque. The autopilot modes are Orbiter's. `killRotation` stops a tumble, applying a tenth of the torque that would stop it in one control step until the rate is below 1e-5 rad/s. `holdDirection` points the nose in a direction and holds it, rolling to a roof direction if you give one. It turns at no more than 5 degrees a second, slower within 20 degrees of the target, and uses at most 40 per cent of each axis's thrust. `directionOf` gives the orbit directions used by burns. The craft's nose is `[0, 1, 0]` by default, because this package's rockets stand along +y.
 
 ```ts
 import { directionOf, fireFor, gravityAt, holdDirection, quatFromAxisAngle, rotateVector, stepCraft, torqueLimits, type Craft, type Thruster, type Vec3 } from "@johnmorrisdotca/uchusen-rockets/physics";
@@ -219,9 +229,9 @@ console.log("stopped in", spin.t.toFixed(1), "s with", propellant.toFixed(2), "k
 
 It prints `stopped in 8.3 s with 0.17 kg of propellant`.
 
-## The air
+## The atmosphere
 
-`atmosphereAt(model, height)` gives the temperature, pressure, density and speed of sound at a height, from a layered model: `EARTH_ATMOSPHERE`, `MARS_ATMOSPHERE` and `VENUS_ATMOSPHERE` are Orbiter's 2006 models, number for number, each with no air above its limit (200 km, 100 km and 200 km). `standardAtmosphere(height)` is the 1976 U.S. Standard Atmosphere from 5 km below sea level to 86 km, worked from its defining constants. `airVelocity` is a craft's speed through air that turns with its planet, `dynamicPressure` and `machNumber` what Orbiter shows, and `dragAcceleration` the drag, against the craft's motion through the air, for a drag coefficient times area (`Cd A`) and a mass. A model's pressure is also what `thrustAt` takes for an engine in air.
+`atmosphereAt(model, height)` returns the temperature, pressure, density and speed of sound at a height, from a layered model. `EARTH_ATMOSPHERE`, `MARS_ATMOSPHERE` and `VENUS_ATMOSPHERE` are Orbiter's 2006 models with the same numbers, each with no atmosphere above its limit (200 km, 100 km and 200 km). `standardAtmosphere(height)` is the 1976 U.S. Standard Atmosphere from 5 km below sea level to 86 km, computed from its defining constants. `airVelocity` is a craft's velocity relative to air that rotates with the planet, `dynamicPressure` and `machNumber` give the values Orbiter displays, and `dragAcceleration` gives the drag opposing that motion, from the drag coefficient times area (`Cd A`) and the mass. `thrustAt` takes the model's pressure for an engine in the atmosphere.
 
 ```ts
 import { airVelocity, atmosphereAt, dragAcceleration, dynamicPressure, EARTH_ATMOSPHERE, machNumber } from "@johnmorrisdotca/uchusen-rockets/physics";
@@ -235,7 +245,7 @@ console.log("Mach", machNumber(speed, air).toFixed(1), "at", height / 1000, "km;
 console.log("drag", Math.hypot(...dragAcceleration(air.density, through, 1.2 * 10, 5_000)).toFixed(1), "m/s^2 on a 5 t capsule");
 ```
 
-The air at a few heights, as a plain script (`examples/node/air.mjs`, run against the package as npm packs it):
+The atmosphere at a few heights, as a plain script (`examples/node/air.mjs`, run against the package as npm packs it):
 
 ```js
 import { atmosphereAt, EARTH_ATMOSPHERE, MARS_ATMOSPHERE, standardAtmosphere } from "@johnmorrisdotca/uchusen-rockets/physics";
@@ -249,13 +259,13 @@ for (const height of [0, 11_000, 30_000]) {
 console.log("Mars at the surface:", atmosphereAt(MARS_ATMOSPHERE, 0).pressure, "Pa,", atmosphereAt(MARS_ATMOSPHERE, 0).density, "kg/m^3");
 ```
 
-It prints the pressures beside each other, the same to 20 km and 1 per cent apart at 30 km, and Mars's 610 Pa.
+It prints both pressures side by side (the same up to 20 km and 1 per cent apart at 30 km), and then Mars's 610 Pa.
 
-## How exact it is
+## Accuracy
 
-Each figure below is a test, measured on 2026-11-11 against saved answers: the tests never call the network.
+Each figure below is checked by a test. They were measured on 2026-11-11 against saved reference data; the tests never use the network.
 
-| Case | Against | Result |
+| Case | Compared with | Result |
 | --- | --- | --- |
 | Six orbits, closed and open: elements, and the position at five times | Orbiter's own `Elements` class, compiled unchanged | The same to the millimetre, and to 0.19 m on a circle, where Orbiter's own answer misses its starting point by that much |
 | The Moon flown 28 days, the Sun and the planets as point masses | JPL Horizons | 1.8 km off at the end |
@@ -270,7 +280,7 @@ Each figure below is a test, measured on 2026-11-11 against saved answers: the t
 | A burn along the normal of Orbiter's estimate, speed times 5 degrees | The angle | 4.995 degrees |
 | Positions, speeds and times at five points of each of the six orbits | Orbiter's `PosVel_TA`, `Spd_TA` and `MeanAnomaly_from_TrueAnomaly`, compiled | The same to the millimetre |
 | Turning vectors by a quaternion, and Euler's equation | Orbiter's `mul`, `tmul` and `EulerInv_full`, compiled | The same to 1e-12 |
-| A body tumbling for 600 s about its unstable middle axis, no torque | What it must keep | Energy to 5e-14; angular momentum to 2.5e-7 at 0.01 s steps (the attitude step is second order, as Orbiter's is) |
+| A body tumbling for 600 s about its unstable middle axis, no torque | The conserved quantities | Energy to 5e-14; angular momentum to 2.5e-7 at 0.01 s steps (the attitude step is second order, as Orbiter's is) |
 | A spinning body with two equal moments | The textbook wobble rate, (C - A) / A times the spin | The same to 1e-6 rad after 20 s |
 | A steady torque, or two thrusters as a couple | Rate t / I and angle t^2 / 2I | The same to 1e-12 |
 | Kill rotation of the 8 m craft from 0.05, 0.03 and 0.02 rad/s | Orbiter's 1e-5 rad/s | Stopped in 8.3 s, 0.17 kg of propellant |
@@ -280,7 +290,7 @@ Each figure below is a test, measured on 2026-11-11 against saved answers: the t
 | Orbiter's 2006 Earth | The 1976 standard | The same to 20 km; 3 per cent in pressure at 38 km, 17 per cent at 60 km |
 | A 100 kg body dropped from 30 km, `Cd A` 0.5 m^2 | Its terminal speed at 2 km | 63.0 against 62.4 m/s, still slowing as the air thickens |
 
-What is left over is what each flight leaves out (the higher terms of a body's gravity, the air, the push of sunlight), not the integrator.
+The remaining errors come from what each simulation leaves out (higher gravity terms, the atmosphere, solar radiation pressure), not from the integrator.
 
 ## Where it comes from
 
@@ -296,4 +306,4 @@ Ported from Orbiter, https://github.com/orbitersim/orbiter (MIT licence, Copyrig
 - `angularAcceleration`, `gravityGradientTorque`: `Src/Orbiter/Rigidbody.cpp` (`EulerInv_full`, `GetTorque`); `stepCraft`, `stepSpin`, `spinFor`: `Src/Orbiter/BodyIntegrator.cpp` (`RK4_LinAng`); the quaternions: `Src/Orbiter/Vecmat.cpp`; `thrusterPush`, `torqueLimits`, `fireFor`, `killRotation`, `holdDirection`: `Src/Orbiter/Vessel.cpp` (the thrusters' torque, `MaxAngularMoment` and the navcomp's modes).
 - `atmosphereAt`, `EARTH_ATMOSPHERE`, `MARS_ATMOSPHERE`, `VENUS_ATMOSPHERE`: `Src/Celbody/Atmosphere/EarthAtm2006`, `MarsAtm2006` and `VenusAtm2006`; `airVelocity`, `dynamicPressure`, `machNumber`, `dragAcceleration`: `Src/Orbiter/Vesselbase.cpp`, `Planet.h` and `Vessel.cpp`. `standardAtmosphere` is written here from U.S. Standard Atmosphere, 1976 (NOAA, NASA and the U.S. Air Force, a U.S. Government work), its tables 2, 3 and 4.
 
-Each source file says what was changed. The answers the tests compare with are from JPL Horizons (NASA/JPL, public domain), saved by `scripts/fetch-orbit-reference.ts`, and from Orbiter's own code, by `scripts/orbiter-reference.ts`. [NOTICE.md](../../NOTICE.md) has the credits.
+Each source file lists its changes. The test reference data comes from JPL Horizons (NASA/JPL, public domain), saved by `scripts/fetch-orbit-reference.ts`, and from Orbiter's own code, by `scripts/orbiter-reference.ts`. [NOTICE.md](../../NOTICE.md) has the credits.
