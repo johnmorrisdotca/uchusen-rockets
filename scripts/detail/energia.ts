@@ -1,9 +1,9 @@
-// Energia in detail: the core with its ribbed collar, its bare nose and four bells, and the boosters with their four-nozzled engines, their slanted tops and the grey covers over the parachutes, judged from photographs and drawings. No lettering, no emblem.
+// Energia in detail: the core with its ribbed collar, its bare nose and four bells, and the boosters with their four-nozzled engines, their slanted tops and the pale covers over the parachutes, judged from photographs and drawings. No lettering, no emblem.
 import { type Part, polar, shade } from "./kit.ts";
 import { bell, type Detail, patch } from "./paint.ts";
 
 const PAINT = "#c3c4bf";
-const GREY = "#8c8b87";
+const GREY = "#b0b0ab";
 const DARK = "#4d4c4b";
 const BELL = "#4a4543";
 const R = 7.75 / 2;
@@ -28,7 +28,7 @@ function core(part: Part): void {
   for (const az of [-16, 0, 16, 164, 196]) part.tunnel("white", R, 8.8, R, 38.2, az, az % 180 === 0 ? 0.6 : 0.36, 0.2, shade(PAINT, 0.93));
   for (const az of [0, 90, 180, 270]) for (let i = 0; i < 9; i++) part.beam("white", polar(nose[i][0] + 0.02, nose[i][1], az), polar(nose[i + 1][0] + 0.02, nose[i + 1][1], az), 0.26, 0.12, polar(1, 0, az + 90), "#8f8f8a");
   // the four fittings that hold the load on its back
-  for (const [az, y] of [[160, 11.2], [200, 11.2], [180, 34.6]] as const) part.beam("white", polar(R - 0.1, y, az), polar(R + 0.7, y + 0.25, az), 0.36, 0.36, [0, 1, 0], DARK);
+  for (const [az, y] of [[160, 11.2], [200, 11.2], [180, 28.4]] as const) part.beam("white", polar(R - 0.1, y, az), polar(R + 0.7, y + 0.25, az), 0.36, 0.36, [0, 1, 0], DARK);
   part.turn("bell", { profile: [[0.001, foot + 0.25], [2.8, foot + 0.15], [3.1, foot]], colour: "#3a3938", segs: 40 });
   for (const az of [45, 135, 225, 315]) {
     const [x, , z] = polar(1.95, 0, az);
@@ -48,10 +48,10 @@ const booster = (sx: number) => (part: Part) => {
     const [near, far] = [sx * BR * 0.5, sx * OUT];
     const ring = (x: number, w: number, a: number, b: number) => [[x, a, -w], [x, a, w], [x, b, w], [x, b, -w]] as [number, number, number][];
     const [p, q] = [ring(near, wide / 2, y0, y1), ring(far, wide * 0.33, y0 + slope, y1 - slope)];
-    part.flat("white", q, "#7d7c78", [sx, 0, 0]);
+    part.flat("white", q, shade(GREY, 0.97), [sx, 0, 0]);
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4;
-      part.flat("white", [p[i], p[j], q[j], q[i]], i % 2 ? GREY : "#74736f", [sx * 0.3, (p[i][1] + p[j][1]) / 2 - (y0 + y1) / 2, (p[i][2] + p[j][2]) / 2]);
+      part.flat("white", [p[i], p[j], q[j], q[i]], i % 2 ? GREY : shade(GREY, 0.93), [sx * 0.3, (p[i][1] + p[j][1]) / 2 - (y0 + y1) / 2, (p[i][2] + p[j][2]) / 2]);
     }
   };
   cover(2.7, 11.2, 3.5, 0.5);
