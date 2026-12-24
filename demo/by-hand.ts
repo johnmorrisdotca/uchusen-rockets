@@ -76,6 +76,15 @@ export function flightPage({ id, words, guide, choices, defaults, follow, also }
   const fly = (start: () => void): void => {
     flight.scrollIntoView({ block: "nearest" });
     start();
+    if (flight.playing) return;
+    // it does not fly unseen, and learns only with the next picture that it has come back on the screen
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      seen.disconnect();
+      // its own watch may be told after this one
+      requestAnimationFrame(() => flight.playing || start());
+    });
+    seen.observe(flight);
   };
   go.addEventListener("click", () => (flight.playing ? flight.pause() : fly(() => flight.play())));
   again.addEventListener("click", () => fly(() => flight.restart()));

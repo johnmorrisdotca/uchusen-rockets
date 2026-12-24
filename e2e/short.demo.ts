@@ -38,7 +38,7 @@ const flown = async (page: Page) => {
 };
 
 test.beforeEach(({ browserName }, info) => {
-  test.skip(browserName !== "chromium" || (info.project.name === "chromium-phone" && !info.title.includes("phone")), "flown in the desk Chromium, and the phone's own tests on the phone");
+  test.skip(browserName !== "chromium" || ((info.project.name === "chromium-phone") !== info.title.includes("on a phone")), "flown in the desk Chromium, and the phone's own tests on the phone");
 });
 
 test("a launch from its last push reaches a level, says what was measured, and the browser keeps the best", async ({ page }) => {
@@ -122,8 +122,7 @@ test("on a desk the picture, the twelve cards, the goal and what really happened
   for (const id of ["short", "go", "again", "cards", "name", "goal", "levels", "real", "assist", "speed"]) await expect(button(page, id)).toBeInViewport({ ratio: 0.95 });
 });
 
-test("on a phone the picture, its controls, the buttons and the cards are on the first screen, and a thumb flies it", async ({ page }, info) => {
-  test.skip(info.project.name !== "chromium-phone", "a phone's own test");
+test("on a phone the picture, its controls, the buttons and the cards are on the first screen, and a thumb flies it", async ({ page }) => {
   await open(page, "", false);
   for (const id of ["short", "go", "again", "cards", "goal"]) await expect(button(page, id)).toBeInViewport({ ratio: 0.95 });
   await card(page, "last-push").tap();
@@ -134,4 +133,16 @@ test("on a phone the picture, its controls, the buttons and the cards are on the
   await button(page, "go").tap();
   expect(await read(page, (node) => node.playing)).toBe(false);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("on a phone Start flies it when the picture has been scrolled away, and brings the picture back", async ({ page }) => {
+  await open(page);
+  for (const id of ["go", "again"]) {
+    await button(page, "go").evaluate((node) => window.scrollTo(0, node.getBoundingClientRect().top + scrollY));
+    await expect(button(page, "short")).not.toBeInViewport();
+    await button(page, id).tap();
+    await expect.poll(() => read(page, (node) => node.playing)).toBe(true);
+    await expect(button(page, "short")).toBeInViewport({ ratio: 0.95 });
+    await button(page, "go").tap();
+  }
 });
