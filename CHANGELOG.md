@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Watch a Falcon Heavy fly: Arabsat-6A, of April 2019, with four craft to follow. Both side boosters come down on their landing pads side by side, the centre core lands on its drone ship and the upper stage goes on to orbit. The path is calculated from published times and places. ファルコンヘビーの飛行を見られるようになりました。2019年4月の Arabsat-6A の打ち上げで、4つの機体を追いかけられます。サイドブースター2本は、並んだ着陸地点に同時に降ります。中央コアはドローン船に着陸し、上段は軌道に向かいます。道すじは、公開された時刻と場所から計算したものです。
+- Launch a rocket yourself: a new page and the `<uchusen-launch>` element let you fly a Falcon 9 from its pad to orbit and get a score out of 100. Lean it over, look after the power, drop the empty stage and stop the engine in orbit. The computer helps as much as you like, one line says what to do next, and a small picture shows your path round the Earth grow. A flight that fails falls back, breaks up in the air, runs out of propellant or comes down again, and you are told why. 自分でロケットを打ち上げられるようになりました。新しいページと `<uchusen-launch>` 要素で、ファルコン9を発射台から軌道まで自分で操縦して、100点満点で何点取れるか挑戦できます。機体を傾け、出力を調整し、空になった第1段を切りはなして、軌道に乗ったらエンジンを止めます。コンピューターの補助を選べ、次にすることが1行で出ます。地球を回る道すじが大きくなっていく様子は、小さい図で見られます。失敗すると、落ちたり、空中で壊れたり、推進剤がなくなったり、また落ちてきたりします。そのときは理由を伝えます。
 - The ground round the launch pads in the flight view now has its true shape and reaches further. Before, the photographs were squeezed from north to south. 飛行の画面で、発射台のまわりの地面が正しい形になり、より遠くまで写るようになりました。これまでは、写真が南北に縮んでいました。
 
 ## [0.48.0] - 2026-12-24

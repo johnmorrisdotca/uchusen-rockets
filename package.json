@@ -61,8 +61,11 @@
     "./dist/replay/element.js",
     "./dist/land/index.js",
     "./dist/land/element.js",
+    "./dist/launch/index.js",
+    "./dist/launch/element.js",
     "./src/replay/element.ts",
-    "./src/land/element.ts"
+    "./src/land/element.ts",
+    "./src/launch/element.ts"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -102,6 +105,11 @@
       "types": "./dist/land/index.d.ts",
       "import": "./dist/land/index.js",
       "default": "./dist/land/index.js"
+    },
+    "./launch": {
+      "types": "./dist/launch/index.d.ts",
+      "import": "./dist/launch/index.js",
+      "default": "./dist/launch/index.js"
     },
     "./element": {
       "types": "./dist/element.d.ts",

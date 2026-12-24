@@ -62,7 +62,8 @@ export interface Small {
 export interface ByHand {
   state: CraftState;
   pose: RocketPose;
-  shot: Shot;
+  /** Null leaves it to the chosen camera. */
+  shot: Shot | null;
   /** How far the tower's arms have closed, 0 to 1. Below 0 they stand wider than for a launch. */
   arms: number;
   /** Seconds since its flame first blew up dust or spray, for how long it does, where, how many metres wide and how thick, 0 to 1. */
@@ -423,6 +424,12 @@ export class ReplayView {
     }
     this.ground(start.latitude, start.longitude, turn);
     this.stale();
+  }
+
+  /** A flight whose stages part only when the reader says so: it has changed, and what flies together with it. */
+  again(path: FlightPath): void {
+    for (const part of Object.values(this.parts)) if (part.shells) part.shells.at = Math.min(1e9, shedAt(path, part.draw));
+    for (const [craft, part] of Object.entries(this.parts)) part.spans = this.spansOf(path, craft);
   }
 
   /** What flies together with a craft, from each time that something separates: its own place in it is what its middle is measured from. */
