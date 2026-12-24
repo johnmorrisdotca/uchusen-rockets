@@ -3,6 +3,9 @@ import { BufferGeometry, ClampToEdgeWrapping, DataTexture, DataUtils, Float32Buf
 import { NEAR_REACH } from "./ground.ts";
 import { AIR_KM, airTable, EARTH_KM, MIE, MIE_KM, RAYLEIGH, RAYLEIGH_KM, TABLE_ANGLES, TABLE_HEIGHTS } from "./air.ts";
 
+/** Half the drone ship's length and width where the water meets it, metres. */
+const HULL = [42.4, 15.25] as const;
+
 const VERTEX = /* glsl */ `
 varying vec3 vWay;
 #ifdef ROUND
@@ -49,6 +52,11 @@ uniform vec3 uFromLow;
 uniform mat3 uLowTurn;
 uniform float uLow;
 uniform float uTime;
+// where a craft comes down on the sea, metres from the low clouds' middle; how far the foam reaches there and how much of it there is
+uniform vec2 uSpot;
+uniform vec2 uFoam;
+// the way a ship lying there points, or nothing
+uniform vec2 uHull;
 uniform float uHigh;
 uniform float uLift;
 uniform float uDisc;
@@ -247,7 +255,21 @@ void main() {
 #endif
       face = normalize(up - uEarth * (vec3(slope.x, 0.0, slope.y) * uLowTurn));
       vec2 q = vec2(0.8 * p.x + 0.6 * p.y, 0.8 * p.y - 0.6 * p.x);
-      crest = smoothstep(0.34, 0.62, noise(q * vec2(0.05, 0.13) + uTime * 0.05) * rough(q * vec2(0.35, 0.8) - uTime * 0.1)) * (1.0 - smoothstep(0.5, 3.0, dot_)) * bare;
+      crest = smoothstep(0.34, 0.62, noise(q * vec2(0.05, 0.13) + uTime * 0.05) * rough(q * vec2(0.35, 0.8) - uTime * 0.1)) * (1.0 - smoothstep(0.5, 3.0, dot_)) * bare * 0.35;
+      p -= uSpot;
+      float far = length(p);
+      if (uFoam.y > 0.0 && far < uFoam.x * 1.6) {
+        float torn = rough(p * 0.055 + uTime * 0.02);
+        float reach = far / uFoam.x + (torn - 0.5) * 0.35;
+        float lace = smoothstep(0.32, 0.62, rough(p * 0.16 - uTime * 0.05));
+        crest = max(crest, uFoam.y * bare * (smoothstep(1.0, 0.25, reach) * mix(lace, 1.0, smoothstep(0.7, 0.1, reach)) + 0.7 * exp(-pow((reach - 1.0) * 9.0, 2.0))));
+      }
+      if (dot(uHull, uHull) > 0.0 && far < 70.0) {
+        // the water breaks along the hull, ${HULL[0] * 2} m by ${HULL[1] * 2} m at the waterline
+        vec2 at = abs(vec2(dot(p, uHull), dot(p, vec2(-uHull.y, uHull.x)))) - vec2(${HULL[0].toFixed(2)}, ${HULL[1].toFixed(2)});
+        float off = length(max(at, 0.0)) + 2.6 * (noise(p * 0.5 + uTime * 0.25) - 0.5);
+        crest = max(crest, bare * 0.85 * (1.0 - smoothstep(0.3, 2.4, off)));
+      }
     }
 #endif
     float view = max(dot(-round, face), 0.0);
@@ -256,7 +278,7 @@ void main() {
     float glint = pow(max(dot(half_, face), 0.0), mix(90.0, 260.0, smoothstep(0.0, 40.0, ground)));
     vec3 lit = base * (sun * max(high, 0.0) + sky) / 3.14159;
     lit = mix(lit, base * 0.55 * (sun * max(high, 0.0) + sky) / 3.14159 + min(mirror, 0.4) * uLight * mix(vec3(0.075, 0.115, 0.17), vec3(0.035, 0.07, 0.13), sqrt(max(dot(reflect(round, face), up), 0.0))) * smoothstep(-0.1, 0.25, high) + sun * glint * (0.25 + 3.0 * mirror) * mix(1.0, 0.3, smoothstep(1500.0, 9000.0, ground)) * step(0.0, high), bare);
-    lit = mix(lit, vec3(0.55, 0.62, 0.66) * (sun * max(high, 0.0) + sky) / 3.14159, crest * 0.35);
+    lit = mix(lit, vec3(0.6, 0.66, 0.69) * (sun * max(high, 0.0) + sky) / 3.14159, min(crest, 0.92));
     lit = mix(lit, vec3(0.86) * (sun * max(high * 0.85 + 0.1, 0.0) + sky * 1.4) / 3.14159, cloud);
     float night = 1.0 - smoothstep(-0.14, 0.02, high);
     if (uHas.y > 0.5 && night > 0.0) {
@@ -272,6 +294,7 @@ void main() {
   vec3 through = vec3(1.0);
   if (end > start) {
     vec3 gained = vec3(0.0);
+    vec3 last = vec3(0.0);
     float cosine = sunWay;
     float ray = 0.0596831 * (1.0 + cosine * cosine);
     float g = 0.78;
@@ -299,6 +322,7 @@ void main() {
       vec3 again = RAY * rayHere * 0.055 * smoothstep(-0.16, 0.3, sine) * vec3(0.75, 0.95, 1.1);
       vec3 here = sun * (RAY * rayHere * ray + ${MIE.toExponential()} * mieHere * haze) + again;
       vec3 glow = here / max(lost, vec3(1e-7));
+      last = glow;
       float until = t + 0.5 * long_;
       if (puff > 0.0 && puffAt >= until - long_ && puffAt < until) {
         vec3 first = exp(-lost * (puffAt - until + long_));
@@ -309,7 +333,9 @@ void main() {
       gained += through * glow * (1.0 - part);
       through *= part;
     }
-    colour = colour * through + gained * uLight;
+    // the horizon from low down runs soft into the air behind it, not in steps of a pixel
+    float rim = ground >= 0.0 && uOver < 40000.0 ? clamp(hit / max(1.5 * fwidth(hit), 1e-9), 0.0, 1.0) : 1.0;
+    colour = mix(last * uLight, colour, rim) * through + gained * uLight;
   }
   if (ground < 0.0 && uDisc > 0.0) {
     float off = acos(clamp(sunWay, -1.0, 1.0));
@@ -384,6 +410,9 @@ function uniformsOf() {
     uLowTurn: { value: new Matrix3() },
     uLow: { value: 0 },
     uTime: { value: 0 },
+    uSpot: { value: new Vector2() },
+    uFoam: { value: new Vector2() },
+    uHull: { value: new Vector2() },
     uHigh: { value: 1 },
     uLift: { value: 0 },
     uDisc: { value: 1 },

@@ -474,8 +474,9 @@ export class UchusenReplay extends Base {
     this.frames++;
     for (const craft of ["ship", "booster"] as const) {
       const mark = view.marks.find((one) => one.craft === craft);
-      const show = Boolean(mark && mark.tall < 14 && !(this.t < path.parted && craft !== follow));
+      const show = Boolean(mark && (mark.lost || mark.tall < 14) && !(this.t < path.parted && craft !== follow));
       nodes.marks[craft].hidden = !show;
+      nodes.marks[craft].classList.toggle("lost", Boolean(mark?.lost));
       if (show) nodes.marks[craft].style.transform = `translate(${(mark!.x * clientWidth).toFixed(1)}px, ${(mark!.y * clientHeight).toFixed(1)}px) translateY(-50%)`;
     }
   }
@@ -496,7 +497,6 @@ export class UchusenReplay extends Base {
     // one zero for every craft: where the stack's engines stood on the pad. What comes down at sea is counted from the sea, from the parting on
     const home = joined || path.tracks[follow]?.ending === "caught";
     set(nodes.numbers.height[1], lengthText(stack.base - (home ? craftAt(path, "stack", 0).base : 0), language));
-    set(nodes.numbers.speed[1], speedText(state.speed, language));
     const pad = into(frameAt(start.latitude[0]!, start.longitude[0]!, 0), frameAt(state.latitude, state.longitude, 0).at);
     const chord = Math.hypot(pad[0], pad[1], pad[2]);
     set(nodes.numbers.away[1], lengthText(2 * 6_371_000 * Math.asin(Math.min(1, chord / 12_742_000)), language));
@@ -507,6 +507,8 @@ export class UchusenReplay extends Base {
     set(nodes.why, why);
     if (nodes.swatch.className !== `swatch ${state.basis}`) nodes.swatch.className = `swatch ${state.basis}`;
     const lost = state.phase === "ended" ? lostText(follow, path.tracks[follow]?.ending, language) : null;
+    // a lost craft did not stop there: its last speed stays
+    set(nodes.numbers.speed[1], speedText((lost ? craftAt(path, follow, path.tracks[follow]!.t.at(-1)!) : state).speed, language));
     set(nodes.said, lost ?? (rate / this.speed > 1.5 && this.hurry ? hurryText(rate / this.speed, language) : ""));
     const x = barAt(this.scale!, this.t);
     nodes.done.style.width = `${x * 100}%`;

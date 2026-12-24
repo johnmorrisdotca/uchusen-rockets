@@ -1,5 +1,5 @@
 // The craft of a flight as three.js models: this package's own shapes at once, and the painted model in their place when it has come. Both keep the groups a flight can turn (flaps, grid fins, legs), so a painted model that has them moves as the drawn one does.
-import { BufferGeometry, Color, type DataTexture, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Vector3 } from "three";
+import { BufferGeometry, Color, type DataTexture, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Vector3, Vector4 } from "three";
 import { loadModel } from "../element/modelFile.ts";
 import { dress, noiseTexture, placeSkin, skinOf } from "../element/surface.ts";
 import { MATERIALS, type MaterialName } from "../model/materials.ts";
@@ -18,6 +18,8 @@ export class Wardrobe {
   readonly heat = { value: 0 };
   /** The air between the eye and the craft: what comes through it, what it adds, and how far that is, metres. Anything nearer or further gets its share. */
   readonly haze = { uThrough: { value: new Color(1, 1, 1) }, uAdded: { value: new Color(0, 0, 0) }, uRange: { value: 1 } };
+  /** A craft that is lost thins out: where it is from the eye and how big, metres, and how much of it is left. */
+  readonly loss = { uGone: { value: new Vector4(0, 0, 0, 0) }, uLeft: { value: 1 } };
 
   constructor(anisotropy: number, light: boolean) {
     this.noise = noiseTexture(anisotropy);
@@ -47,8 +49,8 @@ export class Wardrobe {
     const key = material.customProgramCacheKey();
     material.onBeforeCompile = (shader, renderer) => {
       before.call(material, shader, renderer);
-      Object.assign(shader.uniforms, this.haze);
-      shader.fragmentShader = `uniform vec3 uThrough;\nuniform vec3 uAdded;\nuniform float uRange;\n${shader.fragmentShader.replace("#include <opaque_fragment>", "vec3 airLeft = pow(uThrough, vec3(length(vViewPosition) / uRange));\noutgoingLight = outgoingLight * airLeft + uAdded * (1.0 - airLeft) / max(1.0 - uThrough, vec3(1e-4));\n#include <opaque_fragment>")}`;
+      Object.assign(shader.uniforms, this.haze, this.loss);
+      shader.fragmentShader = `uniform vec3 uThrough;\nuniform vec3 uAdded;\nuniform float uRange;\nuniform vec4 uGone;\nuniform float uLeft;\n${shader.fragmentShader.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (uLeft < 1.0 && distance(-vViewPosition, uGone.xyz) < uGone.w && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= uLeft) discard;").replace("#include <opaque_fragment>", "vec3 airLeft = pow(uThrough, vec3(length(vViewPosition) / uRange));\noutgoingLight = outgoingLight * airLeft + uAdded * (1.0 - airLeft) / max(1.0 - uThrough, vec3(1e-4));\n#include <opaque_fragment>")}`;
     };
     material.customProgramCacheKey = () => `${key}-veiled`;
   }

@@ -53,7 +53,7 @@ function speak(): void {
   choices.camera.options = ["chase", "ground", "tower", "board", "map"].map((value) => ({ value, ...both(`rpCamera_${value === "tower" && one.rocket !== "starship" ? "deck" : value}`) }));
   choices.camera.value = replay.camera;
   const day = replay.liftoff ? new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(new Date(replay.liftoff)) : "";
-  about.textContent = [day, ...crafts.map((craft) => word(language, `rpTold_${name(craft)}_${one.ends[craft]}`))].filter(Boolean).join(language === "ja" ? "。" : ". ").replace(/。。/g, "。");
+  about.textContent = [day, ...crafts.map((craft) => word(language, `rpTold_${name(craft)}_${one.ends[craft]}`)), one.rocket === "starship" ? "" : word(language, "rpStand")].filter(Boolean).map((one) => one.replace(/[.。]$/, "") + (language === "ja" ? "。" : ".")).join(language === "ja" ? "" : " ");
   find("landing").textContent = word(language, one.ends[replay.follow] === "lost" ? "rpLast" : "rpLanding");
   fly();
   list();

@@ -20,6 +20,8 @@ export const CSS = `
 .mark { left: 0; top: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; will-change: transform; }
 .mark i { width: 9px; height: 9px; border-radius: 50%; margin-left: -4.5px; box-shadow: 0 0 0 2px rgb(5 7 13 / .7), 0 0 10px currentColor; background: currentColor; }
 .mark.ship i { background: #ffc46b; }
+.mark.lost i { width: auto; height: auto; margin-left: -7px; border-radius: 0; background: none !important; box-shadow: none; font: 700 24px/0 system-ui, sans-serif; text-shadow: 0 0 4px rgb(5 7 13 / .9); }
+.mark.lost i::before { content: "\\00d7"; }
 .mark.booster i { background: #7fd0ff; border-radius: 2px; }
 .foot { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bar, 64px); padding: 0 18px; background: #0a0f1a; }
 .line { position: absolute; left: 18px; right: 18px; top: 22px; height: 12px; border-radius: 3px; overflow: hidden; background: #1a2333; }
