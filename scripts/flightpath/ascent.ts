@@ -52,14 +52,17 @@ export interface Flown {
 
 /** Seconds after liftoff the controls have a point at, for a climb of 140 s to staging: a longer one is stretched. */
 const STACK_AT = [6, 14, 25, 38, 55, 75, 100, 122, 145];
-const LEAN = [0, 10, 22, 29, 34, 41, 50, 55, 59];
+const LEAN = [0, 1.5, 5, 12, 25, 39, 50, 58, 62];
 const PUSH_AT = [0, 10, 20, 32, 45, 60, 80, 110, 140];
 
 export const stackKnobs = (from: Values = {}): Knob[] => [
   { key: "push", start: from.push ?? 14, spread: 1.5 },
   { key: "burn", start: from.burn ?? 205, spread: 20 },
   ...PUSH_AT.slice(1).map((at) => ({ key: `throttle${at}`, start: from[`throttle${at}`] ?? 1, spread: 0.08 })),
-  ...STACK_AT.slice(1).map((at, i) => ({ key: `lean${at}`, start: from[`lean${at}`] ?? LEAN[i + 1]!, spread: 6 })),
+  // nearly straight up until it is past the tower, and slowly over from there, whatever the first readings seem to ask
+  { key: "lean14", start: 1.5, spread: 0.2 },
+  { key: "lean25", start: 5, spread: 1.5 },
+  ...STACK_AT.slice(3).map((at, i) => ({ key: `lean${at}`, start: from[`lean${at}`] ?? LEAN[i + 3]!, spread: 6 })),
   { key: "heading", start: from.heading ?? 98, spread: 2 },
 ];
 
@@ -133,7 +136,7 @@ export function orbitOf(state: State): { apogee: number; perigee: number; inclin
   return { apogee: (e.apoapsis - EQUATOR_M) / 1000, perigee: (e.periapsis - EQUATOR_M) / 1000, inclination: e.i / RAD };
 }
 
-export function missesOf(readings: readonly Reading[], states: readonly State[], loose: { kmh: number; km: number }, down: number, slack = 1): number[] {
+export function missesOf(readings: readonly Reading[], states: readonly State[], loose: { kmh: number; km: number }, down: number, slack = 1, sure = 0.05): number[] {
   const out: number[] = [];
   let i = 0;
   const share = 1 / Math.sqrt(Math.max(1, readings.length / 60));
@@ -146,7 +149,7 @@ export function missesOf(readings: readonly Reading[], states: readonly State[],
     const [ha, hb] = [hereAt(a), hereAt(b)];
     const here = { airspeed: ha.airspeed + s * (hb.airspeed - ha.airspeed), height: ha.height + s * (hb.height - ha.height) };
     if (kmh !== null) out.push(((here.airspeed * 3.6 - kmh) / loose.kmh) * share);
-    if (km !== null) out.push((((here.height - down) / 1000 - km) / Math.min(loose.km, slack * (0.05 + 0.015 * km))) * share);
+    if (km !== null) out.push((((here.height - down) / 1000 - km) / Math.min(loose.km, slack * (sure + 0.015 * km))) * share);
   }
   return out;
 }
@@ -171,7 +174,7 @@ export function fitClimb(facts: ClimbFacts): Values {
         };
         const states: State[] = [];
         const { state, control, leanEnd } = flyStack(facts, v, 1, (one) => states.push(one));
-        misses.push(...missesOf(facts.stack, states, loose, down, slack));
+        misses.push(...missesOf(facts.stack, states, loose, down, slack, 0.15));
         mark("stack");
         for (const one of states)
           if (one.t % 5 === 0) {
@@ -180,6 +183,7 @@ export function fitClimb(facts: ClimbFacts): Values {
           }
         mark("attack");
         misses.push(...bends(STACK_AT, [0, ...STACK_AT.slice(1).map((at) => v[`lean${at}`]!)], 1.5), ...bends(PUSH_AT, [1, ...PUSH_AT.slice(1).map((at) => v[`throttle${at}`]!)], 0.05));
+        misses.push(...STACK_AT.slice(2).map((at, i) => Math.max(0, v[`lean${STACK_AT[i + 1]}`]! - v[`lean${at}`]!) / 0.5));
         mark("stack bends");
         if (facts.coastTo) {
           const { height, latitude, longitude } = hereAt(fly(state, facts.coastTo.t, 5, { ...control, thrust: () => 0, body: () => ({ axial: 0, side: 0, flat: 0 }) }));
@@ -196,6 +200,8 @@ export function fitClimb(facts: ClimbFacts): Values {
         misses.push(...missesOf(facts.shipReadings, ship, loose, 0, slack));
         mark("ship");
         misses.push(...bends(SHIP_AT, [90 - leanEnd, ...SHIP_AT.slice(1).map((at) => v[`raise${at}`]!)], 200), ...bends(SHIP_PUSH_AT, [1, ...SHIP_PUSH_AT.slice(1).map((at) => v[`shipThrottle${at}`]!)], 5));
+        // a part of the engines is about half of them, and the nose never points far off the way it is going
+        misses.push(Math.max(0, Math.abs(v.shipFew! - 0.5) - 0.1) / 0.02, ...SHIP_AT.slice(1).map((at) => Math.max(0, Math.abs(v[`raise${at}`]!) - 45) / 3));
         mark("ship bends");
         if (facts.orbit) {
           const got = orbitOf(end.state);
