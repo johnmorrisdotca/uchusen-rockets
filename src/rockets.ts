@@ -76,6 +76,18 @@ import { HTV_X_VARIANTS } from "./data/htvx.ts";
 import { ATV_VARIANTS } from "./data/atv.ts";
 import { CYGNUS_VARIANTS } from "./data/cygnus.ts";
 import { DREAM_CHASER_VARIANTS } from "./data/dreamchaser.ts";
+import { SHENZHOU_VARIANTS } from "./data/shenzhou.ts";
+import { TIANZHOU_VARIANTS } from "./data/tianzhou.ts";
+import { X_37B_VARIANTS } from "./data/x37b.ts";
+import { BURAN_VARIANTS, ENERGIA_BURAN } from "./data/buran.ts";
+import { SURVEYOR_VARIANTS } from "./data/surveyor.ts";
+import { LUNA_9_VARIANTS } from "./data/luna9.ts";
+import { LUNOKHOD_1_VARIANTS } from "./data/lunokhod.ts";
+import { CHANGE_5_VARIANTS } from "./data/change5.ts";
+import { VIKRAM_VARIANTS } from "./data/vikram.ts";
+import { SLIM_VARIANTS } from "./data/slim.ts";
+import { BLUE_MOON_MARK_1_VARIANTS } from "./data/bluemoon.ts";
+import { STARSHIP_HLS_VARIANTS } from "./data/starshiphls.ts";
 import { VANGUARD_VARIANTS } from "./data/vanguard.ts";
 import { SPUTNIK_VARIANTS } from "./data/sputnik.ts";
 import { HUBBLE_VARIANTS } from "./data/hubble.ts";
@@ -176,7 +188,7 @@ export interface PlannedRocket {
 }
 
 /** Craft that fly in space: seen from any side, from straight above or below. Everything else stands on the ground or the sea, and keeps the ground in view. */
-const IN_SPACE = new Set(["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "roman", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "explorer-1", "vanguard-1", "skylab", "mir", "sputnik-1", "tiangong-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser"]);
+const IN_SPACE = new Set(["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "roman", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "explorer-1", "vanguard-1", "skylab", "mir", "sputnik-1", "tiangong-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "shenzhou", "tianzhou", "x-37b", "buran", "surveyor", "luna-9", "lunokhod-1", "change-5", "vikram", "slim", "blue-moon-mark-1", "starship-hls"]);
 
 /**
  * Whether a craft flies in space: the same ones that may be seen from straight above or below, including the fleet. A rocket or a place on the ground does not. On the compare page one of these stands on a marked plinth, so it is not read as a rocket on a pad.
@@ -235,7 +247,7 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   "atlas-lv-3b": { id: "atlas-lv-3b", name: "Atlas LV-3B (Mercury-Atlas)", status: "built", ...MADE_BY["atlas-lv-3b"], variants: ATLAS_LV_3B_VARIANTS, defaultVariant: "mercury" },
   "vostok-k": { id: "vostok-k", name: "Vostok-K", status: "built", ...MADE_BY["vostok-k"], variants: VOSTOK_K_VARIANTS, defaultVariant: "vostok-k" },
   proton: { id: "proton", name: "Proton-M", status: "built", ...MADE_BY["proton"], variants: PROTON_VARIANTS, defaultVariant: "breeze-m" },
-  energia: { id: "energia", name: "Energia", status: "built", ...MADE_BY["energia"], variants: ENERGIA_VARIANTS, defaultVariant: "energia" },
+  energia: { id: "energia", name: "Energia", status: "built", ...MADE_BY["energia"], variants: [...ENERGIA_VARIANTS, ENERGIA_BURAN], defaultVariant: "energia" },
   "long-march-2f": { id: "long-march-2f", name: "Long March 2F", status: "built", ...MADE_BY["long-march-2f"], variants: LONG_MARCH_2F_VARIANTS, defaultVariant: "cz-2f" },
   h2a: { id: "h2a", name: "H-IIA", status: "built", ...MADE_BY["h2a"], variants: H2A_VARIANTS, defaultVariant: "202" },
   h2b: { id: "h2b", name: "H-IIB", status: "built", ...MADE_BY["h2b"], variants: H2B_VARIANTS, defaultVariant: "h2b" },
@@ -289,6 +301,18 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   atv: { id: "atv", name: "ATV", status: "built", ...MADE_BY.atv, variants: ATV_VARIANTS, defaultVariant: "atv" },
   cygnus: { id: "cygnus", name: "Cygnus", status: "built", ...MADE_BY.cygnus, variants: CYGNUS_VARIANTS, defaultVariant: "cygnus" },
   "dream-chaser": { id: "dream-chaser", name: "Dream Chaser", status: "built", ...MADE_BY["dream-chaser"], variants: DREAM_CHASER_VARIANTS, defaultVariant: "dream-chaser" },
+  shenzhou: { id: "shenzhou", name: "Shenzhou 神舟", status: "built", ...MADE_BY.shenzhou, variants: SHENZHOU_VARIANTS, defaultVariant: "shenzhou" },
+  tianzhou: { id: "tianzhou", name: "Tianzhou 天舟", status: "built", ...MADE_BY.tianzhou, variants: TIANZHOU_VARIANTS, defaultVariant: "tianzhou" },
+  "x-37b": { id: "x-37b", name: "X-37B", status: "built", ...MADE_BY["x-37b"], variants: X_37B_VARIANTS, defaultVariant: "x-37b" },
+  buran: { id: "buran", name: "Buran", status: "built", ...MADE_BY.buran, variants: BURAN_VARIANTS, defaultVariant: "buran" },
+  surveyor: { id: "surveyor", name: "Surveyor", status: "built", ...MADE_BY.surveyor, variants: SURVEYOR_VARIANTS, defaultVariant: "surveyor" },
+  "luna-9": { id: "luna-9", name: "Luna 9", status: "built", ...MADE_BY["luna-9"], variants: LUNA_9_VARIANTS, defaultVariant: "luna-9" },
+  "lunokhod-1": { id: "lunokhod-1", name: "Lunokhod 1", status: "built", ...MADE_BY["lunokhod-1"], variants: LUNOKHOD_1_VARIANTS, defaultVariant: "lunokhod-1" },
+  "change-5": { id: "change-5", name: "Chang'e 5 嫦娥5号", status: "built", ...MADE_BY["change-5"], variants: CHANGE_5_VARIANTS, defaultVariant: "change-5" },
+  vikram: { id: "vikram", name: "Vikram, Chandrayaan-3", status: "built", ...MADE_BY.vikram, variants: VIKRAM_VARIANTS, defaultVariant: "vikram" },
+  slim: { id: "slim", name: "SLIM", status: "built", ...MADE_BY.slim, variants: SLIM_VARIANTS, defaultVariant: "slim" },
+  "blue-moon-mark-1": { id: "blue-moon-mark-1", name: "Blue Moon Mark 1", status: "built", ...MADE_BY["blue-moon-mark-1"], variants: BLUE_MOON_MARK_1_VARIANTS, defaultVariant: "blue-moon-mark-1" },
+  "starship-hls": { id: "starship-hls", name: "Starship HLS", status: "built", ...MADE_BY["starship-hls"], variants: STARSHIP_HLS_VARIANTS, defaultVariant: "starship-hls" },
   "sputnik-1": { id: "sputnik-1", name: "Sputnik 1", status: "built", ...MADE_BY["sputnik-1"], variants: SPUTNIK_VARIANTS, defaultVariant: "sputnik-1" },
   droneship: { id: "droneship", name: "Drone ships", status: "built", ...MADE_BY["droneship"], variants: DRONESHIP_VARIANTS, defaultVariant: "ocisly" },
   "recovery-ship": { id: "recovery-ship", name: "Recovery ships", status: "built", ...MADE_BY["recovery-ship"], variants: RECOVERY_SHIP_VARIANTS, defaultVariant: "bob" },
@@ -403,6 +427,7 @@ export const SLOT_NAMES: Readonly<Record<string, string>> = {
   orbiter: "Orbiter",
   "upper-stage": "Upper stage",
   "descent": "Descent stage",
+  lid: "Lid",
   "ascent": "Ascent stage",
   "csm": "Apollo command and service module",
   "docking-module": "Docking module",

@@ -46,12 +46,13 @@ test("the poster is one coloured sheet, with one scale line and the fleet band",
   assert.match(poster.svg, /SPX fleet, at 1\/\d+ the scale above/);
   assert.match(poster.svg, /#dad8d0/);
   assert.match(poster.svg, /#d17a3c/);
-  assert.match(poster.svg, /To add later: /);
   assert.deepEqual(poster.later, []);
-  assert.ok(poster.height > poster.width);
+  assert.doesNotMatch(poster.svg, /To add later/, "no empty list on the sheet");
+  // paper's shape, however many rockets there are
+  assert.ok(Math.abs(poster.height / poster.width - Math.SQRT2) < 0.01, `${poster.width} x ${poster.height}`);
   assert.deepEqual(poster.later, laterNames());
   const fitted = fitSheet(poster.width, poster.height, SHEETS.a1);
-  assert.equal(fitted.height, SHEETS.a1.long);
+  assert.ok(fitted.height > SHEETS.a1.long * 0.99 && fitted.width > SHEETS.a1.short * 0.99, "it fills an A1 sheet both ways");
 });
 
 test("a label carries the height and its unit, and the words that go with a figure stay for the card", () => {

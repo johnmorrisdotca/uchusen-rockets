@@ -1,4 +1,5 @@
 // The flight view's clock. A coast in orbit is hours long with nothing burning, so the clock runs through it fast on its own, easing in and out, and says so; the rest runs as it was flown. Pure: no DOM, no timers.
+import { craftOf } from "../flightpath/state.ts";
 import type { FlightPath, Track, Vehicle } from "../flightpath/types.ts";
 
 /** Seconds before liftoff that the view opens at. */
@@ -19,7 +20,7 @@ export interface Stretch {
   coast: boolean;
 }
 
-/** The flight of one craft laid out for watching. */
+/** The flight of one craft laid out for watching, with what the others do in the meantime. */
 export interface Timeline {
   from: number;
   to: number;
@@ -39,6 +40,16 @@ export const watched = (path: FlightPath): FlightPath => (path.tracks.booster ||
 
 /** The track of a craft: its own, or the stack's where the stages never parted. Undefined for a craft that is not followed. */
 export const trackOf = (path: FlightPath, craft: Vehicle): Track | undefined => path.tracks[craft] ?? (path.tracks.booster || path.tracks.ship ? undefined : path.tracks.stack);
+
+/** The tracks a craft flies along from the pad on: those of what carries it, and then its own. */
+export function tracksOf(path: FlightPath, craft: Vehicle): Track[] {
+  const out: Track[] = [];
+  for (let id: Vehicle | undefined = craft; id; id = craftOf(path, id)?.from) if (path.tracks[id]) out.unshift(path.tracks[id]!);
+  return out;
+}
+
+/** The craft that fly on their own at some time: none where the stages never parted. */
+export const flyers = (path: FlightPath): string[] => path.crafts.filter((one) => one.parted !== null).map((one) => one.id);
 
 /** When a craft's own path ends: with the stack's while it has none of its own. */
 export const endOf = (path: FlightPath, follow: Vehicle): number => {
@@ -65,11 +76,19 @@ export function coastsOf(track: Track): [from: number, to: number][] {
   return out;
 }
 
-/** Lays a craft's flight out for watching. Every event of its own is passed at the speed it was flown. */
-export function timelineOf(path: FlightPath, follow: Vehicle): Timeline {
+type Times = [from: number, to: number][];
+
+/** The times that are in both lists. */
+const shared = (a: Times, b: Times): Times => a.flatMap(([from, to]) => b.map(([start, end]): [number, number] => [Math.max(from, start), Math.min(to, end)])).filter(([from, to]) => to > from);
+
+/** The times at which nothing happens to a craft that is only looked at: before it separates, in its coasts, and once its end has been shown. */
+const idle = (path: FlightPath, craft: Vehicle): Times => [[Number.NEGATIVE_INFINITY, craftOf(path, craft)?.parted ?? Number.POSITIVE_INFINITY], ...coastsOf(path.tracks[craft] ?? path.tracks.stack), [endOf(path, craft) + RUN_OUT, Number.POSITIVE_INFINITY]];
+
+/** Lays a craft's flight out for watching. Its own events, and those of the `others` that are in sight, are passed at the speed they were flown. It ends no sooner than `least`. */
+export function timelineOf(path: FlightPath, follow: Vehicle, others: readonly Vehicle[] = [], least = 0): Timeline {
   const track = path.tracks[follow] ?? path.tracks.stack;
   const from = -LEAD_IN;
-  const to = endOf(path, follow) + RUN_OUT;
+  const to = Math.max(endOf(path, follow) + RUN_OUT, least);
   const stretches: Stretch[] = [];
   let at = from;
   let seen = 0;
@@ -80,8 +99,8 @@ export function timelineOf(path: FlightPath, follow: Vehicle): Timeline {
     seen += watch;
     at = until;
   };
-  const own = path.events.filter((event) => event.vehicle === follow).map((event) => event.t);
-  for (const [start, end] of coastsOf(track)) {
+  const own = path.events.filter((event) => event.vehicle === follow || others.includes(event.vehicle)).map((event) => event.t);
+  for (const [start, end] of others.reduce((times, craft) => shared(times, idle(path, craft)), coastsOf(track) as Times)) {
     const knots = [start, ...own.filter((t) => t > start && t < end), end];
     for (let i = 1; i < knots.length; i++) {
       if (knots[i]! - knots[i - 1]! < LEAST_COAST) continue;

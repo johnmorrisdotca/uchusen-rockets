@@ -1,12 +1,12 @@
 // What a rocket leaves from and comes back to: Starbase's tower with arms that close, its mount and tanks and the other tower, a plain stand for other pads, and the drone ship.
 import { Group, Mesh, type Object3D } from "three";
-import { DRONESHIP_BUILDS } from "../model/landing.ts";
 import type { Piece } from "../model/pieces.ts";
 import { STARBASE_BUILDS } from "../model/starbase.ts";
 import { TOWER_BUILDS, TOWER_X } from "../model/tower.ts";
 import { drawn, drop, painted, type Wardrobe } from "./craft.ts";
 import { FROM_TOWER_1 } from "./ground.ts";
 import { RAD } from "./place.ts";
+import type { LandingShip } from "./vehicles.ts";
 
 /** The rails a craft hangs on stand this far over the arms' own height 0. */
 const RAILS = 3.15;
@@ -138,17 +138,13 @@ export function stand(wardrobe: Wardrobe, top: number): Group {
   return drawn(pieces, wardrobe).group;
 }
 
-/** How deep the drone ship lies in the water, and so how high its deck is over the sea: its feet stand where the path ends. */
-const DRAFT = 3;
-const SHIP = DRONESHIP_BUILDS[0]!.parts.find((part) => part.slot === "deck")!;
-export const DECK = SHIP.height - DRAFT;
-/** Where the camera on it stands: at one end, over the wall that keeps the flames off, in the ship's own metres. */
-export const ON_DECK = [37.6, DECK + 5.6, 11] as const;
+/** Where the camera on the drone ship stands: at one end, over the wall that keeps the flames off, in metres from the middle of its deck. */
+export const ON_DECK = [37.6, 5.6, 11] as const;
 
 /** The drone ship, with no name or mark, its own height 0 at the waterline. */
-export function droneShip(wardrobe: Wardrobe): Group {
-  const { group } = drawn(SHIP.pieces(), wardrobe);
-  group.position.y = -DRAFT;
+export function droneShip(wardrobe: Wardrobe, { pieces, draft }: LandingShip): Group {
+  const { group } = drawn(pieces, wardrobe);
+  group.position.y = -draft;
   const afloat = new Group();
   afloat.add(group);
   return afloat;

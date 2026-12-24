@@ -301,3 +301,8 @@ body.demo main > header [data-help-switch] { display: none; }
 }
 /* the flag in the hero sits at the bottom left: the folded ship picker lies across the stage's top */
 uchusen-rocket#hero::part(flag) { top: auto; bottom: 0.5rem; }
+/* the line about the painted Earth's air lies in front of the rocket, and the flag above it: two lines deep on a narrow phone */
+.air-line { display: none; position: absolute; left: 8px; bottom: 6px; max-width: calc(100% - 16px); margin: 0; padding: 2px 6px; border-radius: 4px; background: #0b0e14b3; color: #dfe6f2; font: 11px/1.3 system-ui, sans-serif; pointer-events: none; }
+.earth-back:has(chikyu-earth-realistic):not([hidden]) ~ .air-line { display: block; }
+.earth-back:has(chikyu-earth-realistic):not([hidden]) ~ uchusen-rocket#hero::part(flag) { bottom: 2.1rem; }
+@media (max-width: 480px) { .earth-back:has(chikyu-earth-realistic):not([hidden]) ~ uchusen-rocket#hero::part(flag) { bottom: 2.9rem; } }

@@ -42,7 +42,7 @@ const downrange = (heading: number) => (here: Here): Vec3 => {
 const toAir = (here: Here): Vec3 => here.along;
 const toEarth = (here: Here): Vec3 => scale(here.up, -1);
 
-export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fitted = {}): { packed: PackedFlight; fitted: Fitted; kept: Record<string, number> } {
+export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fitted = {}, held?: FlightPath): { packed: PackedFlight; fitted: Fitted; kept: Record<string, number> } {
   const read = readingsOf(facts);
   const { climb } = facts;
   const climbFacts: ClimbFacts = {
@@ -59,6 +59,7 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
   // with no readings of its own, its ways down start from the other flight's too
   const from: Fitted = { ...like, ...(facts.readings ? { back: undefined, descent: undefined } : {}), ...last };
   fitted.climb ??= fitClimb({ ...climbFacts, ...(from.climb ? { from: from.climb } : {}) });
+  if (climb.shipCutoff !== undefined && fitted.climb.shipPush === undefined) fitted.climb = fitClimb({ ...climbFacts, from: fitted.climb }, true);
   const up = fitted.climb;
   const stack: State[] = [];
   const { state: parting, control, leanEnd } = flyStack(climbFacts, up, 1, (one) => stack.push(one));
@@ -85,7 +86,7 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
 
   if (facts.back) {
     const { ending, ...rest } = facts.back;
-    const back: ReturnFacts = { ...rest, ...(from.back ? { from: from.back } : {}), start: parting, heading, elevation: (90 - leanEnd) * RAD, readings: read.booster.filter(([t]) => t > climb.staging + 1 && t <= (rest.lost?.t ?? rest.landing.end)), ...(log ? { log: `${log} booster` } : {}) };
+    const back: ReturnFacts = { ...rest, ...(from.back ? { from: from.back } : {}), ...(held ? { held } : {}), start: parting, heading, elevation: (90 - leanEnd) * RAD, readings: read.booster.filter(([t]) => t > climb.staging + 1 && t <= (rest.lost?.t ?? rest.landing.end)), ...(log ? { log: `${log} booster` } : {}) };
     fitted.back ??= fitReturn(back);
     const v = fitted.back;
     const states: State[] = [parting];
@@ -93,6 +94,7 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
     tracks.booster = { pivot: climb.booster.pivot, ending, basis: basisOf(facts, read, "b"), engines: facts.engines.b ?? [], legs: pack("booster", [{ kind: "flown", states, control: flown.control, belly: steadied(flown.control.nose, heading) }]) };
   }
 
+  const upTo = facts.inOrbit;
   if (climb.shipCutoff !== undefined) {
     const start = shipOnStack(climb, parting, control.nose(hereAt(parting)));
     const rising: State[] = [start];
@@ -107,6 +109,13 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
         legs.push({ kind: "flown", states, control, belly: downrange(heading) });
       }
       tracks.ship = { pivot: climb.ship.pivot, ending: "lost", basis: basisOf(facts, read, "s"), engines: facts.engines.s ?? [], legs: pack("ship", legs) };
+    }
+    if (upTo) {
+      const states = [ship.state];
+      const coasting: Control = { ...ship.control, thrust: () => 0 };
+      fly(ship.state, upTo, 2, coasting, (one) => states.push(one));
+      legs.push({ kind: "flown", states, control: coasting, belly: downrange(heading) });
+      tracks.ship = { pivot: climb.ship.pivot, ending: "orbit", basis: basisOf(facts, read, "s"), engines: facts.engines.s ?? [], legs: pack("ship", legs) };
     }
     if (facts.descent) {
       const { ending, ...rest } = facts.descent;
@@ -143,6 +152,7 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
     id: facts.id,
     liftoff: facts.liftoffAt,
     shipOnStack: climb.booster.length - climb.booster.pivot + climb.ship.pivot,
+    ...(facts.crafts ? { crafts: facts.crafts } : {}),
     within: null,
     sources,
     events: [...facts.events].sort((a, b) => a[1] - b[1]).map(([id, t, vehicle, basis, source, planned]): PackedFlight["events"][number] => (planned === undefined ? [id, NAMES[id]!, t, vehicle, basis, sources.indexOf(source)] : [id, NAMES[id]!, t, vehicle, basis, sources.indexOf(source), planned])),

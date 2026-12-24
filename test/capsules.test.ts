@@ -15,6 +15,9 @@ const CRAFT: readonly [keyof typeof ROCKETS, number, number, number, number, str
   ["atv", 9.794, 4.48, 22.281, 10.3, "europe"],
   ["cygnus", 6.39, 3.05, 10.72, 6.39, "northrop-grumman"],
   ["dream-chaser", 13.71, 4.57, 4.57, 13.71, "sierra"],
+  ["shenzhou", 9, 2.8, 17, 9, "china"],
+  ["tianzhou", 10.6, 3.35, 14.9, 10.6, "china"],
+  ["x-37b", 8.92, 4.55, 4.55, 8.92, "boeing"],
 ];
 
 for (const [id, height, width, span, top, maker] of CRAFT) {
@@ -34,11 +37,28 @@ for (const [id, height, width, span, top, maker] of CRAFT) {
 }
 
 test("some carry crews and the others carry cargo", () => {
-  for (const id of ["orion", "starliner", "soyuz-ms"] as const) assert.ok(ROCKETS[id].tags.includes("crew-capsule"), id);
-  for (const id of ["progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser"] as const) {
+  for (const id of ["orion", "starliner", "soyuz-ms", "shenzhou"] as const) assert.ok(ROCKETS[id].tags.includes("crew-capsule"), id);
+  for (const id of ["progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "tianzhou", "x-37b"] as const) {
     assert.ok(ROCKETS[id].tags.includes("spacecraft"), id);
     assert.equal(ROCKETS[id].tags.includes("crew-capsule"), false, id);
   }
   assert.ok(partnersOf("orion").length > 20, "NASA and ESA's Member States");
   assert.equal(variantOf("dream-chaser", "dream-chaser")?.firstFlight.value, null);
+});
+
+test("Buran: the sizes of its sources, alone and on Energia's empty side", () => {
+  const alone = build({ rocket: "buran" });
+  const box = alone.boundsOf("together");
+  assert.ok(Math.abs(box.max[1] - 36.37) < 0.05 && Math.abs(box.min[1]) < 0.05, `${box.min[1]} to ${box.max[1]}`);
+  assert.ok(Math.abs(box.max[0] - box.min[0] - 23.92) < 0.05);
+  assert.ok(box.min[2] < -10, "its tail fin is to the rear, as the Shuttle's orbiter has it");
+  assert.ok(ROCKETS.buran.tags.includes("shuttle"));
+  const stack = build({ rocket: "energia", variant: "buran" });
+  assert.deepEqual(stack.parts.map((part) => part.slot), ["first-stage", "orbiter", "booster-1", "booster-2", "booster-3", "booster-4"]);
+  assert.equal(stack.parts[1]?.record.painted?.file, alone.parts[0]?.record.painted?.file);
+  const whole = stack.boundsOf("together");
+  assert.ok(Math.abs(whole.max[1] - 58.765) < 0.05 && whole.min[1] > -0.1);
+  assert.ok(whole.min[2] < -18 && whole.max[2] < 6, `${whole.min[2]} to ${whole.max[2]}`);
+  assert.deepEqual(build({ rocket: "energia", variant: "buran", form: "space" }).parts.map((part) => part.slot), ["orbiter"]);
+  assert.equal(build({ rocket: "energia" }).parts.length, 5);
 });

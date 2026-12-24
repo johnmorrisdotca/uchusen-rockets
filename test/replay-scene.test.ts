@@ -9,7 +9,7 @@ import { drawn, drop, moves, painted, turnParts, Wardrobe } from "../src/replay/
 import { Cloud, EntryGlow, Plume, Wisps } from "../src/replay/effects.ts";
 import { FROM_TOWER_1, NEAR_REACH, padMap, siteOf } from "../src/replay/ground.ts";
 import { poseAt } from "../src/replay/pose.ts";
-import { DECK, droneShip, LaunchTower, ON_DECK, stand, tanks } from "../src/replay/site.ts";
+import { droneShip, LaunchTower, ON_DECK, stand, tanks } from "../src/replay/site.ts";
 import { Sky, wrapEarth } from "../src/replay/sky.ts";
 import { Stars, Way } from "../src/replay/track.ts";
 import { type CraftDraw, loadRocket } from "../src/replay/vehicles.ts";
@@ -336,7 +336,8 @@ describe("the craft", () => {
     const wardrobe = new Wardrobe(4, false);
     const { group, movers } = drawn(draw.pieces, wardrobe, draw.tiled);
     const { min, max } = boxOf(group);
-    near(max.y, draw.height, draw.height * 0.03, "the top");
+    near(max.y, draw.sheds?.height ?? draw.height, draw.height * 0.03, "the top");
+    for (const pieces of draw.sheds?.pieces ?? []) near(boxOf(drawn(pieces, wardrobe, false).group).max.y, draw.height, draw.height * 0.03, "the top with its shells on");
     // a nozzle may stand down into what is under it
     assert.ok(min.y > -5 && min.y < 1, `the foot is at ${min.y}`);
     for (const { geometry } of meshesOf(group)) assert.ok(geometry.getAttribute("position").array.every(Number.isFinite));
@@ -475,17 +476,18 @@ describe("the pads", () => {
   });
 
   test("the drone ship floats with its deck where a stage lands, and its camera stands over it", () => {
-    const ship = droneShip(new Wardrobe(4, false));
+    const { deck } = falcon.lands!;
+    const ship = droneShip(new Wardrobe(4, false), falcon.lands!);
     const { min, max } = boxOf(ship);
     assert.ok(min.y < -1, "part of it is under water");
-    assert.ok(DECK > 3 && DECK < max.y);
+    assert.ok(deck > 3 && deck < max.y);
     const [x, y, z] = ON_DECK;
     assert.ok(x < max.x && x > min.x && z < max.z && z > min.z, "the camera is on board");
-    assert.ok(y > DECK + 2);
+    assert.ok(y > 2);
     // where the stage stands it is flat, at that height
     for (const [across, along] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]] as const) {
       const [hit] = new Raycaster(new Vector3(across, 60, along), new Vector3(0, -1, 0)).intersectObject(ship);
-      near(hit!.point.y, DECK, 0.1, `the deck at ${across}, ${along}`);
+      near(hit!.point.y, deck, 0.1, `the deck at ${across}, ${along}`);
     }
   });
 

@@ -79,7 +79,7 @@ const nearTo = (longitude: number, middle: number) => longitude + 360 * Math.rou
 function sheet(facts: FlightFacts, path: FlightPath): string {
   const read = readingsOf(facts);
   const state = emptyState();
-  const crafts = (["stack", "booster", "ship"] as const).filter((one) => path.tracks[one]);
+  const crafts = ["stack", "booster", "ship"].filter((one) => path.tracks[one]);
   const span = (vehicle: Vehicle): readonly [number, number] => {
     const { t } = path.tracks[vehicle]!;
     return [t[0]!, t.at(-1)!];

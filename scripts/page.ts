@@ -21,6 +21,7 @@ const TITLES = {
   "compare.html": ["Uchusen Rockets 宇宙船: compare craft", "Rockets, spacecraft and SPX fleet ships side by side in one 3D view, each at its true size, with the Earth behind them."],
   "journey.html": ["Uchusen Rockets 宇宙船: journey mode", "Fly a real rocket or a ship of the SPX fleet from the Earth to the Moon or a planet: launch windows from real positions, the burns, the flip and live figures during the trip."],
   "replay.html": ["Uchusen Rockets 宇宙船: watch a real flight", "Pick a real Starship flight and watch it from launch, around the Earth and back to landing, with the height, speed and engines at every second."],
+  "land.html": ["Uchusen Rockets 宇宙船: land it yourself", "Fly the last part of a real landing by hand, in the browser, and get a score: a Falcon 9 down onto its drone ship, or Super Heavy or Starship into the arms of the launch tower."],
   "poster.html": ["Uchusen Rockets 宇宙船: Rockets of the World", "Every built craft at one true scale, with the SPX ships in their own row. Zoom in or print it."],
   "beam.html": ["Uchusen Rockets 宇宙船: tractor beam", "A soft cone from a drone to the part it carries, in the painted look, the line look, and as a dotted line when motion is reduced."],
   "swarm.html": ["Uchusen Rockets 宇宙船: drone swarm", "Boxes represent the drones. They fly outside the hull and move in on the final leg, at the busiest moment of the build."],
@@ -39,6 +40,7 @@ const WHAT: Record<string, PageName> = {
   "compare.html": { en: "compare craft", ja: "機体をくらべる", jaDescription: "ロケット、宇宙船、SPX 艦隊の船を、本当の大きさで横に並べて、地球を背にした 3D で見くらべます。" },
   "journey.html": { en: "journey mode", ja: "旅のモード", jaDescription: "本物のロケットや SPX 艦隊の船で、地球から月や惑星へ飛びます。実際の位置から出発の時期を決め、噴射、向きの反転、飛行中の数値を見られます。" },
   "replay.html": { en: "watch a real flight", ja: "実際の飛行を見る", jaDescription: "実際のスターシップの飛行を選び、打ち上げから地球のまわりを経て、着陸までを見られます。高さ、速さ、動いているエンジンの数も出ます。" },
+  "land.html": { en: "land it yourself", ja: "自分で着陸させる", jaDescription: "実際の着陸の最後の部分を、ブラウザーで自分で操縦して、点数に挑戦できます。ファルコン9をドローン船に、スーパーヘビーやスターシップをタワーのアームに降ろします。" },
   "poster.html": { en: "Rockets of the World", ja: "世界のロケット", jaDescription: "作られたすべての機体を同じ縮尺で並べ、SPX の船は別の列に置いたポスターです。印刷も拡大もできます。" },
   "beam.html": { en: "tractor beam", ja: "トラクタービーム", jaDescription: "ドローンから運ぶ部品へのびるやわらかい光の円すいを、彩色、線の絵、動きを減らす設定の点線で見せます。" },
   "swarm.html": { en: "drone swarm", ja: "ドローンの群れ", jaDescription: "箱がドローンの代わりです。船体の外を飛び、組み立てがいちばん忙しいときに最後の区間で近づきます。" },
@@ -94,7 +96,7 @@ export function pageBar(file: string): string {
 }
 
 /** The pages with a side panel, which get the Wide toggle at the end of the page bar. The choice is kept in the address and on the device. */
-const WIDE_PAGES: readonly string[] = ["index.html", "fleet-db.html", "yard.html", "journey.html", "replay.html", "builder.html", "embed-page.html"];
+const WIDE_PAGES: readonly string[] = ["index.html", "fleet-db.html", "yard.html", "journey.html", "replay.html", "land.html", "builder.html", "embed-page.html"];
 const WIDE_TOGGLE = `<kazoku-wide-toggle address storage="johnmorrisdotca.wide" data-testid="wide"></kazoku-wide-toggle>`;
 
 /** The page's text with the family's blocks put in where its comments say. */

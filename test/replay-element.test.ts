@@ -2,6 +2,7 @@
 import { strict as assert } from "node:assert";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { FLIGHT_PATHS, loadFlightPath } from "../src/flightpath/catalogue.ts";
+import { UNMOVED } from "../src/replay/cameras.ts";
 import type { ReplayState, UchusenReplay } from "../src/replay/element.ts";
 import { eventName, timeText, WORDS } from "../src/replay/words.ts";
 import { type PageNode, page, until } from "./stage.ts";
@@ -19,6 +20,8 @@ interface Seen {
   /** A part of the element, by its class names. */
   part: (...names: string[]) => PageNode;
   parts: (...names: string[]) => PageNode[];
+  /** The name tag of a craft. */
+  tag: (craft: string) => PageNode;
   range: PageNode & { value: string };
   /** The read-outs: height, speed, distance and engines. */
   numbers: () => string[];
@@ -44,6 +47,7 @@ async function open(attributes: Record<string, string> = {}, into: PageNode = pa
     told,
     part: (...names) => root.all(...names)[0]!,
     parts: (...names) => root.all(...names),
+    tag: (craft) => root.all("mark").find((one) => one.getAttribute("data-craft") === craft)!,
     range,
     numbers: () => root.all("read")[0]!.children.filter((one) => one.tagName === "dd").slice(1).map((one) => one.textContent),
     key: (key, held = {}) => {
@@ -90,7 +94,7 @@ describe("a flight on the page", () => {
     assert.equal(range.getAttribute("aria-label"), WORDS.en.bar);
     assert.equal(range.getAttribute("aria-valuetext"), `T+0:00, ${eventName(path.events.find((one) => one.id === "liftoff")!, "en")}`);
     const last = told.at(-1)!;
-    assert.deepEqual({ ...last, t: 0 }, { flight: newest.id, ready: true, playing: false, ended: false, t: 0, passed: "liftoff", follow: "ship", camera: "chase", hurry: true, speed: 1, flat: true });
+    assert.deepEqual({ ...last, t: 0 }, { flight: newest.id, ready: true, playing: false, ended: false, t: 0, passed: "liftoff", follow: "ship", second: null, camera: "chase", hullCamera: null, secondCamera: "chase", secondHullCamera: null, inset: true, insetSize: "small", insetSide: "right", view: UNMOVED, moved: false, secondView: UNMOVED, secondMoved: false, hurry: true, speed: 1, flat: true });
     assert.deepEqual(replay.cost, { calls: 0, triangles: 0, geometries: 0, textures: 0 });
     // standing still it asks for nothing
     assert.equal(run(1), 0);
@@ -121,14 +125,15 @@ describe("a flight on the page", () => {
     assert.equal(replay.time, replay.start, "not before the start");
   });
 
-  test("a rocket whose upper stage has no path is followed by its first stage", async () => {
-    const { replay, part, parts } = await open({ flight: "falcon-9-starlink-2019", follow: "ship" });
+  test("names the craft as the flight has them, and none of a rocket whose stages never separated", async () => {
+    const { replay } = await open({ flight: "falcon-9-starlink-2019", follow: "booster" });
     assert.equal(replay.follow, "booster");
-    assert.equal(parts("mark", "booster")[0]!.textContent, WORDS.en.stage);
+    assert.deepEqual(replay.crafts.map(({ id, name, ending }) => [id, name, ending]), [["ship", "Second stage", "orbit"], ["booster", "First stage", "landed"]]);
+    replay.setAttribute("lang", "ja");
+    assert.deepEqual(replay.crafts.map(({ name }) => name), ["第2段", "第1段"]);
     replay.setAttribute("flight", "starship-flight-1");
     await until(() => replay.liftoff !== null, "the other flight");
-    assert.equal(replay.follow, "ship");
-    assert.equal(part("mark", "ship").textContent, WORDS.en.stack);
+    assert.deepEqual([replay.follow, replay.crafts], ["ship", []]);
   });
 
   test("a flight that does not come is told, and the next one is shown", async () => {
@@ -204,8 +209,12 @@ describe("playing", () => {
     const count = told.length;
     replay.pause();
     replay.seek(100);
-    replay.look({ yaw: 5 });
     assert.equal(told.length, count);
+    // each turn of the view is told, and one that changes nothing is not
+    replay.look({ yaw: 5 });
+    replay.look({ yaw: 6 });
+    replay.look({ yaw: 6 });
+    assert.deepEqual([told.length, told.at(-1)!.moved, told.at(-1)!.view.yaw], [count + 2, true, 6]);
   });
 
   test("asks for no frames in a hidden tab, out of sight or at the end, and goes on where it was", async () => {
@@ -293,7 +302,7 @@ describe("the time bar", () => {
       near(at, 100, 0.01, `${id} to the end`);
       const own = path.events.filter((one) => one.vehicle === "stack" || one.vehicle === replay.follow);
       const ticks = parts("ticks")[0]!.children;
-      assert.deepEqual(ticks.filter((one) => one.tagName === "i").map((one) => one.title), own.map((one) => eventName(one, "en")));
+      assert.deepEqual(ticks.filter((one) => one.tagName === "i" && one.className !== "other").map((one) => one.title), own.map((one) => eventName(one, "en")));
       const labels = ticks.filter((one) => one.tagName === "span").map((one) => percent(one));
       assert.ok(labels.length > 2);
       for (const [i, x] of labels.entries()) assert.ok(x <= 97 && (!i || x - labels[i - 1]! >= 8.49), `${id}: ${labels}`);
@@ -380,7 +389,7 @@ describe("the words", () => {
       assert.deepEqual(terms(), [words.time, words.height, words.speed, words.away, words.engines]);
       assert.equal(range.getAttribute("aria-label"), words.bar);
       assert.equal(part("said").textContent, words.flat);
-      assert.equal(parts("mark", "booster")[0]!.textContent, words.booster);
+      assert.deepEqual(parts("mark").filter((one) => one.tagName === "button").map((one) => one.children[1]!.textContent), language === "ja" ? ["宇宙船", "ブースター"] : ["Ship", "Booster"]);
       assert.match(numbers()[3]!, language === "ja" ? /^33基のうち\d+基$/ : /^\d+ of 33$/);
       assert.ok([words.recorded, words.planned, words.calculated].includes(part("kind").textContent as never));
     }
@@ -404,7 +413,7 @@ describe("the words", () => {
 
 describe("the flat map", () => {
   test("draws the way already flown over the whole way, and marks each craft where it is", async () => {
-    const { replay, part, parts } = await open({ flight: "starship-flight-5" });
+    const { replay, part, parts, tag } = await open({ flight: "starship-flight-5" });
     const path = await loadFlightPath("starship-flight-5");
     const map = part("flat");
     const flown = () => part("way", "ship", "flown").getAttribute("d")!;
@@ -415,12 +424,12 @@ describe("the flat map", () => {
     const early = count(flown());
     const box = map.getAttribute("viewBox")!.split(" ").map(Number);
     assert.equal(box.length, 4);
-    assert.equal(part("mark", "booster").hidden, true, "one mark while they are one");
+    assert.equal(tag("booster").hidden, true, "one mark while they are one");
     replay.seek(path.parted + 60);
     page.frame();
-    assert.equal(part("mark", "ship").hidden, false);
-    assert.equal(part("mark", "booster").hidden, false);
-    const [, x, y] = /translate\(([\d.]+)px, ([\d.]+)px\)/.exec(part("mark", "ship").style.transform!)!;
+    assert.equal(tag("ship").hidden, false);
+    assert.equal(tag("booster").hidden, false);
+    const [, x, y] = /translate\(([\d.]+)px, ([\d.]+)px\)/.exec(tag("ship").style.transform!)!;
     assert.ok(Number(x) >= 0 && Number(x) <= 800 && Number(y) >= 0 && Number(y) <= 400, `${x}, ${y}`);
     replay.seek(replay.end);
     page.frame();
@@ -433,8 +442,8 @@ describe("the flat map", () => {
   });
 
   test("marks the place where a craft was lost", async () => {
-    const { replay, part } = await open({ flight: "starship-flight-15", follow: "booster" });
-    const mark = part("mark", "booster");
+    const { replay, tag } = await open({ flight: "starship-flight-15", follow: "booster" });
+    const mark = tag("booster");
     replay.seek(replay.end - 5);
     page.frame();
     assert.equal(mark.classList.contains("lost"), false);

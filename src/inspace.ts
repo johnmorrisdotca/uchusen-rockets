@@ -4,6 +4,7 @@
 const SPACE: Readonly<Record<string, readonly string[]>> = {
   starship: ["ship"],
   "space-shuttle": ["orbiter"],
+  energia: ["orbiter"],
   "saturn-v": ["third-stage", "adapter", "service-module", "capsule"],
   sls: ["upper-stage", "service-module", "capsule"],
   "falcon-9": ["second-stage", "fairing", "trunk", "capsule"],

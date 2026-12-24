@@ -4,16 +4,15 @@ import { test } from "./base.ts";
 
 const URL = "/uchusen-rockets/poster.html";
 
-test("the poster shows the rockets, the fleet and what is still to add, and the zoom changes the picture", async ({ page }) => {
+test("the poster shows the rockets and the fleet, and the zoom changes the picture", async ({ page }) => {
   await page.goto(URL);
   const poster = page.getByTestId("poster");
   await expect(poster).toContainText("Saturn V");
   await expect(poster).toContainText("SPX-207");
-  await expect(poster).toContainText("To add later");
   await expect(poster).toContainText("Ariane 6");
   await expect(poster).toContainText("Atlas V");
   await expect(poster).toContainText("Delta IV Heavy");
-  await expect(poster).not.toContainText("To add later: Ariane");
+  await expect(poster).not.toContainText("To add later");
   await expect(poster).toContainText("H3");
   await expect(poster).toContainText("Long March 5");
   await expect(poster).toContainText("Mercury-Redstone");

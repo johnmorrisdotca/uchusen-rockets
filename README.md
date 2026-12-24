@@ -262,6 +262,7 @@ Each guide has a Japanese version in [docs/guides/ja](docs/guides/ja).
 | [Build a rocket from parts](docs/guides/build-from-parts.md) · [日本語](docs/guides/ja/build-from-parts.md) | Part records, the fit check, `build`, the builder<br>部品の記録、組み合わせの確認、`build`、ビルダー |
 | [Lit engines and flights](docs/guides/engines-and-flights.md) · [日本語](docs/guides/ja/engines-and-flights.md) | Engines at full thrust, flights, and which figures are sourced<br>全推力のエンジン、飛行、出典があるもの |
 | [Watch a real flight](docs/guides/watch-a-real-flight.md) · [日本語](docs/guides/ja/watch-a-real-flight.md) | `<uchusen-replay>`: Starship and Falcon 9 flights in 3D, from the launch to the landing<br>`<uchusen-replay>`：スターシップとファルコン9の飛行を、打ち上げから着陸まで3Dで表示 |
+| [Land a rocket by hand](docs/guides/land-by-hand.md) · [日本語](docs/guides/ja/land-by-hand.md) | `<uchusen-land>`: fly the last part of a real landing and get a score<br>`<uchusen-land>`：実際の着陸の最後の部分を自分で操縦して、点数に挑戦する |
 | [Flight paths](docs/guides/flight-paths.md) · [日本語](docs/guides/ja/flight-paths.md) | Where the booster and the ship were at any second of each Starship flight: position, height, speed and attitude<br>スターシップの各飛行で、ブースターと宇宙船がどの秒にどこにいたか：位置、高さ、速さ、姿勢 |
 | [Rockets to scale](docs/guides/scale-lineups.md) · [日本語](docs/guides/ja/scale-lineups.md) | `<uchusen-lineup>` and `lineupSvg`<br>`<uchusen-lineup>` と `lineupSvg` |
 | [Printable sheets for children](docs/guides/printable-sheets.md) · [日本語](docs/guides/ja/printable-sheets.md) | A rocket to colour, one to cut out and stand up, and a to-scale line-up beside a person and a building, on A4 or US Letter, in English, Japanese and French<br>色を塗るロケット、切り抜いて立てるロケット、人と建物を添えた同じ縮尺の並び。A4 か US レター、英語、日本語、フランス語 |
@@ -282,7 +283,7 @@ Each guide has a Japanese version in [docs/guides/ja](docs/guides/ja).
 
 ## How to cite / 引用方法
 
-> Morris, J. (2026). *Uchusen Rockets* (version 0.47.0) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
+> Morris, J. (2026). *Uchusen Rockets* (version 0.48.0) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
 
 
 

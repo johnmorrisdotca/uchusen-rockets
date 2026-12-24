@@ -12,10 +12,8 @@ const FLAT: Lacks = {
   roll: "a flat picture has no roll",
   "key-turn": "a flat picture has no turn",
 };
-const FOLLOWS = "the camera follows the craft, so it stays in the middle and upright";
-const FLIGHT: Lacks = { roll: FOLLOWS, "wheel-pan": FOLLOWS, "ctrl-drag-pan": FOLLOWS, "space-drag-pan": FOLLOWS, "middle-drag-pan": FOLLOWS, "right-drag-pan": FOLLOWS, "touch-pan": FOLLOWS, picture: FOLLOWS };
 
-const VIEWS: readonly { name: string; page: string; view: string; controls: string; picture?: string; lacks?: Lacks; height?: number }[] = [
+const VIEWS: readonly { name: string; page: string; view: string; controls: string; picture?: string; lacks?: Lacks; height?: number; immersive?: boolean }[] = [
   { name: "the rocket", page: "index.html?picker=off", view: "#hero", controls: "#view-bar" },
   // The record's own ship is Hanabusa, whose painted build takes seconds a frame in software GL: the check takes a picture for each of its 13 gestures and ran out of its four minutes on a runner
   // (MODULES-905). The hands are the page's, not the ship's, so the check is made on the lightest ship of the record.
@@ -28,7 +26,7 @@ const VIEWS: readonly { name: string; page: string; view: string; controls: stri
   // The middle of this drawing is one flat colour. At the check's zoom a photograph of that middle cannot see a pan, though the controls still have to move.
   { name: "the compare line-up", page: "compare.html?layout=lineup&picker=off&turn=0", view: "#cmp-view", controls: "#cmp-bar", lacks: { ...FLAT, picture: "the middle of this drawing is one flat colour, so a photograph cannot see a pan" } },
   { name: "the journey", page: "journey.html", view: ".jr-stage", controls: "kazoku-view-controls", lacks: FLAT },
-  { name: "the flight view", page: "replay.html?camera=map&t=100&play=0", view: "#replay", controls: "#view-bar", lacks: FLIGHT },
+  { name: "the flight view", page: "replay.html?camera=map&t=100&play=0", view: "#replay", controls: "#view-bar", immersive: true },
   { name: "the poster", page: "poster.html", view: "#poster-stage", controls: "kazoku-view-controls", lacks: FLAT },
   { name: "the drone swarm map", page: "swarm.html", view: "#swarm-stage", controls: "kazoku-view-controls", lacks: FLAT },
   { name: "the tractor beam pictures", page: "beam.html", view: "#beam-stage", controls: "kazoku-view-controls", lacks: FLAT },
@@ -46,7 +44,7 @@ for (const one of VIEWS) {
     await page.locator(one.view).scrollIntoViewIfNeeded();
     // Keys and Space belong to the view. A button left focused from the page scrolls away under a Space drag.
     await page.locator(one.view).focus();
-    const report = await checkGestures(page, one.view, { controls: one.controls, ...(one.picture ? { picture: one.picture } : {}), ...(one.lacks ? { lacks: one.lacks } : {}) });
+    const report = await checkGestures(page, one.view, { controls: one.controls, ...(one.picture ? { picture: one.picture } : {}), ...(one.lacks ? { lacks: one.lacks } : {}), ...(one.immersive ? { immersive: true } : {}) });
     expect(report.length).toBeGreaterThan(5);
   });
 }

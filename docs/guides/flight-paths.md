@@ -24,7 +24,7 @@ console.log((booster.height / 1000).toFixed(0), "km up,", Math.round(booster.spe
 console.log("booster", path.tracks.booster?.ending, "and ship", path.tracks.ship?.ending);
 ```
 
-The craft are `stack`, `booster` and `ship`. On flight 1 the stages never parted, so only `stack` has a path. On the Falcon 9 the booster is the first stage, and the second stage has no path.
+The craft are `stack`, `booster` and `ship`. `path.crafts` lists the craft that separate from the stack, with their names in English and Japanese, when they separate and how they end. On flight 1 the stages never parted, so only `stack` has a path. On the Falcon 9 `booster` is the first stage and `ship` is the second stage, whose path ends just after it reaches orbit.
 
 | Field | What it is |
 | --- | --- |
@@ -39,7 +39,7 @@ The craft are `stack`, `booster` and `ship`. On flight 1 the stages never parted
 | `basis` | What the height and speed are based on: `recorded`, `planned` or `calculated` |
 | `phase` | `waiting` on the pad, `joined` to the stack, `flying` or `ended` |
 
-After its path ends, a craft stays at the last point, and `phase` is `ended`. The track's `ending` is `caught`, `landed`, `splashdown`, `lost` or `parted`. The path of a `lost` craft stops at the last moment a source describes. The fall after that is not included.
+After its path ends, a craft stays at the last point, and `phase` is `ended`. The track's `ending` is `caught`, `landed`, `splashdown`, `lost`, `orbit` or `parted`. The path of a `lost` craft stops at the last moment a source describes. The fall after that is not included.
 
 The same on a server, as a plain script (`examples/node/flight.mjs`):
 
@@ -106,7 +106,7 @@ Each path is calculated so that it passes through the known points and ends as r
 | 3 | Four heights, and the booster's highest point | The booster came down 30 km from the pad. The ship's path is that of a ship falling side-on, without lift. From 815 s it is shown rolling, one turn every 2 minutes | The booster's place is not reported. The ship began to roll several minutes after engine cutoff, and no rate is reported |
 | 2 | Three heights and one speed | How hard the booster was still burning when it broke up | It is set by where weather radar saw the debris |
 | 1 | One height, and the highest point with its speed | From 172 s the stack's path is that of a stack falling nose first, without thrust. From 160 s it is shown making three loops | It was turning over with engines still burning. One report gives "over 3" loops, from 160 s until it was destroyed |
-| Falcon 9 | None. The shape of its climb comes from another flight's readings | The drone ship was 650 km from the pad, east of Charleston. The flight was on time | Only the rough place and the planned times are published |
+| Falcon 9 | None. The shape of its climb comes from another flight's readings | The drone ship was 650 km from the pad, east of Charleston. The flight was on time. The second stage's engine stopped at a height of 165 km, in an orbit of 160 by 300 km | Only the rough place and the planned times are published. The satellites were released at 298 by 303 km, after a second burn of 2 seconds |
 
 The distance of 30 km for a booster comes from other flights. Flight 6's booster came down 32 km from the pad, and the readings of flights 11, 13 and 14 give 28 to 50 km.
 

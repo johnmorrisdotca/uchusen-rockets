@@ -49,6 +49,8 @@ const { scene } = await loader.loadAsync("/static/uchusen-assets/models/starship
 
 The decoder uses WebAssembly, so a page with a content security policy must allow `script-src 'wasm-unsafe-eval'`. For software that cannot read compressed files, make an uncompressed copy with `npx @gltf-transform/cli copy starship-v3-ship.glb plain.glb`. The other `.glb` files here, and those that `build` makes, are not compressed.
 
+The shipped `.glb` and `.svg` files draw the same picture as the output of `build`, but they are smaller: identical vertices are stored once, unused gradients are left out and paths are written in a shorter form. Their bytes are therefore different from the output of `build`.
+
 ## Make your own
 
 `build` produces these files in Node or a browser, with no dependencies. The same description always gives the same bytes, because nothing depends on the time or on random numbers.

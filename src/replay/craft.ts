@@ -1,5 +1,5 @@
 // The craft of a flight as three.js models: this package's own shapes at once, and the painted model in their place when it has come. Both keep the groups a flight can turn (flaps, grid fins, legs), so a painted model that has them moves as the drawn one does.
-import { BufferGeometry, Color, type DataTexture, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, type Object3D, SkinnedMesh, Vector3, Vector4 } from "three";
+import { BufferGeometry, Color, type DataTexture, DoubleSide, Float32BufferAttribute, Group, type Matrix3, Matrix4, Mesh, MeshStandardMaterial, type Object3D, SkinnedMesh, type Vector2, Vector3, Vector4 } from "three";
 import { loadModel } from "../element/modelFile.ts";
 import { dress, noiseTexture, placeSkin, skinOf } from "../element/surface.ts";
 import { MATERIALS, type MaterialName } from "../model/materials.ts";
@@ -7,6 +7,15 @@ import { turnOf } from "../model/moves.ts";
 import { meshOf, type PartMesh, type Piece } from "../model/pieces.ts";
 import { anglesOf, type RocketPose } from "../pose.ts";
 import { RAD } from "./place.ts";
+
+/** Where a piece of a broken hull is, for its materials: its two ends on the craft and the hull's radius, the craft's lower end in the picture, and the way from the picture's axes to the craft's own. */
+export interface Cut {
+  uEnds: { value: Vector4 };
+  uFoot: { value: Vector3 };
+  uHull: { value: Matrix3 };
+  /** How burnt it is, and how its torn edges glow. */
+  uBurnt: { value: Vector2 };
+}
 
 const PICTURES = ["map", "roughnessMap", "metalnessMap"] as const;
 
@@ -54,6 +63,20 @@ export class Wardrobe {
       shader.fragmentShader = `uniform vec3 uThrough;\nuniform vec3 uAdded;\nuniform float uRange;\nuniform vec4 uGone;\nuniform float uLeft;\n${shader.fragmentShader.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (uLeft < 1.0 && distance(-vViewPosition, uGone.xyz) < uGone.w && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= uLeft) discard;").replace("#include <opaque_fragment>", "vec3 airLeft = pow(uThrough, vec3(length(vViewPosition) / uRange));\noutgoingLight = outgoingLight * airLeft + uAdded * (1.0 - airLeft) / max(1.0 - uThrough, vec3(1e-4));\n#include <opaque_fragment>")}`;
     };
     material.customProgramCacheKey = () => `${key}-veiled`;
+  }
+
+  /** The same material for one piece of a hull: it leaves out what is not on the piece, with a torn edge, and blackens the rest. The pictures on it stay the first one's. */
+  piece(of: MeshStandardMaterial, cut: Cut): MeshStandardMaterial {
+    const made = of.clone();
+    made.onBeforeCompile = (shader, renderer) => {
+      of.onBeforeCompile.call(of, shader, renderer);
+      Object.assign(shader.uniforms, cut);
+      shader.fragmentShader = `uniform vec4 uEnds;\nuniform vec3 uFoot;\nuniform mat3 uHull;\nuniform vec2 uBurnt;\n${shader.fragmentShader
+        .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nvec3 hull = uHull * (-vViewPosition - uFoot);\nfloat about = atan(hull.x, hull.z);\nfloat torn = uEnds.z * 0.12 * (sin(3.0 * about + 1.0) + 0.7 * sin(7.0 * about + 4.0) + 0.5 * sin(17.0 * about));\nfloat edge = min(hull.y - uEnds.x - torn, uEnds.y + torn - hull.y);\nif (edge < 0.0) discard;")
+        .replace("vec3 airLeft", "float soot = uBurnt.x * clamp(0.4 + 0.7 * smoothstep(uEnds.z * 2.4, 0.0, edge) + 0.22 * sin(hull.y * 1.3 + 2.0 * sin(3.0 * about)) + 0.12 * sin(hull.y * 4.1 + 5.0 * about), 0.0, 1.0);\noutgoingLight *= (gl_FrontFacing ? 1.0 : 0.25) * (1.0 - 0.9 * soot);\noutgoingLight += vec3(5.0, 1.2, 0.15) * uBurnt.y * smoothstep(0.8, 0.0, edge);\nvec3 airLeft")}`;
+    };
+    made.customProgramCacheKey = () => `${of.customProgramCacheKey()}-piece`;
+    return made;
   }
 
   owns(material: MeshStandardMaterial): boolean {

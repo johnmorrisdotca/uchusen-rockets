@@ -20,6 +20,17 @@ import { SATURN } from "./detail/saturn.ts";
 import { SATELLITES } from "./detail/satellites.ts";
 import { SLS } from "./detail/sls.ts";
 import { SOYUZ } from "./detail/soyuz.ts";
+import { SHENZHOU } from "./detail/shenzhou.ts";
+import { X_37B } from "./detail/x37b.ts";
+import { BURAN } from "./detail/buran.ts";
+import { SURVEYOR } from "./detail/surveyor.ts";
+import { LUNA_9 } from "./detail/luna9.ts";
+import { LUNOKHOD } from "./detail/lunokhod.ts";
+import { CHANGE_5 } from "./detail/change5.ts";
+import { VIKRAM } from "./detail/vikram.ts";
+import { SLIM } from "./detail/slim.ts";
+import { BLUE_MOON } from "./detail/bluemoon.ts";
+import { STARSHIP_HLS } from "./detail/starshiphls.ts";
 import { SPACEPLANES } from "./detail/spaceplanes.ts";
 import { ATLAS, VULCAN } from "./detail/ula.ts";
 import { VOSTOK } from "./detail/vostok.ts";
@@ -38,7 +49,7 @@ import { PSLV } from "./detail/pslv.ts";
 import { ENERGIA } from "./detail/energia.ts";
 import { NEW_SHEPARD } from "./detail/newshepard.ts";
 
-const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3, ...ATLAS, ...VULCAN, ...ELECTRON, ...LONG_MARCH, ...SATELLITES, ...EARLY, ...VOSTOK, ...NEW_SHEPARD, ...PROTON, ...LONG_MARCH_2F, ...H2, ...DELTA_II, ...LVM3, ...PSLV, ...ENERGIA, ...VEGA_C, ...ANTARES, ...FIREFLY_ALPHA, ...PEGASUS, ...NEUTRON, ...LONG_MARCH_3B, ...CAPSULES, ...CARGO, ...SPACEPLANES];
+const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3, ...ATLAS, ...VULCAN, ...ELECTRON, ...LONG_MARCH, ...SATELLITES, ...EARLY, ...VOSTOK, ...NEW_SHEPARD, ...PROTON, ...LONG_MARCH_2F, ...H2, ...DELTA_II, ...LVM3, ...PSLV, ...ENERGIA, ...VEGA_C, ...ANTARES, ...FIREFLY_ALPHA, ...PEGASUS, ...NEUTRON, ...LONG_MARCH_3B, ...CAPSULES, ...CARGO, ...SPACEPLANES, ...SHENZHOU, ...X_37B, ...BURAN, ...SURVEYOR, ...LUNA_9, ...LUNOKHOD, ...CHANGE_5, ...VIKRAM, ...SLIM, ...BLUE_MOON, ...STARSHIP_HLS];
 const only = process.argv[2] ?? "";
 let [triangles, bytes] = [0, 0];
 for (const detail of DETAILS) {

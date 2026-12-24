@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { build as vite } from "vite";
+import webpack from "webpack";
 import { LOOK_NAMES, PART_ENTRIES, ROCKETS } from "../src/index.ts";
 import { SWAP_STAND_INS } from "../src/model/registry.ts";
 
@@ -87,6 +89,7 @@ import { planTrip } from ${JSON.stringify(`${pkg.name}/journey`)};
 import { elementsOf } from ${JSON.stringify(`${pkg.name}/physics`)};
 import { craftAt, loadFlightPath } from ${JSON.stringify(`${pkg.name}/flightpath`)};
 import { UchusenReplay } from ${JSON.stringify(`${pkg.name}/replay`)};
+import { UchusenLand } from ${JSON.stringify(`${pkg.name}/land`)};
 import { UchusenRocket } from ${JSON.stringify(`${pkg.name}/element`)};
 import { UchusenRocket as ReactRocket } from ${JSON.stringify(`${pkg.name}/react`)};
 import { launchByTag, launches } from ${JSON.stringify(`${pkg.name}/launches`)};
@@ -101,7 +104,7 @@ if (!LAUNCH_LOG_SOURCE.credit.startsWith("Data from GCAT") || !/^\\d+(\\.\\d+)+$
 if (sites().length < 50 || siteById("kourou")?.name.ja !== "ギアナ宇宙センター" || !SITES_SOURCE.gcat.credit.startsWith("Data from GCAT")) throw new Error("the sites");
 if (centres().length !== 70 || centreById("goldstone")?.network !== "DSN") throw new Error("the centres and tracking stations");
 if (kidsFacts("saturn-v:saturn-v", "en").length !== 3 || !kidsSvg("lineup", "saturn-v:saturn-v", { ...kidsRoom("a4"), lang: "ja" }).includes("data-badge")) throw new Error("the sheets");
-if (typeof UchusenRocket !== "function" || typeof ReactRocket !== "function" || typeof UchusenReplay !== "function") throw new Error("the element");
+if (typeof UchusenRocket !== "function" || typeof ReactRocket !== "function" || typeof UchusenReplay !== "function" || typeof UchusenLand !== "function") throw new Error("the element");
 if (typeof planTrip !== "function" || typeof elementsOf !== "function") throw new Error("journey or physics");
 if (craftAt(await loadFlightPath("starship-flight-16"), "ship", 60).height < 5000) throw new Error("the flight paths");
 const rocket = build({ rocket: "starship", variant: "v3" });
@@ -118,3 +121,15 @@ console.log("ok   every entry imports, by ESM, and the installed package makes t
 writeFileSync(join(project, "cjs.cjs"), `const core = require(${JSON.stringify(pkg.name)}); if (!core.check({ rocket: "starship" }).ok) throw new Error("require");`);
 run(process.execPath, ["cjs.cjs"], project);
 console.log("ok   the core imports by require");
+
+// 6. The elements in a reader's own bundle, with three.js and nothing optional installed.
+writeFileSync(join(project, "bundle.js"), ["element", "replay", "land"].map((entry) => `import ${JSON.stringify(`${pkg.name}/${entry}`)};\n`).join(""));
+await vite({ root: project, configFile: false, logLevel: "error", build: { outDir: "out-vite", rolldownOptions: { input: join(project, "bundle.js") } } });
+console.log("ok   Vite bundles the elements with three.js alone");
+await new Promise<void>((done) =>
+  webpack({ mode: "production", context: project, entry: "./bundle.js", output: { path: join(project, "out-webpack") } }, (error, stats) => {
+    if (error || stats?.hasErrors()) fail(`webpack: ${error ?? stats?.toString({ all: false, errors: true })}`);
+    done();
+  }),
+);
+console.log("ok   webpack bundles the elements with three.js alone");

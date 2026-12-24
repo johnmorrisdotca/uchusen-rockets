@@ -5,7 +5,7 @@ import { ROCKETS } from "../src/rockets.ts";
 import { foldPicker } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
-const SPACECRAFT = ["voyager", "juno", "jwst", "parker-solar-probe", "hubble", "dragon", "gemini", "mercury", "lunar-module", "apollo-soyuz", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "sputnik-1", "explorer-1", "vanguard-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser"];
+const SPACECRAFT = ["voyager", "juno", "jwst", "parker-solar-probe", "hubble", "dragon", "gemini", "mercury", "lunar-module", "apollo-soyuz", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "sputnik-1", "explorer-1", "vanguard-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "shenzhou", "tianzhou", "x-37b", "buran", "surveyor", "luna-9", "lunokhod-1", "change-5", "vikram", "slim", "blue-moon-mark-1", "starship-hls"];
 
 test("the ship picker has a Real spacecraft kind that holds the probes, telescopes and crewed craft, and Real rockets holds none of them", async ({ page }) => {
   await page.goto(`${URL}?picker=on`);
@@ -34,7 +34,7 @@ test("the Rocket row holds the launchers, and the spacecraft are in a row of the
   await expect(page.locator('#rockets [data-testid="rocket-saturn-v"]')).toBeVisible();
   for (const id of SPACECRAFT) await expect(page.locator(`#rockets [data-testid="rocket-${id}"]`)).toHaveCount(0);
   // a maker with no spacecraft has no row
-  await page.locator('[data-testid="maker-blue-origin"]').click();
+  await page.locator('[data-testid="maker-rocket-lab"]').click();
   await expect(page.getByTestId("craft-field")).toBeHidden();
   await page.locator('[data-testid="maker-nasa"]').click();
   await expect(page.getByTestId("craft-field")).toBeVisible();

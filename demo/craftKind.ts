@@ -2,7 +2,7 @@
 import { ROCKETS, spaceSlots } from "../src/index.ts";
 
 /** Probes, telescopes and crewed craft: the vehicles that fly in space, not the launchers that lift them and not the stations. Add a new one here and every list follows. */
-export const SPACECRAFT: ReadonlySet<string> = new Set(["voyager", "juno", "jwst", "roman", "parker-solar-probe", "hubble", "dragon", "gemini", "mercury", "lunar-module", "apollo-soyuz", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "sputnik-1", "explorer-1", "vanguard-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser"]);
+export const SPACECRAFT: ReadonlySet<string> = new Set(["voyager", "juno", "jwst", "roman", "parker-solar-probe", "hubble", "dragon", "gemini", "mercury", "lunar-module", "apollo-soyuz", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "sputnik-1", "explorer-1", "vanguard-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "shenzhou", "tianzhou", "x-37b", "buran", "surveyor", "luna-9", "lunokhod-1", "change-5", "vikram", "slim", "blue-moon-mark-1", "starship-hls"]);
 
 /** Whether a craft is a spacecraft. */
 export const isSpacecraft = (id: string): boolean => SPACECRAFT.has(id);

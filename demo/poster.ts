@@ -1,4 +1,4 @@
-// The Rockets of the World poster: one portrait sheet. Every built craft is the package's own drawing, at one scale, standing on shared baselines in rows from the shortest to the tallest. The SPX ships are a band at the foot, at a smaller scale that the band states.
+// The Rockets of the World poster: one portrait sheet, in paper's shape however many rockets there are. Every built craft is the package's own drawing, at one scale, standing on shared baselines in rows from the shortest to the tallest. The SPX ships are a band at the foot, at a smaller scale that the band states.
 import { build, drawnPieces, type Built } from "../src/build/index.ts";
 import type { Piece } from "../src/model/pieces.ts";
 import { defsOf, drawPart, orthographic } from "../src/draw/svg.ts";
@@ -10,8 +10,10 @@ import type { LookName } from "../src/looks.ts";
 import { MATERIALS } from "../src/model/materials.ts";
 import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/rockets.ts";
 
-/** The sheet's width in pixels. The height follows the rows, and it stays taller than it is wide. */
-export const SHEET_W = 900;
+/** The least width of the sheet in pixels. It is made wider by steps until it is no taller than paper of that width: an A sheet is 1.414 times as tall as it is wide. */
+const NARROWEST = 900;
+const WIDER = 20;
+const PAPER = Math.SQRT2;
 
 /** Pixels to a metre on the rocket rows. */
 export const POSTER_UNIT = 3.2;
@@ -44,9 +46,12 @@ const MARK: Record<MakerId, string> = {
 const PAD = 28;
 const GAP = 4;
 const MIN_CELL = 36;
-const LABEL = 110;
+const LABEL = 115;
 /** How far down every other label stands, so that a wide one can reach under its neighbours. */
 const LOWER = 48;
+/** Between two ships side by side, and under a ship for its name. */
+const FLEET_GAP = 36;
+const FLEET_NAME = 24;
 
 export interface PosterCopy {
   title: string;
@@ -73,6 +78,8 @@ export interface PosterCraft {
   name: string;
   maker: MakerId;
   metres: number;
+  /** How far it reaches under its own foot, as a space station's wings do. */
+  under: number;
   widthM: number;
   height: string;
   /** The year it first flew, or the short note when it has not. */
@@ -92,11 +99,12 @@ const flightWords = (figure: { value: string | null; brief?: string }): string =
   return year ? year[1] : (figure.brief ?? figure.value);
 };
 
-const measure = (built: Built): { metres: number; widthM: number } => {
+const measure = (built: Built): { metres: number; under: number; widthM: number } => {
   const show = built.shows[0] ?? "together";
   const b = built.boundsOf(show);
   return {
     metres: Math.max(1, b.max[1] - Math.min(0, b.min[1])),
+    under: Math.max(0, -b.min[1]),
     widthM: Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[2]), Math.abs(b.max[2])) * 2,
   };
 };
@@ -115,7 +123,7 @@ export function posterCraft(): PosterCraft[] {
     const named = variantOf(rocket.id, rocket.defaultVariant);
     if (!named || !check({ rocket: rocket.id, variant: named.id }).ok) continue;
     const size = measure(build({ rocket: rocket.id, variant: named.id }));
-    craft.push({ key, name: rocket.name, maker: rocket.maker, metres: size.metres, widthM: size.widthM, height: heightLabel(named.facts.height), flight: flightWords(named.firstFlight) });
+    craft.push({ key, name: rocket.name, maker: rocket.maker, ...size, height: heightLabel(named.facts.height), flight: flightWords(named.firstFlight) });
   }
   craft.sort((a, b) => a.metres - b.metres || a.name.localeCompare(b.name));
   return craft;
@@ -252,6 +260,61 @@ const drawShip = (built: Built, unit: number, look: LookName, x0: number, yTop: 
   return { svg, tall: Math.max(1, across.hi - across.lo), length: Math.max(1, along.hi - along.lo) };
 };
 
+interface PosterShip {
+  name: string;
+  built: Built;
+  /** Metres. */
+  length: number;
+  tall: number;
+}
+
+/** A ship's room in its band: its length, or its name where that is longer. */
+const shipCell = (ship: PosterShip, unit: number): number => Math.max(ship.length * unit, ship.name.length * 6);
+
+/** The ships in bands, each within the sheet, in their own order. */
+function packShips(ships: readonly PosterShip[], unit: number, inner: number): PosterShip[][] {
+  const bands: PosterShip[][] = [];
+  let used = Infinity;
+  for (const ship of ships) {
+    const cell = shipCell(ship, unit);
+    if (used + cell > inner) {
+      bands.push([]);
+      used = 0;
+    }
+    bands[bands.length - 1].push(ship);
+    used += cell + FLEET_GAP;
+  }
+  return bands;
+}
+
+/** Where each maker's chip stands, line by line. */
+function legendFor(width: number): { id: MakerId; x: number; y: number }[] {
+  let [x, y] = [PAD, 78];
+  return (Object.keys(MAKERS) as MakerId[]).filter((id) => id !== "sites" && id !== "fleet").map((id) => {
+    const chip = 13 + MAKERS[id].length * 6.6 + 16;
+    if (x + chip > width - PAD) [x, y] = [PAD, y + 18];
+    const at = { id, x, y };
+    x += chip;
+    return at;
+  });
+}
+
+/** The narrowest sheet that is no taller than paper of its width, with what stands where on it. */
+function sheetFor(craft: readonly PosterCraft[], ships: readonly PosterShip[]) {
+  const longest = Math.max(1, ...ships.map((ship) => ship.length));
+  for (let width = NARROWEST; ; width += WIDER) {
+    const inner = width - PAD * 2;
+    // the longest ship is as wide as the sheet
+    const fleetUnit = Math.min(POSTER_UNIT, inner / longest);
+    const [rows, bands, legend] = [packRows(craft, POSTER_UNIT, inner), packShips(ships, fleetUnit, inner), legendFor(width)];
+    const height =
+      legend[legend.length - 1].y + 32 +
+      rows.reduce((sum, row) => sum + Math.max(...row.map((one) => one.metres)) * POSTER_UNIT + LABEL + 4, 0) + 36 +
+      bands.reduce((sum, band) => sum + Math.max(...band.map((ship) => ship.tall)) * fleetUnit + FLEET_NAME, 0) + 28;
+    if (height <= width * PAPER) return { width, rows, bands, legend, fleetUnit };
+  }
+}
+
 /**
  * The poster as one SVG.
  * @param copy The sentences that change with the reader's language. Left out, the poster is in English.
@@ -261,13 +324,21 @@ const drawShip = (built: Built, unit: number, look: LookName, x0: number, yTop: 
 export function posterSvg(copy: PosterCopy = ENGLISH, look: LookName = "painted"): { svg: string; later: string[]; width: number; height: number } {
   const later = laterNames();
   const craft = posterCraft();
-  const inner = SHEET_W - PAD * 2;
-  const rows = packRows(craft, POSTER_UNIT, inner);
+  const { right, up } = axesOf(directionOf(VIEWS.front));
+  const ships = fleetKeys().flatMap((key) => {
+    const named = variantOf(key.split(":")[0] ?? "", key.split(":")[1]);
+    if (!named || !check({ rocket: named.rocket, variant: named.id }).ok) return [];
+    const built = build({ rocket: named.rocket, variant: named.id });
+    const [along, across] = [span(built, up), span(built, right)];
+    return [{ name: ROCKETS[named.rocket]?.name ?? named.name, built, length: along.hi - along.lo, tall: across.hi - across.lo }];
+  });
+  const { width, rows, legend, bands, fleetUnit } = sheetFor(craft, ships);
+  const inner = width - PAD * 2;
   const parts: string[] = [];
   parts.push(`<text x="${PAD}" y="40" fill="#172033" font-size="32" font-family="sans-serif">${escapeXml(copy.title)}</text>`);
   parts.push(`<text x="${PAD}" y="62" fill="#3d4b60" font-size="14" font-family="sans-serif">${escapeXml(copy.same)}</text>`);
   const bar = 20 * POSTER_UNIT;
-  const barX = SHEET_W - PAD - bar;
+  const barX = width - PAD - bar;
   parts.push(`<line x1="${barX}" y1="34" x2="${barX + bar}" y2="34" stroke="#172033" stroke-width="3"/>`);
   parts.push(`<text x="${barX}" y="52" fill="#172033" font-size="13" font-family="sans-serif">${escapeXml(copy.scale)}</text>`);
   const personH = 1.8 * POSTER_UNIT;
@@ -275,20 +346,11 @@ export function posterSvg(copy: PosterCopy = ENGLISH, look: LookName = "painted"
   parts.push(`<circle cx="${personX}" cy="${36 - personH}" r="${personH * 0.18}" fill="#172033"/>`);
   parts.push(`<rect x="${personX - personH * 0.16}" y="${38 - personH * 0.78}" width="${personH * 0.32}" height="${personH * 0.62}" rx="1" fill="#172033"/>`);
   parts.push(`<text x="${personX}" y="64" text-anchor="middle" fill="#3d4b60" font-size="9" font-family="sans-serif">${escapeXml(copy.person)}</text>`);
-  let legendX = PAD;
-  let legendY = 78;
-  for (const id of Object.keys(MAKERS) as MakerId[]) {
-    if (id === "sites" || id === "fleet") continue;
-    const chip = 13 + MAKERS[id].length * 6.6 + 16;
-    if (legendX + chip > SHEET_W - PAD) {
-      legendX = PAD;
-      legendY += 18;
-    }
-    parts.push(`<rect x="${legendX}" y="${legendY}" width="9" height="9" rx="2" fill="${MARK[id]}"/>`);
-    parts.push(`<text x="${legendX + 13}" y="${legendY + 9}" fill="#172033" font-size="11" font-family="sans-serif">${escapeXml(MAKERS[id])}</text>`);
-    legendX += chip;
+  for (const { id, x, y } of legend) {
+    parts.push(`<rect x="${x}" y="${y}" width="9" height="9" rx="2" fill="${MARK[id]}"/>`);
+    parts.push(`<text x="${x + 13}" y="${y + 9}" fill="#172033" font-size="11" font-family="sans-serif">${escapeXml(MAKERS[id])}</text>`);
   }
-  let y = legendY + 32;
+  let y = legend[legend.length - 1].y + 32;
   for (const row of rows) {
     const cells = row.map((one) => cellOf(one, POSTER_UNIT));
     const gap = GAP;
@@ -301,12 +363,12 @@ export function posterSvg(copy: PosterCopy = ENGLISH, look: LookName = "painted"
       const named = variantOf(one.key.split(":")[0] ?? "", one.key.split(":")[1]);
       if (named && check({ rocket: named.rocket, variant: named.id }).ok) {
         const built = build({ rocket: named.rocket, variant: named.id });
-        parts.push(drawBuilt(built, facingOf(one.key), POSTER_UNIT, look, x + cell / 2, base));
+        parts.push(drawBuilt(built, facingOf(one.key), POSTER_UNIT, look, x + cell / 2, base - one.under * POSTER_UNIT));
       }
       parts.push(`<rect x="${x + cell / 2 - 4}" y="${base + 4}" width="8" height="8" rx="2" fill="${MARK[one.maker]}"/>`);
       const lines = wrapName(one.name);
       const stagger = index % 2 === 1 ? LOWER : 0;
-      const nameTop = base + 16 + stagger;
+      const nameTop = base + 21 + stagger;
       const nameLines = lines.map((line, lineIndex) => `<tspan x="${x + cell / 2}" dy="${lineIndex === 0 ? 0 : 9}">${escapeXml(line)}</tspan>`).join("");
       const flight = one.flight ? `<tspan x="${x + cell / 2}" dy="10">${escapeXml(one.flight)}</tspan>` : "";
       parts.push(`<text data-poster-label="1" x="${x + cell / 2}" y="${nameTop}" text-anchor="middle" fill="#172033" font-size="8" font-family="sans-serif">${nameLines}<tspan x="${x + cell / 2}" dy="10">${escapeXml(one.height)}</tspan>${flight}</text>`);
@@ -314,31 +376,27 @@ export function posterSvg(copy: PosterCopy = ENGLISH, look: LookName = "painted"
     }
     y = base + LABEL + 4;
   }
-  const ships = fleetKeys().flatMap((key) => {
-    const named = variantOf(key.split(":")[0] ?? "", key.split(":")[1]);
-    if (!named || !check({ rocket: named.rocket, variant: named.id }).ok) return [];
-    const built = build({ rocket: named.rocket, variant: named.id });
-    return [{ name: ROCKETS[named.rocket]?.name ?? named.name, built }];
-  });
-  const along = axesOf(directionOf(VIEWS.front)).up;
-  const longest = Math.max(1, ...ships.map((ship) => { const reach = span(ship.built, along); return reach.hi - reach.lo; }));
-  const fleetUnit = Math.min(POSTER_UNIT, (inner * 0.96) / longest);
   const ratio = Math.max(1, Math.round(POSTER_UNIT / fleetUnit));
   y += 8;
   parts.push(`<text x="${PAD}" y="${y + 16}" fill="#172033" font-size="14" font-family="sans-serif">${escapeXml(copy.fleet.replace("{n}", String(ratio)))}</text>`);
   y += 28;
-  for (const ship of ships) {
-    const drawn = drawShip(ship.built, fleetUnit, look, PAD, y);
-    parts.push(drawn.svg);
-    parts.push(`<text x="${PAD}" y="${y + drawn.tall * fleetUnit + 12}" fill="#172033" font-size="9" font-family="sans-serif">${escapeXml(ship.name)}</text>`);
-    y += drawn.tall * fleetUnit + 22;
+  for (const band of bands) {
+    const tall = Math.max(...band.map((ship) => ship.tall)) * fleetUnit;
+    let x = PAD;
+    for (const ship of band) {
+      // the ships of a band stand on one line, with their names under it
+      parts.push(drawShip(ship.built, fleetUnit, look, x, y + tall - ship.tall * fleetUnit).svg);
+      parts.push(`<text data-poster-ship="1" x="${x}" y="${y + tall + 12}" fill="#172033" font-size="9" font-family="sans-serif">${escapeXml(ship.name)}</text>`);
+      x += shipCell(ship, fleetUnit) + FLEET_GAP;
+    }
+    y += tall + FLEET_NAME;
   }
-  y += 10;
-  parts.push(`<text x="${PAD}" y="${y}" fill="#3d4b60" font-size="12" font-family="sans-serif">${escapeXml(`${copy.later}: ${later.join(", ")}`)}</text>`);
-  y += 28;
-  const height = Math.max(y, Math.round(SHEET_W * 1.2));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SHEET_W}" height="${height}" viewBox="0 0 ${SHEET_W} ${height}" fill="none"><rect width="100%" height="100%" fill="#e7eef5"/>${defsOf(look)}${parts.join("")}</svg>`;
-  return { svg, later, width: SHEET_W, height };
+  if (later.length > 0) parts.push(`<text x="${PAD}" y="${y + 10}" fill="#3d4b60" font-size="12" font-family="sans-serif">${escapeXml(`${copy.later}: ${later.join(", ")}`)}</text>`);
+  y += PAD;
+  // the last step to the sheet's width may leave it a little short of paper's shape
+  const height = Math.max(y, Math.round(width * PAPER));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="none"><rect width="100%" height="100%" fill="#e7eef5"/>${defsOf(look)}${parts.join("")}</svg>`;
+  return { svg, later, width, height };
 }
 
 /**

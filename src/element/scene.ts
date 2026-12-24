@@ -118,6 +118,16 @@ export interface ViewerMark {
   numbered?: boolean;
 }
 
+/** A camera fixed to one part: where it stands, a point it looks at and what is up, in that part's own metres. */
+export interface HullView {
+  slot: string;
+  from: Vec3;
+  to: Vec3;
+  up: Vec3;
+  /** Its angle of view from bottom to top, in degrees. */
+  fov: number;
+}
+
 export interface ViewerFocus {
   slots: readonly string[];
   target: Vec3;
@@ -510,6 +520,9 @@ export class RocketViewer {
   private moonNode: Object3D | null = null;
   /** One corner, reused. A frame that projects a box used to allocate eight vectors, and the fleet walk draws a frame for every module. */
   private readonly corner = new Vector3();
+  /** The camera on the hull that the picture is from, and the lens it is drawn with. */
+  private aboard: HullView | null = null;
+  private readonly lensAboard = new PerspectiveCamera(FOV_DEG, 1, 0.05, 6000);
   /** The camera looks at the craft until a marker moves this, in scene metres. */
   private pivot: [number, number, number] = [0, 0, 0];
   /** The faint paths and belts. The page turns them on and off. */
@@ -730,6 +743,30 @@ export class RocketViewer {
   /** How long a still view keeps drawing after the last touch, in seconds. Left out, 90. */
   setIdleStop(seconds: number | undefined): void {
     this.options.idleStopSeconds = seconds;
+  }
+
+  /** Looks from a camera fixed to a part, which goes where the part goes and stays as it is however the view from outside is turned. Null, or a part that is not in the picture, looks from outside. */
+  setAboard(view: HullView | null): void {
+    this.aboard = view;
+    this.needsDraw = true;
+    this.wake();
+  }
+
+  /** The camera to draw with: the one on the hull while its part is in the picture. */
+  private eye(): PerspectiveCamera {
+    const { aboard, lensAboard: lens } = this;
+    const holder = this.parts.find((part) => !part.beside && part.slot === aboard?.slot)?.holder;
+    const on = Boolean(aboard && holder?.visible);
+    this.canvas.toggleAttribute("data-aboard", on);
+    if (!aboard || !holder || !on) return this.camera;
+    holder.updateWorldMatrix(true, false);
+    lens.position.set(...aboard.from).applyMatrix4(holder.matrixWorld);
+    lens.up.set(...aboard.up).transformDirection(holder.matrixWorld);
+    lens.lookAt(new Vector3(...aboard.to).applyMatrix4(holder.matrixWorld));
+    lens.fov = aboard.fov;
+    lens.aspect = this.camera.aspect;
+    lens.updateProjectionMatrix();
+    return lens;
   }
 
   /** How fast the Earth under the craft turns: seconds of its own day for each real second. 0 holds it still, and so does a reader who prefers less motion. */
@@ -1953,6 +1990,8 @@ export class RocketViewer {
         part.modelState = "ready";
         // The model is fully there before the canvas fades in, so the fade shows the painted rocket and not a brighter stand-in that then dips.
         this.useModel(part, this.look === "painted");
+        // the stand-in was drawn while the model was on its way: its shapes leave the graphics memory until something asks for them again
+        part.code.traverse((node) => (node as Mesh).geometry?.dispose());
         void this.prepare(true).then(() => this.reportPainted());
         this.wake();
       })
@@ -2288,6 +2327,7 @@ export class RocketViewer {
     this.drivenDirty = false;
     this.lens();
     if (!this.pose) this.applyDriven();
+    if (this.canvas.hasAttribute("data-aboard")) return;
     this.needsDraw = true;
     this.wake();
   }
@@ -3360,8 +3400,9 @@ export class RocketViewer {
       this.applyFittingLod(dt * 1000);
       const drawn = performance.now();
       if (this.showcaseExhaust && motioning) this.sun.shadow.needsUpdate = true;
-      if (this.showcaseImage) this.showcaseImage.draw(this.renderer, this.scene, this.camera, this.needsDraw || changed || this.pose !== null);
-      else this.renderer.render(this.scene, this.camera);
+      const eye = this.eye();
+      if (this.showcaseImage) this.showcaseImage.draw(this.renderer, this.scene, eye, this.needsDraw || changed || this.pose !== null);
+      else this.renderer.render(this.scene, eye);
       const info = this.renderer.info.render;
       this.canvas.dataset.frameMs = (performance.now() - drawn).toFixed(2);
       this.canvas.dataset.drawCalls = String(info.calls);
@@ -3601,6 +3642,7 @@ export class RocketViewer {
 
   /** The named part under the pointer, walking from the hit face up to the part's holder. */
   private slotUnder(event: PointerEvent): string | null {
+    if (this.canvas.hasAttribute("data-aboard")) return null;
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return null;
     const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;

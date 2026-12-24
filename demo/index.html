@@ -15,6 +15,7 @@
             <div class="earth-back" id="sky-back" data-testid="sky" aria-hidden="true" hidden></div>
             <div class="sky-moons" id="sky-moons" data-testid="sky-moons" aria-hidden="true" hidden></div>
             <uchusen-rocket id="hero" data-testid="hero" rocket="starship" variant="v3" show="together" look="painted" view="three-quarter" flags></uchusen-rocket>
+            <p class="air-line" data-testid="air-line" data-say="airLine">The air is drawn 3 times its real thickness so it can be seen.</p>
           </div>
           <kazoku-view-controls id="view-bar" data-testid="view-bar" for="hero" address autoplay autoplay-for="60" speed="5" paces="0.5 1 2" theme="dark" controls="advanced" zoom-min="0.25"></kazoku-view-controls>
           <div class="chips turn-row" id="turn" role="group" aria-label="Which way it turns" data-say-label="turnLabel" data-testid="turn"></div>
@@ -52,6 +53,7 @@
             <button type="button" class="chip" role="tab" data-testid="panel-look" data-say="look" aria-selected="true">Look</button>
             <button type="button" class="chip" role="tab" data-testid="panel-background" data-say="background">Background</button>
             <button type="button" class="chip" role="tab" data-testid="panel-motion" data-say="motionTitle" hidden>Motion</button>
+            <button type="button" class="chip" role="tab" data-testid="panel-aboard" data-say="panelAboard" hidden>On board</button>
             <button type="button" class="chip" role="tab" data-testid="panel-build" data-say="buildTitle" hidden>The build</button>
             <button type="button" class="chip" role="tab" data-testid="panel-lights" data-say="panelLights" hidden>Lights</button>
             <button type="button" class="chip" role="tab" data-testid="panel-thrusters" data-say="panelThrusters" hidden>Thrusters</button>
@@ -130,6 +132,13 @@
               <div class="chips" id="sun-track" role="group" aria-labelledby="sun-track-title"></div>
             </div>
             <p class="note" id="motion-note" data-testid="motion-note" hidden></p>
+          </div>
+          <div class="panel-group" data-panel="aboard" hidden>
+            <div class="field" id="aboard-field" hidden>
+              <h2 id="aboard-title" data-say="rp_hull">Camera on the hull</h2>
+              <div class="chips" id="aboard" role="group" aria-labelledby="aboard-title"></div>
+            </div>
+            <p class="note" id="aboard-note" data-testid="aboard-note" aria-live="polite" hidden></p>
           </div>
           <div class="panel-group" data-panel="build" hidden>
             <div class="field" id="build-field" hidden>

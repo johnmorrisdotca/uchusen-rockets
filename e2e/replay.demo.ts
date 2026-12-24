@@ -12,6 +12,21 @@ const read = <T>(page: Page, what: (node: UchusenReplay) => T): Promise<T> => re
 const frames = (page: Page): Promise<number> => read(page, (node) => node.frames);
 const event = (page: Page, id: string) => page.locator(`[data-testid="events"] [data-event="${id}"]`);
 const text = (page: Page, css: string) => replay(page).locator(css);
+/** How the reader has moved the views of the two pictures: turned round the craft, turned where the camera is, and zoomed. */
+const views = (page: Page) =>
+  read(page, (node) => {
+    let state!: { view: object; secondView: object };
+    const keep = (event: Event) => {
+      state = (event as CustomEvent).detail;
+    };
+    node.addEventListener("uchusen-replay", keep);
+    // a word about anything makes it say how it stands
+    for (const speed of ["3", "1"]) node.setAttribute("speed", speed);
+    node.removeEventListener("uchusen-replay", keep);
+    const round = (view: object): Record<string, number> => Object.fromEntries(Object.entries(view).map(([key, value]) => [key, Math.round((value as number) * 100) / 100]));
+    return { large: round(state.view), small: round(state.secondView) };
+  });
+const UNMOVED = { yaw: 0, tilt: 0, zoom: 1, pan: 0, nod: 0, roll: 0 };
 
 /** Takes WebGL away before the page asks for it: the flights come on the flat map, which is quick to draw. */
 const NO_WEBGL = () => {
@@ -145,7 +160,34 @@ test("in Japanese the read-outs, the events and the flights are in Japanese", as
   await expect(event(page, "liftoff")).toHaveText("打ち上げ");
   await expect(text(page, ".read")).toContainText("高さ");
   await expect(text(page, ".kind")).toHaveText(/記録|計算|予定の時刻/);
-  await expect(page.locator('[data-testid="landing"]')).toHaveText(/[぀-ヿ一-鿿]/);
+  for (const button of await page.locator('[data-testid="landings"] button').all()) await expect(button).toHaveText(/の着陸$/);
+});
+
+test("each craft has its landing and its own row of events, and a tag on the map follows it", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.goto(`${URL}?flight=starship-flight-5&t=300`);
+  const landings = page.locator('[data-testid="landings"] button');
+  await expect(landings).toHaveText(["Ship's landing", "Booster's landing"]);
+  const rows = page.locator('[data-testid="events"] [role="group"]');
+  await expect(rows).toHaveCount(3);
+  expect(await rows.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")))).toEqual(["Rocket", "Booster", "Ship"]);
+  await landings.nth(1).click();
+  await expect.poll(() => read(page, (node) => `${node.follow} ${node.playing} ${Math.round(node.end - node.time) > 100}`)).toBe("booster true true");
+  await read(page, (node) => node.pause());
+  await event(page, "splashdown").focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => read(page, (node) => node.follow)).toBe("ship");
+  await expect(event(page, "splashdown"), "the keyboard stays where it was").toBeFocused();
+  await read(page, (node) => node.seek(300));
+  await expect(text(page, 'button.mark[data-craft="booster"]')).toBeVisible();
+  await text(page, 'button.mark[data-craft="booster"]').focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => read(page, (node) => `${node.follow} ${node.time}`)).toBe("booster 300");
+  await expect(page).toHaveURL(/follow=booster/);
+  // a rocket with a stage that stays up there
+  await page.locator('[data-flight="falcon-9-starlink-2019"]').click();
+  await expect(landings).toHaveText(["Second stage into orbit", "First stage's landing"]);
+  await expect(page.locator('[data-flight="falcon-9-starlink-2019"]')).toContainText("landed on a drone ship");
 });
 
 test("a slow screen gets 30 pictures a second and not 60", async ({ page }) => {
@@ -193,6 +235,8 @@ test.describe("in 3D", () => {
     /** The pictures, draw calls and frame requests of two seconds. */
     const quiet = async (where: string) => {
       await page.waitForTimeout(1_000);
+      // a busy machine may still owe it the last picture
+      await page.evaluate(() => new Promise(requestAnimationFrame));
       const before = { frames: await frames(page), ...(await seen(page)) };
       await page.waitForTimeout(2_000);
       expect({ frames: await frames(page), ...(await seen(page)) }, where).toEqual(before);
@@ -256,6 +300,144 @@ test.describe("in 3D", () => {
     expect((await seen(page)).asked).toBe(asked);
   });
 
+  test("the small picture swaps with the large one at the same moment, folds and comes back, and the view turns away and back", async ({ page }) => {
+    await page.addInitScript(COUNT);
+    await page.goto(`${URL}?t=150`);
+    await settled(page);
+    const [small, swap, fold, back] = [".inset", ".swap", ".fold", ".centre"].map((css) => text(page, css)) as [ReturnType<typeof text>, ReturnType<typeof text>, ReturnType<typeof text>, ReturnType<typeof text>];
+    await expect(small).toBeVisible();
+    await expect(small).toHaveAttribute("aria-label", "Small picture: Booster");
+    await expect(small.locator("> span")).toHaveText(/km.*km\/h/);
+    const [box, numbers] = [(await small.boundingBox())!, (await text(page, ".read").boundingBox())!];
+    expect(box.x > numbers.x + numbers.width || box.y > numbers.y + numbers.height, "it leaves the numbers free").toBe(true);
+    await swap.click();
+    await expect.poll(() => read(page, (node) => `${node.follow} ${node.second} ${node.time}`)).toBe("booster ship 150");
+    await expect(page).toHaveURL(/follow=booster/);
+    await fold.click();
+    await expect(small).toBeHidden();
+    await expect(page).toHaveURL(/inset=off/);
+    await fold.click();
+    await expect(small).toBeVisible();
+    // a drag that looks around turns the camera and leaves the craft
+    await page.locator('[data-testid="turn"]').getByText("Look around").click();
+    await expect(page).toHaveURL(/turn=look/);
+    await expect(back).toBeHidden();
+    const stage = (await replay(page).boundingBox())!;
+    await page.mouse.move(stage.x + 200, stage.y + 250);
+    await page.mouse.down();
+    await page.mouse.move(stage.x + 520, stage.y + 250, { steps: 6 });
+    await page.mouse.up();
+    await expect(back).toHaveText("Back to the booster");
+    await back.click();
+    await expect(back).toBeHidden();
+    await expect.poll(() => read(page, (node) => node.moved)).toBe(false);
+    expect((await seen(page)).live, "all of it in one context").toBe(1);
+  });
+
+  test("each picture is turned, moved and zoomed on its own, the page stays where it is, and a swap takes both views along", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 700 });
+    await page.goto(`${URL}?t=152`);
+    await settled(page);
+    const [small, tools, bar] = [text(page, ".inset"), text(page, ".tools"), page.locator('[data-testid="view-bar"]')];
+    await expect(tools).toBeHidden();
+    const [stage, inset] = [(await replay(page).boundingBox())!, (await small.boundingBox())!];
+    const [x, y] = [inset.x + 100, inset.y + 60];
+    const drag = async (from: number, down: number, button: "left" | "right" = "left") => {
+      await page.mouse.move(from, down);
+      await page.mouse.down({ button });
+      await page.mouse.move(from + 40, down + 20, { steps: 4 });
+      await page.mouse.up({ button });
+    };
+    await drag(x, y);
+    await expect(tools).toBeVisible();
+    await drag(x, y, "right");
+    await page.mouse.wheel(0, -300);
+    await page.keyboard.press("ArrowUp");
+    const { large, small: first } = await views(page);
+    expect(large).toEqual(UNMOVED);
+    expect([first.yaw! > 20, first.tilt! < 0, first.pan! < 0, first.nod! > 0, first.zoom! > 1.5], JSON.stringify(first)).toEqual([true, true, true, true, true]);
+    await expect(text(page, ".centre")).toBeHidden();
+    // the large one, by hand and by the panel beside it
+    await drag(stage.x + 400, stage.y + 150);
+    await drag(stage.x + 400, stage.y + 150, "right");
+    await page.mouse.wheel(0, -300);
+    const second = await views(page);
+    expect(second.small).toEqual(first);
+    expect([second.large.yaw! > 5, second.large.pan! < 0, second.large.zoom! > 1.5], JSON.stringify(second.large)).toEqual([true, true, true]);
+    await expect(bar).toContainText(`${second.large.zoom!.toFixed(1).replace(/\.0$/, "")}×`);
+    expect(await page.evaluate(() => scrollY), "the wheel belongs to the pictures").toBe(0);
+    await text(page, ".swap").click();
+    expect(await views(page)).toEqual({ large: first, small: second.large });
+    await expect(bar).toContainText(`${first.zoom!.toFixed(1).replace(/\.0$/, "")}×`);
+    // the panel's Fit is for the large one
+    await bar.getByRole("button", { name: "Fit", exact: true }).click();
+    const third = await views(page);
+    expect([third.large.zoom, third.large.pan, third.large.nod, third.small]).toEqual([1, 0, 0, second.large]);
+    // the small one's own controls, by keyboard, with the pointer resting on the picture
+    await page.mouse.move(stage.x + 400, stage.y + 200);
+    await small.focus();
+    await page.keyboard.press("0");
+    await expect.poll(async () => (await views(page)).small).toEqual(UNMOVED);
+    await small.locator("select").selectOption("ground");
+    await expect(page).toHaveURL(/second-camera=ground/);
+    expect(await read(page, (node) => node.camera)).toBe("chase");
+    const wide = (await small.boundingBox())!.width;
+    await small.locator(".size").focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => read(page, (node) => node.insetSize)).toBe("large");
+    await expect.poll(async () => (await small.boundingBox())!.width).toBeGreaterThan(wide + 20);
+    const [big, numbers] = [(await small.boundingBox())!, (await text(page, ".read").boundingBox())!];
+    expect(big.x > numbers.x + numbers.width || big.y > numbers.y + numbers.height, "it leaves the numbers free").toBe(true);
+    expect(big.y + big.height).toBeLessThan((await text(page, ".foot").boundingBox())!.y);
+    await small.locator(".side").click();
+    await expect(page).toHaveURL(/inset-side=left/);
+    await page.reload();
+    await settled(page);
+    expect(await read(page, (node) => `${node.insetSize} ${node.insetSide} ${node.secondCamera}`)).toBe("large left ground");
+  });
+
+  test("on a phone two fingers in one picture leave the other and the page alone, and a tap brings the small one's controls", async ({ page }) => {
+    test.skip(test.info().project.name !== "chromium-phone", "it takes fingers");
+    await page.goto(`${URL}?t=152`);
+    await settled(page);
+    const [small, tools] = [text(page, ".inset"), text(page, ".tools")];
+    await expect(tools).toBeHidden();
+    const [stage, inset] = [(await replay(page).boundingBox())!, (await small.boundingBox())!];
+    await page.touchscreen.tap(inset.x + 50, inset.y + 80);
+    await expect(tools).toBeVisible();
+    expect(await read(page, (node) => node.follow), "a tap does not swap").toBe("ship");
+    for (const button of await tools.locator("button:visible, select").all()) {
+      const box = (await button.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      expect([box.x >= stage.x, box.x + box.width <= stage.x + stage.width]).toEqual([true, true]);
+    }
+    const hands = await page.context().newCDPSession(page);
+    const pinch = async (x: number, y: number) => {
+      const at = (off: number, down = 0) => [{ x: x - off, y: y + down, id: 1 }, { x: x + off, y: y + down, id: 2 }];
+      await hands.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(12) });
+      for (let i = 1; i <= 5; i++) await hands.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(12 + 3 * i, 4 * i) });
+      await hands.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    const swipe = async (x: number, y: number) => {
+      await hands.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+      for (let i = 1; i <= 5; i++) await hands.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 5 * i, y: y - 8 * i, id: 1 }] });
+      await hands.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await pinch(inset.x + 60, inset.y + 70);
+    await swipe(inset.x + 40, inset.y + 85);
+    const { large, small: first } = await views(page);
+    expect(large).toEqual(UNMOVED);
+    expect([first.zoom! > 1.8, first.nod! > 0, first.yaw! > 5, first.tilt! > 5], JSON.stringify(first)).toEqual([true, true, true, true]);
+    await pinch(stage.x + 180, stage.y + 170);
+    // clear of the booster's tag, which is a button
+    await swipe(stage.x + 60, stage.y + 330);
+    const second = await views(page);
+    expect(second.small).toEqual(first);
+    expect([second.large.zoom! > 1.8, second.large.yaw! > 5, second.large.tilt! > 2], JSON.stringify(second.large)).toEqual([true, true, true]);
+    expect(await page.evaluate(() => [scrollY, visualViewport!.scale]), "the page neither scrolls nor zooms").toEqual([0, 1]);
+  });
+
   test("a context the browser takes away is made again, and after three times the flat map is shown", async ({ page }) => {
     await page.addInitScript(COUNT);
     await page.goto(`${URL}?camera=map&t=100`);
@@ -279,7 +461,9 @@ test("on a phone the picture comes first, and nothing runs off the side", async 
   await page.addInitScript(NO_WEBGL);
   await page.goto(`${URL}?t=60`);
   await expect(event(page, "liftoff")).toBeVisible();
-  const [stage, grid] = [(await replay(page).boundingBox())!, (await page.locator('[data-testid="flight"]').boundingBox())!];
+  const [stage, follow, grid] = [(await replay(page).boundingBox())!, (await page.locator('[data-testid="follow"]').boundingBox())!, (await page.locator('[data-testid="flight"]').boundingBox())!];
+  expect(follow.y - stage.y - stage.height, "the Follow buttons are right under the picture").toBeLessThan(20);
+  expect(follow.y + follow.height, "and on the first screen").toBeLessThanOrEqual(844);
   expect(stage.y).toBeLessThan(290);
   expect(stage.y + stage.height).toBeLessThanOrEqual(grid.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "vitest";
 import { metresToPlace, placeToMetres, RAD } from "../src/flightpath/earth.ts";
 import { craftAt, emptyState, FLIGHT_PATHS, type FlightPath, type FlightPathId, loadFlightPath, type Vehicle } from "../src/flightpath/index.ts";
+import { FLIGHT_LOG } from "../src/data/flight-log.ts";
 import { TOWER_HEIGHT } from "../src/data/tower.ts";
 import { elementsOf } from "../src/physics/index.ts";
+import { add, dot, frameAt, turned } from "../src/replay/place.ts";
 import { missesOfPath, readingsOf } from "../scripts/flightpath/flight.ts";
 import { FLIGHTS } from "../scripts/flightpath/flights.ts";
 
@@ -41,11 +43,17 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
   // the stages never parted, and the stack was destroyed over the Gulf
   "starship-flight-1": { ends: { stack: 241 }, top: ["stack", 39, 0.5] },
   // 650 km from the pad and roughly due east of Charleston
-  "falcon-9-starlink-2019": { booster: { latitude: 32.7, longitude: -75.78, within: 0.35 }, ends: { booster: 504 } },
+  // the orbit before the short second burn: the satellites were let go in one of 298 by 303 km
+  "falcon-9-starlink-2019": { cutoff: { at: 535, high: 300, low: 160, inclination: 53, within: 12 }, booster: { latitude: 32.7, longitude: -75.78, within: 0.35 }, ends: { booster: 504, ship: 540 } },
 };
 
 /** How far a path may lie from a reading of the webcast: km/h, and km above and below a height of 10 km. The readings themselves are whole kilometres above that, and hold still for some seconds now and then. */
 const LIMITS = { speed: 120, height: 1.3, low: 0.4 };
+
+/** Where each booster was in 0.48.0: seconds, degrees and metres, and when its burn back ends. */
+const BEFORE: Partial<Record<FlightPathId, { burnt: number; points: [number, number, number, number][] }>> = JSON.parse(readFileSync("test/data/booster-paths.json", "utf8"));
+/** How far a booster may have moved from there, metres: until its burn back ends, and after that with and without readings of its own. With none, nothing says that another path is better. */
+const MOVED = { burning: 400, read: 100, unread: 10 };
 
 const at = (path: FlightPath, vehicle: Vehicle, t: number) => craftAt(path, vehicle, t, emptyState());
 const metres = (state: { latitude: number; longitude: number; height: number }) => placeToMetres(state.latitude * RAD, state.longitude * RAD, state.height);
@@ -145,6 +153,43 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
     }
   });
 
+  test("the booster keeps clear of the ship it has let go", async () => {
+    const path = await loaded;
+    const [ship, booster] = [path.tracks.ship, path.tracks.booster];
+    if (!ship || !booster) return;
+    const radius = entry.rocket === "starship" ? 4.5 : 1.85;
+    const long = path.shipOnStack - ship.pivot + booster.pivot;
+    const stood = (vehicle: "ship" | "booster", t: number) => {
+      const state = at(path, vehicle, t);
+      const { at: point, east, up, south } = frameAt(state.latitude, state.longitude, state.height);
+      return (x: number, y: number, z: number) => {
+        const [e, u, s] = turned(state.turn, [x, y - path.tracks[vehicle]!.pivot, z]);
+        return add(add(add(point, east, e), up, u), south, s);
+      };
+    };
+    for (let t = path.parted + 0.1; t < path.parted + 10; t += 0.1) {
+      const [above, below] = [stood("ship", t), stood("booster", t)];
+      // the booster's top edge as the ship has it, and the ship's lower edge as the booster has it
+      for (const [edge, height, body, from, to] of [[below, long, above, 0.3, 50], [above, 0, below, 0, long - 0.3]] as const)
+        for (let k = 0; k < 12; k++) {
+          const off = add(edge(radius * Math.cos((k * Math.PI) / 6), height, radius * Math.sin((k * Math.PI) / 6)), body(0, 0, 0), -1);
+          const along = dot(off, add(body(0, 1, 0), body(0, 0, 0), -1));
+          assert.ok(along < from || along > to || Math.sqrt(dot(off, off) - along * along) > radius, `${(t - path.parted).toFixed(1)} s after separation they overlap`);
+        }
+    }
+  });
+
+  test("the booster's way back stays where it was in 0.48.0", async () => {
+    const was = BEFORE[id];
+    if (!was) return;
+    const path = await loaded;
+    for (const [t, latitude, longitude, height] of was.points) {
+      const moved = apart(metres(at(path, "booster", t)), metres({ latitude, longitude, height }));
+      const most = t < was.burnt ? MOVED.burning : facts.readings ? MOVED.read : MOVED.unread;
+      assert.ok(moved <= most, `${moved.toFixed(0)} m away at ${t} s, and ${most} m is allowed`);
+    }
+  });
+
   test("climbs as high as its source says", async () => {
     const path = await loaded;
     const known = KNOWN[id]?.top;
@@ -171,6 +216,12 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
       assert.equal(later.phase, "ended");
       assert.deepEqual([later.latitude, later.longitude, later.height, later.speed, later.engines, later.heading], [state.latitude, state.longitude, state.height, 0, 0, null]);
       if (track.ending === "lost" || track.ending === "parted") continue;
+      if (track.ending === "orbit") {
+        // fast enough and high enough to stay up, all round the Earth
+        const { height, speed, climb } = at(path, vehicle, end - 0.02);
+        assert.ok(height > 150_000 && speed > 7_300 && Math.abs(climb) < 60, `${vehicle}: ${height} m, ${speed} m/s, rising at ${climb}`);
+        continue;
+      }
       const close = at(path, vehicle, end - 0.02);
       assert.ok(close.speed < (track.ending === "splashdown" ? 6 : 1), `${vehicle} comes down at ${close.speed} m/s`);
       assert.ok(noseUp(close.turn) > Math.cos(3 * RAD), `${vehicle} is ${Math.acos(noseUp(close.turn)) / RAD} degrees from upright`);
@@ -189,7 +240,7 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
     const path = await loaded;
     for (const vehicle of ["booster", "ship"] as const) {
       const track = path.tracks[vehicle];
-      if (!track) continue;
+      if (!track || track.ending === "orbit") continue;
       const end = spanOf(path, vehicle)[1];
       let slowest = Number.POSITIVE_INFINITY;
       for (let t = end - 40; t <= end; t += 0.1) {
@@ -330,6 +381,11 @@ test("a place becomes metres and comes back", () => {
     const [a, b, c] = metresToPlace(placeToMetres(latitude * RAD, longitude * RAD, height));
     assert.ok(Math.abs(a / RAD - latitude) < 1e-9 && Math.abs(b / RAD - longitude) < 1e-9 && Math.abs(c - height) < 1e-3);
   }
+});
+
+test("the flight log dates each Starship flight by the launch site's own day, and so does its path", async () => {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", dateStyle: "short" });
+  for (const { id, rocket } of FLIGHT_PATHS) if (rocket === "starship") assert.equal(day.format(new Date((await loadFlightPath(id)).liftoff)), FLIGHT_LOG.find((one) => one.id === id)?.date, id);
 });
 
 test("the guides give the largest differences that the paths have", async () => {
