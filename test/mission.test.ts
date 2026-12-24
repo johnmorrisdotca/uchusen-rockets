@@ -1,13 +1,16 @@
 // The first stage's whole way home in one clock: the computer can fly it from the parting to the deck, and can take it over from a reader at any moment from which it can still be saved.
 import { strict as assert } from "node:assert";
 import { beforeAll, describe, test } from "vitest";
-import { type Fly, leftIn, STEP, timeOf, type Way, wayOf } from "../src/entry/fly.ts";
+import { begin, type Fly, leftIn, STEP, timeOf, type Way, wayOf } from "../src/entry/fly.ts";
 import { HOMEWARD } from "../src/entry/stages.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
-import type { FlightPath } from "../src/flightpath/index.ts";
+import { craftAt, type FlightPath } from "../src/flightpath/index.ts";
 import { landingOf } from "../src/land/landings.ts";
 import { fieldOf } from "../src/land/places.ts";
-import { ALONE, type Ask, askOf, goOn, type Help, type Home, homeOf, THINKS } from "../src/mission/home.ts";
+import { groundSpeed, launchOf, begin as leave, type Fly as Rising, advance as rise, secondsOf } from "../src/launch/fly.ts";
+import { wishAt } from "../src/launch/guide.ts";
+import { ALONE, type Ask, askOf, goOn, type Help, type Home, homeFrom, homeOf, THINKS } from "../src/mission/home.ts";
+import { planOf } from "../src/mission/plan.ts";
 
 const NOTHING: Ask = { steer: [0, 0], power: 0, turn: false };
 const [stage] = HOMEWARD;
@@ -56,5 +59,49 @@ describe("the whole way home", () => {
     const home = flown(homeOf(way, path), () => NOTHING, 900, { upright: false, power: false });
     assert.equal(home.land, null);
     assert.ok(["hot", "broke", "bent"].includes(home.end!));
+  });
+});
+
+describe("from the pad", () => {
+  const plan = planOf();
+  /** The computer's launch, with its nose so many degrees farther over than it wants: what it was when the stages parted, and at its end. */
+  const launched = (over: number): { parts: Rising; ends: Rising } => {
+    const { latitude, longitude, height } = craftAt(path, "stack", 0);
+    const launch = launchOf(plan.rocket, { latitude, longitude, height }, path.shipOnStack);
+    let fly = leave(launch);
+    let parts = fly;
+    while (!fly.end) {
+      if (fly.stage === 1) parts = fly;
+      const wish = wishAt(launch, fly);
+      if (fly.stage === 1) wish.tilt += ((over * Math.PI) / 180) * Math.min(1, secondsOf(fly) / 60);
+      fly = rise(launch, fly, { tilt: 0, power: 1, drop: false }, { tilt: true, power: true }, wish);
+    }
+    return { parts, ends: fly };
+  };
+  const homeAfter = ({ position, velocity, ...parts }: Rising): Home => {
+    const own = { ...wayOf(plan.stage, way.field, path), parted: secondsOf({ position, velocity, ...parts }) };
+    let home = homeFrom({ ...begin(own, path), position, velocity });
+    let now = NOTHING;
+    for (let i = 0; !home.end; i++) {
+      if (i % THINKS === 0) now = askOf(own, home);
+      home = goOn(own, path, home, now, ALONE);
+    }
+    return home;
+  };
+
+  test("both stages come to where they belong: one to orbit, one to the real ship", () => {
+    const { parts, ends } = launched(0);
+    assert.equal(ends.end, "orbit");
+    const real = craftAt(path, "booster", path.parted);
+    assert.ok(Math.abs(groundSpeed(parts) - real.speed) < 60, `parts at ${groundSpeed(parts)} m/s, really ${real.speed}`);
+    const home = homeAfter(parts);
+    assert.equal(home.end, "landed");
+    assert.ok(home.land!.touch!.distance < 5);
+  });
+
+  test("a launch a little off is still brought home, and one far off misses the ship", () => {
+    for (const over of [-3, 1]) assert.equal(homeAfter(launched(over).parts).end, "landed", `${over} degrees`);
+    const short = homeAfter(launched(4).parts);
+    assert.equal(short.end, "missed");
   });
 });

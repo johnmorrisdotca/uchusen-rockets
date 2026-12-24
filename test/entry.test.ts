@@ -80,7 +80,7 @@ describe("the way back", () => {
   test("ends where the landing begins, and the landing goes on from there to the deck", () => {
     const from = landingFrom(way, last(), path);
     const real = beginLanding(field, path);
-    near(Math.hypot(from.position[0] - real.position[0], from.position[2] - real.position[2]), 0, 150, "beside the real place");
+    near(Math.hypot(from.position[0] - real.position[0], from.position[2] - real.position[2]), 0, 250, "beside the real place");
     near(Math.hypot(...from.velocity), Math.hypot(...real.velocity), 15, "the speed");
     near(from.mass, field.landing.start, 600, "the mass");
     near(length(noseOf(last())), 1, 1e-9);

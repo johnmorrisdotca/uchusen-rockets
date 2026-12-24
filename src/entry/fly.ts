@@ -65,9 +65,9 @@ export interface Way {
   engine: Engine;
   /** Seconds after liftoff that the stages part. */
   parted: number;
-  /** The height at which its landing begins, metres, and where that is on the real path: metres east and south of the middle of the place to land. */
+  /** The height at which its landing begins, metres, and for how many seconds of its speed there it drifts on: on the real path that ends over the place to land. */
   ends: number;
-  aim: Pair;
+  drifts: number;
 }
 
 export const clamp = (x: number, low: number, high: number): number => Math.min(high, Math.max(low, x));
@@ -81,11 +81,10 @@ export const turnBack = (p: Vec3, t: number, way = -1): Vec3 => {
 export const timeOf = ({ parted }: Way, fly: Fly): number => parted + fly.n * STEP;
 
 export function wayOf(stage: Homeward, field: Field, path: FlightPath): Way {
-  const track = path.tracks[field.landing.craft]!;
   const { engine } = field.landing;
-  const real = craftAt(path, field.landing.craft, track.t.at(-1)! - field.landing.from);
-  const [east, , south] = into(field.home, frameAt(real.latitude, real.longitude, real.height).at);
-  return { stage, field, engine: { ...engine, thrust: engine.thrust * stage.engines.value! }, parted: path.parted, ends: real.height, aim: [east, south] };
+  const { position: [east, , south], velocity: [u, , v] } = beginLanding(field, path);
+  const real = craftAt(path, field.landing.craft, path.tracks[field.landing.craft]!.t.at(-1)! - field.landing.from);
+  return { stage, field, engine: { ...engine, thrust: engine.thrust * stage.engines.value! }, parted: path.parted, ends: real.height, drifts: -(east * u + south * v) / (u * u + v * v) };
 }
 
 export function begin({ stage, field, parted }: Way, path: FlightPath): Fly {

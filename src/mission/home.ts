@@ -1,6 +1,6 @@
 // The first stage's whole way home, in one clock: from where the stages part, through the air, to the deck. Whoever flies it can change at any step, because all that it is stands in its own numbers. Pure.
 import { type Input as Asked, begin, clamp, type End, type Fly, advance as fall, landingFrom, STEP, type Way } from "../entry/fly.ts";
-import { missOf, pilot } from "../entry/guide.ts";
+import { pilot } from "../entry/guide.ts";
 import type { FlightPath } from "../flightpath/types.ts";
 import { comesDown, STEP as FINE, type Input, type Fly as Landing, advance as land } from "../land/fly.ts";
 import { type Result, scoreOf } from "../land/judge.ts";
@@ -41,7 +41,7 @@ export function goOn(way: Way, path: FlightPath, home: Home, ask: Ask, help: Hel
 
 /** What the computer does with it, at all the controls: in the landing it leaves the power to the help that the landing has. */
 export function askOf(way: Way, home: Home): Ask {
-  if (!home.land) return pilot(way, home.fall, missOf(way, home.fall));
+  if (!home.land) return pilot(way, home.fall);
   const most = clamp(clearance(way.field, home.land) / 8, 4, 60);
   return { steer: comesDown(way.field, home.land).map((one) => clamp(-one / most, -1, 1)) as unknown as Pair, power: 0, turn: false };
 }
