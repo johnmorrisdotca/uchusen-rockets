@@ -3,12 +3,15 @@ import type { ShipId } from "../data/decks.ts";
 import { metresToPlace, RAD } from "../flightpath/earth.ts";
 import { emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
+import type { MoonView } from "../moon/view.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import { POSE_LIMITS, type RocketPose } from "../pose.ts";
 import { broadside, type Shot, sideAt, sidesOf, UNMOVED } from "../replay/cameras.ts";
 import { Pace, type Timeline, timelineOf } from "../replay/clock.ts";
-import { openView } from "../replay/open.ts";
-import { add, ease, type Frame, frameAt, mix, outOf, turned } from "../replay/place.ts";
+import { assetsOf, openView } from "../replay/open.ts";
+import { shotBehind } from "../moon/shot.ts";
+import { add, ease, type Frame, frameAt, mix, outOf, sizeOf, turned } from "../replay/place.ts";
+import type { Ground } from "../moon/ground.ts";
 import type { Rocket } from "../replay/vehicles.ts";
 import type { ByHand, ReplayView } from "../replay/view.ts";
 import { enough, type Log, type Look, lookBack, lookText } from "./back.ts";
@@ -17,9 +20,9 @@ import { onPicture, shotOf, sidesFrom, VIEWS } from "./camera.ts";
 import { remainsOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
 import { type Advice, adviceAt, countsFor, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
-import { type Landing, type LandingId, landingOf, leastOf, powerAt, shipsOf, wayTo } from "./landings.ts";
+import { type Deck, type Landing, type LandingId, landingOf, leastOf, powerAt, shipsOf, wayTo } from "./landings.ts";
 import { markOn, pin } from "./marks.ts";
-import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, tiltOf, turnOf } from "./places.ts";
+import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, type Open, onShip, restOf, standsAt, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
 import { CSS } from "./styles.ts";
 import { loadWay } from "./way.ts";
@@ -102,7 +105,7 @@ const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as ty
  *
  * Attributes:
  *
- * - `landing`: which landing. `falcon-9` is the first stage of a real flight, onto a drone ship. `super-heavy` is the booster of the fifth Starship flight, into the arms of the launch tower. `starship` is the ship of the sixteenth, which falls lying flat, stands up and comes down into the arms. `new-glenn` is the first stage of the second New Glenn, onto the barge Jacklyn.
+ * - `landing`: which landing. `falcon-9` is the first stage of a real flight, onto a drone ship. `super-heavy` is the booster of the fifth Starship flight, into the arms of the launch tower. `starship` is the ship of the sixteenth, which falls lying flat, stands up and comes down into the arms. `new-glenn` is the first stage of the second New Glenn, onto the barge Jacklyn. `apollo-11` is the lunar module Eagle, onto the Moon.
  * - `ship`: the ship that `falcon-9` lands on. `ocisly` (the default) is Of Course I Still Love You, `jrti` Just Read the Instructions, `asog` A Shortfall of Gravitas and `jrti-2015` the first Just Read the Instructions, of 2015. Each has its own deck.
  * - `assist`: `both` (the default), `upright`, `power` or `none`.
  * - `lang`: `en` or `ja`.
@@ -127,6 +130,11 @@ export class UchusenLand extends Base {
   private path: FlightPath | null = null;
   private rocket: Rocket | null = null;
   private line: Timeline | null = null;
+  /** The ground of a landing on the Moon, in place of a path. */
+  private ground: Ground | null = null;
+  private first: Fly | null = null;
+  /** The hull that is drawn: how high it is and half its width, metres. */
+  private hull = { height: 1, radius: 1 };
   private field: Field | null = null;
   private sides: Sides = sidesFrom(0);
   private side = 0;
@@ -135,7 +143,7 @@ export class UchusenLand extends Base {
   private lands: readonly [number, number] = [0, 0];
   private advice: Advice | null = null;
   private wanted = { say: "", steps: 0 };
-  private view: ReplayView | Plain | null = null;
+  private view: ReplayView | MoonView | Plain | null = null;
   private making = false;
   private losses = 0;
   private running = false;
@@ -308,7 +316,9 @@ export class UchusenLand extends Base {
     this.since = this.spare = this.lever = 0;
     this.stand = false;
     this.letGo();
-    if (this.field && this.path) this.take({ flies: [begin(this.field, this.path)], inputs: [], help: HELP[this.assist] }, []);
+    const help = HELP[this.assist];
+    // an engine that already burns starts with the lever where it is, unless the computer has it
+    if (this.field && this.first) this.take({ flies: [this.first], inputs: [], help }, this.first.power && !help.power ? [OFF + wayTo(this.field.landing, this.first.power) * (1 - OFF)] : []);
     this.nodes.score.hidden = true;
     this.redraw();
     this.tell();
@@ -457,13 +467,26 @@ export class UchusenLand extends Base {
 
   private async fetch(): Promise<void> {
     const turn = ++this.turn;
-    this.path = this.field = this.fly = null;
+    this.path = this.ground = this.rocket = this.field = this.first = this.fly = null;
     this.reset();
     this.name();
     const { ship } = this;
     const landing = landingOf(this.landing, ship);
+    const moon = landing.stands.kind === "ground";
+    if (this.view && ("moon" in this.view ? !moon : moon && "show" in this.view)) this.drop();
     this.nodes.said.textContent = say(this.language, "loading");
     try {
+      if (moon) {
+        const { loadGround, moonField, moonStart, SIZE } = await import("../moon/way.ts");
+        const ground = await loadGround(assetsOf(this));
+        if (turn !== this.turn) return;
+        // the reader looks the way that it flies, with the Sun behind
+        const field = moonField(landing, ground);
+        [this.ground, this.field, this.first, this.hull, this.side] = [ground, field, moonStart(field), SIZE, 90];
+        this.sides = sidesFrom(this.side);
+        this.reset();
+        return void this.open();
+      }
       const [path, rocket] = await loadWay(landing, ship ?? undefined);
       if (turn !== this.turn) return;
       const track = path.tracks[landing.craft]!;
@@ -475,6 +498,8 @@ export class UchusenLand extends Base {
       this.rocket = rocket;
       this.line = timelineOf(path, landing.craft);
       this.field = fieldOf(landing, path, tower ?? [Math.cos(deck), -Math.sin(deck)]);
+      this.first = begin(this.field, path);
+      this.hull = rocket[landing.craft];
       if (this.view && "show" in this.view) this.view.show(path, rocket);
       this.reset();
       void this.open();
@@ -485,22 +510,27 @@ export class UchusenLand extends Base {
 
   /** Makes the picture, once the element is on screen and the landing has come. */
   private async open(): Promise<void> {
-    if (this.view || this.making || !this.path || !this.rocket || !this.seen) return;
+    const { ground } = this;
+    if (this.view || this.making || !this.field || !this.seen) return;
     this.making = true;
-    const lost = (view: ReplayView): void => {
+    const lost = (view: ReplayView | MoonView): void => {
       if (this.view !== view) return;
       this.losses++;
       this.drop();
       void this.open();
     };
-    const view = (this.losses > 2 ? null : await openView(this, () => this.redraw(), lost)) ?? new (await import("./plain.ts")).Plain();
+    const opened = this.losses > 2 ? null : ground ? await import("../moon/open.ts").then(({ openMoon }) => openMoon(ground, assetsOf(this), () => this.redraw(), lost)) : await openView(this, () => this.redraw(), lost);
+    const view = opened ?? new (await import("./plain.ts")).Plain();
     this.making = false;
-    // the element may have left the page while the code came
-    if (!this.isConnected || this.view || !this.path || !this.rocket) return view.dispose();
+    // the element may have left the page or got another landing while the code came
+    if (!this.isConnected || this.view || ground !== this.ground || !this.field) {
+      view.dispose();
+      return void this.open();
+    }
     this.view = view;
     this.nodes.stage.prepend(view.canvas);
     view.canvas.setAttribute("aria-hidden", "true");
-    if ("show" in view) view.show(this.path, this.rocket);
+    if ("show" in view) view.show(this.path!, this.rocket!);
     this.redraw();
     this.tell();
   }
@@ -587,7 +617,7 @@ export class UchusenLand extends Base {
       this.levers.push(this.lever);
       if (this.fly.n % 30 === 0) this.spares = enough(field, this.fly);
       if (this.fly.n % 6 === 0) this.think();
-      if (!this.dust && this.fly.power > 0 && clearance(field, this.fly) < DUST[field.landing.stands.kind].from) this.dust = { from: this.fly.n, until: null, at: this.under() };
+      if (!this.dust && field.landing.stands.kind !== "ground" && this.fly.power > 0 && clearance(field, this.fly) < DUST[field.landing.stands.kind].from) this.dust = { from: this.fly.n, until: null, at: this.under() };
       if (this.fly.touch) this.finish();
     }
   }
@@ -614,11 +644,11 @@ export class UchusenLand extends Base {
     this.result = scoreOf(this.fly!.touch!, landing);
     this.record = !this.retried && keepBest(this.landing, this.assist, this.result.total, this.ship);
     const { loss } = this.result;
-    if (!loss) this.dust ??= { from: this.fly!.n, until: null, at: this.under() };
+    if (!loss && landing.stands.kind !== "ground") this.dust ??= { from: this.fly!.n, until: null, at: this.under() };
     if (this.dust) this.dust.until = this.fly!.n;
     this.running = false;
     if (loss) {
-      const { height: tall, radius } = this.rocket![landing.craft];
+      const { height: tall, radius } = this.hull;
       this.wreck = wreckOf(this.field!, this.was!, this.fly!, loss, { tall, radius });
       this.scoreAt = LATEST;
       this.search(lookBack(this.field!, this.log));
@@ -640,9 +670,10 @@ export class UchusenLand extends Base {
       const { landing: { stands }, pivot } = this.field!;
       if (this.result!.result !== "landed") return b;
       const s = ease(0, stands.kind === "tower" ? 2 : 0.7, this.since);
+      const rest = stands.kind === "ground" ? standsAt(this.field!, b.position[0], b.position[2]).lean : ([0, 0] as const);
       // a craft that hangs swings back under its pins
       const up = stands.kind === "tower" ? stands.pins - pivot : 0;
-      return { position: [b.position[0] + b.lean[0] * up * s, mix(b.position[1], restOf(this.field!), s), b.position[2] + b.lean[1] * up * s], lean: [mix(b.lean[0], 0, s), mix(b.lean[1], 0, s)], lie: mix(b.lie, 0, s) };
+      return { position: [b.position[0] + b.lean[0] * up * s, mix(b.position[1], restOf(this.field!, b.position), s), b.position[2] + b.lean[1] * up * s], lean: [mix(b.lean[0], rest[0], s), mix(b.lean[1], rest[1], s)], lie: mix(b.lie, 0, s) };
     }
     const s = this.running ? this.spare / STEP : 1;
     return { position: [0, 1, 2].map((i) => mix(a.position[i]!, b.position[i]!, s)) as unknown as Vec3, lean: [mix(a.lean[0], b.lean[0], s), mix(a.lean[1], b.lean[1], s)], lie: mix(a.lie, b.lie, s) };
@@ -656,10 +687,43 @@ export class UchusenLand extends Base {
     if (!width || !height) return;
     this.frames++;
     if ("show" in view) this.scene(view, width, height, now);
+    else if ("moon" in view) this.overMoon(view, width, height);
     else {
       nodes.deck.hidden = nodes.lands.hidden = true;
-      view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, field: this.field!, length: this.rocket![this.field!.landing.craft].height, language: this.language, lost: this.wreck && remainsOf(this.wreck, this.field!, this.since).lost });
+      view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, field: this.field!, length: this.hull.height, language: this.language, lost: this.wreck && remainsOf(this.wreck, this.field!, this.since).lost });
     }
+  }
+
+  /** What of the picture lies under words and controls, 0 to 1 at its top and at its lower end, and how far the craft makes room for the score. On a small picture the numbers are across the top. The score comes over the lower part of a narrow one, and over the right of any other. */
+  private framed(width: number, height: number, gap: number): { covered: readonly [number, number]; aside: number } {
+    const small = width <= 640 || height <= 400;
+    const scored = ease(this.scoreAt - 0.6, this.scoreAt + 0.6, this.since);
+    // while the place to land is far below, it is kept over the stick and the lever of a narrow picture
+    const foot = small ? (width <= 480 ? mix(0.04, 0.32, gap / (gap + 350)) : 0.04) : 0;
+    return { covered: [(small ? 80 : 56) / height, width <= 480 ? mix(foot, 0.58, scored) : foot], aside: width <= 480 ? 0 : (scored * Math.min(430, width * 0.6)) / (2 * width) };
+  }
+
+  /** The same over the Moon. */
+  private overMoon(view: MoonView, width: number, height: number): void {
+    const { field, fly, nodes, result, wreck, sides } = this;
+    const { pivot, ground, landing } = field!;
+    const { legs } = landing.stands as Open;
+    const { position, lean, lie } = this.now();
+    const gap = Math.max(0, clearance(field!, { ...fly!, position, lean, lie }));
+    const left = wreck && remainsOf(wreck, field!, this.since);
+    const at = left ? left.middle : position;
+    const aspect = width / height;
+    // it stands as far off as it takes to see every piece
+    const spread = left ? Math.max(mix(1, 1.4, ease(0, 3, this.since)), Math.min(2.4, Math.max(...left.lost.chunks.map((one) => sizeOf(add(one.at, at, -1)))) / 8)) : 1;
+    // once it stands the camera goes a little round it, to show its shadow
+    const from = result && !left ? sidesFrom(this.side + 38 * ease(0.6, 6, this.since)) : sides;
+    const shot = shotBehind({ at, gap, sides: from, aspect, ...this.framed(width, height, 60), far: spread, heightAt: ground!.heightAt });
+    const power = result ? 0 : fly!.power;
+    // with no air to hold it up, the dust is gone soon after the engine is
+    const dust = ease(40, 7, gap) * (result ? ease(0.9, 0, this.since) : Math.min(1, power * 4));
+    view.resize(width, height);
+    view.draw({ at, turn: left ? left.turn : turnOf(field!, { lean, lie }), pivot: pivot + legs, power, dust, time: fly!.n * STEP + this.since, shot, lost: left && left.lost });
+    for (const [node, [x, z], shown] of [[nodes.deck, [0, 0], Math.hypot(at[0], at[2]) > 30], [nodes.lands, this.lands, gap > 6 && this.started]] as const) pin(node, onPicture(shot, aspect, [x - at[0], ground!.heightAt(x, z) - at[1], z - at[2]]), width, height, shown && !result);
   }
 
   /** The 3D picture and the two marks on it. */
@@ -677,16 +741,9 @@ export class UchusenLand extends Base {
     const [u, climb, v] = result ? ([0, 0, 0] as const) : fly!.velocity;
     Object.assign(this.state, { t: this.path!.tracks[landing.craft]!.t.at(-1)! - landing.from + fly!.n * STEP + this.since, latitude: latitude / RAD, longitude: longitude / RAD, height: high, base: high - pivot * nose[1], speed: Math.hypot(u, climb, v), climb, heading: null, turn, engines: fly!.power > 0 && !result ? (fly!.power > few / all ? all : few) : 0, phase: "flying" });
     const aspect = width / height;
-    // on a small picture the numbers are across the top. The score comes over the lower part of a narrow one, and over the right of any other
-    const small = width <= 640 || height <= 400;
-    const scored = ease(this.scoreAt - 0.6, this.scoreAt + 0.6, this.since);
-    // while the place to land is far below, it is kept over the stick and the lever of a narrow picture
-    const foot = small ? (width <= 480 ? mix(0.04, 0.32, gap / (gap + 350)) : 0.04) : 0;
-    const covered = [(small ? 80 : 56) / height, width <= 480 ? mix(foot, 0.58, scored) : foot] as const;
-    const aside = width <= 480 ? 0 : (scored * Math.min(430, width * 0.6)) / (2 * width);
-    const view0 = VIEWS[landing.flip ? "ship" : stands.kind];
-    const length = this.rocket![landing.craft].height;
-    const from = { gap, length, pivot, side: this.side, aspect, covered, aside };
+    const kind = stands.kind === "tower" ? "tower" : "deck";
+    const view0 = VIEWS[landing.flip ? "ship" : kind];
+    const from = { gap, length: this.hull.height, pivot, side: this.side, aspect, ...this.framed(width, height, gap) };
     const shot = left ? this.wreckage(left.middle, position, view0, from) : shotOf({ ...from, at: position, nose, view: view0 });
     const time = fly!.n + this.since / STEP;
     const hand: ByHand = {
@@ -694,14 +751,14 @@ export class UchusenLand extends Base {
       pose: landing.craft === "ship" ? this.flaps() : { fins: [1, -1, 1, -1].map((way, i) => way * 60 * fly!.swing[i % 2]!), finsOut: 1, legs: ease(190, 70, gap) },
       shot,
       arms: stands.kind === "tower" ? 1 - ((1 - closedAt(field!, fly!)) * stands.open) / SWING : 0,
-      dust: this.dust && { since: (time - this.dust.from) * STEP, lasts: Math.max(5, ((this.dust.until ?? time + 60) - this.dust.from) * STEP), at: this.dust.at, ...DUST[stands.kind] },
+      dust: this.dust && { since: (time - this.dust.from) * STEP, lasts: Math.max(5, ((this.dust.until ?? time + 60) - this.dust.from) * STEP), at: this.dust.at, ...DUST[kind] },
       // the view asks for a leg on each quarter of the hull: of six, two stand between those
       legs: wreck?.legs.length ? wreck.legs.map(({ out }) => out) : null,
       lost: left && left.lost,
     };
     view.resize(width, height);
     view.draw(this.line!, this.state.t, 1, { follow: landing.craft, camera: "chase", reader: UNMOVED, hand }, now);
-    const deck = stands.kind === "tower" ? stands.rails : stands.deck;
+    const deck = stands.kind === "tower" ? stands.rails : (stands as Deck).deck;
     pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180 && !result);
     pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
   }
@@ -747,10 +804,10 @@ export class UchusenLand extends Base {
     set(nodes.numbers.down[0], this.say(climb > 0.3 ? "up" : "down"));
     set(nodes.numbers.down[1], paceText(Math.abs(climb), language));
     set(nodes.numbers.aside[1], paceText(Math.hypot(u, v), language));
-    set(nodes.numbers.tilt[1], degreesText(last ? last.tilt : result ? 0 : tiltOf(field, fly), language));
+    set(nodes.numbers.tilt[1], degreesText(last || (result && field.ground) ? result!.touch.tilt : result ? 0 : tiltOf(field, fly), language));
     const left = leftIn(field.landing, fly);
     set(nodes.numbers.left[1], kiloText(left, language));
-    nodes.numbers.left[1].classList.toggle("low", left < 1_000 || this.spares < SPARE);
+    nodes.numbers.left[1].classList.toggle("low", left < (field.landing.stands.kind === "ground" ? 100 : 1_000) || this.spares < SPARE);
     const line = this.running && advice;
     const low = this.spares < SPARE && line && !["low", "out"].includes(line.say) ? `${say(language, "say-low")}${language === "ja" ? "。" : ". "}` : "";
     set(nodes.advice, line ? low + adviceText(advice, language, field.landing.stands.kind) : "");

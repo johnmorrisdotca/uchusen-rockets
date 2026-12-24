@@ -76,6 +76,14 @@ float noise(vec2 p) {
   vec4 n = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453);
   return mix(mix(n.x, n.y, f.x), mix(n.z, n.w, f.x), f.y);
 }
+// the same round a middle, where the last of so many spokes meets the first again
+float spokes(float x, float round, float many) {
+  vec2 i = floor(vec2(x, round * many)), f = fract(vec2(x, round * many));
+  f = f * f * (3.0 - 2.0 * f);
+  vec2 j = mod(vec2(i.y, i.y + 1.0), many);
+  vec4 n = fract(sin(vec4(i.x, i.x + 1.0, i.x, i.x + 1.0) * 127.1 + j.xxyy * 311.7) * 43758.5453);
+  return mix(mix(n.x, n.y, f.x), mix(n.z, n.w, f.x), f.y);
+}
 void main() {
   vec2 p = vGround.xz;
   vec3 toEye = uEye - vGround;
@@ -118,10 +126,10 @@ void main() {
   if (uDust.z > 0.0) {
     vec2 off = p - uDust.xy;
     float r = length(off);
-    vec2 way = off / max(r, 0.01);
+    float round = atan(off.y, off.x) / 6.28319 + 0.5;
     // each direction has its own streak, that runs outwards at its own time
-    float a = noise(way * 5.0) * 0.6 + noise(way * 13.0) * 0.4;
-    float runs = 0.55 * noise(vec2(r * 0.10 - uTime * 3.0 + a * 17.0, a * 7.0)) + 0.45 * noise(vec2(r * 0.31 - uTime * 7.0 + a * 37.0, a * 15.0));
+    float a = 0.6 * spokes(3.0, round, 19.0) + 0.4 * spokes(9.0, round, 53.0);
+    float runs = 0.55 * spokes(r * 0.05 - uTime * 2.0, round, 31.0) + 0.45 * spokes(r * 0.12 - uTime * 4.0 + 50.0, round, 83.0);
     float thick = uDust.z * smoothstep(0.3, 5.0, r) * exp(-r / uDust.w) * (0.45 + 1.6 * runs * runs + 0.5 * a);
     float veil = 1.0 - exp(-3.2 * thick);
     color = mix(color, vec3(0.42, 0.40, 0.365) * uLight * (0.5 + 0.4 * a + 0.4 * runs) * (0.3 + 0.7 * lit), veil);
