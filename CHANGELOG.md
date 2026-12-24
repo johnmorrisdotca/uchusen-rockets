@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-24
+
 - Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。
 - In the flight view you can follow every craft. When the craft separate, a small picture shows another one live, and a button swaps the two. Every landing is seen: a coast is played fast only while neither picture has something to show. 飛行の画面で、どの機体も追いかけられるようになりました。機体が切りはなされると、小さい画面に別の機体の今の様子が出ます。ボタンを押すと、大小の画面が入れかわります。どちらかの画面に見せるものがある間は早送りしないので、どの着陸も見られます。
 - Turn, move and zoom the large and the small picture of a flight separately, each with its own camera. The small one can be made larger and moved to the other corner. 飛行の大小の画面を、別々に回したり、ずらしたり、拡大したりできるようになりました。カメラも画面ごとに選べます。小さい画面は、大きくしたり、反対側のすみに移したりできます。
