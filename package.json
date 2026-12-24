@@ -58,7 +58,11 @@
   "sideEffects": [
     "./dist/element.js",
     "./dist/replay/index.js",
-    "./dist/replay/element.js"
+    "./dist/replay/element.js",
+    "./dist/land/index.js",
+    "./dist/land/element.js",
+    "./src/replay/element.ts",
+    "./src/land/element.ts"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -93,6 +97,11 @@
       "types": "./dist/replay/index.d.ts",
       "import": "./dist/replay/index.js",
       "default": "./dist/replay/index.js"
+    },
+    "./land": {
+      "types": "./dist/land/index.d.ts",
+      "import": "./dist/land/index.js",
+      "default": "./dist/land/index.js"
     },
     "./element": {
       "types": "./dist/element.d.ts",
