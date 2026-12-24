@@ -1,7 +1,17 @@
 // How a ship's moving parts stand, in words a page can use: flaps, grid fins and legs. Pure: no three.js and no DOM.
 import type { Move } from "./model/pieces.ts";
 
-/** One angle for both flaps of a pair, or the one towards +X and then the one towards -X. */
+/**
+ * One angle for both flaps of a pair, or the one towards +X and then the one towards -X.
+ *
+ * @example
+ * ```ts
+ * import type { FlapAngle } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * const rolling: FlapAngle = [10, 40];
+ * console.log(rolling);
+ * ```
+ */
 export type FlapAngle = number | readonly [number, number];
 
 /**
