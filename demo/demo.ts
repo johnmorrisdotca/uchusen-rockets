@@ -497,6 +497,7 @@ function choiceLabel(rocketName: string, variantName: string): string {
   return variantName.startsWith(prefix) ? variantName.slice(prefix.length) : variantName;
 }
 
+let oneWay = false;
 function renderMain() {
   const rocket = ROCKETS[state.rocket];
   if (!rocket.variants.some((one) => one.id === state.variant)) state.variant = rocket.defaultVariant;
@@ -509,7 +510,9 @@ function renderMain() {
   }));
   drawMakers();
   const shows = showsOf(variant.slots);
-  if (!shows.includes(state.show)) state.show = shows[0];
+  // a craft of one part can be shown in one way only: the reader did not choose it, so the next craft is whole again
+  if (oneWay || !shows.includes(state.show)) state.show = shows[0];
+  oneWay = shows.length === 1;
   const showBox = byId("shows");
   // a ship of dozens of parts would fill the page with chips: it gets together, apart and one menu for the rest
   const MANY = 16;

@@ -4,23 +4,19 @@ import { test } from "vitest";
 import { builderState, check, PART_ENTRIES, ROCKETS } from "../src/index.ts";
 import { build } from "../src/build/index.ts";
 
-/** Every rocket the builder can be walked to, by every pick on every row. */
+/** Every rocket the builder can be walked to: each option of the bottom row, then each option of the row above it, up to the top. A row's options hang only on the parts below it, so this meets every state that picks in any order can. */
 function everyState(): ReturnType<typeof builderState>[] {
-  const seen = new Set<string>();
   const out: ReturnType<typeof builderState>[] = [];
-  const walk = (picks: string[]) => {
+  const walk = (picks: readonly string[]) => {
     const state = builderState(picks);
-    const key = state.rows.map((row) => row.chosen).join("|");
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push(state);
-    state.rows.forEach((row, index) => {
-      for (const option of row.options) if (option.id !== row.chosen) walk([...state.rows.slice(0, index).map((one) => one.chosen), option.id, ...state.rows.slice(index + 1).map((one) => one.chosen)]);
-    });
+    const row = state.rows[picks.length];
+    if (row) for (const option of row.options) walk([...picks, option.id]);
+    else out.push(state);
   };
   walk([]);
   return out;
 }
+const STATES = everyState();
 
 test("the bottom row offers something from every rocket, by the registry alone", () => {
   const rockets = new Set(builderState().rows[0].options.map((option) => option.rocket));
@@ -28,9 +24,8 @@ test("the bottom row offers something from every rocket, by the registry alone",
 });
 
 test("every rocket the builder can reach goes together: no pick on any row can make one that fails the check, or that will not draw", () => {
-  const states = everyState();
-  assert.ok(states.length > 100, `only ${states.length}`);
-  for (const { description, report, rows } of states) {
+  assert.ok(STATES.length > 1_000, `only ${STATES.length}`);
+  for (const { description, report, rows } of STATES) {
     const key = JSON.stringify(description);
     assert.ok(report.ok, key);
     assert.equal(report.issues.filter((issue) => issue.level === "error").length, 0, key);
@@ -80,6 +75,6 @@ test("a change lower down keeps what still fits and picks what belongs for the r
 });
 
 test("no part is left out that could stand somewhere: every part true to a rocket can be reached", () => {
-  const reached = new Set(everyState().flatMap((state) => state.rows.map((row) => row.chosen)));
+  const reached = new Set(STATES.flatMap((state) => state.rows.map((row) => row.chosen)));
   for (const { record } of PART_ENTRIES) if (record.trueTo.length > 0 && !record.rocket.startsWith("fleet-")) assert.ok(reached.has(record.id), record.id);
 });

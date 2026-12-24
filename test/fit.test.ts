@@ -50,7 +50,8 @@ test("every part has the one record: size, origin's joints and where its shape c
     assert.ok(record.height > 0 && record.diameter > 0, record.id);
     assert.ok(record.drawnFrom.length > 5, record.id);
     if (record.joints.top) assert.equal(record.joints.top.y, record.height, record.id);
-    if (record.joints.bottom) assert.ok(record.joints.bottom.y >= 0 && record.joints.bottom.y < record.height, record.id);
+    // on the part: at its very top where a stage hangs by its rim inside the one below, as Neutron's does
+    if (record.joints.bottom) assert.ok(record.joints.bottom.y >= 0 && record.joints.bottom.y <= record.height, record.id);
     if (record.sourced.height.value !== null && record.trueTo.length) assert.equal(record.height, record.sourced.height.value, `${record.id}: drawn to its source`);
     if (record.sourced.diameter.value !== null && record.trueTo.length) assert.equal(record.diameter, record.sourced.diameter.value, `${record.id}: drawn to its source`);
   }
@@ -110,4 +111,11 @@ test("Falcon Heavy's boosters stand beside its core; Dragon's versions are diffe
   assert.ok(Math.abs((check({ rocket: "dragon", variant: "dragon-1" }).size?.height ?? 0) - 6.1) < 0.01);
   assert.equal(check({ rocket: "grasshopper" }).variant?.status, "test-vehicle");
   assert.equal(check({ rocket: "grasshopper" }).size?.height, 32);
+});
+
+test("a part's sourced size is its own rocket's, also where two rockets have a variant of one name", () => {
+  const sourced = (id: string) => PART_ENTRIES.find(({ record }) => record.id === id)?.record.sourced;
+  assert.equal(sourced("skylab-skylab-craft")?.diameter.value, 6.7, "the station's, not Saturn IB's");
+  assert.equal(sourced("space-shuttle-stack-orbiter")?.height.value, 37.24, "the Shuttle's stack, not the launch tower's");
+  assert.equal(sourced("space-shuttle-stack-external-tank")?.height.value, 46.88);
 });

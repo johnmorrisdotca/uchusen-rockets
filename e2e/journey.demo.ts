@@ -2,15 +2,13 @@
 // browser's own style, nothing scrolls sideways. The line views draw with no WebGL and ask for no frame while nothing moves. The painted side view is the one context, and leaving it lets that context go.
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
-import { foldPicker } from "./picker.ts";
 import { expectStillPicture } from "./still.ts";
 
 const URL = "/uchusen-rockets/journey.html?date=2026-11-04";
 
-/** Opens an address and folds the ship picker, as a reader does, so the buttons under it are the ones tapped. */
+/** Opens an address and waits for the painted craft. */
 const open = async (page: Page, address: string): Promise<void> => {
   await page.goto(address);
-  await foldPicker(page);
   // WebKit reports a texture or a model the page was still loading as a failure when the next address replaces it: let the painted craft finish first
   await page.waitForLoadState("networkidle");
   await page.waitForFunction(() => {
@@ -127,9 +125,6 @@ test("Saturn V aimed past the solar system says it cannot and names the delta-v"
   await expect(page.locator("#verdict-because")).toContainText("not invented");
   await expect(page.getByTestId("blocked-why")).toContainText(/needs [\d,]+ m\/s/);
   await expect(page.getByTestId("play")).toBeDisabled();
-  await page.locator("[data-testid=ship-picker-window]").evaluate((node) => {
-    (node as HTMLElement).hidden = true;
-  });
   await page.screenshot({ path: "/tmp/its-batch/mass-ratio-desk.png" });
 });
 
@@ -208,9 +203,6 @@ test("seeking to a moment draws that moment on its own, and the end shows the su
   expect(fit.inside, "the arrival card stays inside the stage").toBe(true);
   expect(fit.slack, "the arrival card shows every row").toBeGreaterThanOrEqual(-1);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.locator("[data-testid=ship-picker-window]").evaluate((node) => {
-    (node as HTMLElement).hidden = true;
-  });
   await page.getByTestId("now-clocks").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "/tmp/its-batch/twin-clocks-desk.png" });
   await open(page, `${URL}&craft=saturn-v&to=moon&t=1000`);
@@ -633,7 +625,7 @@ test("no braking shows where keeping on would reach, out to Andromeda", async ({
   await expect(route.getByTestId("coast-andromeda")).toHaveCount(0);
 });
 
-test("on a phone the view buttons, the zoom controls and the folded ship picker never cover the date or the other readouts, at 390 and 360 pixels wide", async ({ page }) => {
+test("on a phone the view buttons and the zoom controls never cover the date or the other readouts, at 390 and 360 pixels wide", async ({ page }) => {
   type Box = { name: string; x: number; y: number; width: number; height: number };
   const boxes = (): Promise<Box[]> =>
     page.evaluate(() => {
@@ -645,8 +637,7 @@ test("on a phone the view buttons, the zoom controls and the folded ship picker 
       const hud = [...document.querySelectorAll("#views button, .jr-hud > *")].filter((node) => shown(node) && (node.textContent ?? "").trim() !== "").map((node) => box(node, (node as HTMLElement).dataset.testid ?? node.id));
       const bar = document.querySelector(".jr-stage > kazoku-view-controls");
       const zoom = [...(bar?.shadowRoot?.querySelectorAll("button") ?? [])].filter((node) => shown(node) && (node as HTMLElement).offsetParent !== null).map((node) => box(node, `view-controls ${node.getAttribute("data-b")}`));
-      const picker = [...document.querySelectorAll(".jr-stage kazoku-options-window")].filter(shown).map((node) => box(node, "ship picker"));
-      return [...hud, ...zoom, ...picker];
+      return [...hud, ...zoom];
     });
   const crossing = (all: Box[]): string[] => {
     const found: string[] = [];

@@ -5,10 +5,10 @@ import { ROCKETS } from "../src/rockets.ts";
 import { foldPicker } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
-const SPACECRAFT = ["voyager", "juno", "jwst", "parker-solar-probe", "hubble", "dragon", "gemini", "mercury", "lunar-module", "apollo-soyuz", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "sputnik-1", "explorer-1", "vanguard-1", "agena", "freedom-7"];
+const SPACECRAFT = ["voyager", "juno", "jwst", "parker-solar-probe", "hubble", "dragon", "gemini", "mercury", "lunar-module", "apollo-soyuz", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "sputnik-1", "explorer-1", "vanguard-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser"];
 
 test("the ship picker has a Real spacecraft kind that holds the probes, telescopes and crewed craft, and Real rockets holds none of them", async ({ page }) => {
-  await page.goto(URL);
+  await page.goto(`${URL}?picker=on`);
   const picker = page.getByTestId("ship-picker");
   await expect(picker.getByTestId("pick-kind-craft")).toHaveText("Real spacecraft");
   await picker.getByTestId("pick-kind-craft").click();

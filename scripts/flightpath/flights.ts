@@ -557,8 +557,8 @@ export const FLIGHTS: readonly FlightFacts[] = [
       pad: { latitude: 28.562, longitude: -80.5772, base: 6 }, booster: { length: 47.7, pivot: 16 }, ship: { length: 22.3, pivot: 8 },
       liftoff: 0, cutoff: 153, staging: 156, kept: 0, heading: 45, guided: 4, coastTo: { t: 380, km: 60, far: 554, within: 2 },
     },
-    // the drone ship held about 650 km from the pad, roughly due east of Charleston; its deck is taken as 4.8 m above the water and the legs as holding the engines 2 m over it
-    back: { brake: { start: 380, end: 401 }, landing: { start: 477, end: 504, burn: [18, 18, 18, 18, 18, 18], least: 15 }, goal: { latitude: 32.7, longitude: -75.78, height: 22.8, within: 25 }, mass: 34e3, base: 10.5, flank: 175, ending: "landed" },
+    // the drone ship held about 650 km from the pad, roughly due east of Charleston; its deck is 3.9 m above the water, as photographs show it, and the legs are taken as holding the engines 2 m over it
+    back: { brake: { start: 380, end: 401 }, landing: { start: 477, end: 504, burn: [18, 18, 18, 18, 18, 18], least: 15 }, goal: { latitude: 32.7, longitude: -75.78, height: 21.9, within: 25 }, mass: 34e3, base: 10.5, flank: 175, ending: "landed" },
     events: [
       ["liftoff", 0, "k", "r", "https://planet4589.org/space/gcat/tsv/launch/launch.tsv", 0],
       ["max-q", 74, "k", "p", STARLINK],
