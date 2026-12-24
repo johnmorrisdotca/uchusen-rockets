@@ -134,7 +134,7 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
     wreckAt(wreck, 12);
     calm(wreck, loss);
     assert.equal(wreck.chunks.length, 3);
-    near(scarOf(wreck)!.at[1], deck, 0.6);
+    assert.equal(scarOf(wreck)!.at[1], deck);
   });
 
   test("tipped along the ship it falls on what stands at the end, and breaks there", () => {
@@ -144,7 +144,7 @@ describe.each(SHIPS)("$landing on $ship", ({ landing: id, ship }) => {
       wreckAt(wreck, 10);
       calm(wreck, loss);
       assert.ok(wreck.chunks.length > 1 && wreck.fire, "it breaks and burns");
-      assert.ok(scarOf(wreck)!.at[1] <= deck, "the mark is on the deck, not in the air");
+      assert.equal(scarOf(wreck)!.at[1], deck, "the mark is on the deck, not in the air or under it");
     }
   });
 

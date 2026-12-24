@@ -280,5 +280,5 @@ function beat(wreck: Wreck): void {
 export function scarOf({ field, fire, n }: Wreck): { at: Vec3; wide: number } | null {
   if (!fire) return null;
   const { stands } = field.landing;
-  return { at: [fire.at[0], stands.kind === "deck" ? Math.min(stands.deck, fire.at[1]) : 0, fire.at[2]], wide: Math.min(16, fire.wide * 1.7) * Math.min(1, (n * BEAT - fire.t) / 1.5) };
+  return { at: [fire.at[0], stands.kind === "deck" ? stands.deck : 0, fire.at[2]], wide: Math.min(16, fire.wide * 1.7) * Math.min(1, (n * BEAT - fire.t) / 1.5) };
 }

@@ -1,13 +1,13 @@
 // <uchusen-land> on a page: from the start to the score, its keys, stick and lever, its help, its words, when it asks for frames, and the two pictures it is flown on, with WebGL and without.
 import { strict as assert } from "node:assert";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
-import { DECKS } from "../src/data/decks.ts";
+import { DECKS, FEET } from "../src/data/decks.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import type { Wreck } from "../src/land/crash.ts";
 import type { LandState, UchusenLand } from "../src/land/element.ts";
 import { type Fly, needed } from "../src/land/fly.ts";
 import type { Sides } from "../src/land/judge.ts";
-import type { Deck } from "../src/land/landings.ts";
+import { type Deck, shipsOf } from "../src/land/landings.ts";
 import { type Field, tiltOf } from "../src/land/places.ts";
 import { paceText, WORDS } from "../src/land/words.ts";
 import type { Vec3 } from "../src/physics/vector.ts";
@@ -745,6 +745,26 @@ describe("the pictures", () => {
       assert.ok(x > 0.1 && x < 0.9 && y > 0.05 && y < 0.95, `${x}, ${y}`);
     }
     assert.equal(inside.fly!.touch!.on, "sea");
+  }, 60_000);
+
+  test("beside each ship it is seen, and its height is told from that ship's own deck", async () => {
+    page.webgl = true;
+    for (const ship of shipsOf("falcon-9")) {
+      const { land, inside, numbers } = await open({ ship });
+      land.play();
+      inside.fly = { ...inside.fly!, position: [60, 40, 60], velocity: [0, -20, 0], lean: [0, 0] };
+      const { marks } = (land as unknown as { view: { marks: { craft: string; x: number; y: number }[] } }).view;
+      for (let i = 0; i < 200 && land.score === null; i++) {
+        page.frame();
+        const { x, y } = marks.find((one) => one.craft === "booster")!;
+        assert.ok(x > 0.1 && x < 0.9 && y > 0.05 && y < 0.95, `${ship}: ${x}, ${y}`);
+      }
+      assert.equal(inside.fly!.touch!.on, "sea");
+      const [, below] = /^([\d.]+) m$/.exec(numbers()["Below the deck"] ?? "") ?? [];
+      // its feet are lower than its engines, which are at the water
+      assert.ok(Math.abs(Number(below) - DECKS[ship].deck - FEET["falcon-9"].legs) < 0.5, `${ship}: ${JSON.stringify(numbers())}`);
+      land.remove();
+    }
   }, 60_000);
 
   test("the camera looks at the pieces, however far from the place to land they are and however much of the hull is crushed", async () => {
