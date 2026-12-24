@@ -27,6 +27,7 @@ body.replay main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
 @media (max-width: 900px) {
   /* the picture comes first: what the site is stands on the front page */
   body.replay header .intro p { display: none; }
+  body.replay header .intro { min-height: 0; }
   .rp { grid-template-columns: minmax(0, 1fr); }
   .rp-stage { height: min(56vh, 520px); }
   .rp-events { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
