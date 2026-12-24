@@ -5,7 +5,7 @@ order: 7
 description: Put short parts of real flights on a page, each with one goal and three levels, and know where each one starts and what counts.
 ---
 
-`<uchusen-short>` gives a reader one short part of a real flight to fly by hand, with one clear goal. There are twelve missions, the easiest first. Most take one to three minutes. The two from the pad to orbit take about five minutes at 2×.
+`<uchusen-short>` gives a reader one short part of a real flight to fly by hand, with one clear goal. There are twelve missions, the easiest first. A landing takes from half a minute to a minute, and a launch two to three minutes.
 
 ```html
 <uchusen-short mission="bullseye" style="height: 480px"></uchusen-short>
@@ -23,27 +23,29 @@ The element shows the flight and its score. Your page shows the goal and the lev
 | --- | --- | --- |
 | `mission` | one of the twelve below | `jacklyn` |
 | `assist` | `both`, `lean`, `power`, `none` | `both` |
-| `speed` | `1`, `2`, `4`, `8`: how many times faster than real time a launch flies. A landing always flies at 1× | `2` |
+| `speed` | `1`, `2`, `4`, `8`: how many times faster than real time a launch flies. A landing always flies at 1× | `4` for `to-spare` and `eight`, `2` for `last-push` |
 | `lang` | `en`, `ja` | the page's language |
 | `assets` | a folder URL | the package's `assets` folder |
 | `earth-texture` | a folder URL | flat land and sea colours |
 
 ## The twelve missions
 
-| `mission` | Name | Goal | Reached | Good | Excellent |
-| --- | --- | --- | --- | --- | --- |
-| `jacklyn` | New Glenn on Jacklyn | Land the first stage near the centre of the barge. | landed on the ship | within 12 m of the centre | within 4 m of the centre, touchdown at 8 km/h or slower |
-| `sixty` | Sixty satellites, one booster | Land the first stage near the centre of the drone ship. | landed on the ship | within 10 m of the centre | within 3 m of the centre, touchdown at 8 km/h or slower |
-| `last-push` | The last push | Fly the second stage to orbit, and make the orbit as round as you can. | in orbit | highest and lowest point within 130 km | highest and lowest point within 100 km |
-| `to-spare` | Propellant to spare | Fly from the pad to orbit, and save as much propellant as you can. | in orbit | at least 5,000 kg of propellant left | at least 6,500 kg of propellant left |
-| `first-ship` | The first one on a ship | Set the first stage down gently and upright on the drone ship. | landed on the ship | touchdown at 10 km/h or slower, leaning 3° or less | touchdown at 7 km/h or slower, leaning 1° or less |
-| `two-at-once` | Two at once | Land both side boosters, one after the other, near the centre of their pads. | landed on the pad | within 12 m of the centre | within 4 m of the centre |
-| `bullseye` | The bullseye | Land as near the centre of the drone ship as you can. | landed on the ship | within 5 m of the centre | within 1.3 m of the centre, as near as the real one |
-| `slide` | Stop the slide | Stop the sideways slide before the legs touch the deck. | landed on the ship | sideways at 6 km/h or slower | sideways at 3 km/h or slower |
-| `eight` | Eight engines | Reach orbit, although one of the nine engines stops after 79 seconds. | in orbit | at least 5,000 kg of propellant left | at least 6,200 kg of propellant left, highest and lowest point within 100 km |
-| `arms` | Into the arms | Bring Super Heavy down between the arms of the launch tower. | caught by the arms | within 2.5 m of the centre | within 1 m of the centre, caught at 6 km/h or slower |
-| `nearly-empty` | Nearly empty | Land before the propellant runs out, and save what you can. | landed on the ship | at least 700 kg of propellant left | at least 1,400 kg of propellant left |
-| `flip` | Flip and catch | Stand the ship up in time, and bring it down between the arms. | caught by the arms | within 2.5 m of the centre | within 1 m of the centre, caught at 6 km/h or slower |
+| `mission` | Name | Goal | Reached | Good | Excellent | About |
+| --- | --- | --- | --- | --- | --- | --- |
+| `jacklyn` | New Glenn on Jacklyn | Land the first stage near the centre of the barge. | landed on the ship | within 12 m of the centre | within 4 m of the centre, touchdown at 8 km/h or slower | 1 min |
+| `sixty` | Sixty satellites, one booster | Land the first stage near the centre of the drone ship. | landed on the ship | within 10 m of the centre | within 3 m of the centre, touchdown at 8 km/h or slower | 30 s |
+| `last-push` | The last push | Fly the second stage to orbit, and make the orbit as round as you can. | in orbit | highest and lowest point within 130 km | highest and lowest point within 100 km | 3 min |
+| `to-spare` | Propellant to spare | Fly from the pad to orbit, and save as much propellant as you can. | in orbit | at least 5,000 kg of propellant left | at least 6,500 kg of propellant left | 2 min |
+| `first-ship` | The first one on a ship | Set the first stage down gently and upright on the drone ship. | landed on the ship | touchdown at 10 km/h or slower, leaning 3° or less | touchdown at 7 km/h or slower, leaning 1° or less | 30 s |
+| `two-at-once` | Two at once | Land both side boosters, one after the other, near the centre of their pads. | landed on the pad | within 12 m of the centre | within 4 m of the centre | 1 min |
+| `bullseye` | The bullseye | Land as near the centre of the drone ship as you can. | landed on the ship | within 5 m of the centre | within 1.3 m of the centre, as near as the real one | 30 s |
+| `slide` | Stop the slide | Stop the sideways slide before the legs touch the deck. | landed on the ship | sideways at 6 km/h or slower | sideways at 3 km/h or slower | 30 s |
+| `eight` | Eight engines | Reach orbit, although one of the nine engines stops after 79 seconds. | in orbit | at least 5,000 kg of propellant left | at least 6,200 kg of propellant left, highest and lowest point within 100 km | 3 min |
+| `arms` | Into the arms | Bring Super Heavy down between the arms of the launch tower. | caught by the arms | within 2.5 m of the centre | within 1 m of the centre, caught at 6 km/h or slower | 40 s |
+| `nearly-empty` | Nearly empty | Land before the propellant runs out, and save what you can. | landed on the ship | at least 700 kg of propellant left | at least 1,400 kg of propellant left | 30 s |
+| `flip` | Flip and catch | Stand the ship up in time, and bring it down between the arms. | caught by the arms | within 2.5 m of the centre | within 1 m of the centre, caught at 6 km/h or slower | 40 s |
+
+The length was measured on one flight with both helps, at the speed that the mission starts with.
 
 Each level also asks for everything in the levels before it. A craft that is lost has no level.
 

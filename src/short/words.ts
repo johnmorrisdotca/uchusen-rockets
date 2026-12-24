@@ -31,18 +31,18 @@ export const MISSION_WORDS: Readonly<Record<Language, Readonly<Record<ShortMissi
     flip: { name: "Flip and catch", goal: "Stand the ship up in time, and bring it down between the arms.", real: "On the sixteenth Starship flight, the tower caught both the booster and the ship. That was the first time for one flight.", start: PATH.en },
   },
   ja: {
-    jacklyn: { name: "ニューグレンをジャクリンへ", goal: "第1段を、船の中心の近くに着陸させます。", real: "2機目のニューグレンの第1段が、沖合およそ600 kmのジャクリンに着陸しました。ニューグレンの初めての着陸でした。", start: "始まりは推定です。道すじの記録が見つからなかったため、高さ、速さ、重さは見積もりです。" },
-    sixty: { name: "衛星60機とブースター", goal: "第1段を、ドローン船の中心の近くに着陸させます。", real: "このブースターは4回目の飛行でした。衛星60機を打ち上げたあと、ドローン船「Of Course I Still Love You」に着陸しました。", start: PATH.ja },
+    jacklyn: { name: "ニューグレンを Jacklyn へ", goal: "第1段を、台船の中心の近くに着陸させます。", real: "2機目のニューグレンの第1段が、沖合およそ600 kmの台船 Jacklyn に着陸しました。ニューグレンの初めての着陸でした。", start: "始まりは推定です。道すじの記録が見つからなかったため、高さ、速さ、重さも推定です。" },
+    sixty: { name: "衛星60機とブースター1本", goal: "第1段を、ドローン船の中心の近くに着陸させます。", real: "このブースターは4回目の飛行でした。衛星60機を打ち上げたあと、ドローン船「Of Course I Still Love You」に着陸しました。", start: PATH.ja },
     "last-push": { name: "最後のひと押し", goal: "第2段を軌道まで飛ばし、できるだけ丸い軌道にします。", real: "第2段は、2分44秒から8分49秒まで噴射する計画でした。そのあともう一度2秒間噴射し、高さ298～300 kmで衛星60機を放しました。", start: PATH.ja },
     "to-spare": { name: "推進剤を残して", goal: "発射台から軌道まで飛び、推進剤をできるだけ多く残します。", real: "実際のロケットは、衛星60機、15,600 kgを軌道まで運びました。推進剤がどれだけ残ったかは、調べた資料には書かれていません。", start: PAD.ja },
-    "first-ship": { name: "初めての船への着陸", goal: "第1段を、ドローン船にまっすぐ、そっと降ろします。", real: "第1段が、フロリダの沖合300 kmのドローン船「Of Course I Still Love You」に着陸しました。ロケットの段が船に着陸したのは、これが初めてでした。", start: "始まりは推定です。2019年のファルコン9が落ちてくる動きを、この飛行の船に移しています。" },
-    "two-at-once": { name: "2機つづけて", goal: "左右のブースターを1機ずつ、着陸地点の中心の近くに降ろします。", real: "左右のブースターは2機とも戻り、ケープカナベラルの着陸地点に降りました。中央の機体はドローン船に着陸しました。", start: PATH.ja },
-    bullseye: { name: "ど真ん中", goal: "ドローン船の中心のできるだけ近くに着陸させます。", real: "実際の第1段は、中心から1.3 mの所に降りました。そのあと脚の1本が固定されず、倒れました。", start: "始まりは推定です。2019年のファルコン9が落ちてくる動きを、この飛行の船に移しています。" },
-    slide: { name: "横すべりを止める", goal: "脚が甲板につく前に、横に流れる動きを止めます。", real: "実際の第1段は失われました。弁が引っかかり、横に速く動いたまま船に着いて、倒れました。", start: "始まりは推定です。2019年のファルコン9が落ちてくる動きを、この飛行の船に移しています。横に流れる速さは、こちらで決めました。" },
-    eight: { name: "8基のエンジン", goal: "79秒後に9基のエンジンのうち1基が止まっても、軌道まで飛びます。", real: "79秒後に、9基のエンジンのうち1基が止まりました。残りの8基が長く燃え、宇宙船ドラゴンは軌道に届きました。いっしょに運んだ小さな衛星は低い軌道に残され、失われました。", start: "発射台から始まります。2012年の小さい機体ではなく、衛星60機をのせた2019年のファルコン9で飛びます。" },
-    arms: { name: "アームの間へ", goal: "スーパーヘビーを、発射塔のアームの間に降ろします。", real: "スターシップの5回目の飛行で、戻ってきたブースターを発射塔が初めて受け止めました。", start: PATH.ja },
-    "nearly-empty": { name: "残りわずか", goal: "推進剤がなくなる前に着陸させ、できるだけ多く残します。", real: "実際の第1段は失われました。甲板のすぐ上で液体酸素がなくなってエンジンが止まり、速すぎるまま船にぶつかりました。", start: "始まりは推定です。2019年のファルコン9が落ちてくる動きを、この飛行の船に移しています。推進剤の少なさは、こちらで決めました。" },
-    flip: { name: "起き上がってキャッチ", goal: "宇宙船を間に合うように起こし、アームの間に降ろします。", real: "スターシップの16回目の飛行で、発射塔がブースターと宇宙船の両方を受け止めました。1回の飛行で両方を受け止めたのは初めてでした。", start: PATH.ja },
+    "first-ship": { name: "初めての船への着陸", goal: "第1段を、ドローン船にまっすぐ、そっと降ろします。", real: "第1段が、フロリダの沖合300 kmのドローン船「Of Course I Still Love You」に着陸しました。ロケットの段が船に着陸したのは、これが初めてでした。", start: "始まりは推定です。2019年のファルコン9が落ちてくる動きを、この飛行の船に当てはめています。" },
+    "two-at-once": { name: "2本つづけて", goal: "左右のブースターを1本ずつ、着陸地点の中心の近くに降ろします。", real: "左右のブースターは2本とも戻り、ケープカナベラルの着陸地点に降りました。中央コアはドローン船に着陸しました。", start: PATH.ja },
+    bullseye: { name: "ど真ん中", goal: "ドローン船の中心のできるだけ近くに着陸させます。", real: "実際の第1段は、中心から1.3 mの所に降りました。そのあと脚の1本が固定されず、倒れました。", start: "始まりは推定です。2019年のファルコン9が落ちてくる動きを、この飛行の船に当てはめています。" },
+    slide: { name: "横すべりを止める", goal: "脚が甲板につく前に、横に流れる動きを止めます。", real: "実際の第1段は失われました。弁が引っかかり、横に速く動きすぎたまま船に着いて、倒れました。", start: "始まりは推定です。2019年のファルコン9が落ちてくる動きを、この飛行の船に当てはめています。横に流れる速さは、こちらで決めました。" },
+    eight: { name: "8基のエンジン", goal: "79秒後に9基のエンジンのうち1基が止まっても、軌道まで飛びます。", real: "79秒後に、9基のエンジンのうち1基が止まりました。残りの8基が長く燃え、宇宙船ドラゴンは軌道に届きました。いっしょに運んだ小さな衛星は低すぎる軌道に残され、失われました。", start: "発射台から始まります。2012年の小さい機体ではなく、衛星60機をのせた2019年のファルコン9で飛びます。" },
+    arms: { name: "アームの間へ", goal: "スーパーヘビーを、発射タワーのアームの間に降ろします。", real: "スターシップの5回目の飛行で、戻ってきたブースターを発射タワーが初めて受け止めました。", start: PATH.ja },
+    "nearly-empty": { name: "残りわずか", goal: "推進剤がなくなる前に着陸させ、できるだけ多く残します。", real: "実際の第1段は失われました。甲板のすぐ上で液体酸素がなくなってエンジンが止まり、速すぎるまま船にぶつかりました。", start: "始まりは推定です。2019年のファルコン9が落ちてくる動きを、この飛行の船に当てはめています。推進剤の少なさは、こちらで決めました。" },
+    flip: { name: "起き上がってキャッチ", goal: "宇宙船を間に合うように起こし、アームの間に降ろします。", real: "スターシップの16回目の飛行で、発射タワーがブースターと宇宙船の両方を受け止めました。1回の飛行で両方を受け止めたのは初めてでした。", start: PATH.ja },
   },
 };
 
@@ -75,6 +75,8 @@ export const WORDS = {
     "is-low": "Lowest point",
     "is-round": "Highest less lowest",
     "is-strain": "Greatest air load",
+    "about-s": "about {v} s",
+    "about-min": "about {v} min",
     and: ", ",
   },
   ja: {
@@ -83,9 +85,9 @@ export const WORDS = {
     excellent: "すばらしい",
     none: "未達成",
     "ends-ship": "船に着陸",
-    "ends-pad": "着陸地点に着陸",
+    "ends-pad": "陸に着陸",
     "ends-arms": "アームでキャッチ",
-    "ends-orbit": "軌道に到達",
+    "ends-orbit": "軌道に乗る",
     speed: "着いたときの速さ{v}以下",
     "speed-arms": "キャッチのときの速さ{v}以下",
     side: "横の速さ{v}以下",
@@ -105,6 +107,8 @@ export const WORDS = {
     "is-low": "いちばん低い所",
     "is-round": "高い所と低い所の差",
     "is-strain": "空気の力の最大",
+    "about-s": "約{v}秒",
+    "about-min": "約{v}分",
     and: "、",
   },
 } as const;
@@ -118,6 +122,9 @@ export const valueText = (key: Measure, value: number, language: Language): stri
 
 /** The words for a measure at the place where a mission ends. */
 const at = (key: Measure, ends: ShortMission["ends"]): Measure | "speed-arms" => (key === "speed" && ends === "arms" ? "speed-arms" : key);
+
+/** Roughly how long a mission takes: whole minutes, or tens of seconds when it is under one. */
+export const lengthText = ({ seconds }: Pick<ShortMission, "seconds">, language: Language): string => (seconds < 50 ? say(language, "about-s", String(Math.round(seconds / 10) * 10)) : say(language, "about-min", String(Math.round(seconds / 60))));
 
 /** What was measured, with its name. */
 export const measureText = (key: Measure, values: readonly number[], { ends }: ShortMission, language: Language): string => `${say(language, `is-${at(key, ends)}`)} ${values.map((value) => valueText(key, value, language)).join(" / ")}`;

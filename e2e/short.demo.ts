@@ -97,6 +97,12 @@ test("a card chooses its mission, the address keeps every choice, and the page s
   await card(page, "eight").click();
   await expect(button(page, "name")).toContainText("Eight engines");
   await expect(card(page, "eight")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, "name")).toContainText(/about 3 min$/);
+  // from the pad the clock begins at 4×, and the last push at 2×
+  await expect(button(page, "speed")).toHaveJSProperty("value", "4");
+  await card(page, "last-push").click();
+  await expect(button(page, "speed")).toHaveJSProperty("value", "2");
+  await card(page, "eight").click();
   await button(page, "assist").getByText("None", { exact: true }).click();
   await button(page, "speed").getByText("8×", { exact: true }).click();
   for (const one of ["mission=eight", "assist=none", "speed=8"]) await expect(page).toHaveURL(new RegExp(one));

@@ -1,12 +1,13 @@
 // The page of the short missions: twelve cards, the chosen one's goal, levels and real story beside its flight, and the reader's result.
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
+import type { ChoiceButtonsElement } from "@johnmorrisdotca/kazoku-ui/choice-buttons/element";
 import { SOURCES } from "../src/data/sources.ts";
 import { SPEEDS } from "../src/launch/element.ts";
 import { setReplayAssets, type ShortState, type UchusenShort } from "../src/short/index.ts";
 import { ASSISTS, bestLevel } from "../src/short/kept.ts";
 import type { Level } from "../src/short/levels.ts";
 import { MISSIONS, missionOf } from "../src/short/missions.ts";
-import { barsText, levelText, MISSION_WORDS, measureText, measuresOf, say } from "../src/short/words.ts";
+import { barsText, lengthText, levelText, MISSION_WORDS, measureText, measuresOf, say } from "../src/short/words.ts";
 import { flightPage } from "./by-hand.ts";
 import { WORDS } from "./words.ts";
 
@@ -57,16 +58,16 @@ function tell(language: "en" | "ja"): void {
   const mission = missionOf(short.mission);
   const { name, goal, real, start } = MISSION_WORDS[language][mission.id];
   for (const [i, card] of cards.entries()) {
-    const { id } = MISSIONS[i]!;
+    const { id, seconds } = MISSIONS[i]!;
     const title = MISSION_WORDS[language][id].name;
     const best = bestLevel(id);
     card.setAttribute("aria-pressed", String(id === mission.id));
-    card.setAttribute("aria-label", `${i + 1}. ${title}. ${best ? `${word.smBest}${levelText(best, language)}` : word.smNotYet}`);
+    card.setAttribute("aria-label", `${i + 1}. ${title}. ${lengthText({ seconds }, language)}. ${best ? `${word.smBest}${levelText(best, language)}` : word.smNotYet}`);
     card.title = title;
-    card.replaceChildren(make("span", "sm-number", String(i + 1)), make("span", "sm-name", title), make("span", "sm-dots", "●".repeat(best) + "○".repeat(3 - best)));
+    card.replaceChildren(make("span", "sm-number", String(i + 1)), make("span", "sm-name", title), make("span", "sm-time", lengthText({ seconds }, language)), make("span", "sm-dots", "●".repeat(best) + "○".repeat(3 - best)));
   }
   const date = new Date(`${mission.date}T00:00:00Z`).toLocaleDateString(language, { timeZone: "UTC", dateStyle: "long" });
-  get("name").replaceChildren(name, " ", make("small", "", date));
+  get("name").replaceChildren(name, " ", make("small", "", `${date}${language === "ja" ? "・" : " · "}${lengthText(mission, language)}`));
   get("goal").textContent = goal;
   const level = state?.mission === mission.id ? state.level : null;
   get("levels").replaceChildren(...([1, 2, 3] as const).map((one) => {
@@ -86,6 +87,7 @@ function tell(language: "en" | "ja"): void {
   const launches = Boolean(mission.flights[0]!.launch);
   // a landing always flies at the pace of the real one
   get("speed").hidden = !launches;
+  get<ChoiceButtonsElement>("speed").value = String(short.speed);
   const { assist } = short;
   get("helps").textContent = word[launches ? `lhHelps_${assist === "lean" ? "tilt" : assist}` : `ldHelps_${assist === "lean" ? "upright" : assist}`]!;
   if (state?.phase === "next") get("go").textContent = word.smNext!;
@@ -103,7 +105,8 @@ flightPage({
   words: "sm",
   guide: "short-missions",
   choices: { assist: ASSISTS, speed: SPEEDS.map(String) },
-  defaults: { assist: "both", speed: "2" },
+  // the speed has none: until the reader chooses, it is the mission's own
+  defaults: { assist: "both", speed: "" },
   follow: {},
   also: tell,
 });

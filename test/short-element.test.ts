@@ -65,6 +65,20 @@ afterEach(() => {
 });
 
 describe("a short mission on the page", () => {
+  test("a launch begins at its mission's own speed, until the reader chooses one for all", async () => {
+    const { short, player } = await open({ mission: "to-spare" });
+    const speeds = () => [short.speed, player().getAttribute("speed")];
+    assert.deepEqual(speeds(), [4, "4"]);
+    short.setAttribute("mission", "last-push");
+    assert.deepEqual(speeds(), [2, "2"]);
+    short.setAttribute("speed", "8");
+    assert.deepEqual(speeds(), [8, "8"]);
+    short.setAttribute("mission", "eight");
+    assert.deepEqual(speeds(), [8, "8"]);
+    short.removeAttribute("speed");
+    assert.deepEqual(speeds(), [4, "4"]);
+  });
+
   test("a landing: the reader's choices reach it, and its touchdown is judged and kept", async () => {
     const { short, told, player, ends } = await open({ mission: "first-ship", assist: "lean", lang: "ja" });
     assert.deepEqual([nameOf(player()), player().getAttribute("assist"), player().getAttribute("lang"), player().given?.landing?.id], ["land", "upright", "ja", "falcon-9-crs-8"]);

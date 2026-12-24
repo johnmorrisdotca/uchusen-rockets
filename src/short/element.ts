@@ -72,7 +72,7 @@ const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as ty
  *
  * - `mission`: which one: `jacklyn` (the default), `sixty`, `last-push`, `to-spare`, `first-ship`, `two-at-once`, `bullseye`, `slide`, `eight`, `arms`, `nearly-empty` or `flip`.
  * - `assist`: `both` (the default), `lean`, `power` or `none`.
- * - `speed`: how many times faster than real a launch flies: `1`, `2` (the default), `4` or `8`. A landing always flies at 1.
+ * - `speed`: how many times faster than real a launch flies: `1`, `2`, `4` or `8`. Without it, `4` for the two missions from the pad to orbit and `2` for the last push. A landing always flies at 1.
  * - `lang`: `en` or `ja`.
  * - `assets`: the folder with this package's assets.
  * - `earth-texture`: a folder with `day-2048.webp`, `night-2048.webp` and `clouds-2048.webp`. Without it the Earth has flat land and sea colours.
@@ -127,7 +127,7 @@ export class UchusenShort extends Base {
 
   /** How many times faster than real a launch flies. */
   get speed(): number {
-    return SPEEDS.find((one) => String(one) === this.getAttribute("speed")) ?? 2;
+    return SPEEDS.find((one) => String(one) === this.getAttribute("speed")) ?? this.chosen.speed ?? 2;
   }
 
   get playing(): boolean {
@@ -181,7 +181,7 @@ export class UchusenShort extends Base {
 
   private pass(name: string): void {
     // the page's language does not reach through this element to the one inside
-    const value = this.getAttribute(name) ?? (name === "lang" ? (this.closest("[lang]")?.getAttribute("lang") ?? null) : null);
+    const value = name === "speed" ? String(this.speed) : this.getAttribute(name) ?? (name === "lang" ? (this.closest("[lang]")?.getAttribute("lang") ?? null) : null);
     if (value === null) this.player!.removeAttribute(name);
     else this.player!.setAttribute(name, value);
   }

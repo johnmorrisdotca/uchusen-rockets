@@ -1246,7 +1246,7 @@ export const WORDS: Record<"en" | "ja", Record<string, string>> = {
     smReal: "実際の飛行では",
     smSource: "出典：",
     smNext: "次の飛行へ",
-    smNextUp: "着陸しました。次は2機目です。",
+    smNextUp: "着陸しました。次は2本目です。",
     smBest: "これまでの最高：",
     smNotYet: "まだ達成していません",
     smRetried: "振り返りの場面から始めたので、最高の結果としては残りません",

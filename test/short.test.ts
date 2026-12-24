@@ -17,7 +17,7 @@ import { LAUNCH_ROCKETS } from "../src/launch/rockets.ts";
 import { bestLevel, keepLevel } from "../src/short/kept.ts";
 import { type Bars, type Levels, levelOf, type Measure } from "../src/short/levels.ts";
 import { MISSIONS, missionOf, type ShortMission } from "../src/short/missions.ts";
-import { barsText, levelText, MISSION_WORDS, measureText, measuresOf, valueText, WORDS } from "../src/short/words.ts";
+import { barsText, lengthText, levelText, MISSION_WORDS, measureText, measuresOf, valueText, WORDS } from "../src/short/words.ts";
 
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
 const clamp = (x: number): number => Math.max(-1, Math.min(1, x));
@@ -94,6 +94,11 @@ describe("the missions", () => {
       for (const language of ["en", "ja"] as const) for (const text of Object.values(MISSION_WORDS[language][id])) assert.ok(text.length > 1, id);
     }
     assert.deepEqual([missionOf("flip").id, missionOf("nothing").id, missionOf(null).id], ["flip", "jacklyn", "jacklyn"]);
+  });
+
+  test("each says roughly how long it takes, three minutes at most", () => {
+    for (const mission of MISSIONS) assert.match(lengthText(mission, "en"), /^about ([3-5]0 s|[1-3] min)$/, mission.id);
+    assert.deepEqual([lengthText({ seconds: 32 }, "ja"), lengthText({ seconds: 165 }, "ja")], ["約30秒", "約3分"]);
   });
 
   test("a level never allows more than the one under it", () => {
