@@ -2,6 +2,7 @@
 import type { ClimbFacts, Craft, Reading } from "./ascent.ts";
 import type { ReturnFacts } from "./booster.ts";
 import type { DescentFacts } from "./ship.ts";
+import type { Tumble } from "../../src/flightpath/types.ts";
 
 type Letter = "r" | "p" | "c";
 export type EventFact = readonly [id: string, t: number, vehicle: "k" | "b" | "s", basis: Letter, source: string, planned?: number];
@@ -27,6 +28,8 @@ export interface FlightFacts {
   descent?: Omit<DescentFacts, "start" | "readings" | "from" | "log"> & { ending: "caught" | "splashdown" | "lost" };
   /** The ship was lost in its climb, or soon after its engines had stopped: when. It coasts from the one to the other. */
   lost?: number;
+  /** How a craft that lost its steering turned over, only where a source says that it did. */
+  tumble?: Tumble & { vehicle: "stack" | "booster" | "ship" };
   events: readonly EventFact[];
   engines: { k: Steps; b?: Steps; s?: Steps };
 }
@@ -78,6 +81,8 @@ const FLIGHT_14 = "https://en.wikipedia.org/wiki/Starship_flight_14";
 const STARLINK = "https://spaceflightnow.com/2019/11/11/launch-timeline-for-falcon-9-launch-of-starlink-satellites/";
 const later = (seconds: number) => `The planned time, moved ${seconds} s later to fit the times that were flown`;
 const sooner = (seconds: number) => `The planned time, moved ${seconds} s earlier to fit the times that were flown`;
+/** End over end, with some roll: where a source says only that a ship tumbled. */
+const MIXED = [0.8, 0.6, 0] as const;
 /** Where the ship's last readings are close enough to its end to say when it lit its engines. */
 const FROM_END = "Calculated from the last heights read and the time of the splashdown";
 
@@ -331,6 +336,8 @@ export const FLIGHTS: readonly FlightFacts[] = [
     shipReadingsTo: 600,
     back: { back: { start: 170, most: 200, end: 210 }, landing: { start: 374, few: 384, end: 400 }, lost: { t: 376 }, top: { km: 95, within: 0.3 }, goal: { ...AT_SEA, height: V1_V2.booster.pivot }, ...V1_BOOSTER, ending: "lost" },
     descent: { pushes: [], air: 2550, entry: 2600, lost: 2808, adrift: true, goal: { height: 59e3 }, heights: [{ t: 2808, km: 59, within: 0.3 }], ending: "lost" },
+    // its attitude "began to oscillate notably" at 22 minutes, and control "had been lost" by 26. No number is given: one turn every two minutes is chosen
+    tumble: { vehicle: "ship", from: 1320, turns: 11, ramp: 240, axis: MIXED, chosen: true, source: jonathan(846) },
     events: [
       ["liftoff", 2, "k", "p", mission(9)],
       ["max-q", 62, "k", "p", mission(9)],
@@ -353,6 +360,8 @@ export const FLIGHTS: readonly FlightFacts[] = [
     climb: { pad: PAD_1, ...V1_V2, liftoff: 2, cutoff: 152, staging: 160, shipCutoff: 485, orbit: { apogee: 146, perigee: -3600, inclination: 26.4, within: 3 } },
     back: { back: { start: 165, most: 236, end: 246 }, landing: { start: 394, few: 404, end: 422, left: 25, burn: [40, 34, 14, 11, 10, 10] }, goal: { ...PAD_1, height: CAUGHT.booster }, ...V1_BOOSTER, ending: "caught" },
     lost: 575,
+    // the engines that steer were all out four seconds after the first failed at 484 s, and it "tumbled for about a minute" before contact was lost. No number is given: one turn every 27 s is chosen
+    tumble: { vehicle: "ship", from: 488, turns: 3, ramp: 10, axis: MIXED, chosen: true, source: "https://cosmiclog.com/2025/03/05/spacex-starship-test-falls-short-for-second-time-in-a-row/" },
     events: [
       ["liftoff", 2, "k", "p", wikipedia(8)],
       ["max-q", 62, "k", "p", wikipedia(8)],
@@ -481,6 +490,8 @@ export const FLIGHTS: readonly FlightFacts[] = [
     shipReadingsTo: 600,
     back: { back: { start: 180, most: 225, end: 235 }, landing: { start: 406, end: 421, hard: 8, burn: [6, 6, 6, 6, 6, 6] }, top: { km: 106, within: 0.3 }, goal: { ...AT_SEA, height: 462 }, ...V1_BOOSTER, ending: "lost" },
     descent: { pushes: [], air: 2650, entry: 2750, lost: 2981, adrift: true, goal: { height: 65e3 }, heights: [{ t: 2981, km: 65, within: 0.3 }], ending: "lost" },
+    // it began to roll "several minutes" after its engines stopped at 515 s, and still did in the entry. No number is given: from five minutes after, one turn every two minutes is chosen
+    tumble: { vehicle: "ship", from: 815, turns: 15, ramp: 600, axis: [0, 1, 0], chosen: true, source: wikipedia(3) },
     events: [
       ["liftoff", 2, "k", "p", wikipedia(3)],
       ["max-q", 52, "k", "p", wikipedia(3)],
@@ -526,6 +537,8 @@ export const FLIGHTS: readonly FlightFacts[] = [
     points: { booster: [[241, null, 29]], ship: [] },
     like: "starship-flight-5",
     climb: { pad: PAD_1, ...FLIGHT_1, liftoff: 5, cutoff: 172, staging: 172, kept: 1, orbit: { apogee: 39, perigee: -6340, inclination: 26.4, within: 3 }, push: 10.9, fall: { t: 241, km: 29, top: 39, speed: 436 } },
+    // it began its arc at 2:40, which "continued into a loop", and made "over 3" loops before it was destroyed
+    tumble: { vehicle: "stack", from: 160, turns: 3, ramp: 20, axis: [1, 0, 0], chosen: false, source: "https://www.americaspace.com/2023/04/21/starship-orbital-test-flight-raises-serious-questions/" },
     events: [
       ["liftoff", 5, "k", "p", wikipedia(1)],
       ["max-q", 55, "k", "p", wikipedia(1)],

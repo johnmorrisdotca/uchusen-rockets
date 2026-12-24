@@ -62,6 +62,32 @@ export interface FlightEvent {
 }
 
 /**
+ * How a craft turned over after its steering was lost: about one axis of its own body, on top of the attitude in `turn`, from `from` to the end of its path. `craftAt` adds it.
+ *
+ * @example
+ * ```ts
+ * import { loadFlightPath } from "@johnmorrisdotca/uchusen-rockets/flightpath";
+ *
+ * const { tumble } = (await loadFlightPath("starship-flight-1")).tracks.stack;
+ * console.log(tumble?.from, tumble?.turns);
+ * ```
+ */
+export interface Tumble {
+  /** Seconds after liftoff. */
+  from: number;
+  /** Whole turns and parts of one, from `from` to the end of the path. */
+  turns: number;
+  /** Seconds in which it speeds up from no turning to its steady rate. */
+  ramp: number;
+  /** Of length 1, along the model's axes: x is end over end, y is a roll. */
+  axis: readonly [x: number, y: number, z: number];
+  /** True where no source gives a number of turns, and it was chosen. */
+  chosen: boolean;
+  /** The page that says it turned over. */
+  source: string;
+}
+
+/**
  * A craft's path as columns, one row a point: degrees and metres, and how fast each changes in a second. Between two points the path is a cubic curve through both. `turn` holds four numbers a point.
  *
  * @example
@@ -89,6 +115,8 @@ export interface Track {
   basis: readonly (readonly [from: number, basis: Basis])[];
   /** Seconds from which the number of burning engines changes, and what it changes to: from a source, from the flight's plan, or from the calculated thrust. */
   engines: readonly (readonly [from: number, burning: number])[];
+  /** Only where the craft lost its steering and a source says that it turned over. */
+  tumble?: Tumble;
   ending: Ending;
 }
 
