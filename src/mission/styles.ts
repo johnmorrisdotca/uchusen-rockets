@@ -13,8 +13,20 @@ export const CSS = `${SHARED}
 .other p { margin: 0; position: absolute; left: 6px; bottom: 3px; font-size: 12px; font-weight: 650; }
 .other p { text-shadow: 0 1px 3px rgb(0 0 0 / .9); }
 @container (max-width: 640px) or (max-height: 400px) {
-  .flip { width: 84px; bottom: 212px; }
-  .stage > .other { inset: 84px 6px auto auto; width: 96px; height: 96px; }
+  .flip { left: 152px; right: 84px; bottom: 10px; width: auto; max-width: 116px; height: 52px; margin: 0 auto; }
+  .flip p { white-space: normal; line-height: 1.2; }
+  .stage > .other { inset: 84px 6px auto auto; width: 96px; height: 82px; }
   .other p { left: 4px; bottom: 2px; font-size: 11px; }
+  .centre { bottom: 168px; }
+}
+/* the lever ends under the small picture */
+@container (max-height: 400px) {
+  .lever { height: 148px; }
+}
+@container (max-height: 340px) {
+  .flip { left: 118px; }
+  .lever { height: 116px; }
+  .stage > .other { width: 84px; height: 54px; }
+  .centre { bottom: 136px; }
 }
 `;
