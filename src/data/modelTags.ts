@@ -13,11 +13,11 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   ],
   booster: ["grasshopper"],
   spacecraft: [
-    "dragon", "agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
+    "dragon", "agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "tianzhou", "x-37b", "fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
     "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu", "fleet-samples",
   ],
-  "crew-capsule": ["apollo-soyuz", "gemini", "mercury", "freedom-7", "orion", "starliner", "soyuz-ms"],
-  lander: ["lunar-module", "viking-lander"],
+  "crew-capsule": ["apollo-soyuz", "gemini", "mercury", "freedom-7", "orion", "starliner", "soyuz-ms", "shenzhou"],
+  lander: ["lunar-module", "viking-lander", "surveyor", "luna-9", "lunokhod-1", "change-5", "vikram", "slim", "blue-moon-mark-1", "starship-hls"],
   probe: ["voyager", "juno", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper"],
   satellite: ["starlink", "lageos", "explorer-1", "vanguard-1", "sputnik-1"],
   "space-telescope": ["hubble", "jwst", "roman"],
@@ -25,7 +25,7 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   "ground-equipment": ["crawler", "landing-zone", "starbase"],
   "launch-tower": ["launch-tower"],
   "recovery-ship": ["droneship", "recovery-ship", "china-recovery-ship"],
-  shuttle: ["space-shuttle"],
+  shuttle: ["space-shuttle", "buran"],
   payload: ["roadster"],
   engine: ["fleet-engines"],
   habitat: ["fleet-habitats"],
@@ -122,7 +122,7 @@ const PART_OVERRIDES: Readonly<Record<string, RocketTagId>> = {
 };
 
 // Uncrewed craft drawn as one part.
-const CARGO_SHIPS = new Set(["agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser"]);
+const CARGO_SHIPS = new Set(["agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "tianzhou", "x-37b"]);
 
 export function partTags(record: PartRecord): readonly RocketTagId[] {
   const tags: RocketTagId[] = ["part"];

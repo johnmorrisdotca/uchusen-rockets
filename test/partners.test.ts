@@ -61,6 +61,9 @@ test("the crafts that have no country of their own have the countries their sour
   assert.deepEqual(codes("n1"), ["SUHH"]);
   assert.deepEqual(codes("vostok-k"), ["SUHH"]);
   assert.deepEqual(codes("energia"), ["SUHH"]);
+  assert.deepEqual(codes("buran"), ["SUHH"]);
+  assert.deepEqual(codes("luna-9"), ["SUHH"]);
+  assert.deepEqual(codes("lunokhod-1"), ["SUHH"]);
   assert.deepEqual(codes("ariane-5"), ["FR", "DE", "IT", "ES", "BE", "CH", "SE"]);
   assert.deepEqual(codes("vega-c"), ["IT", "BE", "FR", "NL", "ES", "CH", "UA"]);
   assert.deepEqual(codes("antares"), ["US", "UA", "RU"]);
