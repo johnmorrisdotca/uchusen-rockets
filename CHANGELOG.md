@@ -8,10 +8,10 @@
 - Added Buran, alone and on Energia, in line, thick-line and painted looks. ブランを追加しました。単独の姿と、エネルギアに載せた姿があり、どちらも、線画、太い線、塗装の3つの見た目があります。
 - Added eight craft that land on the Moon, each in line, thick-line and painted looks: Surveyor, Luna 9 (open on the Moon and in flight), Lunokhod 1 (alone and on Luna 17's stage), Chang'e 5, Vikram and SLIM, and two that have not flown yet, Blue Moon Mark 1 and Starship HLS. No Starship HLS has been built, so it is drawn from its maker's pictures. 月に着陸する探査機と宇宙船を8種類追加しました。サーベイヤー、ルナ9号（月面で開いた姿と、飛行中の姿）、ルノホート1号（単独の姿と、ルナ17号の降下段に載った姿）、嫦娥5号、ヴィクラム、SLIM、Blue Moon Mark 1、Starship HLS です。Blue Moon Mark 1 と Starship HLS は、まだ飛んでいません。どれも、線画、太い線、塗装の3つの見た目があります。Starship HLS は実物がまだないため、メーカーの画像をもとに描いています。
 - Fixed: the covers on Energia's boosters are nearly as pale as the boosters, and its front fitting stands where Buran's front joint is, as photographs show. 修正：エネルギアのブースターのカバーを、写真のとおり、ブースターに近い明るい色にしました。前の取り付け金具も、ブランの前の結合部がある位置に移しました。
-- The Japanese Rockets page now has every size and part name in Japanese. 日本語のロケットのページで、寸法と部品の名前がすべて日本語になりました。
+- The Japanese Rockets page now has every size and part name in Japanese. ロケットのページを日本語で表示したとき、寸法の項目名と部品の名前がすべて日本語になるようにしました。
 - Fixed: the poster keeps the shape of A1 paper, however many craft are on it. 修正：ポスターは、載せる機体が何機になっても、A1の用紙と同じ縦横比になります。
 - Fixed: the note about the thickness of the painted Earth's air was behind the rocket. It is now in front of it. 修正：地球の大気の厚さについての説明が、ロケットの後ろに隠れないようにしました。
-- Fixed: the simple shapes shown while a painted model loads leave the graphics memory once the model is in. A page with many painted craft uses less of it. 修正：塗装モデルを読み込む間に表示する簡単な形を、モデルが表示されたらグラフィックスのメモリから消すようにしました。塗装した機体が多いページで、使うメモリが減ります。
+- Fixed: the simple shapes shown while a painted model loads leave the graphics memory once the model is in. A page with many painted craft uses less of it. 修正：塗装モデルの読み込み中に表示する簡単な形を、読み込みが終わったらグラフィックスメモリから消すようにしました。塗装モデルが多いページでは、使うメモリが減ります。
 
 ## [0.47.0] - 2026-12-24
 
