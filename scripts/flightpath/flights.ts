@@ -1,4 +1,4 @@
-// What is known of each flight, for the flight path scripts only. A time is seconds after liftoff. `r` was flown, `p` was published before the launch, `c` is worked out; the source says where from.
+// What is known of each flight, for the flight path scripts only. A time is seconds after liftoff. `r` was flown, `p` was published before the launch, `c` is calculated; the source says from what.
 import type { ClimbFacts, Craft, Reading } from "./ascent.ts";
 import type { ReturnFacts } from "./booster.ts";
 import type { DescentFacts } from "./ship.ts";
@@ -55,6 +55,10 @@ export const NAMES: Record<string, string> = {
   flip: "Landing flip",
   splashdown: "Splashdown",
   "ship-caught": "Ship caught",
+  "steering-lost": "Steering lost",
+  "not-parted": "Stages do not part",
+  terminated: "Flight termination set off",
+  "stack-lost": "Stack lost",
   "engines-fail": "Engines begin to fail",
   "signal-lost": "Contact lost",
   "ship-lost": "Ship lost",
@@ -75,7 +79,7 @@ const STARLINK = "https://spaceflightnow.com/2019/11/11/launch-timeline-for-falc
 const later = (seconds: number) => `The planned time, moved ${seconds} s later to fit the times that were flown`;
 const sooner = (seconds: number) => `The planned time, moved ${seconds} s earlier to fit the times that were flown`;
 /** Where the ship's last readings are close enough to its end to say when it lit its engines. */
-const FROM_END = "Worked out from the last heights read and the time of the splashdown";
+const FROM_END = "Calculated from the last heights read and the time of the splashdown";
 
 const PAD_1 = { latitude: 25.9961, longitude: -97.1544, base: 21 };
 const PAD_2 = { latitude: 25.9971, longitude: -97.1581, base: 21 };
@@ -83,6 +87,8 @@ const PAD_2 = { latitude: 25.9971, longitude: -97.1581, base: 21 };
 const V3: { booster: Craft; ship: Craft } = { booster: { length: 72.3, pivot: 26 }, ship: { length: 52.1, pivot: 25 } };
 const V1_V2: { booster: Craft; ship: Craft } = { booster: { length: 71, pivot: 25.6 }, ship: { length: 52.1, pivot: 25 } };
 const V1: { booster: Craft; ship: Craft } = { booster: { length: 71, pivot: 25.6 }, ship: { length: 50.3, pivot: 24.1 } };
+/** Flight 1's booster had no ring on top for hot staging. */
+const FLIGHT_1: { booster: Craft; ship: Craft } = { booster: { length: 69, pivot: 24.8 }, ship: { length: 50.3, pivot: 24.1 } };
 /** The heights of the tracked points when the arms hold them: the engines' ends stand 58 m and 86.5 m up. */
 const CAUGHT = { booster: 84, ship: 111.5 };
 /** Where a booster is brought down when no source says how far out: about 30 km from the pad. Flight 6's was given as 32 km, and the readings of flights 11, 13 and 14 lead to 28 to 50 km. */
@@ -238,7 +244,7 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["hot-staging", 146, "k", "c", later(2), 144],
       ["boostback", 152, "b", "c", later(2), 150],
       ["boostback-end", 169, "b", "r", wikipedia(12), 210],
-      ["booster-lost", 375, "b", "c", "Worked out: the webcast's last readings lead to the water at this time, at about 1,160 km/h. Wikipedia gives 380 s and 1,450 km/h, which those readings do not reach"],
+      ["booster-lost", 375, "b", "c", "Calculated: the webcast's last readings reach the water at this time, at about 1,160 km/h. Wikipedia gives 380 s and 1,450 km/h, which do not fit those readings"],
       ["seco", 557.5, "s", "r", webcast(12), 491],
       ["payload", 1057, "s", "p", mission(12)],
       ["payload-end", 1635, "s", "p", mission(12)],
@@ -489,6 +495,46 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["ship-lost", 2981, "s", "r", wikipedia(3)],
     ],
     engines: { k: [[2, 33], [167, 3]], b: [[169, 3], [180, 13], [225, 3], [235, 0], [406, 2], [421, 0]], s: [[169, 6], [515, 0]] },
+  },
+  {
+    // the boostback burn died away after it began; the debris was seen by weather radars, and says how fast the booster was still going when it broke up
+    id: "starship-flight-2",
+    liftoffAt: "2023-11-18T13:02:50Z",
+    points: { booster: [[165, null, 70], [200, null, 90]], ship: [[484, 24124, 149]] },
+    like: "starship-flight-3",
+    climb: { pad: PAD_1, ...V1, liftoff: 2, cutoff: 165, staging: 168, shipCutoff: 484, orbit: { apogee: 149, perigee: -1750, inclination: 26.5, within: 3 } },
+    back: { back: { start: 173, most: 215, end: 227 }, landing: { start: 390, end: 408 }, lost: { t: 201, falls: { latitude: 25.6, longitude: -94.35, within: 15 } }, goal: { height: V1.booster.pivot }, ...V1_BOOSTER, ending: "lost" },
+    lost: 485,
+    events: [
+      ["liftoff", 2, "k", "p", wikipedia(2)],
+      ["max-q", 52, "k", "p", wikipedia(2)],
+      ["meco", 165, "k", "r", jonathan(826), 159],
+      ["hot-staging", 168, "k", "r", jonathan(826), 161],
+      ["boostback", 173, "b", "p", wikipedia(2)],
+      ["booster-lost", 201, "b", "r", wikipedia(2)],
+      ["seco", 484, "s", "r", jonathan(826), 513],
+      ["ship-lost", 485, "s", "r", wikipedia(2)],
+    ],
+    engines: { k: [[2, 33], [165, 3]], b: [[168, 3], [173, 12], [201, 0]], s: [[168, 6], [484, 0]] },
+  },
+  {
+    // the stages never parted. Three engines did not light, one more was lost at 27 s and others later: how many is not clear.
+    // it was still burning as it turned over, and how it turned was not recorded: it falls with its nose the way it moves
+    // its orbit is given as 39 by -6340 km, which is 436 m/s over the ground at the top. It left the pad with 30/33 of flight 5's push
+    id: "starship-flight-1",
+    liftoffAt: "2023-04-20T13:33:09Z",
+    points: { booster: [[241, null, 29]], ship: [] },
+    like: "starship-flight-5",
+    climb: { pad: PAD_1, ...FLIGHT_1, liftoff: 5, cutoff: 172, staging: 172, kept: 1, orbit: { apogee: 39, perigee: -6340, inclination: 26.4, within: 3 }, push: 10.9, fall: { t: 241, km: 29, top: 39, speed: 436 } },
+    events: [
+      ["liftoff", 5, "k", "p", wikipedia(1)],
+      ["max-q", 55, "k", "p", wikipedia(1)],
+      ["steering-lost", 85, "k", "r", wikipedia(1)],
+      ["not-parted", 172, "k", "p", wikipedia(1)],
+      ["terminated", 190, "k", "r", wikipedia(1)],
+      ["stack-lost", 241, "k", "r", wikipedia(1)],
+    ],
+    engines: { k: [[5, 30], [27, 29], [241, 0]] },
   },
   {
     id: "falcon-9-starlink-2019",

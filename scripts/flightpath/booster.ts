@@ -149,23 +149,26 @@ export function fitReturn(facts: ReturnFacts): Values {
   const { lost } = facts;
   if (lost && lost.t < facts.landing.start) {
     // it never came to its fall: only the turn and the burn are fitted
+    let parts = "";
     const { values } = solve(
       knobs.filter((knob) => knob.key.startsWith("turn") || knob.key.startsWith("back") || knob.key === "aside"),
       (some) => {
         const v = { ...held, ...some };
         const states: State[] = [facts.start];
         const { state, control } = flyReturn(facts, v, 1, (one) => states.push(one));
-        const out = [...missesOf(facts.readings, states, loose, 0), ...swings(v)];
+        const out = [...missesOf(facts.readings, states, loose, 0), ...swings(v), ...TURN.map((s) => Math.max(0, v[`turn${s}`]! - 190) / 2)];
         if (lost.falls) {
           let left = state;
           while (hereAt(left).height > 30e3) left = fly(left, left.t + 2, 2, { ...control, thrust: () => 0, body: () => ({ axial: 0, side: 0, flat: 0 }) });
           const { place } = missBy(left, { ...lost.falls, height: 0 });
           out.push(place[0] / 1000 / lost.falls.within, place[1] / 1000 / lost.falls.within);
+          parts = `falls ${(place[0] / 1000).toFixed(1)} km east and ${(place[1] / 1000).toFixed(1)} km north of where its debris was seen`;
         }
         return out;
       },
       { log: facts.log && `${facts.log} until it is lost`, pull: 0.3, rounds: 60 },
     );
+    if (facts.log) console.log(parts);
     return { ...held, ...values };
   }
   const round = (name: string, pick: (key: string) => boolean, tight: number, whole: boolean, pull: number) => {

@@ -3,7 +3,7 @@ import { elementsOf } from "../../src/physics/elements.ts";
 import type { State } from "../../src/physics/propagate.ts";
 import { addScaled, dot, type Vec3 } from "../../src/physics/vector.ts";
 import { EARTH, EQUATOR_M, metresToPlace, RAD } from "../../src/flightpath/earth.ts";
-import { type Control, fly, hereAt, pointing, standing, turning } from "./sim.ts";
+import { between, type Control, fly, hereAt, pointing, standing, turning } from "./sim.ts";
 import { bends, curve, ease, type Knob, solve, type Values } from "./solve.ts";
 
 export type Reading = readonly [t: number, kmh: number | null, km: number | null];
@@ -38,6 +38,10 @@ export interface ClimbFacts {
   kept?: number;
   /** Where the booster should coast to on its own after staging: seconds, km up and km from the pad, and how closely. */
   coastTo?: { t: number; km: number; far: number; within: number };
+  /** The stages never parted: from `staging`, when it lost control, the whole stack falls until it is lost at `t`. Its height then and at the top, km, and its speed over the ground at the top, m/s. */
+  fall?: { t: number; km: number; top: number; speed: number };
+  /** Its push for its weight at liftoff, m/s^2, where that can be told from the engines that lit. */
+  push?: number;
   stack: readonly Reading[];
   shipReadings: readonly Reading[];
   /** How far a reading may be off, for the weights: km/h and km. */
@@ -87,6 +91,16 @@ export function flyStack(facts: ClimbFacts, values: Values, longest: number, see
   seen?.(start);
   const state = fly(fly(start, cutoff - 2, longest, control, seen), facts.staging, 0.25, control, seen);
   return { state, control, leanEnd: lean(facts.staging - liftoff + 2) };
+}
+
+/** A stack out of control: its nose the way it moves, and no push that counts, since it turned over and over with its engines lit. */
+export function flyFall(facts: ClimbFacts, start: State, before: Control, longest: number, seen?: (state: State) => void): { state: State; control: Control } {
+  const control: Control = {
+    nose: (here) => between(before.nose(here), here.along, ease(here.t, start.t, start.t + 20)),
+    thrust: () => 0,
+    body: () => ({ axial: 3e-5, side: 1e-4, flat: 0 }),
+  };
+  return { state: fly(start, facts.fall!.t, longest, control, seen), control };
 }
 
 /** The heading over the ground, in degrees, that leads east and south from a place into an orbit of an inclination. */
@@ -195,6 +209,13 @@ export function fitClimb(facts: ClimbFacts): Values {
           const far = Math.acos(Math.sin(latitude) * Math.sin(pad.latitude * RAD) + Math.cos(latitude) * Math.cos(pad.latitude * RAD) * Math.cos(longitude - pad.longitude * RAD)) * 6371;
           misses.push((height / 1000 - coastTo.km) / coastTo.within, (far - coastTo.far) / coastTo.within);
         }
+        if (facts.push) misses.push((v.push! - facts.push) / 0.1);
+        if (facts.fall) {
+          const falling: State[] = [state];
+          const { state: end } = flyFall(facts, state, control, 1, (one) => falling.push(one));
+          const top = falling.map(hereAt).reduce((best, one) => (one.height > best.height ? one : best));
+          misses.push((hereAt(end).height - down) / 1000 / 0.2 - facts.fall.km / 0.2, ((top.height - down) / 1000 - facts.fall.top) / 0.2, (top.airspeed - facts.fall.speed) / 20);
+        }
         mark("coast");
         if (!withShip) return misses;
         const start = shipOnStack(facts, state, control.nose(hereAt(state)));
@@ -235,6 +256,7 @@ export function fitClimb(facts: ClimbFacts): Values {
     values = round(values, 8, "stack", 1, 12);
     values = round(values, facts.guided ?? 1, "stack", 0.5, 12);
   }
+  if (facts.fall) values = round(values, 1, "stack", 0.3, 40);
   if (facts.shipCutoff === undefined) return values!;
   values = round(values, 20, "ship", 1, 12);
   values = round(values, 4, "ship", 0.5, 15);

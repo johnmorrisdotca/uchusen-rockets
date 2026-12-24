@@ -19,7 +19,7 @@ for (const facts of FLIGHTS) {
   if (part) delete before[part];
   const { packed, fitted, kept: points } = work(facts, before, process.argv.includes("--log") ? facts.id : undefined, process.argv.includes("--again") ? last : {});
   writeFileSync(kept, `${JSON.stringify(fitted, null, 1)}\n`);
-  const text = `// ${facts.id}: worked out by scripts/make-flightpaths.ts from the facts in scripts/flightpath/flights.ts. Not written by hand.\nimport type { PackedFlight } from "../decode.ts";\n\nexport const FLIGHT: PackedFlight = ${JSON.stringify(packed)};\n`;
+  const text = `// ${facts.id}: calculated by scripts/make-flightpaths.ts from the facts in scripts/flightpath/flights.ts. Not written by hand.\nimport type { PackedFlight } from "../decode.ts";\n\nexport const FLIGHT: PackedFlight = ${JSON.stringify(packed)};\n`;
   writeFileSync(new URL(`../src/flightpath/tracks/${facts.id}.ts`, import.meta.url), text);
   console.log(facts.id, points, packed.within, `${(text.length / 1024).toFixed(1)} KB, gzipped ${(gzipSync(text).length / 1024).toFixed(1)} KB`);
 }

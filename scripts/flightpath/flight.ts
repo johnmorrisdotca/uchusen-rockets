@@ -7,7 +7,7 @@ import { craftAt } from "../../src/flightpath/state.ts";
 import type { FlightPath, Vehicle } from "../../src/flightpath/types.ts";
 import type { State } from "../../src/physics/propagate.ts";
 import { addScaled, cross, dot, scale, type Vec3 } from "../../src/physics/vector.ts";
-import { type ClimbFacts, fitClimb, flyShip, flyStack, type Reading, shipOnStack, stackHeading } from "./ascent.ts";
+import { type ClimbFacts, fitClimb, flyFall, flyShip, flyStack, type Reading, shipOnStack, stackHeading } from "./ascent.ts";
 import { fitReturn, flyReturn, type ReturnFacts } from "./booster.ts";
 import { type FlightFacts, NAMES } from "./flights.ts";
 import { type AnyLeg, packLegs } from "./record.ts";
@@ -73,8 +73,14 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
   };
   /** The heat shield turns with the nose in the upright plane of a heading, and faces that way when the craft stands. */
   const steadied = (nose: Control["nose"], along: number) => (here: Here): Vec3 => cross(nose(here), addScaled(scale(here.east, Math.cos(along)), here.north, -Math.sin(along)));
+  const together: AnyLeg[] = [{ kind: "flown", states: stack, control, belly: steadied(control.nose, heading) }];
+  if (climb.fall) {
+    const states = [parting];
+    const fall = flyFall(climbFacts, parting, control, 1, (one) => states.push(one));
+    together.push({ kind: "flown", states, control: fall.control, belly: steadied(fall.control.nose, heading) });
+  }
   const tracks: { stack: PackedTrack; booster?: PackedTrack; ship?: PackedTrack } = {
-    stack: { pivot: climb.booster.pivot, ending: "parted", basis: basisOf(facts, read, "k"), engines: facts.engines.k, legs: pack("stack", [{ kind: "flown", states: stack, control, belly: steadied(control.nose, heading) }]) },
+    stack: { pivot: climb.booster.pivot, ending: climb.fall ? "lost" : "parted", basis: basisOf(facts, read, "k"), engines: facts.engines.k, legs: pack("stack", together) },
   };
 
   if (facts.back) {
@@ -145,7 +151,7 @@ export function work(facts: FlightFacts, fitted: Fitted, log?: string, last: Fit
 
 /** Where the height and the speed are read off the webcast at least every 25 s, or an end or a time is known: from when, and what they rest on. */
 function basisOf(facts: FlightFacts, read: Readings, vehicle: "k" | "b" | "s"): [number, "r" | "p" | "c"][] {
-  const { staging } = facts.climb;
+  const staging = facts.climb.fall?.t ?? facts.climb.staging;
   const list = (vehicle === "s" ? read.ship : read.booster).filter(([t]) => (vehicle === "k" ? t <= staging : t > staging));
   const spans: [from: number, to: number, basis: "r" | "p"][] = [];
   for (const [t] of list) {

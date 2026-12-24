@@ -1,4 +1,4 @@
-// Opens a stored flight. A stretch with engines or air is stored as points, in whole steps of a small unit, each as its change from the point before. A coast is stored as the state it starts from, and worked out here.
+// Opens a stored flight. A stretch with engines or air is stored as points, in whole steps of a small unit, each as its change from the point before. A coast is stored as the state it starts from, and calculated here.
 import type { State } from "../physics/propagate.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import { coast } from "./coast.ts";

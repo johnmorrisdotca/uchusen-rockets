@@ -342,7 +342,7 @@ ROCKETS.starbase.madeBy.value; // null
 
 ## Real flights
 
-`FLIGHT_LOG` lists Falcon 1's five flights and Starship's fourteen with their dates, vehicles and outcomes, each with its source. It is a log, not a timeline: the flights that play are `FLIGHTS`, in [flights](flight.md).
+`FLIGHT_LOG` lists Falcon 1's five flights and Starship's sixteen with their dates, vehicles and outcomes, each with its source. It is a log, not a timeline: the flights that play are `FLIGHTS`, in [flights](flight.md).
 
 ```ts
 import { flightLogOf } from "@johnmorrisdotca/uchusen-rockets";
