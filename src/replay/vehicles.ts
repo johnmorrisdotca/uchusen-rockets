@@ -73,6 +73,7 @@ async function camerasOf(rocket: string, variant: string, feet: Readonly<Record<
 export async function loadRocket(rocket: string, variant: string, boat: ShipId = "ocisly"): Promise<Rocket> {
   if (rocket === "falcon-9") return falcon(variant, boat);
   if (rocket === "falcon-heavy") return heavy(boat);
+  if (rocket === "new-glenn") return glenn(variant, boat);
   if (rocket !== "starship") throw new Error(`No flight view for ${rocket}`);
   const { STARSHIP_DRAWS, boosterPieces, shipPieces } = await import("../model/starship.ts");
   const draw = STARSHIP_DRAWS[variant];
@@ -113,6 +114,15 @@ async function loadShip(id: ShipId): Promise<LandingShip> {
   }
   const { DRONESHIPS, FIRST_DECK, SHIP_DECK } = await import("../model/droneship.ts");
   return drawn(DRONESHIPS[id](), id === "jrti-2015" ? FIRST_DECK : SHIP_DECK);
+}
+
+/** New Glenn's first stage alone: no flight of the whole rocket has a path here. */
+async function glenn(variant: string, boat: ShipId): Promise<Rocket> {
+  const [{ NEW_GLENN_FIRST: height, newGlennFlying }, lands] = await Promise.all([import("../model/newglenn.ts"), loadShip(boat)]);
+  const pieces = newGlennFlying();
+  const r = 3.5;
+  const booster: CraftDraw = { pieces, file: null, height, radius: r, bells: bellsOf(pieces), tiled: false, folding: true, hull: [[r, 0], [r, height]], cameras: await camerasOf("new-glenn", variant, { "first-stage": 0 }) };
+  return { flame: "methane", mate: height, pad: "stand", lands, booster, ship: booster };
 }
 
 async function falcon(variant: string, boat: ShipId): Promise<Rocket> {

@@ -1,7 +1,6 @@
 // A craft that is lost: what becomes of it follows from the state it came down in, running out of propellant is its own way to lose it, and the look back finds the moment and the thing that would have saved it by flying it again.
 import { strict as assert } from "node:assert";
 import { beforeAll, describe, test } from "vitest";
-import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { enough, type Log, type Look, lookBack, lookText } from "../src/land/back.ts";
 import { sidesFrom } from "../src/land/camera.ts";
 import { fireballOf, scarOf, type Wreck, wreckAt, wreckOf } from "../src/land/crash.ts";
@@ -9,17 +8,18 @@ import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, wan
 import { adviceAt, type Loss, scoreOf } from "../src/land/judge.ts";
 import { LANDINGS } from "../src/land/landings.ts";
 import { awayFromTower, clearance, type Field, fieldOf, leftIn, restOf } from "../src/land/places.ts";
+import { loadWay } from "../src/land/way.ts";
 import { sayAt } from "../src/land/words.ts";
 import { turned } from "../src/replay/place.ts";
 
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
-const SIZES = [{ tall: 47.7, radius: 1.83 }, { tall: 71, radius: 4.5 }, { tall: 52.1, radius: 4.5 }] as const;
+const SIZES = [{ tall: 47.7, radius: 1.83 }, { tall: 71, radius: 4.5 }, { tall: 52.1, radius: 4.5 }, { tall: 57.5, radius: 3.5 }] as const;
 const HELPS = { both: { upright: true, power: true }, upright: { upright: true, power: false }, none: { upright: false, power: false } } as const satisfies Record<string, Help>;
 let places: { field: Field; start: Fly }[];
 beforeAll(async () => {
   places = await Promise.all(
     LANDINGS.map(async (landing) => {
-      const path = await loadFlightPath(landing.flight);
+      const [path] = await loadWay(landing);
       const field = fieldOf(landing, path, landing.stands.kind === "tower" ? awayFromTower(path) : [1, 0]);
       return { field, start: begin(field, path) };
     }),

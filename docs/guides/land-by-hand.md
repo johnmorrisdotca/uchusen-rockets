@@ -22,10 +22,11 @@ The 3D view needs `three`. It loads when the element is on screen. In a browser 
 | `falcon-9` | the first stage of a Falcon 9 | on a drone ship, one of four |
 | `super-heavy` | Super Heavy, the booster of Starship | in the arms of its launch tower |
 | `starship` | Starship itself, which falls lying flat and flips | in the arms of its launch tower |
+| `new-glenn` | the first stage of a New Glenn | on the barge Jacklyn |
 
 | Attribute | Values | Default |
 | --- | --- | --- |
-| `landing` | `falcon-9`, `super-heavy`, `starship` | `falcon-9` |
+| `landing` | `falcon-9`, `super-heavy`, `starship`, `new-glenn` | `falcon-9` |
 | `ship` | `ocisly`, `jrti`, `asog`, `jrti-2015` (with `falcon-9`) | `ocisly` |
 | `assist` | `both`, `upright`, `power`, `none` | `both` |
 | `lang` | `en`, `ja` | the page's language |
@@ -74,20 +75,20 @@ The real stage of this landing came down on Of Course I Still Love You. The ship
 
 `starship` falls lying flat. `both` and `upright` hold it flat, and only `both` also starts the flip. With the other three the reader does.
 
-Near a tower, `both` and `upright` also take the sideways speed off, so the rocket comes to a stop between the arms. With `power` and `none` that is the reader's.
+Near a tower, and near Jacklyn, `both` and `upright` also take the sideways speed off, so the rocket comes to a stop over the place to land. With `power` and `none` that is the reader's.
 
 The computer only adds. With `upright` it pulls the rocket back towards upright. With `power` the engine runs at the lever's power or at the computer's, whichever is higher. The score names the assist, and the best score is kept for each ship and each assist.
 
 ## What counts
 
-| What | Points | `falcon-9`: all, none | `super-heavy` and `starship`: all, none |
+| What | Points | `falcon-9` and `new-glenn`: all, none | `super-heavy` and `starship`: all, none |
 | --- | --- | --- | --- |
 | Speed at the end | 40 | 2 m/s, 10 m/s | 2 m/s, 6 m/s |
-| Distance from the centre of the deck, or of the catch pins from the middle of the arms | 25 | 1 m, 26 m | 0.5 m, 8 m |
+| Distance from the centre of the deck, or of the catch pins from the middle of the arms | 25 | 1 m, 26 m (`new-glenn`: 30 m) | 0.5 m, 8 m |
 | Tilt | 20 | 0.5°, 10° | 0.5°, 5° |
 | Propellant left | 15 | 5,000 kg, 0 kg | 16,000 kg (`starship`: 15,000 kg), 0 kg |
 
-The points fall evenly between the two. A rocket is lost if it is faster than 6 m/s (`falcon-9`) or 4 m/s (the other two), or leans more than 10° or 5°, or stands with a foot over the edge of the deck: tilt and propellant then count for nothing. A rocket that misses the deck or the arms, or hits an arm, the tower or the equipment at the end of a deck, gets 0.
+The points fall evenly between the two. A rocket is lost if it is faster than 6 m/s (`falcon-9` and `new-glenn`) or 4 m/s (the other two), or leans more than 10° or 5°, or stands with a foot over the edge of the deck: tilt and propellant then count for nothing. A rocket that misses the deck or the arms, or hits an arm, the tower or the equipment at the end of a deck, gets 0.
 
 A rocket whose propellant runs out before the end, and that is then lost, is told as "Lost: it ran out of propellant". If the engine goes out just above the deck and the rocket still comes down slowly enough, it has landed.
 
@@ -151,7 +152,7 @@ The Sun was only just rising at the real catch. So that you can see the arms and
 | Engines: 13, each with 230 tonnes of thrust at sea level, 327 s there and 347 s in space | Wikipedia, SpaceX Raptor and SpaceX Super Heavy |
 | Mass without propellant: 275,000 kg | Wikipedia, SpaceX Super Heavy |
 | Least power: three engines at 40% each | no source |
-| Mass at the start: 340,000 kg | no source: what the real burn takes by these figures, and about 17,000 kg more |
+| Mass at the start: 340,000 kg | no source: the mass without propellant, plus what the real burn takes by these figures, plus about 17,000 kg more |
 | The size of the arms and the height of their rails | no source: as this package draws the tower, judged from photographs |
 | How far the arms open, when they close and how hard they can be hit | no source: this package's own choice |
 | How bright the picture is, the colour of the arms and their lamps | no source: this package's own choice |
@@ -180,8 +181,28 @@ The arms, their closing and the height are those of the Super Heavy catch. The p
 | Mass without propellant: 100,000 kg | Wikipedia, SpaceX Starship (spacecraft), for the first ships. It has no figure for this one |
 | How hard the air holds the ship while it lies | fitted, with the real path, to the speed and height read off the webcast |
 | Least power: one engine at 40% | no source |
-| Mass at the start: 127,000 kg | no source: what the real burn takes by these figures, about 11,000 kg, and 16,000 kg more |
+| Mass at the start: 127,000 kg | no source: the mass without propellant, plus what the real burn takes by these figures, about 11,000 kg, plus 16,000 kg more |
 | When the flip starts and how fast it is, how far the ship tips, how fast the engines answer, the limits and the points | no source: this package's own choice |
+
+## The New Glenn landing
+
+It is the landing of 13 November 2025, the first of a New Glenn stage. Its times are published, but no record of its path was found. So the start is an estimate: 50 seconds before the end, 4,250 m high and 700 m to the side of the ship, falling as fast as the air lets it at that height.
+
+One engine lands the stage, as it did the real one. With an empty stage its least power is about what holds the stage up, so it comes down slowly and burns for a long time.
+
+| Figure | Basis |
+| --- | --- |
+| Gravity, the turning of the Earth, the air at each height | [Flight physics](flight-physics.md) |
+| The landing burn: one engine, from 8 min 27 s to the landing at 9 min 9 s | NASA, Important Launch Milestones for NASA's ESCAPADE, 13 November 2025. It calls all its times approximate |
+| Engine: 2,446 kN at sea level, specific impulse 340 s in space, least power 40% | Wikipedia, BE-4. The engine has been made stronger since |
+| Specific impulse at sea level: 310 s | no source: an estimate |
+| Mass without propellant: 100,000 kg | no source: what one engine at its least power holds up |
+| Mass at the start: 130,000 kg | no source: the mass without propellant, plus what the burn takes by these figures, plus about 10,000 kg more |
+| Height, speed and place at the start | no source: an estimate, chosen so that the computer's burn takes as long as the real one |
+| Where the ship was | about 604 km off the coast: Wikipedia, New Glenn. No source says in which direction: it is put straight east |
+| The free deck, its height of 4.6 m over the sea, and the house at its bow | measured from photographs, as this package draws the ship |
+| The legs, and how they fold | measured from photographs, as this package draws the stage |
+| How fast the stage turns, how fast the engine answers, the limits and the points | no source: this package's own choice |
 
 ## In every landing
 

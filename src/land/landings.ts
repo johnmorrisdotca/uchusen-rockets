@@ -9,15 +9,17 @@ import type { Vec3 } from "../physics/vector.ts";
 /** What is measured when it is down. */
 export type Measure = "speed" | "distance" | "tilt" | "left";
 
-/** The deck of a drone ship. Metres: how high its engines and how far out its feet are, and the height of the deck above the sea. `clear` is half the outline of the deck between the walls at its ends, along the ship and across it from the middle of the rings, and `hull` is where the hull begins and ends and half its width: both as the ship is drawn. `ends` is what stands at the two ends of the free deck, first where `clear` begins: how high it reaches over the deck within the first three metres. */
+/** The deck of a drone ship. Metres: how high its engines and how far out its feet are, which way round the craft each foot is (degrees), and the height of the deck above the sea. `clear` is half the outline of the deck between the walls at its ends, along the ship and across it from the middle of the rings, and `hull` is where the hull begins and ends and half its width: both as the ship is drawn. `ends` is what stands at the two ends of the free deck, first where `clear` begins: how high it reaches over the deck within the first 2.8 metres. `house` is a higher house behind that: where it begins and ends along the ship, and how high its roof is over the deck. */
 export interface Deck {
   kind: "deck";
   legs: number;
   foot: number;
+  round: readonly number[];
   deck: number;
   clear: readonly (readonly [number, number])[];
   hull: readonly [number, number, number];
   ends: readonly [number, number];
+  house?: readonly [number, number, number];
 }
 
 /** The arms of a launch tower, as they are drawn. Metres from the craft's own axis when it hangs there: no source gives the arms' size. */
@@ -43,7 +45,8 @@ export interface Tower {
 
 export interface Landing {
   id: string;
-  flight: FlightPathId;
+  /** The flight whose path it starts on. Null where this package has no path of it: `loadWay` then has one of its own. */
+  flight: FlightPathId | null;
   craft: "booster" | "ship";
   /** How long before the end of the real path it starts, seconds. */
   from: number;
@@ -88,6 +91,9 @@ const RAPTOR_2 = { thrust: (230_000 * G0 * 347) / 327, exhaustSpeed: exhaustSpee
 
 /** Raptor 3: 250 tonnes-force at sea level (wikipedia-raptor), 330 s there and 350 s in space (wikipedia-super-heavy). */
 const RAPTOR_3 = { thrust: (250_000 * G0 * 350) / 330, exhaustSpeed: exhaustSpeedOf(350), reference: { exhaustSpeed: exhaustSpeedOf(330), pressure: 101_325 } } as const;
+
+/** BE-4 as it was in 2025: 2,446 kN at sea level, and 340 s in space (wikipedia-be-4). No source read gives its speed of exhaust at sea level: 310 s is judged, and the push in space follows from it. */
+const BE_4 = { thrust: (2_446_000 * 340) / 310, exhaustSpeed: exhaustSpeedOf(340), reference: { exhaustSpeed: exhaustSpeedOf(310), pressure: 101_325 } } as const;
 
 /** A stage's own feet on a ship's deck. */
 const deckOf = (ship: ShipId): Deck => ({ ...FEET[DECKS[ship].stage], ...DECKS[ship] });
@@ -158,6 +164,28 @@ export const LANDINGS = [
     wind: [0, 0, 0],
     real: {},
     burn: 18,
+  },
+  {
+    id: "new-glenn",
+    flight: null,
+    craft: "booster",
+    from: 50,
+    empty: { value: 100_000, source: "wikipedia-be-4", estimate: true, derivation: "No source gives it. This is what one BE-4 at its least power holds up at sea level: 40% of 2,446 kN." },
+    start: 130_000,
+    engine: BE_4,
+    burning: [1, 1],
+    least: { value: 0.4, source: "wikipedia-be-4" },
+    spool: 1.5,
+    // the aft end is 8.6 m across as it is drawn; the drag lies between what the paths of a Falcon 9 and a Super Heavy were fitted with
+    body: { base: 58, side: 150, flank: 410, drag: 1.9 },
+    stands: deckOf("jacklyn"),
+    brakes: { lights: 0.55, slow: [0, 0], steadies: 260 },
+    limits: { speed: 6, tilt: 10 },
+    near: 10,
+    points: { speed: { most: 40, best: 2, none: 10 }, distance: { most: 25, best: 1, none: 30 }, tilt: { most: 20, best: 0.5, none: 10 }, left: { most: 15, best: 5_000, none: 0 } },
+    wind: [0, 0, 0],
+    real: {},
+    burn: 42,
   },
 ] as const satisfies readonly Landing[];
 

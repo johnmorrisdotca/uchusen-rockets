@@ -88,8 +88,9 @@ export function wreckOf(field: Field, before: Fly, fly: Fly, loss: Loss, { tall,
   const over: Vec3 = [nose[0], 0, nose[2]];
   let speed = fly.velocity;
   const hard = stands.kind === "deck" && (loss === "too-fast" || (loss === "struck" && sizeOf(speed) > field.landing.limits.speed));
-  // all the legs give way when it comes down too hard, and those on the side to which it leans
-  const legs = stands.kind === "deck" && loss !== "missed" ? field.feet.map(([east, south]) => ({ out: 1, broken: hard || (loss === "tipped" && east * nose[0] + south * nose[2] > 0) })) : [];
+  // all the legs give way when it comes down too hard, those on the side to which it leans, and half of them when all stand on the roof of a house: it is no place to stand
+  const roof = loss === "struck" && field.feet.every(([east, south]) => wallAt(field, fly.position[0] + east, fly.position[2] + south)[0] > 0);
+  const legs = stands.kind === "deck" && loss !== "missed" ? field.feet.map(([east, south], i) => ({ out: 1, broken: hard || (roof && i < field.feet.length / 2) || (loss === "tipped" && east * nose[0] + south * nose[2] > 0) })) : [];
   if (hard) {
     // the legs take what they are made for
     const left = Math.sqrt(Math.max(4, speed[1] ** 2 - field.landing.limits.speed ** 2));
