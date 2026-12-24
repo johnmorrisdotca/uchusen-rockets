@@ -4,6 +4,7 @@ import { metresToPlace, RAD } from "../flightpath/earth.ts";
 import { emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
 import type { Vec3 } from "../physics/vector.ts";
+import { POSE_LIMITS, type RocketPose } from "../pose.ts";
 import { broadside, sideAt, sidesOf } from "../replay/cameras.ts";
 import { Pace, type Timeline, timelineOf } from "../replay/clock.ts";
 import { openView } from "../replay/open.ts";
@@ -12,10 +13,10 @@ import type { Rocket } from "../replay/vehicles.ts";
 import type { ByHand, ReplayView } from "../replay/view.ts";
 import { bestOf, keepBest } from "./best.ts";
 import { onPicture, shotOf, sidesFrom, VIEWS } from "./camera.ts";
-import { advance, begin, comesDown, type Fly, type Help, type Input, STEP, wanted } from "./fly.ts";
+import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
 import { type Advice, adviceAt, MEASURES, type Score, type Sides, scoreOf } from "./judge.ts";
 import { type Landing, type LandingId, landingOf, leastOf, powerAt, wayTo } from "./landings.ts";
-import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, tiltOf } from "./places.ts";
+import { awayFromTower, axisOf, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, tiltOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
 import { CSS } from "./styles.ts";
 import { adviceText, degreesText, kiloText, type Language, measureText, metresText, paceText, powerText, say, sayAt, type WordKey } from "./words.ts";
@@ -67,20 +68,27 @@ const DUST = { deck: { from: 45, wide: 40, thick: 0.3 }, tower: { from: 90, wide
 const AFTER = 6;
 /** Seconds after the end that the score comes. */
 const SCORE_AT = 1.6;
-/** How far to the side of the arms' own line the camera stands in front of a tower, degrees, so that the tower is not behind the craft. */
-const BESIDE = 24;
+/** How far to the side of the arms' own line the camera stands in front of a tower, degrees, so that the tower is not behind the craft. A ship is seen from its side, where its flip shows best. */
+const BESIDE = { booster: 24, ship: 62 } as const;
 /** How far the arms swing in the flight view itself, degrees. */
 const SWING = 14;
 const STEERING: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
+/** The shortest turn from upright to a direction, after another turn. */
+function upTo([x, y, z]: Vec3, [p, q, r, s]: readonly [number, number, number, number]): [number, number, number, number] {
+  const size = Math.hypot(z, x, 1 + y);
+  const [a, b, c] = [z / size, -x / size, (1 + y) / size];
+  return [c * p + a * s - b * q, c * q + b * p - a * r, c * r + b * s + a * q, c * s - a * p - b * r];
+}
+
 const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
 
 /**
- * The `<uchusen-land>` element: the last part of a real landing, flown by hand in the browser, with a score out of 100. The arrow keys steer, W and S set the power, P pauses and R starts again. A stick and a lever on the picture do the same for a thumb or a mouse. Without WebGL it is flown on two flat pictures.
+ * The `<uchusen-land>` element: the last part of a real landing, flown by hand in the browser, with a score out of 100. The arrow keys steer, W and S set the power, F stands up a ship that falls lying flat. P pauses and R starts again. A stick, a lever and a button on the picture do the same for a thumb or a mouse. Without WebGL it is flown on two flat pictures.
  *
  * Attributes:
  *
- * - `landing`: which landing. `falcon-9` is the first stage of a real flight, onto a drone ship. `super-heavy` is the booster of the fifth Starship flight, into the arms of the launch tower.
+ * - `landing`: which landing. `falcon-9` is the first stage of a real flight, onto a drone ship. `super-heavy` is the booster of the fifth Starship flight, into the arms of the launch tower. `starship` is the ship of the sixteenth, which falls lying flat, stands up and comes down into the arms.
  * - `assist`: `both` (the default), `upright`, `power` or `none`.
  * - `lang`: `en` or `ja`.
  * - `assets`: the folder with this package's assets.
@@ -133,9 +141,11 @@ export class UchusenLand extends Base {
   private stick: readonly [number, number] = [0, 0];
   /** How far up the lever is, 0 to 1. */
   private lever = 0;
+  /** The reader has asked for the flip. */
+  private stand = false;
   private told = "";
   private state = emptyState();
-  private nodes!: Record<"stage" | "read" | "advice" | "deck" | "lands" | "stick" | "knob" | "lever" | "fire" | "hold" | "need" | "hint" | "said" | "score", HTMLElement> & { numbers: Record<"height" | "down" | "aside" | "tilt" | "left", readonly [HTMLElement, HTMLElement]> };
+  private nodes!: Record<"stage" | "read" | "advice" | "deck" | "lands" | "stick" | "knob" | "lever" | "flip" | "fire" | "hold" | "need" | "hint" | "said" | "score", HTMLElement> & { numbers: Record<"height" | "down" | "aside" | "tilt" | "left", readonly [HTMLElement, HTMLElement]> };
 
   connectedCallback(): void {
     if (!this.shadowRoot) this.build();
@@ -238,6 +248,7 @@ export class UchusenLand extends Base {
     this.running = this.started = this.record = false;
     this.result = this.dust = this.advice = null;
     this.since = this.spare = this.lever = 0;
+    this.stand = false;
     this.letGo();
     if (this.field && this.path) {
       this.fly = this.was = begin(this.field, this.path);
@@ -321,21 +332,22 @@ export class UchusenLand extends Base {
     make("div", "zero", slot);
     const hold = make("div", "hold", lever);
     const need = make("div", "need", lever);
+    const flip = pad("flip");
     const hint = make("p", "over hint", stage);
     const said = make("p", "over said", stage);
     said.setAttribute("role", "status");
     const score = make("section", "score", stage);
     score.setAttribute("role", "region");
     score.hidden = true;
-    this.nodes = { stage, read, advice, deck, lands, stick, knob, lever, fire, hold, need, hint, said, score, numbers };
+    this.nodes = { stage, read, advice, deck, lands, stick, knob, lever, flip, fire, hold, need, hint, said, score, numbers };
     this.hands();
     this.name();
   }
 
-  /** The keys, and the stick and the lever for a thumb or a mouse. */
+  /** The keys, and the stick, the lever and the button for a thumb or a mouse. */
   private hands(): void {
-    const { stage, stick, lever } = this.nodes;
-    const known = (event: KeyboardEvent): string | null => (event.key in STEERING ? event.key : ["KeyW", "KeyS", "KeyP", "KeyR"].includes(event.code) ? event.code : null);
+    const { stage, stick, lever, flip } = this.nodes;
+    const known = (event: KeyboardEvent): string | null => (event.key in STEERING ? event.key : ["KeyW", "KeyS", "KeyP", "KeyR", ...(landingOf(this.landing).flip ? ["KeyF"] : [])].includes(event.code) ? event.code : null);
     stage.addEventListener("keydown", (event) => {
       const key = known(event);
       if (!key || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -344,6 +356,7 @@ export class UchusenLand extends Base {
       if (key === "KeyP" && this.running) this.pause();
       else if (key === "KeyP") this.play();
       else if (key === "KeyR") this.restart();
+      else if (key === "KeyF") this.stand = this.running;
       else this.keys.add(key);
     });
     stage.addEventListener("keyup", (event) => {
@@ -378,6 +391,9 @@ export class UchusenLand extends Base {
     }, () => {
       this.stick = [0, 0];
     });
+    held(flip, () => {
+      this.stand = this.running;
+    }, () => undefined);
     held(lever, (_, y) => {
       this.lever = Math.min(1, Math.max(0, 1.04 - y * 1.08));
     }, () => undefined);
@@ -386,12 +402,15 @@ export class UchusenLand extends Base {
   /** The words that stay, in the element's language. */
   private name(): void {
     const { language, nodes } = this;
-    nodes.stage.setAttribute("aria-label", say(language, "game"));
+    const flips = Boolean(landingOf(this.landing).flip);
+    const also = (key: "game" | "keys", between: string) => say(language, key) + (flips ? between + say(language, `${key}-flip`) : "");
+    nodes.stage.setAttribute("aria-label", also("game", " "));
     for (const key of ["height", "down", "aside", "tilt", "left"] as const) nodes.numbers[key][0].textContent = this.say(key);
     nodes.stick.firstElementChild!.textContent = say(language, "steer");
     nodes.lever.firstElementChild!.textContent = say(language, "power");
     nodes.need.textContent = say(language, "needs");
-    nodes.hint.textContent = say(language, "keys");
+    nodes.flip.firstElementChild!.textContent = say(language, "flip");
+    nodes.hint.textContent = also("keys", "　");
     nodes.deck.lastElementChild!.textContent = this.say("middle");
     nodes.lands.lastElementChild!.textContent = this.say("lands");
     if (this.result && !nodes.score.hidden) this.tally();
@@ -412,7 +431,7 @@ export class UchusenLand extends Base {
       if (turn !== this.turn) return;
       const track = path.tracks[landing.craft]!;
       const tower = landing.stands.kind === "tower" ? awayFromTower(path) : null;
-      this.side = tower ? Math.atan2(tower[0], -tower[1]) / RAD + BESIDE : sideAt(sidesOf(path, landing.craft), track.t[track.t.length - 1]!);
+      this.side = tower ? Math.atan2(tower[0], -tower[1]) / RAD + BESIDE[landing.craft] : sideAt(sidesOf(path, landing.craft), track.t[track.t.length - 1]!);
       this.sides = sidesFrom(this.side);
       const deck = broadside(this.side);
       this.path = path;
@@ -485,7 +504,7 @@ export class UchusenLand extends Base {
       if (way) [x, y] = [x + way[0], y + way[1]];
     }
     const { right, away } = this.sides;
-    return { steer: [x * right[0] + y * away[0], x * right[1] + y * away[1]], power: this.lever < OFF ? 0 : powerAt(this.field!.landing, (this.lever - OFF) / (1 - OFF)) };
+    return { steer: [x * right[0] + y * away[0], x * right[1] + y * away[1]], power: this.lever < OFF ? 0 : powerAt(this.field!.landing, (this.lever - OFF) / (1 - OFF)), stand: this.stand };
   }
 
   /** Flies on by so many seconds, in even steps. */
@@ -531,7 +550,7 @@ export class UchusenLand extends Base {
   }
 
   /** Where the craft is in this picture: between the last two steps, or settling on its legs or its pins. */
-  private now(): { position: Vec3; lean: readonly [number, number] } {
+  private now(): { position: Vec3; lean: readonly [number, number]; lie: number } {
     const [a, b] = [this.was!, this.fly!];
     if (b.touch) {
       const { landing: { stands }, pivot } = this.field!;
@@ -539,10 +558,10 @@ export class UchusenLand extends Base {
       const s = ease(0, stands.kind === "tower" ? 2 : 0.7, this.since);
       // a craft that hangs swings back under its pins
       const up = stands.kind === "tower" ? stands.pins - pivot : 0;
-      return { position: [b.position[0] + b.lean[0] * up * s, mix(b.position[1], restOf(this.field!), s), b.position[2] + b.lean[1] * up * s], lean: [mix(b.lean[0], 0, s), mix(b.lean[1], 0, s)] };
+      return { position: [b.position[0] + b.lean[0] * up * s, mix(b.position[1], restOf(this.field!), s), b.position[2] + b.lean[1] * up * s], lean: [mix(b.lean[0], 0, s), mix(b.lean[1], 0, s)], lie: mix(b.lie, 0, s) };
     }
     const s = this.running ? this.spare / STEP : 1;
-    return { position: [0, 1, 2].map((i) => mix(a.position[i]!, b.position[i]!, s)) as unknown as Vec3, lean: [mix(a.lean[0], b.lean[0], s), mix(a.lean[1], b.lean[1], s)] };
+    return { position: [0, 1, 2].map((i) => mix(a.position[i]!, b.position[i]!, s)) as unknown as Vec3, lean: [mix(a.lean[0], b.lean[0], s), mix(a.lean[1], b.lean[1], s)], lie: mix(a.lie, b.lie, s) };
   }
 
   private paint(now: number): void {
@@ -565,18 +584,14 @@ export class UchusenLand extends Base {
     const { landing, home, pivot, stood } = field!;
     const { stands } = landing;
     const [all, few] = landing.burning;
-    const { position, lean } = this.now();
-    const nose = noseOf(lean);
-    const gap = Math.max(0, clearance(field!, { ...fly!, position, lean }));
+    const { position, lean, lie } = this.now();
+    const nose = noseOf(field!, { lean, lie });
+    const gap = Math.max(0, clearance(field!, { ...fly!, position, lean, lie }));
     const [latitude, longitude, high] = metresToPlace(outOf(home, position));
     const lost = result && result.result !== "landed" ? this.since : null;
-    // the shortest turn from upright to where the nose points, over how it stands on the deck
-    const [x, z, w] = [nose[2], -nose[0], 1 + nose[1]];
-    const size = Math.hypot(x, z, w);
-    const [a, b, c] = [x / size, z / size, w / size];
-    const [p, q, r, s] = stood;
+    const [east, south] = field!.along;
     const [u, climb, v] = result ? ([0, 0, 0] as const) : fly!.velocity;
-    Object.assign(this.state, { t: this.path!.tracks[landing.craft]!.t.at(-1)! - landing.from + fly!.n * STEP + this.since, latitude: latitude / RAD, longitude: longitude / RAD, height: high, base: high - pivot * nose[1], speed: Math.hypot(u, climb, v), climb, heading: null, turn: [c * p + a * s - b * q, c * q + b * p - a * r, c * r + b * s + a * q, c * s - a * p - b * r], engines: fly!.power > 0 && !result ? (fly!.power > few / all ? all : few) : 0, phase: "flying" });
+    Object.assign(this.state, { t: this.path!.tracks[landing.craft]!.t.at(-1)! - landing.from + fly!.n * STEP + this.since, latitude: latitude / RAD, longitude: longitude / RAD, height: high, base: high - pivot * nose[1], speed: Math.hypot(u, climb, v), climb, heading: null, turn: upTo(axisOf(lean), upTo([east * Math.sin(lie), Math.cos(lie), south * Math.sin(lie)], stood)), engines: fly!.power > 0 && !result ? (fly!.power > few / all ? all : few) : 0, phase: "flying" });
     const aspect = width / height;
     // on a small picture the numbers are across the top. The score comes over the lower part of a narrow one, and over the right of any other
     const small = width <= 640 || height <= 400;
@@ -585,11 +600,11 @@ export class UchusenLand extends Base {
     const foot = small ? (width <= 480 ? mix(0.04, 0.32, gap / (gap + 350)) : 0.04) : 0;
     const covered = [(small ? 80 : 56) / height, width <= 480 ? mix(foot, 0.58, scored) : foot] as const;
     const aside = width <= 480 ? 0 : (scored * Math.min(430, width * 0.6)) / (2 * width);
-    const shot = shotOf({ at: position, nose, gap, view: VIEWS[stands.kind], length: this.rocket![landing.craft].height, pivot, side: this.side, aspect, covered, aside });
+    const shot = shotOf({ at: position, nose, gap, view: VIEWS[landing.flip ? "ship" : stands.kind], length: this.rocket![landing.craft].height, pivot, side: this.side, aspect, covered, aside });
     const time = fly!.n + this.since / STEP;
     const hand: ByHand = {
       state: this.state,
-      pose: { fins: [1, -1, 1, -1].map((way, i) => way * 60 * fly!.swing[i % 2]!), finsOut: 1, legs: ease(190, 70, gap) },
+      pose: landing.craft === "ship" ? this.flaps() : { fins: [1, -1, 1, -1].map((way, i) => way * 60 * fly!.swing[i % 2]!), finsOut: 1, legs: ease(190, 70, gap) },
       shot,
       arms: stands.kind === "tower" ? 1 - ((1 - closedAt(field!, fly!)) * stands.open) / SWING : 0,
       dust: this.dust && { since: (time - this.dust.from) * STEP, lasts: Math.max(5, ((this.dust.until ?? time + 60) - this.dust.from) * STEP), at: this.dust.at, ...DUST[stands.kind] },
@@ -600,6 +615,16 @@ export class UchusenLand extends Base {
     const deck = stands.kind === "tower" ? stands.rails : stands.deck;
     this.pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180);
     this.pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
+  }
+
+  /** The flaps of a ship: out while it lies, and each in or out as it tips to that end or that side. They fold as it stands up. */
+  private flaps(): RocketPose {
+    const { along: [east, south] } = this.field!;
+    const { swing: [x, z], lie } = this.fly!;
+    const [dips, rolls] = [60 * (x * east + z * south), 60 * (z * east - x * south)];
+    const fold = ease(1.45, 0.5, lie);
+    const pair = (rest: number, dip: number) => [mix(rest + dip - rolls, POSE_LIMITS.flaps, fold), mix(rest + dip + rolls, POSE_LIMITS.flaps, fold)] as const;
+    return { flaps: { fore: pair(38, dips), aft: pair(30, -dips) } };
   }
 
   /** Puts a mark on the picture, or at its edge where the place itself is outside it. */
@@ -623,14 +648,14 @@ export class UchusenLand extends Base {
     set(nodes.numbers.down[0], this.say(climb > 0.3 ? "up" : "down"));
     set(nodes.numbers.down[1], paceText(Math.abs(climb), language));
     set(nodes.numbers.aside[1], paceText(Math.hypot(u, v), language));
-    set(nodes.numbers.tilt[1], degreesText(result ? 0 : tiltOf(fly.lean), language));
+    set(nodes.numbers.tilt[1], degreesText(result ? 0 : tiltOf(field, fly), language));
     const left = leftIn(field.landing, fly);
     set(nodes.numbers.left[1], kiloText(left, language));
     nodes.numbers.left[1].classList.toggle("low", left < 1_000);
     const line = this.running && advice;
     set(nodes.advice, line ? adviceText(advice, language, field.landing.stands.kind) : "");
     nodes.advice.classList.toggle("good", line !== false && line?.say === "good");
-    nodes.advice.classList.toggle("urgent", line !== false && ["fast", "light"].includes(line?.say ?? ""));
+    nodes.advice.classList.toggle("urgent", line !== false && ["fast", "light", "flip"].includes(line?.say ?? ""));
     nodes.lands.classList.toggle("good", Math.hypot(...this.lands) <= field.landing.near);
     set(nodes.said, result || this.running ? "" : say(language, this.started ? "paused" : "ready"));
     nodes.hint.hidden = this.started;
@@ -642,8 +667,12 @@ export class UchusenLand extends Base {
     nodes.fire.style.height = `${(onLever(result ? 0 : fly.power) * 100).toFixed(1)}%`;
     nodes.hold.style.bottom = `${(this.lever * 100).toFixed(1)}%`;
     nodes.need.style.bottom = `${(onLever(wanted(field, fly)) * 100).toFixed(1)}%`;
-    nodes.need.hidden = result !== null;
+    const { flip } = field.landing;
+    nodes.need.hidden = result !== null || (fly.lie > STANDS && !fly.flips);
     nodes.stick.hidden = nodes.lever.hidden = !nodes.score.hidden;
+    nodes.flip.hidden = !flip || !nodes.score.hidden;
+    nodes.flip.classList.toggle("now", line !== false && line?.say === "flip");
+    nodes.flip.classList.toggle("done", fly.flips);
     set(nodes.lever.firstElementChild as HTMLElement, `${say(language, "power")} ${powerText(result ? 0 : fly.power, language)}`);
   }
 

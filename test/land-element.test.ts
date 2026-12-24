@@ -5,7 +5,7 @@ import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import type { LandState, UchusenLand } from "../src/land/element.ts";
 import { type Fly, needed } from "../src/land/fly.ts";
 import type { Sides } from "../src/land/judge.ts";
-import { tiltOf } from "../src/land/places.ts";
+import { type Field, tiltOf } from "../src/land/places.ts";
 import { WORDS } from "../src/land/words.ts";
 import { type PageCanvas, type PageNode, page, Reflections, Renderer, renderers, until } from "./stage.ts";
 
@@ -30,6 +30,7 @@ setReplayAssets("https://assets.test/");
 /** What the tests read of the flight itself. */
 interface Inside {
   fly: Fly | null;
+  field: Field | null;
   lands: readonly [number, number];
   sides: Sides;
   lever: number;
@@ -345,10 +346,10 @@ describe("the help", () => {
     assert.equal(inside.fly!.n, 0);
     assert.equal(land.playing, false);
     assert.deepEqual([told.at(-1)!.assist, told.at(-1)!.phase], ["none", "ready"]);
-    const tilt = tiltOf(inside.fly!.lean);
+    const tilt = tiltOf(inside.field!, inside.fly!);
     land.play();
     run(5);
-    near(tiltOf(inside.fly!.lean), tilt, 0.5, "nobody brings it upright");
+    near(tiltOf(inside.field!, inside.fly!), tilt, 0.5, "nobody brings it upright");
     assert.equal(inside.fly!.power, 0);
     // the last three are names that every object has
     for (const name of ["nonsense", "", "BOTH", "toString", "constructor", "__proto__"]) {
@@ -467,6 +468,72 @@ describe("another landing", () => {
       page.body.replaceChildren();
     }
   }, 30_000);
+});
+
+describe("a ship that has to flip", () => {
+  /** Opens it, and flies it to so many metres over the arms. */
+  const falling = async (assist: string, metres: number): Promise<Seen> => {
+    const seen = await open({ landing: "starship", assist });
+    seen.land.play();
+    for (let i = 0; i < 3_000 && !(Number(seen.numbers()["To the arms"]!.replace(/[^\d.]/g, "")) < metres); i++) page.frame();
+    return seen;
+  };
+
+  test("F starts the flip, or the button on the picture does, and only once it is flown", async () => {
+    for (const way of ["key", "button"] as const) {
+      const seen = await falling("upright", 900);
+      const { inside, part, key, press, numbers } = seen;
+      assert.equal(part("flip").hidden, false);
+      assert.equal(part("flip").firstElementChild!.textContent, "Flip");
+      assert.ok(part("stage").getAttribute("aria-label")!.endsWith(WORDS.en["game-flip"]));
+      assert.ok(part("hint").textContent.endsWith("F: flip"));
+      assert.deepEqual([part("advice").textContent, part("advice").classList.contains("urgent"), part("flip").classList.contains("now"), part("need").hidden], ["Flip now", true, true, true]);
+      assert.match(numbers().Tilt!, /^(8\d|90|9\d)°$/);
+      assert.equal(inside.fly!.flips, false);
+      key("KeyP");
+      if (way === "key") key("KeyF");
+      else press("flip", "pointerdown");
+      run(0.5);
+      assert.equal(inside.fly!.flips, false, "not in a pause");
+      key("KeyP");
+      if (way === "key") key("KeyF");
+      else press("flip", "pointerdown");
+      run(0.2);
+      assert.equal(inside.fly!.flips, true, way);
+      assert.deepEqual([part("flip").classList.contains("done"), part("need").hidden], [true, false]);
+      run(8);
+      assert.equal(inside.fly!.lie, 0);
+      assert.ok(parseFloat(numbers().Tilt!) < 20, numbers().Tilt);
+      seen.land.restart();
+      run(0.2);
+      assert.deepEqual([inside.fly!.flips, part("flip").classList.contains("done")], [false, false]);
+      page.body.replaceChildren();
+    }
+  });
+
+  test("with the whole help it is only steered, stands up by itself and is caught, on both pictures", async () => {
+    for (const webgl of [false, true]) {
+      page.webgl = webgl;
+      const seen = await open({ landing: "starship" });
+      seen.land.play();
+      finish(seen, steer(seen, 1.5));
+      assert.equal(seen.inside.fly!.touch!.on, "arms", JSON.stringify(seen.inside.fly!.touch));
+      assert.ok(seen.land.score! >= 80, `${seen.land.score}`);
+      run(9);
+      if (webgl) assert.deepEqual([...new Set(renderers.at(-1)!.wrong)], [], "numbers that are none");
+      assert.ok(seen.part("score").textContent.includes("Caught"));
+      assert.equal(seen.part("flip").hidden, true);
+      page.body.replaceChildren();
+    }
+  }, 60_000);
+
+  test("no other landing has the button, and F does nothing there", async () => {
+    const { land, part, key } = await open();
+    assert.equal(part("flip").hidden, true);
+    assert.equal(part("stage").getAttribute("aria-label"), WORDS.en.game);
+    land.play();
+    assert.equal(key("KeyF").defaultPrevented, false);
+  });
 });
 
 describe("the words", () => {

@@ -56,7 +56,7 @@ describe("the landings", () => {
     near(Math.hypot(...start.velocity), real.speed, 0.01, "the speed");
     near(start.velocity[1], real.climb, 0.2, "the fall");
     assert.ok(real.height > 5_000 && real.speed > 200, "it starts in the fall, not on the deck");
-    assert.ok(tiltOf(start.lean) > 15, "with the tilt of the real path");
+    assert.ok(tiltOf(field, start) > 15, "with the tilt of the real path");
     assert.ok(falcon.from >= 30 && falcon.from <= 60);
   });
 
@@ -185,9 +185,9 @@ describe("the flight", () => {
 
   test("the help with the leaning brings it upright, and without it a lean goes on", () => {
     const leaning = at(9_000, { velocity: [0, -200, 0], lean: [0.35, -0.1], swing: [0.02, 0] });
-    assert.ok(tiltOf(flown(HELPS.upright, () => NOTHING, leaning, 8).lean) < 0.5);
+    assert.ok(tiltOf(field, flown(HELPS.upright, () => NOTHING, leaning, 8)) < 0.5);
     const left = flown(HELPS.none, () => NOTHING, leaning, 8);
-    assert.ok(tiltOf(left.lean) > 20, `${tiltOf(left.lean)}`);
+    assert.ok(tiltOf(field, left) > 20, `${tiltOf(field, left)}`);
     assert.deepEqual(left.swing, [0, 0], "it stops turning");
   });
 
@@ -195,10 +195,10 @@ describe("the flight", () => {
     let fly = at(9_000, { velocity: [0, -200, 0] });
     for (let i = 0; i < 20 * 60; i++) {
       fly = advance(field, fly, { steer: [1, 0], power: 0 }, HELPS.none);
-      assert.ok(noseOf(fly.lean)[1] > 0);
+      assert.ok(noseOf(field, fly)[1] > 0);
       assert.ok(fly.position.every(Number.isFinite));
     }
-    assert.ok(tiltOf(fly.lean) > 70);
+    assert.ok(tiltOf(field, fly) > 70);
   });
 
   test("the help with the power lights the engine in time, and the reader can only add to it", () => {
@@ -377,7 +377,7 @@ describe("the picture", () => {
         for (let i = 0; !fly.touch; i++) {
           if (i % 30 === 0) {
             const gap = clearance(field, fly);
-            const nose = noseOf(fly.lean);
+            const nose = noseOf(field, fly);
             const shot = shotOf({ at: fly.position, nose, gap, view: VIEWS.deck, length: LENGTH, pivot: field.pivot, side, aspect, covered, aside: 0 });
             const where = `side ${side}, ${aspect} wide, ${gap.toFixed(0)} m up`;
             const [top, foot] = [LENGTH - field.pivot, -field.pivot].map((up) => onPicture(shot, aspect, [nose[0] * up, nose[1] * up, nose[2] * up])) as [ReturnType<typeof onPicture>, ReturnType<typeof onPicture>];

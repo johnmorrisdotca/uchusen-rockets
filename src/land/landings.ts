@@ -60,11 +60,13 @@ export interface Landing {
   /** Seconds from no power to full power. */
   spool: number;
   /** How the air takes hold of it: square metres of its end and of its side, and the drag that the real path was fitted with. */
-  body: { base: number; flank: number; drag: number };
+  body: { base: number; side: number; flank: number; drag: number };
   /** Where it comes to rest. */
   stands: Deck | Tower;
   /** How the computer brakes: the part of full power at which it lights the engines, and how high over the end and how slow it wants to be before the last slow part, metres and metres a second (0 where it brakes all the way). Under `steadies` metres, holding it upright also takes its sideways speed off: 0 is never. */
   brakes: { lights: number; slow: readonly [number, number]; steadies: number };
+  /** A ship that falls lying flat, and stands up over its engines near the end: how far it still has to go down when the computer starts that, metres, and the part of full power that it gives meanwhile. */
+  flip?: { at: number; power: number };
   /** Faster than this when it is down, metres a second, or leaning more than this, degrees, it is lost. No source gives the real limits. */
   limits: { speed: number; tilt: number };
   /** How far from the middle still counts as on course, metres. */
@@ -84,6 +86,9 @@ const MERLIN_SPEED = exhaustSpeedOf(311);
 /** Raptor 2: 230 tonnes-force at sea level (wikipedia-raptor), 327 s there and 347 s in space (wikipedia-super-heavy). The push in space follows from these three. */
 const RAPTOR_2 = { thrust: (230_000 * G0 * 347) / 327, exhaustSpeed: exhaustSpeedOf(347), reference: { exhaustSpeed: exhaustSpeedOf(327), pressure: 101_325 } } as const;
 
+/** Raptor 3: 250 tonnes-force at sea level (wikipedia-raptor), 330 s there and 350 s in space (wikipedia-super-heavy). */
+const RAPTOR_3 = { thrust: (250_000 * G0 * 350) / 330, exhaustSpeed: exhaustSpeedOf(350), reference: { exhaustSpeed: exhaustSpeedOf(330), pressure: 101_325 } } as const;
+
 export const LANDINGS = [
   {
     id: "falcon-9",
@@ -96,7 +101,7 @@ export const LANDINGS = [
     burning: [1, 1],
     least: { value: 0.4, source: "wikipedia-merlin", note: "The first stage's engine. The 39% on the same page is the second stage's." },
     spool: 1.5,
-    body: { base: 10.5, flank: 175, drag: 1.867 },
+    body: { base: 10.5, side: 76.25, flank: 175, drag: 1.867 },
     stands: { kind: "deck", legs: 2, foot: 10.2, deck: 3.92, long: { value: 91.44, source: "mcdonough-barges" }, wide: { value: 46, source: "space-offshore-ocisly" }, clear: [[-28.4, 15.24], [-18, 23], [18, 23], [31, 15.24], [35.3, 15.24]], hull: [-40.5, 50.94, 15.24] },
     brakes: { lights: 0.8, slow: [0, 0], steadies: 0 },
     limits: { speed: 6, tilt: 10 },
@@ -119,7 +124,7 @@ export const LANDINGS = [
     // three of the thirteen, each at 40%: no source read here says how far a Raptor can be turned down
     least: (3 * 0.4) / 13,
     spool: 1.5,
-    body: { base: 63.6, flank: 640, drag: 1.973 },
+    body: { base: 63.6, side: 209, flank: 640, drag: 1.973 },
     stands: { kind: "tower", rails: 123, pins: 64.6, hull: 4.5, tall: 71, hinge: 15.6, reach: 11, open: 26, closes: [16, 2], wall: [21.5, 6.5, 146.3], mount: [14, 21] },
     brakes: { lights: 0.34, slow: [220, 18], steadies: 260 },
     limits: { speed: 4, tilt: 5 },
@@ -128,6 +133,28 @@ export const LANDINGS = [
     wind: [0, 0, 0],
     real: {},
     burn: 26,
+  },
+  {
+    id: "starship",
+    flight: "starship-flight-16",
+    craft: "ship",
+    from: 40,
+    empty: { value: 100_000, source: "wikipedia-ship", note: "The article's figure for the first ships. It has none for this one." },
+    start: 127_000,
+    engine: { ...RAPTOR_3, thrust: 3 * RAPTOR_3.thrust },
+    burning: [3, 1],
+    least: 0.4 / 3,
+    spool: 1.5,
+    body: { base: 63.6, side: 0, flank: 330, drag: 0.25 },
+    stands: { kind: "tower", rails: 123, pins: 36.5, hull: 4.5, tall: 52.1, hinge: 15.6, reach: 11, open: 26, closes: [16, 2], wall: [21.5, 6.5, 146.3], mount: [14, 21] },
+    brakes: { lights: 0.3, slow: [80, 12], steadies: 260 },
+    flip: { at: 800, power: 0.4 },
+    limits: { speed: 4, tilt: 5 },
+    near: 2.5,
+    points: { speed: { most: 40, best: 2, none: 6 }, distance: { most: 25, best: 0.5, none: 8 }, tilt: { most: 20, best: 0.5, none: 5 }, left: { most: 15, best: 15_000, none: 0 } },
+    wind: [0, 0, 0],
+    real: {},
+    burn: 18,
   },
 ] as const satisfies readonly Landing[];
 

@@ -41,6 +41,10 @@ export const CSS = `
 .lever .need { position: absolute; right: 100%; margin: 0 8px -8px 0; height: 16px; font-size: 12px; line-height: 16px; font-weight: 650; white-space: nowrap; text-shadow: 0 1px 3px rgb(0 0 0 / .9); pointer-events: none; }
 .lever .need::after { content: ""; display: inline-block; margin-left: 5px; border-left: 9px solid #ffd166; border-top: 6px solid transparent; border-bottom: 6px solid transparent; vertical-align: -1px; }
 .lever .zero { position: absolute; left: 0; right: 0; bottom: 14%; height: 1px; background: rgb(255 255 255 / .6); }
+.flip { right: 14px; bottom: 214px; width: 56px; height: 48px; border-radius: 12px; background: rgb(8 13 24 / .6); border: 2px solid rgb(255 255 255 / .75); box-sizing: border-box; }
+.flip p { inset: 0; padding: 0; display: grid; place-items: center; }
+.flip.now { background: #7a1f14; border-color: #fff; }
+.flip.done { opacity: .45; cursor: default; }
 .hint { left: 50%; top: calc(54% + 28px); transform: translateX(-50%); margin: 0; font-size: 13px; white-space: nowrap; }
 .said { left: 50%; top: 54%; z-index: 2; transform: translate(-50%, -50%); margin: 0; padding: 8px 20px; border-radius: 999px; background: rgb(6 10 18 / .92); font-weight: 700; font-size: 18px; text-shadow: none; text-align: center; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; }
 .said:empty { display: none; }
@@ -66,6 +70,7 @@ export const CSS = `
   .stick { width: 132px; height: 132px; left: 10px; bottom: 10px; }
   .stick .knob { width: 54px; height: 54px; margin: -27px; }
   .lever { width: 64px; height: 168px; right: 10px; bottom: 10px; }
+  .flip { width: 64px; height: 56px; right: 10px; bottom: 206px; }
   .mark.lands span { transform: translateX(-85%); }
   .stage:has(> .hint[hidden]) .mark.lands span { display: none; }
   .lever .need { display: flex; align-items: center; width: 5.6em; height: 28px; margin-bottom: -14px; font-size: 11px; line-height: 14px; white-space: normal; text-align: right; background: rgb(6 10 18 / .6); border-radius: 5px; }
@@ -83,6 +88,7 @@ export const CSS = `
 @container (max-height: 340px) {
   .stick { width: 100px; height: 100px; }
   .lever { height: 130px; }
+  .flip { height: 44px; bottom: 166px; }
   .stage > svg.plain { height: calc(100% - 208px); }
   .stage:has(.score:not([hidden])) .read { display: none; }
 }

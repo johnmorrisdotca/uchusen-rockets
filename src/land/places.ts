@@ -64,18 +64,30 @@ export function awayFromTower(path: FlightPath): Pair {
   return [east / size, south / size];
 }
 
-export const noseOf = ([x, z]: Pair): Vec3 => [x, Math.sqrt(Math.max(0, 1 - x * x - z * z)), z];
+/** The way of a craft's own axis when it stands: a ship that lies flat has its back there. */
+export const axisOf = ([x, z]: Pair): Vec3 => [x, Math.sqrt(Math.max(0, 1 - x * x - z * z)), z];
+/** Where the nose points. A ship that lies flat has it out over the arms, away from the tower, and leans as one piece. */
+export function noseOf({ along: [east, south] }: Field, { lean, lie }: Pick<Fly, "lean" | "lie">): Vec3 {
+  const up = axisOf(lean);
+  if (!lie) return up;
+  const [c, s] = [Math.cos(lie), Math.sin(lie)];
+  const k = (up[0] * east + up[2] * south) / (1 + up[1]);
+  return [up[0] * c + (east - up[0] * k) * s, up[1] * c - (1 + up[1]) * k * s, up[2] * c + (south - up[2] * k) * s];
+}
 /** Degrees from upright. */
-export const tiltOf = ([x, z]: Pair): number => Math.asin(Math.min(1, Math.hypot(x, z))) / RAD;
+export function tiltOf(field: Field, fly: Pick<Fly, "lean" | "lie">): number {
+  const [x, up, z] = noseOf(field, fly);
+  return Math.atan2(Math.hypot(x, z), up) / RAD;
+}
 /** Kilograms of propellant left. */
 export const leftIn = (landing: Landing, fly: Fly): number => Math.max(0, fly.mass - landing.empty.value!);
 
 /** Metres still to go down: from the lowest foot to the deck, or from the catch pins to the rails of the arms. */
-export function clearance({ landing: { stands }, pivot }: Field, fly: Fly): number {
-  const across = Math.min(1, Math.hypot(...fly.lean));
-  const up = Math.sqrt(1 - across * across);
+export function clearance(field: Field, fly: Fly): number {
+  const { landing: { stands }, pivot } = field;
+  const [x, up, z] = noseOf(field, fly);
   if (stands.kind === "tower") return fly.position[1] + (stands.pins - pivot) * up - stands.rails;
-  return fly.position[1] - (pivot + stands.legs) * up - stands.foot * across - stands.deck;
+  return fly.position[1] - (pivot + stands.legs) * up - stands.foot * Math.hypot(x, z) - stands.deck;
 }
 
 /** How high the tracked point is over the sea when the craft has come to rest. */
@@ -118,11 +130,14 @@ export function closedAt(field: Field, fly: Fly): number {
 export const roomAt = ({ hinge, open }: Tower, along: number, closed: number): number => Math.max(0, along + hinge) * Math.tan((1 - closed) * open * RAD);
 
 /** Where the middle between the catch pins is, metres along the arms and across them. */
-const pinsAt = (field: Field, { pins }: Tower, { position: [x, , z], lean }: Fly): [number, number] => split(field, x + lean[0] * (pins - field.pivot), z + lean[1] * (pins - field.pivot));
+const pinsAt = (field: Field, { pins }: Tower, fly: Fly): [number, number] => {
+  const [east, , south] = noseOf(field, fly);
+  return split(field, fly.position[0] + east * (pins - field.pivot), fly.position[2] + south * (pins - field.pivot));
+};
 
 const touchOf = (field: Field, fly: Fly, on: Touch["on"], distance: number): Touch => {
   const [u, v, w] = fly.velocity;
-  return { on, speed: Math.hypot(u, v, w), down: Math.max(0, -v), side: Math.hypot(u, w), distance, tilt: tiltOf(fly.lean), left: leftIn(field.landing, fly), burned: fly.burned };
+  return { on, speed: Math.hypot(u, v, w), down: Math.max(0, -v), side: Math.hypot(u, w), distance, tilt: tiltOf(field, fly), left: leftIn(field.landing, fly), burned: fly.burned };
 };
 
 /** Sideways against an arm faster than this, metres a second, or this far into it, metres, is a blow. No source gives a limit. */
@@ -146,18 +161,21 @@ export function meet(field: Field, fly: Fly): void {
   }
 
   const { rails, pins, hull, hinge, reach, wall, mount, tall } = stands;
-  const up = noseOf(fly.lean)[1];
-  const [foot, top] = [y - field.pivot * up, y + (tall - field.pivot) * up];
-  if (foot > wall[2]) return;
-  /** Where the craft's own axis is at a height, metres along the arms and across them. */
-  const axis = (height: number) => split(field, x + (fly.lean[0] * (height - y)) / up, z + (fly.lean[1] * (height - y)) / up);
-  const [along, across] = axis(rails);
-  let struck = [foot, Math.min(top, wall[2])].some((height) => {
-    const [a, b] = axis(height);
-    return a < hull - wall[0] && a > -wall[0] - 2 * wall[1] - hull && Math.abs(b) < wall[1] + hull;
+  const nose = noseOf(field, fly);
+  const [foot, top] = [y - field.pivot * nose[1], y + (tall - field.pivot) * nose[1]];
+  if (Math.min(foot, top) > wall[2]) return;
+  /** A place on the craft's own axis, metres from the tracked point towards the nose: how high it is, and how far along the arms and across them. */
+  const axis = (from: number) => [y + nose[1] * from, ...split(field, x + nose[0] * from, z + nose[2] * from)] as const;
+  // still more lying than standing, it can only strike the arms
+  const lying = nose[1] < 0.5;
+  const [, along, across] = axis(lying ? 0 : (rails - y) / nose[1]);
+  let struck = [0, 0.25, 0.5, 0.75, 1].some((part) => {
+    const [high, a, b] = axis(part * tall - field.pivot);
+    if (high > wall[2]) return false;
+    return (a < hull - wall[0] && a > -wall[0] - 2 * wall[1] - hull && Math.abs(b) < wall[1] + hull) || (lying && Math.abs(high - rails) < hull && a > -hinge && a < reach && Math.abs(b) < 2 * hull + roomAt(stands, a, 0));
   });
   const over = Math.abs(across) - roomAt(stands, along, closedAt(field, fly));
-  if (foot < rails && top > rails && along > -hinge && along < reach + ARM && over > 0 && over < 2 * hull + ARM) {
+  if (!lying && foot < rails && top > rails && along > -hinge && along < reach + ARM && over > 0 && over < 2 * hull + ARM) {
     const way = Math.sign(across);
     const [, east, , south] = [0, -field.along[1] * way, 0, field.along[0] * way];
     const out = fly.velocity[0] * east + fly.velocity[2] * south;
@@ -176,8 +194,9 @@ export function meet(field: Field, fly: Fly): void {
     }
   }
   const off = Math.hypot(along, Math.abs(across) + fly.pushed);
-  const floor = Math.hypot(...axis(foot)) < mount[0] + hull ? mount[1] : 0;
+  const [, ...under] = axis(-field.pivot);
+  const floor = Math.hypot(...under) < mount[0] + hull ? mount[1] : 0;
   if (struck) fly.touch = touchOf(field, fly, "struck", off);
-  else if (gap <= 0 && gap > -1 - Math.max(0, -fly.velocity[1]) * 0.1 && along <= reach && over < DEEP) fly.touch = touchOf(field, fly, "arms", off);
-  else if (foot <= floor) fly.touch = touchOf(field, fly, "ground", off);
+  else if (!lying && gap <= 0 && gap > -1 - Math.max(0, -fly.velocity[1]) * 0.1 && along <= reach && over < DEEP) fly.touch = touchOf(field, fly, "arms", off);
+  else if (Math.min(foot, top) <= floor) fly.touch = touchOf(field, fly, "ground", off);
 }

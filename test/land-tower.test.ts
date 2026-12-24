@@ -245,7 +245,7 @@ describe("what is said and seen of a catch", () => {
       for (let i = 0; !fly.touch; i++) {
         if (i % 30 === 0) {
           const gap = clearance(field, fly);
-          const nose = noseOf(fly.lean);
+          const nose = noseOf(field, fly);
           const shot = shotOf({ at: fly.position, nose, gap: Math.max(0, gap), view: VIEWS.tower, length, pivot: field.pivot, side, aspect, covered, aside: 0 });
           const where = `${aspect} wide, ${gap.toFixed(0)} m to go`;
           for (const up of [length - field.pivot, -field.pivot]) {
@@ -258,7 +258,7 @@ describe("what is said and seen of a catch", () => {
         fly = advance(field, fly, { steer: home(fly), power: 0 }, HELPS.both);
       }
       assert.equal(fly.touch!.on, "arms");
-      assert.ok(tiltOf(fly.lean) < limits.tilt);
+      assert.ok(tiltOf(field, fly) < limits.tilt);
     }
   }, 60_000);
 

@@ -1,5 +1,5 @@
 // What is said on the way down, and the score at the end: a hundred points from four things that can be measured. Pure.
-import { type Fly, type Help, needed, wanted } from "./fly.ts";
+import { type Fly, type Help, needed, STANDS, standsUp, wanted } from "./fly.ts";
 import { type Landing, type Measure, wayTo } from "./landings.ts";
 import { clearance, type Field, type Touch, tiltOf } from "./places.ts";
 
@@ -10,7 +10,7 @@ export interface Sides {
 }
 
 export type Side = "left" | "right" | "away" | "near";
-export type Advice = { say: "fast" | "light" | "more" | "up" | "lean" | "good"; metres?: undefined } | { say: `far-${Side}`; metres: number } | { say: `drift-${Side}`; metres?: undefined };
+export type Advice = { say: "fast" | "light" | "more" | "up" | "lean" | "flip" | "good"; metres?: undefined } | { say: `far-${Side}`; metres: number } | { say: `drift-${Side}`; metres?: undefined };
 
 /** The bigger of the two ways something is off, in the reader's own directions. */
 function sideOf({ right, away }: Sides, [east, south]: readonly [number, number]): Side {
@@ -19,21 +19,27 @@ function sideOf({ right, away }: Sides, [east, south]: readonly [number, number]
   return y > 0 ? "away" : "near";
 }
 
+/** How much sooner than the computer would the reader is told to stand a ship up: a part of the height. */
+const SOONER = 1.18;
+
 /** The one thing to say now, the most urgent first. `lands` is where it comes down at its present course. */
 export function adviceAt(field: Field, fly: Fly, lands: readonly [number, number], sides: Sides, help: Help): Advice {
   const { landing } = field;
   const gap = clearance(field, fly);
   const [east, climb, south] = fly.velocity;
+  const { flip } = landing;
+  const falls = Boolean(fly.lie && !fly.flips);
+  if (falls && !standsUp(help) && gap < flip!.at * SOONER) return { say: "flip" };
   if (climb > 0.5) return { say: "up" };
-  if (!help.power && gap > 3) {
-    if (needed(field, fly) > 1) return { say: "fast" };
+  if (!falls && !help.power && gap > 3) {
+    if (fly.lie <= STANDS && needed(field, fly) > 1) return { say: "fast" };
     const want = wanted(field, fly);
-    if (want > landing.brakes.lights - 0.02 && fly.power === 0) return { say: "light" };
+    if ((want > landing.brakes.lights - 0.02 || fly.lie) && fly.power === 0) return { say: "light" };
     if (fly.power > 0 && wayTo(landing, want) > wayTo(landing, fly.power) + 0.17) return { say: "more" };
   }
-  if (gap < 120) {
+  if (gap < 120 && !falls) {
     // a computer that takes the sideways speed off leans it for that
-    if ((gap < 15 || !help.upright || !landing.brakes.steadies) && tiltOf(fly.lean) > landing.limits.tilt * 0.8) return { say: "lean" };
+    if ((gap < 15 || !help.upright || !landing.brakes.steadies) && tiltOf(field, fly) > landing.limits.tilt * 0.8) return { say: "lean" };
     if (Math.hypot(east, south) > landing.limits.speed / 1.5) return { say: `drift-${sideOf(sides, [east, south])}` };
   }
   const metres = Math.hypot(...lands);

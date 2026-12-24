@@ -31,7 +31,7 @@ export interface Scene {
 }
 
 const [CLOSE, WIDE] = [40, 84];
-export const VIEWS = { deck: { low: 0, far: 1, steep: 7 }, tower: { low: 50, far: 1.5, steep: 14 } } as const;
+export const VIEWS = { deck: { low: 0, far: 1, steep: 7 }, tower: { low: 50, far: 1.5, steep: 14 }, ship: { low: 50, far: 1.15, steep: 14 } } as const;
 
 /** Where the camera stands, in metres from the tracked point. */
 export function shotOf({ at, nose, gap, view, length, pivot, side, aspect, covered, aside }: Scene): Shot {

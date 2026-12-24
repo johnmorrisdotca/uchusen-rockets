@@ -27,6 +27,8 @@ const off = (page: Page): Promise<readonly [number, number]> =>
     const { lands, sides } = node as unknown as { lands: [number, number]; sides: Record<"right" | "away", [number, number]> };
     return [lands[0] * sides.right[0] + lands[1] * sides.right[1], lands[0] * sides.away[0] + lands[1] * sides.away[1]] as const;
   });
+/** How far a ship still lies, radians. */
+const lies = (page: Page): Promise<number> => read(page, (node) => (node as unknown as { fly: { lie: number } }).fly.lie);
 const hide = (page: Page, hidden: boolean) =>
   page.evaluate((state) => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
@@ -129,6 +131,24 @@ test("another landing is chosen with its button, and it has its own words, its o
   await expect(page).not.toHaveURL(/landing=/);
 });
 
+test("a ship lies flat until the reader stands it up with F, and only a ship has that button", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.clock.install();
+  await page.goto(`${URL}?landing=starship&assist=upright`);
+  await ready(page);
+  await expect(part(page, ".hint")).toContainText("F: flip");
+  await button(page, "go").click();
+  await page.clock.runFor(3_000);
+  expect(await lies(page)).toBeGreaterThan(1.5);
+  await page.keyboard.press("f");
+  await page.clock.runFor(9_000);
+  expect(await lies(page)).toBeLessThan(0.1);
+  await expect(part(page, ".flip")).toHaveClass(/done/);
+  await button(page, "landing").getByText("Super Heavy", { exact: true }).click();
+  await expect(part(page, ".flip")).toBeHidden();
+  await expect(part(page, ".hint")).not.toContainText("flip");
+});
+
 test("in Japanese every word is Japanese, and the guide is the Japanese one", async ({ page }) => {
   await page.addInitScript(NO_WEBGL);
   await page.goto(`${URL}?lang=ja`);
@@ -189,10 +209,12 @@ for (const [name, width, height] of [["a desk", 1440, 900], ["a small desk", 128
       await ready(page);
       // on a small phone the header leaves the screen first
       await button(page, "assist").scrollIntoViewIfNeeded();
+      await button(page, "land").scrollIntoViewIfNeeded();
       for (const id of ["land", "go", "again", "landing", "assist"]) {
         const box = (await button(page, id).boundingBox())!;
         expect(box.y, `${id}, ${lang}`).toBeGreaterThanOrEqual(0);
-        expect(box.y + box.height, `${id}, ${lang}`).toBeLessThanOrEqual(height);
+        // a page scrolls by whole dots, and a row may end between two
+        expect(box.y + box.height, `${id}, ${lang}`).toBeLessThan(height + 0.5);
         expect(box.x + box.width, `${id}, ${lang}`).toBeLessThanOrEqual(width);
       }
       for (const id of ["go", "again"]) expect((await button(page, id).boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -224,4 +246,22 @@ test("on a phone two thumbs steer and give power at once, and the page does not 
   await expect.poll(() => part(page, ".knob").evaluate((node) => (node as HTMLElement).style.transform)).toBe("translate(0px, 0px)");
   // the lever stays where the thumb left it
   await expect(part(page, ".lever p")).toHaveText(/Power [5-9]\d%/);
+});
+
+test("on a phone a ship has a button for its flip, clear of the lever", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(NO_WEBGL);
+  await page.goto(`${URL}?landing=starship&assist=upright`);
+  await ready(page);
+  const [flip, lever] = [(await part(page, ".flip").boundingBox())!, (await part(page, ".lever").boundingBox())!];
+  expect(Math.min(flip.width, flip.height)).toBeGreaterThanOrEqual(44);
+  expect(flip.y + flip.height).toBeLessThanOrEqual(lever.y);
+  // before the start it does nothing
+  await part(page, ".flip").click();
+  await button(page, "go").click();
+  await expect.poll(() => read(page, (node) => node.playing)).toBe(true);
+  await expect(part(page, ".flip")).not.toHaveClass(/done/);
+  await part(page, ".flip").click();
+  await expect(part(page, ".flip")).toHaveClass(/done/);
+  await expect.poll(() => lies(page)).toBeLessThan(1);
 });

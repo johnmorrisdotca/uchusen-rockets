@@ -19,9 +19,11 @@ export const STEP = 1 / 60;
 export interface Input {
   steer: readonly [east: number, south: number];
   power: number;
+  /** Stands a ship up that lies flat. Once asked it goes on by itself. */
+  stand?: boolean;
 }
 
-/** What the computer adds: it brings the craft upright, and gives the power to stop in time. */
+/** What the computer adds: it brings the craft upright, and gives the power to stop in time. With both it also stands a ship up. */
 export interface Help {
   upright: boolean;
   power: boolean;
@@ -39,6 +41,10 @@ export interface Fly {
   lean: readonly [number, number];
   /** How fast that changes in a second. */
   swing: readonly [number, number];
+  /** How far a ship still lies: radians, a quarter turn when it is flat and 0 once it stands. How fast it stands up, radians a second, and whether that has begun. */
+  lie: number;
+  rise: number;
+  flips: boolean;
   /** The engine's power now, 0 to 1. */
   power: number;
   mass: number;
@@ -61,8 +67,8 @@ export function begin({ landing, home }: Field, path: FlightPath): Fly {
   const heading = (state.heading ?? 0) * RAD;
   const [east, south] = [flat * Math.sin(heading), -flat * Math.cos(heading)];
   const velocity = turnInto(home, [0, 1, 2].map((i) => here.east[i]! * east + here.up[i]! * state.climb + here.south[i]! * south) as unknown as Vec3);
-  const nose = turned(state.turn, [0, 1, 0]);
-  return { n: 0, position: into(home, here.at), velocity, lean: [nose[0], nose[2]], swing: [0, 0], power: 0, mass: landing.start, burned: 0, lit: false, pushed: 0, touch: null };
+  const axis = turned(state.turn, landing.flip ? [0, 0, -1] : [0, 1, 0]);
+  return { n: 0, position: into(home, here.at), velocity, lean: [axis[0], axis[2]], swing: [0, 0], lie: landing.flip ? Math.PI / 2 : 0, rise: 0, flips: false, power: 0, mass: landing.start, burned: 0, lit: false, pushed: 0, touch: null };
 }
 
 const clamp = (x: number, low: number, high: number): number => Math.min(high, Math.max(low, x));
@@ -81,9 +87,9 @@ function dragOf(mach: number): number {
 /** What the air does to a craft at a height and a speed, as three areas times the push of the air, newtons: along it, and across it with the sine of the angle and with its square. */
 function airOn({ landing }: Field, height: number, speed: number): { along: number; side: number; flat: number } {
   const air = standardAtmosphere(Math.max(0, height))!;
-  const { base, flank, drag } = landing.body;
+  const { base, side, flank, drag } = landing.body;
   const q = 0.5 * air.density * speed * speed;
-  return { along: q * drag * base * dragOf(speed / air.speedOfSound), side: q * (2.5 * base + 50), flat: q * 0.72 * flank };
+  return { along: q * drag * base * dragOf(speed / air.speedOfSound), side: q * side, flat: q * 0.72 * flank };
 }
 
 /** How hard a small lean pushes the craft to that side, metres a second squared for a whole radian. Below 0 the air is stronger than the engine, and the craft goes the other way. */
@@ -91,7 +97,8 @@ export function bite(field: Field, fly: Fly): number {
   const { landing } = field;
   const height = heightOf(field, fly.position);
   const air = airOn(field, height, sizeOf(fly.velocity));
-  return (thrustAt(landing.engine, standardAtmosphere(Math.max(0, height))!.pressure, fly.power) + air.along - air.side) / fly.mass;
+  const engine = thrustAt(landing.engine, standardAtmosphere(Math.max(0, height))!.pressure, fly.power);
+  return ((engine + air.along - air.side) * Math.cos(fly.lie) + air.flat * Math.sin(fly.lie)) / fly.mass;
 }
 
 /** How fast it can be made to lean, and how soon it does, in a second. */
@@ -103,6 +110,10 @@ const RIGHTS = 0.9;
 const [STEADY, LEANS] = [0.45, 0.16];
 /** Metres a second squared a radian at which steering has its whole effect. */
 const GRIP = 6;
+/** How fast a ship stands up at most, radians a second, how soon it does, in a second, and how it slows down near the end of that. */
+const [RISE, SOON, LATE] = [0.35, 0.2, 0.8];
+/** Under this it stands well enough for its engines to brake it, radians. */
+export const STANDS = 0.5;
 /** The speed the computer aims to touch down at, metres a second. */
 const SOFT = 1.2;
 
@@ -111,14 +122,15 @@ function brake(field: Field, fly: Fly, metres: number, pace: number): number {
   const down = -fly.velocity[1];
   const slow = down > pace ? (down * down - pace * pace) / (2 * metres) : 0;
   const air = airOn(field, heightOf(field, fly.position), Math.max(0, down)).along / 2;
-  return Math.max(0, fly.mass * (slow + field.pull) - air) / thrustAt(field.landing.engine, 101_325) / noseOf(fly.lean)[1];
+  return Math.max(0, fly.mass * (slow + field.pull) - air) / thrustAt(field.landing.engine, 101_325) / Math.max(0.5, noseOf(field, fly)[1]);
 }
 
 /** The part of full power that would stop the craft just above the end: over 1 it is too late. */
 export const needed = (field: Field, fly: Fly): number => brake(field, fly, Math.max(0.2, clearance(field, fly)), SOFT);
 
-/** The power that brings it down in good time: what stops it, or what slows it before the last slow part where that is more. */
+/** The power that brings it down in good time: what stops it, or what slows it before the last slow part where that is more. For a ship that does not stand yet, the power for its flip. */
 export function wanted(field: Field, fly: Fly): number {
+  if (fly.lie > STANDS) return field.landing.flip!.power;
   const [over, pace] = field.landing.brakes.slow;
   const above = clearance(field, fly) - over;
   return Math.max(needed(field, fly), over && above > 0 ? brake(field, fly, Math.max(40, above), pace) : 0);
@@ -127,6 +139,7 @@ export function wanted(field: Field, fly: Fly): number {
 /** The power the computer asks for. */
 function helped(field: Field, fly: Fly): number {
   const want = wanted(field, fly);
+  if (fly.lie > STANDS) return fly.flips ? want : 0;
   const least = leastOf(field.landing);
   const gap = clearance(field, fly);
   if (fly.velocity[1] > 0.3 || gap < 0) return 0;
@@ -135,10 +148,16 @@ function helped(field: Field, fly: Fly): number {
   return clamp(want, least, 1);
 }
 
+/** The computer stands a ship up only where it helps with everything. */
+export const standsUp = (help: Help): boolean => help.upright && help.power;
+
 /** Moves the craft on by `h` seconds. The input is held for the whole step. */
 export function advance(field: Field, fly: Fly, input: Input, help: Help, h = STEP): Fly {
   if (fly.touch) return fly;
   const { landing } = field;
+  const flips = fly.flips || Boolean(landing.flip && (input.stand || (standsUp(help) && clearance(field, fly) < landing.flip.at)));
+  const rise = flips ? fly.rise + clamp(Math.min(RISE, LATE * fly.lie + 0.03) - fly.rise, -QUICK * h, SOON * h) : 0;
+  const lie = Math.max(0, fly.lie - rise * h);
   const least = leastOf(landing);
   const asked = input.power > 0 ? clamp(input.power, least, 1) : 0;
   const own = help.power ? helped(field, fly) : 0;
@@ -161,7 +180,10 @@ export function advance(field: Field, fly: Fly, input: Input, help: Help, h = ST
   const over = Math.hypot(...lean) / 0.98;
   if (over > 1) [lean[0], lean[1]] = [lean[0] / over, lean[1] / over];
 
-  const nose = noseOf(lean);
+  const nose = noseOf(field, { lean, lie });
+  const { along } = field;
+  /** How far a ship that lies has rolled over its side, across the arms. */
+  const roll = (lean[1] * along[0] - lean[0] * along[1]) * Math.sin(lie);
   const { spin, radius, pull } = field;
   const mass = Math.max(landing.empty.value!, fly.mass - massFlow(landing.engine, power) * h);
   const { position, velocity } = move({ t: 0, position: fly.position, velocity: fly.velocity }, h, (_, p, v) => {
@@ -180,11 +202,15 @@ export function advance(field: Field, fly: Fly, input: Input, help: Help, h = ST
     const force = airOn(field, height, speed);
     const c = dot(air, nose) / speed;
     const across = [0, 1, 2].map((i) => nose[i]! * c - air[i]! / speed) as unknown as Vec3;
-    const side = (force.side * Math.abs(c) + force.flat * sizeOf(across)) / mass;
+    const flat = sizeOf(across);
+    const side = (force.side * Math.abs(c) + force.flat * flat) / mass;
     for (let i = 0; i < 3; i++) a[i] = a[i]! + across[i]! * side - (nose[i]! * force.along * c) / mass;
+    // the air pushes a ship that has rolled to that side
+    a[0] -= (along[1] * roll * force.flat * flat * flat) / mass;
+    a[2] += (along[0] * roll * force.flat * flat * flat) / mass;
     return a;
   }, "rk4");
-  const next: Fly = { n: fly.n + 1, position, velocity, lean, swing, power, mass, burned: fly.burned + (power > 0 ? h : 0), lit: own > 0, pushed: fly.pushed, touch: null };
+  const next: Fly = { n: fly.n + 1, position, velocity, lean, swing, lie, rise, flips, power, mass, burned: fly.burned + (power > 0 ? h : 0), lit: own > 0, pushed: fly.pushed, touch: null };
   meet(field, next);
   return next;
 }

@@ -2,7 +2,7 @@
 import type { Fly } from "./fly.ts";
 import type { Sides } from "./judge.ts";
 import type { Deck, Tower } from "./landings.ts";
-import { closedAt, type Field, roomAt } from "./places.ts";
+import { closedAt, type Field, noseOf, roomAt } from "./places.ts";
 import { type Language, say } from "./words.ts";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -74,9 +74,10 @@ export class Plain {
     // from the side: the sea is at 92, and the scale follows the craft down
     const high = 84 / Math.max(130, fly.position[1] * 1.12, Math.abs(x) * 2);
     const at = [49 + x * high, 92 - fly.position[1] * high] as const;
-    const lean = flat(fly.lean)[0];
+    const nose = noseOf(field, fly);
+    const lean = flat([nose[0], nose[2]])[0];
     const half = Math.max(2.5, (length / 2) * high);
-    put("ship", `M${n(at[0] - lean * half)} ${n(at[1] + half)}L${n(at[0] + lean * half)} ${n(at[1] - half)}`);
+    put("ship", `M${n(at[0] - lean * half)} ${n(at[1] + nose[1] * half)}L${n(at[0] + lean * half)} ${n(at[1] - nose[1] * half)}`);
     const [p, q] = [flat(along), flat([-along[1], along[0]])];
     const side = fromBeside(stands, closed, (a, b) => a * p[0] + b * q[0]);
     put("side", side.map((line) => `M${line.map(([a, up]) => `${n(49 + a * high)} ${n(Math.min(91, 92 - up * high))}`).join("L")}`).join(""));
