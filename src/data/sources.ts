@@ -328,6 +328,13 @@ export const SOURCES = {
   "nssdca-change-5": { title: "Chang'e 5, 2020-087A (the archived page of 2025-01-01)", publisher: "NASA Space Science Data Coordinated Archive", url: "https://web.archive.org/web/20250101224754/https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2020-087A", date: "2026-12-24", read: "direct" },
   "eoportal-change-5": { title: "Chang'e-5, the Moon-landing and sample-return mission", publisher: "eoPortal", url: "https://www.eoportal.org/satellite-missions/chang-e-5", date: "2026-12-24", read: "direct" },
   "eoportal-change-3": { title: "Chang'e-3, the lander and rover", publisher: "eoPortal", url: "https://www.eoportal.org/satellite-missions/chang-e-3", date: "2026-12-24", read: "direct" },
+  "isro-chandrayaan-3-brochure": { title: "LVM3-M4, Chandrayaan-3 mission (the launch brochure)", publisher: "ISRO", url: "https://www.isro.gov.in/media_isro/pdf/Missions/LVM3/LVM3M4_Chandrayaan3_brochure.pdf", date: "2026-12-24", read: "direct" },
+  "isro-chandrayaan-3": { title: "Chandrayaan-3 (details of the mission)", publisher: "ISRO", url: "https://www.isro.gov.in/Chandrayaan3_Details.html", date: "2026-12-24", read: "direct" },
+  "nssdca-chandrayaan-3": { title: "Chandrayaan-3, 2023-098A (the archived page of 2024-12-24)", publisher: "NASA Space Science Data Coordinated Archive", url: "https://web.archive.org/web/20241224210900/https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2023-098A", date: "2026-12-24", read: "direct" },
+  "jaxa-slim": { title: "小型月着陸実証機 SLIM (Smart Lander for Investigating Moon, the project's page)", publisher: "JAXA, ISAS", url: "https://www.isas.jaxa.jp/home/slim/SLIM/index.html", date: "2026-12-24", read: "direct" },
+  "jaxa-slim-press-kit": { title: "SLIM press kit, in Japanese (October 2023)", publisher: "JAXA", url: "https://fanfun.jaxa.jp/countdown/xrism-slim/files/SLIM-presskit-JP_2310.pdf", date: "2026-12-24", read: "direct" },
+  "jaxa-slim-landing": { title: "SLIM: the results of the landing (25 January 2024, in Japanese)", publisher: "JAXA", url: "https://www.isas.jaxa.jp/home/slim/SLIM/assets/img/landing/press_20240125.pdf", date: "2026-12-24", read: "direct" },
+  "nssdca-slim": { title: "SLIM, 2023-137D (the archived page of 2024-12-15)", publisher: "NASA Space Science Data Coordinated Archive", url: "https://web.archive.org/web/20241215060111/https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=2023-137D", date: "2026-12-24", read: "direct" },
 } as const satisfies Record<string, Source>;
 
 /**

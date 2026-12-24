@@ -84,6 +84,8 @@ import { SURVEYOR_VARIANTS } from "./data/surveyor.ts";
 import { LUNA_9_VARIANTS } from "./data/luna9.ts";
 import { LUNOKHOD_1_VARIANTS } from "./data/lunokhod.ts";
 import { CHANGE_5_VARIANTS } from "./data/change5.ts";
+import { VIKRAM_VARIANTS } from "./data/vikram.ts";
+import { SLIM_VARIANTS } from "./data/slim.ts";
 import { VANGUARD_VARIANTS } from "./data/vanguard.ts";
 import { SPUTNIK_VARIANTS } from "./data/sputnik.ts";
 import { HUBBLE_VARIANTS } from "./data/hubble.ts";
@@ -184,7 +186,7 @@ export interface PlannedRocket {
 }
 
 /** Craft that fly in space: seen from any side, from straight above or below. Everything else stands on the ground or the sea, and keeps the ground in view. */
-const IN_SPACE = new Set(["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "roman", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "explorer-1", "vanguard-1", "skylab", "mir", "sputnik-1", "tiangong-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "shenzhou", "tianzhou", "x-37b", "buran", "surveyor", "luna-9", "lunokhod-1", "change-5"]);
+const IN_SPACE = new Set(["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "roman", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "explorer-1", "vanguard-1", "skylab", "mir", "sputnik-1", "tiangong-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "shenzhou", "tianzhou", "x-37b", "buran", "surveyor", "luna-9", "lunokhod-1", "change-5", "vikram", "slim"]);
 
 /**
  * Whether a craft flies in space: the same ones that may be seen from straight above or below, including the fleet. A rocket or a place on the ground does not. On the compare page one of these stands on a marked plinth, so it is not read as a rocket on a pad.
@@ -305,6 +307,8 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   "luna-9": { id: "luna-9", name: "Luna 9", status: "built", ...MADE_BY["luna-9"], variants: LUNA_9_VARIANTS, defaultVariant: "luna-9" },
   "lunokhod-1": { id: "lunokhod-1", name: "Lunokhod 1", status: "built", ...MADE_BY["lunokhod-1"], variants: LUNOKHOD_1_VARIANTS, defaultVariant: "lunokhod-1" },
   "change-5": { id: "change-5", name: "Chang'e 5 嫦娥五号", status: "built", ...MADE_BY["change-5"], variants: CHANGE_5_VARIANTS, defaultVariant: "change-5" },
+  vikram: { id: "vikram", name: "Vikram, Chandrayaan-3", status: "built", ...MADE_BY.vikram, variants: VIKRAM_VARIANTS, defaultVariant: "vikram" },
+  slim: { id: "slim", name: "SLIM", status: "built", ...MADE_BY.slim, variants: SLIM_VARIANTS, defaultVariant: "slim" },
   "sputnik-1": { id: "sputnik-1", name: "Sputnik 1", status: "built", ...MADE_BY["sputnik-1"], variants: SPUTNIK_VARIANTS, defaultVariant: "sputnik-1" },
   droneship: { id: "droneship", name: "Drone ships", status: "built", ...MADE_BY["droneship"], variants: DRONESHIP_VARIANTS, defaultVariant: "ocisly" },
   "recovery-ship": { id: "recovery-ship", name: "Recovery ships", status: "built", ...MADE_BY["recovery-ship"], variants: RECOVERY_SHIP_VARIANTS, defaultVariant: "bob" },

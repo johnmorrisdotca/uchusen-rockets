@@ -567,6 +567,10 @@ All thirteen were read 2026-12-23 or 2026-12-24. The painted look of each is thi
 
 `change-5`: the lander with the ascender on its back, as they stood near Mons Rümker from 2020-12-01 (UT) until the ascender left with the samples on 2020-12-03. Launched on 2020-11-23 on a Long March 5; 1.731 kg of soil came back to Earth on 2020-12-16. No page that was read gives a size for either, so the height is blank. The span of the legs, 4.76 m, and the body's height above the ground, 0.83 m, are eoPortal's figures for Chang'e 3, whose lander it calls the same in structure, and are marked as estimates. The rest is measured on photographs of two full-size models against them. The orbiter and the return capsule are not drawn, and the flag that the lander unrolled is left out. Slots: `descent` and `ascent`. Maker `china`, country CN.
 
+`vikram`: Chandrayaan-3's lander on the Moon, after its rover Pragyan had rolled down the ramp. Launched on 2023-07-14 on an LVM3, landed on 2023-08-23. ISRO's brochure gives the body as 2 m by 2 m by 1.166 m, 1,749.86 kg with the rover and 738 W; ISRO's page of the mission gives 1,752 kg, four engines of 800 N and eight of 58 N. No page that was read says how high it stands on its legs, so the height is blank and the drawing is measured on ISRO's drawings. The rover is not drawn. Slot: `craft`. Maker `india`, country IN.
+
+`slim`: Japan's small lander, as it was built and as it flew, with its engines down. It did not come to rest like this. One of its two engines lost its thrust 50 m up, and it stands on its nose on the Moon, engines up, with its solar cells to the west. Launched on 2023-09-06 on an H-IIA, landed on 2024-01-19, about 55 m east of its mark. JAXA gives 2.4 m high, 2.7 m wide, 1.7 m deep, 190 kg dry and 210 kg at the landing; NASA's archive gives 710 kg at launch and the press kit about 700 kg. Its two small rovers are not drawn. Slot: `craft`. Maker `japan`, country JP.
+
 ## Still to come
 
 `PLANNED_ROCKETS` lists rockets with no mesh yet, with sourced facts and no shape. It is empty: Ariane 6 now has a shape.
