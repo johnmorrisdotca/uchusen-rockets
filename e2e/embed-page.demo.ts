@@ -42,7 +42,7 @@ test("the builder's bar comes from the same row and still leaves the address alo
   await page.goto(`${BASE}builder.html`);
   await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
   const bar = page.locator('[data-testid="page-links"]');
-  await expect(bar.locator("a")).toHaveText(["Rockets", "Compare", "Journey", "Fleet", "Yard", "Builder", "Docs", "Embed"]);
+  await expect(bar.locator("a")).toHaveText(["Rockets", "Compare", "Journey", "Flights", "Fleet", "Yard", "Builder", "Docs", "Embed"]);
   await expect(bar.locator('a[aria-current="page"]')).toHaveText("Builder");
   await expect(bar.locator('a[data-say="pageEmbed"]')).toHaveAttribute("href", "embed-page.html");
   await expect(page.locator("#rocket")).toBeAttached();

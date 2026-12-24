@@ -248,6 +248,8 @@ body.code-builder > .page-links { box-sizing: border-box; max-width: 1240px; mar
 .page-links a[aria-current="page"] { background: var(--ink, #e4ebf5); color: var(--page, #070c17); border-color: var(--ink, #e4ebf5); }
 body.demo main > header [data-help-switch] { display: none; }
 @media (min-width: 1440px) { .page-links { overflow: visible; } }
+/* The links and the page's title share one row at a desk. */
+@media (min-width: 1440px) { .page-row > .page-links { gap: 2px; } .page-row > .page-links a, .page-row > .page-links button { padding: 0 8px; } }
 
 /* The ship picker. Browser is three columns. Card stacks the same parts. The window is the Card frame. */
 .picker-host { position: relative; }
