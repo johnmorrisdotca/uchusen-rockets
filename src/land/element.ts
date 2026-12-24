@@ -18,6 +18,7 @@ import { remainsOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
 import { type Advice, adviceAt, countsFor, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
 import { type Landing, type LandingId, landingOf, leastOf, powerAt, shipsOf, wayTo } from "./landings.ts";
+import { markOn, pin } from "./marks.ts";
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
 import { CSS } from "./styles.ts";
@@ -349,23 +350,7 @@ export class UchusenLand extends Base {
     const stage = make("div", "stage");
     stage.tabIndex = 0;
     stage.setAttribute("role", "application");
-    const mark = (name: string, ...ways: readonly (readonly [string, string])[]): HTMLElement => {
-      const node = make("div", `over mark ${name}`, stage);
-      node.setAttribute("aria-hidden", "true");
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("viewBox", "-22 -22 44 44");
-      for (const [className, d] of ways) {
-        const way = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        way.setAttribute("class", className);
-        way.setAttribute("d", d);
-        svg.append(way);
-      }
-      node.append(svg);
-      make("span", "", node);
-      return node;
-    };
-    const deck = mark("deck", ["", "M-19-9v-10h10M9-19h10v10M19 9v10h-10M-9 19h-10v-10"]);
-    const lands = mark("lands", ["no", "M-11-11L-4-4M11-11L4-4M-11 11L-4 4M11 11L4 4"], ["ok", "M-10 0L-3 8L11-9"]);
+    const [deck, lands] = [markOn(stage, "deck"), markOn(stage, "lands")];
     const read = make("dl", "over read", stage);
     const row = (className = "") => [make("dt", "", read), make("dd", className, read)] as const;
     const numbers = { height: row("big"), down: row("big"), aside: row(), tilt: row(), left: row() };
@@ -717,8 +702,8 @@ export class UchusenLand extends Base {
     view.resize(width, height);
     view.draw(this.line!, this.state.t, 1, { follow: landing.craft, camera: "chase", reader: UNMOVED, hand }, now);
     const deck = stands.kind === "tower" ? stands.rails : stands.deck;
-    this.pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180 && !result);
-    this.pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
+    pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180 && !result);
+    pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
   }
 
   /** The camera on a craft that is lost. It goes on looking as it did, turns from the place to land to where the craft is and then to its fire, and stands farther off for a large one. */
@@ -744,15 +729,6 @@ export class UchusenLand extends Base {
     const fold = ease(1.45, 0.5, lie);
     const pair = (rest: number, dip: number) => [mix(rest + dip - rolls, POSE_LIMITS.flaps, fold), mix(rest + dip + rolls, POSE_LIMITS.flaps, fold)] as const;
     return { flaps: { fore: pair(38, dips), aft: pair(30, -dips) } };
-  }
-
-  /** Puts a mark on the picture, or at its edge where the place itself is outside it. */
-  private pin(node: HTMLElement, { x, y, ahead }: ReturnType<typeof onPicture>, width: number, height: number, shown: boolean): void {
-    node.hidden = !shown || !ahead;
-    if (node.hidden) return;
-    const [left, top] = [Math.min(width - 24, Math.max(24, x * width)), Math.min(height - 24, Math.max(24, y * height))];
-    node.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
-    node.classList.toggle("low", top > height - 48);
   }
 
   /** The numbers and words of this moment, the stick and the lever. */

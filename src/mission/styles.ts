@@ -2,7 +2,8 @@
 import { CSS as SHARED } from "../launch/styles.ts";
 
 export const CSS = `${SHARED}
-.flip { width: auto; min-width: 72px; padding: 0 10px; bottom: 226px; }
+.flip { width: 104px; bottom: 226px; }
+.hint { top: calc(54% + 30px); padding: 4px 14px; border-radius: 999px; background: rgb(6 10 18 / .78); text-shadow: none; }
 .stick .goal, .stick .mark-at { position: absolute; left: 50%; top: 50%; pointer-events: none; }
 .stick .goal { width: 20px; height: 20px; margin: -10px; box-sizing: border-box; border: 2px solid #fff; border-radius: 3px; }
 .stick .mark-at { width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #ffd166; border: 2px solid #1a1300; box-sizing: border-box; z-index: 1; }
@@ -12,7 +13,7 @@ export const CSS = `${SHARED}
 .other p { margin: 0; position: absolute; left: 6px; bottom: 3px; font-size: 12px; font-weight: 650; }
 .other p { text-shadow: 0 1px 3px rgb(0 0 0 / .9); }
 @container (max-width: 640px) or (max-height: 400px) {
-  .flip { bottom: 212px; }
+  .flip { width: 84px; bottom: 212px; }
   .stage > .other { inset: 84px 6px auto auto; width: 96px; height: 96px; }
   .other p { left: 4px; bottom: 2px; font-size: 11px; }
 }

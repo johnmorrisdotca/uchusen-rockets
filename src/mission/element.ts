@@ -8,11 +8,12 @@ import { metresToPlace, RAD } from "../flightpath/earth.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
 import { bestOf, keepBest } from "../land/best.ts";
-import { shotOf, sidesFrom, VIEWS } from "../land/camera.ts";
+import { onPicture, shotOf, sidesFrom, VIEWS } from "../land/camera.ts";
 import { remainsOf, type Wreck, wreckAt, wreckOf } from "../land/crash.ts";
 import { comesDown, needed, wanted } from "../land/fly.ts";
 import { adviceAt, MEASURES, type Score, scoreOf } from "../land/judge.ts";
 import { landingOf, leastOf, powerAt, wayTo } from "../land/landings.ts";
+import { markOn, pin } from "../land/marks.ts";
 import { clearance, fieldOf, leftIn, type Pair, restOf, turnOf, upTo } from "../land/places.ts";
 import { loadWay } from "../land/way.ts";
 import { adviceText, kiloText, type Language, measureText, metresText, paceText, powerText, say } from "../land/words.ts";
@@ -156,7 +157,7 @@ export class UchusenMission extends Base {
   private state = emptyState();
   private watch: IntersectionObserver | null = null;
   private measure: ResizeObserver | null = null;
-  private nodes!: Record<"stage" | "view" | "other" | "advice" | "stick" | "knob" | "mark" | "lever" | "fire" | "hold" | "need" | "flip" | "centre" | "hint" | "said" | "score" | "bar" | "strain", HTMLElement> & { rows: Record<(typeof READS)[number], readonly [HTMLElement, HTMLElement]> };
+  private nodes!: Record<"stage" | "view" | "other" | "advice" | "stick" | "knob" | "mark" | "lever" | "fire" | "hold" | "need" | "flip" | "centre" | "hint" | "said" | "score" | "bar" | "strain" | "deck" | "lands", HTMLElement> & { rows: Record<(typeof READS)[number], readonly [HTMLElement, HTMLElement]> };
 
   connectedCallback(): void {
     if (!this.shadowRoot) this.build();
@@ -312,6 +313,7 @@ export class UchusenMission extends Base {
     const view = put(stage, "div", "view");
     const other = put(stage, "div", "view other");
     put(other, "p");
+    const [deck, lands] = [markOn(stage, "deck"), markOn(stage, "lands")];
     const read = put(stage, "dl", "over read");
     const rows = Object.fromEntries(READS.map((key) => [key, [put(read, "dt"), put(read, "dd", key === "height" || key === "speed" ? "big" : "")]])) as unknown as (typeof this.nodes)["rows"];
     const strain = put(rows.strain[1], "span");
@@ -336,7 +338,7 @@ export class UchusenMission extends Base {
     const score = put(stage, "section", "score");
     score.setAttribute("role", "region");
     score.hidden = true;
-    this.nodes = { stage, view, other, advice, stick, knob, mark, lever, fire, hold, need, flip, centre, hint, said, score, bar, strain, rows };
+    this.nodes = { stage, view, other, advice, stick, knob, mark, lever, fire, hold, need, flip, centre, hint, said, score, bar, strain, deck, lands, rows };
     this.hands();
     this.name();
   }
@@ -428,6 +430,8 @@ export class UchusenMission extends Base {
     set(nodes.other.firstElementChild!, this.words("other"));
     set(nodes.stick.firstElementChild!, say(language, "steer"));
     set(nodes.need, say(language, "needs"));
+    set(nodes.deck.lastElementChild!, say(language, "middle"));
+    set(nodes.lands.lastElementChild!, say(language, "lands"));
     set(nodes.flip.firstElementChild!, FALL[language].turn);
     if (this.home) this.think();
     if (!nodes.score.hidden) this.tally();
@@ -657,6 +661,21 @@ export class UchusenMission extends Base {
     const low = home!.land ? 0 : 0.05 * (1 - shown);
     const aside = width <= 480 ? { x: 0, y: 0.2 * shown - low, wide: 1 + 0.3 * shown + 4 * low } : { x: (-shown * Math.min(430, width * 0.6)) / (2 * width), y: 0, wide: 1 + 0.3 * shown };
     view.draw(line, this.time, 1, { follow: way.field.landing.craft, camera: "chase", reader: UNMOVED, hand, aside }, now, inset);
+    this.marks(hand.shot!, width, height);
+  }
+
+  /** In the landing: a frame round the ship, which is small from high up, and where the stage comes down. */
+  private marks(shot: Shot, width: number, height: number): void {
+    const { deck, lands } = this.nodes;
+    const { field } = this.way!;
+    const { land, end } = this.home!;
+    const [x, y, z] = land?.position ?? [0, 0, 0];
+    const { stands, near } = field.landing;
+    const top = (stands.kind === "deck" ? stands.deck : 0) - y;
+    const gap = land && !end ? clearance(field, land) : 0;
+    pin(deck, onPicture(shot, width / height, [-x, top, -z]), width, height, gap > 180);
+    pin(lands, onPicture(shot, width / height, [this.miss[0] - x, top, this.miss[1] - z]), width, height, gap > 12);
+    lands.classList.toggle("good", Math.hypot(...this.miss) <= near);
   }
 
   /** The numbers and words of this moment, the stick and the lever. */
@@ -711,7 +730,7 @@ export class UchusenMission extends Base {
     nodes.flip.hidden = over || land !== null || fall.round < 0.05;
     nodes.flip.classList.toggle("now", this.running && !fall.turns);
     nodes.flip.classList.toggle("done", fall.turns);
-    nodes.other.hidden = !this.view || !nodes.score.hidden || (over && end !== "landed");
+    nodes.other.hidden = !this.view || !nodes.score.hidden;
     nodes.centre.hidden = !this.view || over || [this.reader, this.other].every((one) => JSON.stringify(one) === JSON.stringify(UNMOVED));
   }
 
