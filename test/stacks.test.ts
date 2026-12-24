@@ -303,7 +303,7 @@ test("the Titan II GLV is NASA's two stage lengths with the Gemini entry's space
   const report = check({ rocket: "titan-ii-glv", variant: "glv" });
   assert.ok(report.ok && !report.custom, report.issues.map((issue) => issue.message).join(" "));
   assert.ok(Math.abs((report.size?.height ?? 0) - (21.395 + 5.669 + 5.61)) < 1e-6, String(report.size?.height));
-  assert.equal(report.credits.length, 0, "no licensed model is used");
+  assert.deepEqual(report.credits.map((credit) => credit.id), ["nasa-gemini"], "the spacecraft alone is NASA's model");
   assert.match(glv?.note ?? "", /32\.674 m/);
   assert.match(glv?.note ?? "", /109 ft/);
   assert.match(glv?.note ?? "", /undrawn/);
@@ -327,7 +327,7 @@ test("an estimate is marked and says how it was worked out, and nothing else car
     }
   for (const part of PART_ENTRIES.filter((entry) => ["ariane-5", "n1", "vanguard-1"].includes(entry.record.rocket)))
     for (const figure of [part.record.sourced.height, part.record.sourced.diameter]) if (figure.estimate) assert.ok(figure.derivation, part.record.id);
-  assert.deepEqual(found.sort(), ["ariane-5 eca fairing", "ariane-5 es fairing", "n1 n1 Block shapes", "n1 n1 payload", "vanguard-1 vanguard-1 craft", "vanguard-1 vanguard-1 height"]);
+  assert.deepEqual(found.sort(), ["ariane-5 eca fairing", "ariane-5 es fairing", "n1 n1 Block shapes", "n1 n1 payload", ...["v3", "v3-stowed"].flatMap((id) => ["Bus length", "Bus thickness", "Bus width", "craft"].map((name) => `starlink ${id} ${name}`)), "vanguard-1 vanguard-1 craft", "vanguard-1 vanguard-1 height"]);
   assert.equal(figureWords({ value: 17.489, source: "wikipedia-ariane-5", estimate: true, derivation: "x" }, " m"), "about 17.489 m");
 });
 

@@ -1,4 +1,4 @@
-// Mir: the base block and Kvant as two tubes at the lengths and diameters in NASA SP-4225. The side modules have no clock angle in that book, so they are not drawn.
+// Mir: the base block and Kvant as two tubes at the lengths and diameters in NASA SP-4225. The side modules have no clock angle in that book, so only the painted model, NASA's, has them.
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { build } from "../src/build/index.ts";
@@ -31,7 +31,7 @@ test("the drawing is two tubes at the sourced size, and the far picture keeps bo
   const far = build({ rocket: "mir", variant: "mir" }, { detail: "coarse" });
   const farBox = far.boundsOf("together");
   assert.ok(Math.abs(farBox.max[1] - farBox.min[1] - 18.93) < 0.05);
-  assert.equal(built.parts[0]?.record.painted, null);
+  assert.deepEqual(built.parts[0]?.record.painted, { file: "mir-craft.glb", credit: "nasa-mir" });
   assert.ok(built.svg({ look: "line" }).startsWith("<svg"));
   assert.ok(built.svg({ look: "painted" }).startsWith("<svg"));
   assert.ok(built.glb().bytes.length < 600 * 1024);

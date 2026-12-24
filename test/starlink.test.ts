@@ -1,8 +1,9 @@
 // Starlink F9-1 and F9-2: the filing's bus, arrays and debris-software mass. A size the filing does not give stays blank.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import { build } from "../src/build/index.ts";
-import { PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
+import { check, PLANNED_ROCKETS, ROCKETS, variantOf } from "../src/index.ts";
 
 const bus = (id: string) => variantOf("starlink", id);
 
@@ -43,10 +44,27 @@ test("the drawing is the filing's plates, one wing or two, and the code-made mes
   assert.ok(Math.abs(tall(mini) - 4.1) < 0.02);
   assert.equal(mini.parts[0]?.pieces.filter((piece) => piece.kind === "plate" && piece.material === "solar").length, 2);
   for (const built of [v15, mini]) {
-    assert.equal(built.parts[0]?.record.painted, null);
+    assert.equal(built.parts[0]?.record.painted?.file, `starlink-${built.report.variant?.id}-craft.glb`);
     assert.ok(built.svg({ look: "line" }).startsWith("<svg"));
     assert.ok(built.svg({ look: "painted" }).startsWith("<svg"));
     assert.ok(built.glb().bytes.length < 600 * 1024);
     assert.equal(built.flamesOf("together").length, 0);
   }
+});
+
+test("V3's wings are the filing's, its bus is said to be an estimate, and each form has its own credited painted file", () => {
+  for (const [id, span] of [["v3", 3.5 + 2 * (1.1 + 20.2)], ["v3-stowed", 3.5]] as const) {
+    const v3 = bus(id);
+    assert.ok(v3);
+    assert.equal(v3.facts.sizes?.["Solar array length"]?.value, 20.2);
+    assert.equal(v3.facts.sizes?.["Solar array width"]?.value, 6.36);
+    for (const size of ["Bus length", "Bus width", "Bus thickness"]) assert.equal(v3.facts.sizes?.[size]?.estimate, true);
+    assert.match(v3.note ?? "", /no drawing/);
+    const built = build({ rocket: "starlink", variant: id });
+    assert.ok(Math.abs(built.boundsOf("together").max[0] - built.boundsOf("together").min[0] - span) < 0.05);
+    assert.deepEqual(check({ rocket: "starlink", variant: id }).credits.map((credit) => [credit.creator, credit.licence]), [["William Jacobs", "MIT"]]);
+    assert.ok(built.svg({ look: "line" }).startsWith("<svg"));
+    assert.ok(built.glb().bytes.length < 600 * 1024);
+  }
+  assert.match(readFileSync("NOTICE.md", "utf8"), /Copyright \(c\) 2026 William Jacobs/);
 });

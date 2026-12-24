@@ -1,4 +1,4 @@
-// LAGEOS-1: a 0.60 m sphere. The retroreflectors have a count and no size, so they are not drawn.
+// LAGEOS-1: a 0.60 m sphere. The retroreflectors have a count and no size, so only the painted model has them.
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { build } from "../src/build/index.ts";
@@ -27,7 +27,7 @@ test("the drawing is this package's own sphere and the code-made mesh stays smal
   const tall = box.max[1] - box.min[1];
   assert.ok(Math.abs(span - 0.6) < 0.02);
   assert.ok(Math.abs(tall - 0.6) < 0.02);
-  assert.equal(built.parts[0]?.record.painted, null);
+  assert.deepEqual(built.parts[0]?.record.painted, { file: "lageos-craft.glb", credit: null });
   assert.ok(built.svg({ look: "line" }).startsWith("<svg"));
   assert.ok(built.svg({ look: "painted" }).startsWith("<svg"));
   assert.ok(built.glb().bytes.length < 600 * 1024);

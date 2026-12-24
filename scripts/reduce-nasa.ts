@@ -14,7 +14,9 @@ import { dedup, prune, quantize } from "@gltf-transform/functions";
 import { chromium } from "@playwright/test";
 // @ts-expect-error the decoder has no types of its own
 import draco3d from "draco3dgltf";
-import { MeshoptSimplifier } from "meshoptimizer";
+import { MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
+import { FINISH, linear } from "./detail/kit.ts";
+import { faceNormals, onceEach } from "./face-normals.ts";
 import { NASA_RECIPES, type NasaPart, type NasaRecipe, type PieceBox, type Rect } from "./nasa-recipes.ts";
 import { PART_RECIPES } from "./part-recipes.ts";
 import { piecesOf } from "./pieces.ts";
@@ -22,6 +24,7 @@ import { applyMove, readBinaryStl } from "./read-stl.ts";
 import { skipsEmptyPart } from "./recipe-parts.ts";
 import { bakeSheets } from "./sheets.ts";
 import { packModel } from "./pack-models.ts";
+import { solarTiles, type Tile } from "./solar-cells.ts";
 import { trimSpecks } from "./trim-specks.ts";
 import { weld } from "./weld.ts";
 import { acquireBrowserLock } from "@johnmorrisdotca/kazoku-ui/testing";
@@ -32,8 +35,9 @@ const only = new Set((process.argv[2] ?? "").split(",").filter(Boolean));
 const onlyParts = new Set((process.argv[3] ?? "").split(",").filter(Boolean));
 const wanted = (part: { id: string }) => onlyParts.size === 0 || onlyParts.has(part.id);
 const outDir = join(process.cwd(), "models");
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "draco3d.decoder": await (draco3d as { createDecoderModule(): Promise<unknown> }).createDecoderModule() });
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "draco3d.decoder": await (draco3d as { createDecoderModule(): Promise<unknown> }).createDecoderModule(), "meshopt.decoder": MeshoptDecoder });
 await MeshoptSimplifier.ready;
+await MeshoptDecoder.ready;
 
 /** A triangle, as three corners: positions, normals and picture coordinates. */
 interface Triangles {
@@ -294,6 +298,109 @@ function withoutOutsidePictures(bytes: Uint8Array): Uint8Array {
   return out;
 }
 
+/** Takes the two broad faces of every flat box among the panels and draws them as cells and lines instead; the thin edges stay. In metres, where the part stands. */
+function drawPanels(buckets: Map<string, Triangles>, { of, cell, line }: NonNullable<NasaRecipe["panels"]>): void {
+  const blank = (): Triangles => ({ positions: [], normals: [], uvs: [] });
+  const [cells, lines] = [blank(), blank()];
+  const put = (tiles: readonly Tile[], facing: readonly number[]) => {
+    for (const tile of tiles) {
+      const to = tile.line ? lines : cells;
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        to.positions.push(...tile.corners[k]);
+        to.normals.push(...facing);
+        to.uvs.push(0, 0);
+      }
+    }
+  };
+  for (const [name, t] of [...buckets]) {
+    if (!of.test(name)) continue;
+    // the boxes, found by the corners their triangles share: the file stores them mixed together
+    const boxes: number[][] = [];
+    const holder = new Map<string, number[]>();
+    for (let i = 0; i < t.positions.length / 3; i += 3) {
+      const keys = [0, 1, 2].map((k) => t.positions.slice((i + k) * 3, (i + k) * 3 + 3).map((v) => v.toFixed(3)).join());
+      const held = [...new Set(keys.map((key) => holder.get(key)).filter((one) => one !== undefined))];
+      const box = held[0] ?? [];
+      if (!held.length) boxes.push(box);
+      for (const other of held.slice(1)) {
+        box.push(...other.splice(0));
+        for (const [key, one] of holder) if (one === other) holder.set(key, box);
+      }
+      box.push(i);
+      for (const key of keys) holder.set(key, box);
+    }
+    for (const box of boxes) {
+      if (!box.length) continue;
+      const places = box.flatMap((i) => [i, i + 1, i + 2]);
+      const corners = places.map((i) => t.positions.slice(i * 3, i * 3 + 3));
+      // a single flat face, turned any way: its corner that is nearest square, and the two beside it
+      const own = [...new Map(corners.map((c) => [c.map((v) => v.toFixed(3)).join(), c])).values()] as [number, number, number][];
+      if (own.length === 4) {
+        const from = own[0];
+        const far = own.slice(1).sort((p, q) => Math.hypot(...p.map((v, k) => v - from[k])) - Math.hypot(...q.map((v, k) => v - from[k])));
+        const sides = far.slice(0, 2).map((p) => p.map((v, k) => v - from[k]) as [number, number, number]);
+        const [u, v] = Math.hypot(...sides[0]) > Math.hypot(...sides[1]) ? sides : [sides[1], sides[0]];
+        const facing = t.normals.slice(places[0] * 3, places[0] * 3 + 3);
+        put(solarTiles(from, u, v, [Math.max(1, Math.round(Math.hypot(...u) / cell[0])), Math.max(1, Math.round(Math.hypot(...v) / cell[1]))], line), facing);
+        for (const i of places) for (let k = 0; k < 3; k++) t.positions[i * 3 + k] = corners[0][k];
+        continue;
+      }
+      const min = [0, 1, 2].map((k) => Math.min(...corners.map((c) => c[k])));
+      const max = [0, 1, 2].map((k) => Math.max(...corners.map((c) => c[k])));
+      const [thin, short, long] = [0, 1, 2].sort((a, b) => max[a] - min[a] - (max[b] - min[b]));
+      const along = (k: number) => [0, 1, 2].map((d) => (d === k ? max[k] - min[k] : 0)) as [number, number, number];
+      const count = (k: number, size: number) => Math.max(1, Math.round((max[k] - min[k]) / size));
+      for (const side of [min[thin], max[thin]]) {
+        const from = min.map((v, k) => (k === thin ? side : v)) as [number, number, number];
+        const facing = [0, 1, 2].map((k) => (k === thin ? (side === max[thin] ? 1 : -1) : 0));
+        put(solarTiles(from, along(long), along(short), [count(long, cell[0]), count(short, cell[1])], line), facing);
+      }
+      // a broad face's own triangles are folded to a point, which leaves them out
+      for (let f = 0; f < places.length; f += 3) {
+        const at = corners.slice(f, f + 3).map((c) => c[thin]);
+        if (Math.max(...at) - Math.min(...at) < (max[thin] - min[thin]) / 2) for (const i of places.slice(f, f + 3)) for (let k = 0; k < 3; k++) t.positions[i * 3 + k] = corners[f][k];
+      }
+    }
+  }
+  buckets.set("cell", cells);
+  buckets.set("line", lines);
+}
+
+/** Draws solar panels from their corners: a border, then cells and lines inside it, each tile cut where the panel's own corner is. */
+function drawPlates(buckets: Map<string, Triangles>, { panels, across, edge, line, facing, cuts }: NonNullable<NasaRecipe["plates"]>): void {
+  const fresh = (name: string): Triangles => {
+    const t: Triangles = { positions: [], normals: [], uvs: [] };
+    buckets.set(name, t);
+    return t;
+  };
+  const [cells, lines] = [fresh("cell"), fresh("line")];
+  for (const { from, u, v } of panels) {
+    const border = solarTiles(from, u, v, [1, 1], edge);
+    const [a, b, , d] = (border.find((tile) => !tile.line) as Tile).corners;
+    const side = (p: Tile["corners"][0]) => p.map((c, k) => c - a[k]) as [number, number, number];
+    for (const tile of [...border.filter((one) => one.line), ...solarTiles(a, side(b), side(d), across, line)]) {
+      let shape: (readonly number[])[] = [...tile.corners];
+      for (const { at, out } of cuts) {
+        const past = (p: readonly number[]) => p.reduce((sum, c, k) => sum + (c - at[k]) * out[k], 0);
+        shape = shape.flatMap((p, i) => {
+          const q = shape[(i + 1) % shape.length];
+          const [x, y] = [past(p), past(q)];
+          const kept = x <= 0 ? [p] : [];
+          return x * y < 0 ? [...kept, p.map((c, k) => c + ((q[k] - c) * x) / (x - y))] : kept;
+        });
+      }
+      const to = tile.line ? lines : cells;
+      const turn = facing[2] * (u[0] * v[1] - u[1] * v[0]) + facing[0] * (u[1] * v[2] - u[2] * v[1]) + facing[1] * (u[2] * v[0] - u[0] * v[2]) < 0;
+      for (let k = 1; k + 1 < shape.length; k++)
+        for (const p of turn ? [shape[0], shape[k + 1], shape[k]] : [shape[0], shape[k], shape[k + 1]]) {
+          to.positions.push(...p);
+          to.normals.push(...facing);
+          to.uvs.push(0, 0);
+        }
+    }
+  }
+}
+
 async function runRecipe(recipe: NasaRecipe): Promise<void> {
   const parts = new Map<string, Map<string, Triangles>>();
   const paints = new Map<string, Paint>();
@@ -353,12 +460,12 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
     for (const node of nodes)
       for (const prim of node.getMesh()?.listPrimitives() ?? []) {
         const material: GMaterial | null = prim.getMaterial();
-        const name = `${file === recipe.files[0] ? "" : `${file}/`}${material?.getName() ?? "(none)"}`;
-        if (!paints.has(name)) {
+        const own = `${file === recipe.files[0] ? "" : `${file}/`}${material?.getName() ?? "(none)"}`;
+        if (!paints.has(own)) {
           const texture = material?.getBaseColorTexture();
           const image = texture?.getImage();
           const factor = material?.getBaseColorFactor() ?? [0.8, 0.8, 0.8, 1];
-          paints.set(name, { name, colour: [factor[0], factor[1], factor[2]], image: image && texture ? { bytes: image, mime: texture.getMimeType() } : null });
+          paints.set(own, { name: own, colour: [factor[0], factor[1], factor[2]], image: image && texture ? { bytes: image, mime: texture.getMimeType() } : null });
         }
         const pieceIds = pieces.pieceOf(node, prim);
         let f = 0;
@@ -368,12 +475,14 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
           // a triangle longer than a part is cut, so a facet that runs the length of a hull falls where each piece of it stands
           for (const [p, n, t] of cut(p0, n0, t0, recipe.maxTriangle ?? Infinity)) {
           const centre = [0, 1, 2].map((k) => (p[0][k] + p[1][k] + p[2][k]) / 3);
+          const name = recipe.sort?.(own, centre, node.getName(), piece) ?? own;
           const part = recipe.partOf(centre, name, node.getName(), file, piece);
           if (!part) {
             dropped.set(name, (dropped.get(name) ?? 0) + 1);
             continue;
           }
           const moved = recipe.copies?.filter((copy) => copy.file === file).map((copy) => copy.at) ?? [];
+          const places = recipe.places?.(node.getName()) ?? [null];
           for (const at of moved.length ? moved : [[0, 0, 0]]) {
           if (part.sheets) {
             if (!held.has(part.id)) held.set(part.id, { name: [], positions: [], normals: [], uvs: [] });
@@ -390,9 +499,11 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
           const buckets = parts.get(part.id) as Map<string, Triangles>;
           if (!buckets.has(name)) buckets.set(name, { positions: [], normals: [], uvs: [] });
           const bucket = buckets.get(name) as Triangles;
+          for (const place of places)
           for (let k = 0; k < 3; k++) {
             const a = [p[k][0] + at[0], p[k][1] + at[1], p[k][2] + at[2]];
             const b = [...n[k]];
+            place?.(a, b);
             part.place(a, b);
             const l = Math.hypot(b[0], b[1], b[2]) || 1;
             bucket.positions.push(a[0], a[1], a[2]);
@@ -473,8 +584,16 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
       console.log(`${recipe.id}-${part.id}.glb  nothing fell in it: no file`);
       continue;
     }
+    if (recipe.panels) drawPanels(buckets, recipe.panels);
+    if (recipe.plates) {
+      drawPlates(buckets, recipe.plates);
+      for (const name of ["cell", "line"]) paints.set(name, { name, colour: recipe.colours?.[name] ?? [0.72, 0.72, 0.74], image: null });
+    }
     for (const t of buckets.values()) agree(t);
-    const picture = await atlas(buckets, paints, recipe, part);
+    // with finishes there is no picture: each material's number stands in its corners' coordinates, which keeps the materials apart while the part is simplified
+    const kinds = [...buckets.keys()];
+    if (recipe.finishes) for (const [i, name] of kinds.entries()) (buckets.get(name) as Triangles).uvs.forEach((_, k, uvs) => { uvs[k] = k % 2 ? 0 : i; });
+    const picture = recipe.finishes ? new Uint8Array() : await atlas(buckets, paints, recipe, part);
     // all its triangles as one
     const whole: Triangles = { positions: [], normals: [], uvs: [] };
     const panels = sheetBuckets.get(part.id) ?? [];
@@ -483,6 +602,11 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
       for (const v of t.positions) whole.positions.push(v);
       for (const v of t.normals) whole.normals.push(v);
       for (const v of t.uvs) whole.uvs.push(v);
+    }
+    if (recipe.finishes) {
+      const keep = onceEach(whole.positions);
+      const pick = (list: number[], size: number) => keep.flatMap((f) => list.slice(f * size, (f + 1) * size));
+      [whole.positions, whole.normals, whole.uvs] = [pick(whole.positions, 9), pick(whole.normals, 9), pick(whole.uvs, 6)];
     }
     const lo = [Infinity, Infinity, Infinity];
     const hi = [-Infinity, -Infinity, -Infinity];
@@ -540,21 +664,59 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
     scene.addChild(root);
     const mesh = doc.createMesh(part.id);
     root.setMesh(mesh);
-    const texture = doc.createTexture("atlas").setImage(picture).setMimeType("image/jpeg");
-    const material = doc.createMaterial("atlas").setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(recipe.metal ?? 0.1).setRoughnessFactor(recipe.rough ?? 0.62).setDoubleSided(true).setBaseColorTexture(texture);
-    mesh.addPrimitive(
-      doc
-        .createPrimitive()
-        .setMaterial(material)
-        .setAttribute("POSITION", doc.createAccessor().setType("VEC3").setArray(new Float32Array(positions)).setBuffer(buffer))
-        .setAttribute("NORMAL", doc.createAccessor().setType("VEC3").setArray(new Float32Array(normals)).setBuffer(buffer))
-        .setAttribute("TEXCOORD_0", doc.createAccessor().setType("VEC2").setArray(new Float32Array(uvs)).setBuffer(buffer))
-        .setIndices(doc.createAccessor().setType("SCALAR").setArray(outAll).setBuffer(buffer)),
-    );
+    const vec = (type: "VEC2" | "VEC3", list: number[]) => doc.createAccessor().setType(type).setArray(new Float32Array(list)).setBuffer(buffer);
+    if (recipe.finishes) {
+      const finishOf = (vertex: number) => {
+        const name = kinds[Math.round(uvs[vertex * 2])];
+        const finish = recipe.finishes?.[name];
+        if (!finish) throw new Error(`${recipe.id}: ${name} has no finish`);
+        return finish;
+      };
+      const turned = faceNormals(positions, outAll);
+      const faces = new Map<string, number[]>();
+      for (let i = 0; i < turned.from.length; i++) {
+        const [finish] = finishOf(turned.from[i - (i % 3)]);
+        if (!faces.has(finish)) faces.set(finish, []);
+        faces.get(finish)?.push(i);
+      }
+      for (const [finish, corners] of faces) {
+        const [metal, rough, name] = FINISH[finish];
+        const material = doc.createMaterial(name ?? finish).setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(metal).setRoughnessFactor(rough).setDoubleSided(true);
+        const found = new Map<string, number>();
+        const [place, facing, colour]: number[][] = [[], [], []];
+        const index = corners.map((i) => {
+          const v = turned.from[i];
+          const normal = turned.normals.slice(i * 3, i * 3 + 3);
+          const key = `${v} ${normal.map((n) => n.toFixed(2)).join()}`;
+          let at = found.get(key);
+          if (at === undefined) {
+            at = found.size;
+            found.set(key, at);
+            place.push(...positions.slice(v * 3, v * 3 + 3));
+            facing.push(...normal);
+            colour.push(...linear(finishOf(v)[1]));
+          }
+          return at;
+        });
+        mesh.addPrimitive(doc.createPrimitive().setMaterial(material).setAttribute("POSITION", vec("VEC3", place)).setAttribute("NORMAL", vec("VEC3", facing)).setAttribute("COLOR_0", vec("VEC3", colour)).setIndices(doc.createAccessor().setType("SCALAR").setArray(new Uint32Array(index)).setBuffer(buffer)));
+      }
+    } else {
+      const texture = doc.createTexture("atlas").setImage(picture).setMimeType("image/jpeg");
+      const material = doc.createMaterial("atlas").setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(recipe.metal ?? 0.1).setRoughnessFactor(recipe.rough ?? 0.62).setDoubleSided(true).setBaseColorTexture(texture);
+      mesh.addPrimitive(
+        doc
+          .createPrimitive()
+          .setMaterial(material)
+          .setAttribute("POSITION", vec("VEC3", positions))
+          .setAttribute("NORMAL", vec("VEC3", normals))
+          .setAttribute("TEXCOORD_0", vec("VEC2", uvs))
+          .setIndices(doc.createAccessor().setType("SCALAR").setArray(outAll).setBuffer(buffer)),
+      );
+    }
     doc.getRoot().getAsset().generator = "uchusen-rockets";
     const credit = recipe.credit ?? { author: "NASA", license: "Public domain, NASA (https://www.nasa.gov/nasa-brand-center/images-and-media/)" };
     doc.getRoot().getAsset().extras = { title: recipe.title, author: credit.author, license: credit.license, source: recipe.source, changes: recipe.changes, part: part.id };
-    await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12, pattern: /^(POSITION|NORMAL|TEXCOORD_0)$/ }));
+    await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12, quantizeColor: 8, pattern: /^(POSITION|NORMAL|TEXCOORD_0|COLOR_0)$/ }));
     if (recipe.trimBelow) {
       const trimmed = await trimSpecks(doc, recipe.trimBelow);
       console.log(`  ${trimmed.pieces} loose pieces under ${recipe.trimBelow * 100} cm left out (${trimmed.triangles} triangles)`);
@@ -568,7 +730,7 @@ async function runRecipe(recipe: NasaRecipe): Promise<void> {
 }
 
 try {
-  for (const recipe of [...NASA_RECIPES, ...PART_RECIPES]) if (only.size === 0 || only.has(recipe.id)) await runRecipe(recipe);
+  for (const recipe of [...NASA_RECIPES, ...PART_RECIPES]) if ((only.size === 0 || only.has(recipe.id)) && recipe.parts.some(wanted)) await runRecipe(recipe);
 } finally {
   await browser.close();
 }

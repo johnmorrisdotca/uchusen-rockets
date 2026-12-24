@@ -7,8 +7,8 @@ export type V3 = readonly [number, number, number];
 /** A colour as "#rrggbb", or one worked out from the angle and the height of the middle of a face. */
 export type Paint = string | ((az: number, y: number) => string);
 
-/** Each finish: how metal and how rough. Its name is a material's name in src/model/materials.ts, which the 3D view reads. */
-const FINISH = {
+/** Each finish: how metal and how rough, and the material's name in src/model/materials.ts, which the 3D view reads, where it is not the finish's own. */
+export const FINISH: Readonly<Record<string, readonly [number, number, string?]>> = {
   white: [0, 0.5],
   foam: [0, 0.8],
   soot: [0.2, 0.85],
@@ -16,10 +16,21 @@ const FINISH = {
   bell: [0.55, 0.42],
   "engine-metal": [0.85, 0.4],
   "gold-foil": [0.9, 0.35],
-} as const;
-export type Finish = keyof typeof FINISH;
+  polished: [1, 0.07, "engine-pale"],
+  satin: [1, 0.36, "engine-pale"],
+  blasted: [0.7, 0.52, "engine-metal"],
+  crystal: [0.9, 0.1, "glass"],
+  kapton: [0.9, 0.32],
+  foil: [1, 0.3],
+  "silver-blanket": [0.45, 0.4, "foil"],
+  "dark-foil": [0.35, 0.42, "kapton"],
+  solar: [0.4, 0.22],
+};
+export type Finish = "white" | "foam" | "soot" | "steel" | "bell" | "engine-metal" | "gold-foil" | "polished" | "satin" | "blasted" | "crystal" | "kapton" | "foil" | "silver-blanket" | "dark-foil" | "solar";
 
 const RAD = Math.PI / 180;
+/** `a` moved `by` times along `d`. */
+export const along = (a: V3, d: V3, by: number): V3 => [a[0] + d[0] * by, a[1] + d[1] * by, a[2] + d[2] * by];
 export const polar = (r: number, y: number, az: number): V3 => [r * Math.sin(az * RAD), y, r * Math.cos(az * RAD)];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -29,7 +40,7 @@ const unit = (a: V3): V3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 const mixed = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const linear = (hex: string): V3 => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2) as unknown as V3;
+export const linear = (hex: string): V3 => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2) as unknown as V3;
 /** A colour made lighter (above 1) or darker (below 1). */
 export const shade = (hex: string, by: number) => `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * by))).toString(16).padStart(2, "0")).join("")}`;
 /** A steady number from 0 to 1 for a cell, so a part is the same each time it is made. */
@@ -227,6 +238,36 @@ export class Part {
     }
   }
 
+  /** A ball, smooth all round. */
+  ball(finish: Finish, centre: V3, r: number, colour: Paint, segs = 64, extra: Partial<Turned> = {}): void {
+    const half = segs / 2;
+    this.turn(finish, { profile: Array.from({ length: half + 1 }, (_, i): [number, number] => [Math.max(0.0005, r * Math.sin((i / half) * Math.PI)), centre[1] - r * Math.cos((i / half) * Math.PI)]), at: [centre[0], centre[2]], segs, colour, ...extra });
+  }
+
+  /** A flat round plate standing across `facing`, or a ring when `inner` is given. Each of its wedges can lean its own way, so a cut glass catches the light in pieces: `lean` is how far, `turn` where the first begins. */
+  disc(finish: Finish, centre: V3, facing: V3, r: number, colour: string | ((wedge: number) => string), o: { sides?: number; inner?: number; wedges?: number; lean?: number; turn?: number } = {}): void {
+    const n = unit(facing);
+    const v = unit(cross(n, Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
+    const w = cross(n, v);
+    const sides = o.sides ?? 12;
+    const wedges = o.wedges ?? 1;
+    const at = (a: number, by: number): V3 => along(along(centre, v, Math.cos(a) * by), w, Math.sin(a) * by);
+    for (let i = 0; i < sides; i++) {
+      const wedge = Math.floor((i * wedges) / sides);
+      const start = (o.turn ?? 0) * RAD;
+      const [a, b] = [start + (i / sides) * 2 * Math.PI, start + ((i + 1) / sides) * 2 * Math.PI];
+      const mid = start + ((wedge + 0.5) / wedges) * 2 * Math.PI;
+      const tilt = o.lean ?? 0;
+      const normal = unit(along(along(n, v, Math.cos(mid) * tilt), w, Math.sin(mid) * tilt));
+      const c = linear(typeof colour === "string" ? colour : colour(wedge));
+      const corner = (p: V3): Corner => ({ p, n: normal, c });
+      if (o.inner) {
+        this.tri(finish, corner(at(a, o.inner)), corner(at(a, r)), corner(at(b, r)));
+        this.tri(finish, corner(at(a, o.inner)), corner(at(b, r)), corner(at(b, o.inner)));
+      } else this.tri(finish, corner(centre), corner(at(a, r)), corner(at(b, r)));
+    }
+  }
+
   /** An egg shape: a pump, a tank, a pod. */
   egg(finish: Finish, centre: V3, size: V3, colour: string, across = 10, up = 6): void {
     const c = linear(colour);
@@ -347,8 +388,8 @@ export class Part {
         }
         index.push(i);
       }
-      const [metal, rough] = FINISH[finish];
-      const material = document.createMaterial(finish).setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(metal).setRoughnessFactor(rough);
+      const [metal, rough, name] = FINISH[finish];
+      const material = document.createMaterial(name ?? finish).setBaseColorFactor([1, 1, 1, 1]).setMetallicFactor(metal).setRoughnessFactor(rough);
       const accessor = (type: "VEC3" | "SCALAR", array: Float32Array<ArrayBuffer> | Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>) => document.createAccessor().setType(type).setArray(array).setBuffer(buffer);
       mesh.addPrimitive(
         document

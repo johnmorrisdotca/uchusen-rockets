@@ -21,7 +21,7 @@ export const PIONEER_VARIANTS: readonly Variant[] = [
       others: [{ value: "1972-03-02", source: "nasa-pioneer-10", note: "March 2 was the local date. The Major Launch Record dates the launch March 3 GMT." }],
     },
     slots: ["craft"],
-    note: "One model for Pioneer 10 and Pioneer 11. NASA's model in the painted look. Its high-gain antenna is already the sourced 2.74 m, so it is not scaled further; the file stands 8.25 m. Its pictures are left out and plain colours kept. This package's own plain shape in the line looks, from the sourced antenna and the 6.6 m magnetometer boom. No mark is drawn.",
+    note: "One model for Pioneer 10 and Pioneer 11. NASA's model in the painted look. Its high-gain antenna is already the sourced 2.74 m, so it is not scaled further; the file stands 8.25 m. Its pictures are left out; its foils and metals are coloured from NASA's photographs. This package's own plain shape in the line looks, from the sourced antenna and the 6.6 m magnetometer boom. No mark is drawn.",
     facts: {
       height: { value: 6.6, source: S, note: "The magnetometer boom. NASA's model, with the antenna at 2.74 m, stands 8.25 m." },
       diameter: PIONEER_DISH,

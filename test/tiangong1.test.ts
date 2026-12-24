@@ -1,4 +1,4 @@
-// Tiangong-1: the catalogue's 10.4 m, 3.35 m and 2.8 m, with the experiment section as the remainder. The front cone and the solar panels are not drawn.
+// Tiangong-1: the catalogue's 10.4 m, 3.35 m and 2.8 m, with the experiment section as the remainder. Only the painted model has the front cone and the solar panels.
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { build } from "../src/build/index.ts";
@@ -31,7 +31,7 @@ test("the drawing is the two tubes and the cone, and the far picture keeps all t
   const far = build({ rocket: "tiangong-1", variant: "tiangong-1" }, { detail: "coarse" });
   const farBox = far.boundsOf("together");
   assert.ok(Math.abs(farBox.max[1] - farBox.min[1] - 10.4) < 0.05, "each section is the line drawing, so the far picture keeps it");
-  assert.equal(built.parts[0]?.record.painted, null);
+  assert.deepEqual(built.parts[0]?.record.painted, { file: "tiangong-1-craft.glb", credit: null });
   assert.ok(built.svg({ look: "line" }).startsWith("<svg"));
   assert.ok(built.svg({ look: "painted" }).startsWith("<svg"));
   assert.ok(built.glb().bytes.length < 600 * 1024);

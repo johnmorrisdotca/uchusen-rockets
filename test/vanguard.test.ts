@@ -32,7 +32,7 @@ test("the sphere and six radial antennas share the drawing and mesh", () => {
     [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1],
   ]);
   assert.ok(antennas?.every((piece) => piece.only === undefined));
-  assert.equal(built.parts[0]?.record.painted, null);
+  assert.deepEqual(built.parts[0]?.record.painted, { file: "vanguard-1-craft.glb", credit: null });
   assert.ok(built.svg({ look: "line" }).startsWith("<svg"));
   assert.ok(built.svg({ look: "painted" }).startsWith("<svg"));
   assert.ok(built.glb().bytes.length < 600 * 1024);

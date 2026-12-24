@@ -43,8 +43,8 @@ test("no material is named for a product or a mark", () => {
 /** NASA's models that had no mark to remove: looked at, from every side. The station's parts, `iss-*.glb`, are one of them. */
 const NO_MARKS_FOUND = new Set(["mercury-capsule.glb", "space-shuttle-stack-external-tank.glb", "space-shuttle-stack-srb.glb"]);
 const OUR_MATERIALS = new Set([...Object.keys(MATERIALS), "atlas", "painted"]);
-/** The models this package draws itself, by scripts/make-detail.ts: each is as tall as its part. */
-const OWN_HEIGHTS = new Map(PART_ENTRIES.flatMap(({ record }) => (record.painted && !record.painted.credit ? [[record.painted.file, record.height] as const] : [])));
+/** The models this package draws itself, by scripts/make-detail.ts: each is as tall as its part, or as the box it fills. */
+const OWN_HEIGHTS = new Map(PART_ENTRIES.flatMap(({ record }) => (record.painted && !record.painted.credit ? [[record.painted.file, record.reach?.max[1] ?? record.height] as const] : [])));
 const modelFiles = readdirSync("models").filter((name) => name.endsWith(".glb"));
 
 test("a painted model carries no logo: only our materials, only the images chosen, and its credit", () => {
@@ -57,7 +57,7 @@ test("a painted model carries no logo: only our materials, only the images chose
     // the materials that carried a mark are gone by name too
     assert.ok(!/logo|serial|wordmark/i.test(JSON.stringify(json.materials)), name);
     if (OWN_HEIGHTS.has(name)) assert.deepEqual([json.asset.extras.author, json.asset.extras.license, json.images], ["uchusen-rockets", "MIT", undefined], name);
-    else assert.match(json.asset.extras.license, /CC-BY-4\.0|CC0-1\.0|^Public domain, NASA /, name);
+    else assert.match(json.asset.extras.license, /CC-BY-4\.0|CC0-1\.0|^MIT, Copyright|^Public domain, NASA /, name);
     assert.ok(json.asset.extras.author && json.asset.extras.source && json.asset.extras.title, name);
     assert.ok(json.asset.extras.changes, `${name} says what was changed`);
   }
@@ -174,6 +174,7 @@ test("each painted model is under 8 MB and to its sourced size", async () => {
     "parker-solar-probe-craft.glb": [2.2, 2.4],
     "cassini-craft.glb": [11.64, 17.94],
     "galileo-craft.glb": [11, 9.19],
+    "mir-craft.glb": [37.36, 22.98],
     "pioneer-craft.glb": [8.25, 4.52],
     "new-horizons-craft.glb": [2.25, 2.76],
     "europa-clipper-craft.glb": [10.98, 30],
@@ -182,6 +183,9 @@ test("each painted model is under 8 MB and to its sourced size", async () => {
     "crawler-craft.glb": [7.73, 39.93],
     "agena-craft.glb": [9.75, 1.5],
     "freedom-7-capsule.glb": [2.9, 1.9],
+    "roman-craft.glb": [11.35, 6.82],
+    "starlink-v3-craft.glb": [7.36, 46.15],
+    "starlink-v3-stowed-craft.glb": [7.36, 4.16],
   };
   for (const name of modelFiles) {
     assert.ok(statSync(join("models", name)).size < 8 * 1024 * 1024, name);

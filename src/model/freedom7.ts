@@ -19,7 +19,7 @@ export const FREEDOM_BUILDS: readonly StackBuild[] = [
   {
     rocket: "freedom-7",
     variant: "freedom-7",
-    drawnFrom: "NASA's model for the painted look, scaled so the length is the early-years table's 2.9 m and the width is its 1.9 m, stood on the heat shield. This package's own capsule outline for the two line looks, at those two sizes rather than Friendship 7's 3.3 m by 1.8 m. NASA's copy leaves its materials all one grey, and that grey is kept. No name or flag is drawn.",
+    drawnFrom: "NASA's model for the painted look, scaled so the length is the early-years table's 2.9 m and the width is its 1.9 m, stood on the heat shield. This package's own capsule outline for the two line looks, at those two sizes rather than Friendship 7's 3.3 m by 1.8 m. NASA's copy leaves its materials all one grey, so they are given plain dark colours judged from photographs. The trapezoid in its side is the hatch, as NASA's photograph S61-02727 shows it open; this capsule had two round portholes and no large window. No name or flag is drawn.",
     parts: [{ slot: "capsule", kind: "capsule", name: "Freedom 7", height: FREEDOM_LENGTH, diameter: FREEDOM_WIDTH, sourcedDiameter: { value: FREEDOM_WIDTH, source: "nasa-early-years", note: "1.9 metres (6.2 feet), the table." }, painted: { file: "freedom-7-capsule.glb", credit: "nasa-freedom-7" }, pieces: capsule }],
   },
 ];

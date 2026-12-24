@@ -1,4 +1,4 @@
-// Sputnik 1's diameter is from the launch announcement. Siddiqi gives the antenna lengths. The sphere is drawn on its own because antenna placement is incomplete. No name or mark is drawn.
+// Sputnik 1's diameter is from the launch announcement. Siddiqi gives the antenna lengths. The line looks show the sphere alone; the painted model has the rods, their holders judged from photographs. No name or mark is drawn.
 import type { Variant } from "./types.ts";
 
 const CHRONOLOGY = "nasa-history-sputnik-chronology" as const;
@@ -11,7 +11,7 @@ const TRAINING_CENTRE = "gctc-sputnik-anniversary" as const;
 /** The announcement's 58 cm sphere, in metres. */
 export const SPUTNIK_DIAMETER = 0.58;
 
-/** Sputnik 1: the sphere. The antennas are recorded and not placed. */
+/** Sputnik 1: the sphere and its four rods. */
 export const SPUTNIK_1: Variant = {
   id: "sputnik-1",
   rocket: "sputnik-1",
@@ -41,7 +41,7 @@ export const SPUTNIK_1: Variant = {
     },
     sizes: { Diameter: { value: SPUTNIK_DIAMETER, source: ANNOUNCEMENT, note: "58 cm in the launch announcement." } },
   },
-  note: "Sputnik 1, a sphere 58 cm across in the official launch announcement. NASA's history archive also has accounts of 22 and 23 inches. Siddiqi gives two 2.4 m and two 2.9 m antennas. The Gagarin Cosmonaut Training Center gives a deployment angle of 35° from the longitudinal axis. The drawing shows the sphere alone because the mount locations and rod diameters are unsourced. No name or mark is drawn. The country is left blank: the Soviet Union is not an ISO 3166-1 code in this list.",
+  note: "Sputnik 1, a sphere 58 cm across in the official launch announcement. NASA's history archive also has accounts of 22 and 23 inches. Siddiqi gives two 2.4 m and two 2.9 m antennas. The Gagarin Cosmonaut Training Center gives a deployment angle of 35° from the longitudinal axis. The line looks show the sphere alone. The painted model has the four rods, with their mounts and thickness judged from photographs: no source read gives them. No name or mark is drawn. The country is left blank: the Soviet Union is not an ISO 3166-1 code in this list.",
 };
 
 export const SPUTNIK_VARIANTS: readonly Variant[] = [SPUTNIK_1];

@@ -67,6 +67,7 @@ export const MADE_BY: Readonly<Record<string, MadeBy>> = {
   voyager: { maker: "nasa", madeBy: { value: "NASA", source: "nasa-voyager" } },
   juno: { maker: "nasa", madeBy: { value: "NASA", source: "nasa-juno" } },
   jwst: { maker: "nasa", madeBy: { value: "NASA", source: "nasa-webb-fact-sheet" } },
+  roman: { maker: "nasa", madeBy: { value: "NASA", source: "nasa-roman-faq" } },
   "parker-solar-probe": { maker: "nasa", madeBy: { value: "NASA", source: "nasa-parker-press-kit" } },
   "new-horizons": { maker: "nasa", madeBy: { value: "NASA; built by the Johns Hopkins University Applied Physics Laboratory", source: "nasa-new-horizons" } },
   cassini: { maker: "nasa", madeBy: { value: "NASA", source: "nasa-cassini" } },
