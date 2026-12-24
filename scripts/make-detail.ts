@@ -1,0 +1,35 @@
+// Makes the detailed models that this package draws itself, for the painted look, into models/. Run by hand, never by the build; the results are committed.
+//
+//   node scripts/make-detail.ts [the start of a file's name]
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import process from "node:process";
+import { Part } from "./detail/kit.ts";
+import type { Detail } from "./detail/paint.ts";
+import { ARIANE } from "./detail/ariane.ts";
+import { DELTA } from "./detail/delta.ts";
+import { ELECTRON } from "./detail/electron.ts";
+import { H3 } from "./detail/h3.ts";
+import { LONG_MARCH } from "./detail/longmarch.ts";
+import { N1 } from "./detail/n1.ts";
+import { NEW_GLENN } from "./detail/newglenn.ts";
+import { SATURN } from "./detail/saturn.ts";
+import { SLS } from "./detail/sls.ts";
+import { SOYUZ } from "./detail/soyuz.ts";
+import { ATLAS, VULCAN } from "./detail/ula.ts";
+
+const DETAILS: readonly Detail[] = [...SATURN, ...SLS, ...SOYUZ, ...N1, ...NEW_GLENN, ...DELTA, ...ARIANE, ...H3, ...ATLAS, ...VULCAN, ...ELECTRON, ...LONG_MARCH];
+const only = process.argv[2] ?? "";
+let [triangles, bytes] = [0, 0];
+for (const detail of DETAILS) {
+  if (!detail.file.startsWith(only)) continue;
+  const part = new Part();
+  detail.make(part);
+  const glb = await part.glb(detail.title, detail.changes);
+  writeFileSync(join("models", `${detail.file}.glb`), glb);
+  triangles += part.triangles;
+  bytes += glb.byteLength;
+  const { from, to, reach } = part.size;
+  console.log(`${detail.file.padEnd(40)} ${String(part.triangles).padStart(7)} triangles ${String(Math.round(glb.byteLength / 1024)).padStart(5)} KB   ${from.toFixed(2)} to ${to.toFixed(2)} m, reaches ${reach.toFixed(2)} m`);
+}
+console.log(`${triangles} triangles, ${Math.round(bytes / 1024)} KB`);

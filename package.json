@@ -1,6 +1,6 @@
 {
   "name": "@johnmorrisdotca/uchusen-rockets",
-  "version": "0.44.1",
+  "version": "0.45.0",
   "description": "Uchusen Rockets 宇宙船: line drawings and 3D views of rockets, as a web component. Every variant with its own sourced sizes, a typed way to assemble a rocket from parts, stack and separate. No logos. three.js is a peer dependency.",
   "keywords": [
     "rocket",
@@ -191,9 +191,9 @@
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
-    "@johnmorrisdotca/chikyu-earth": "0.79.0",
+    "@johnmorrisdotca/chikyu-earth": "0.79.1",
     "@johnmorrisdotca/hata": "1.37.0",
-    "@johnmorrisdotca/kazoku-ui": "1.10.3",
+    "@johnmorrisdotca/kazoku-ui": "1.12.1",
     "@johnmorrisdotca/wakusei-planets": "1.5.1",
     "@playwright/test": "1.64.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
@@ -216,7 +216,7 @@
     "svelte": "^5.57.3",
     "three": "0.186.1",
     "typescript": "5.9.3",
-    "vite": "^8.3.5",
+    "vite": "^8.4.4",
     "vitest": "5.1.2",
     "vue": "^3.5.44",
     "webpack": "^5.112.2",

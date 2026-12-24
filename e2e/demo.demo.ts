@@ -390,11 +390,11 @@ test("the page opens on the painted model for the variant on screen, and the cre
   expect(models.sort()).toEqual(["starship-v3-booster.glb", "starship-v3-ship.glb"]);
   await press(page, "look-painted");
   const back = models.length;
-  // Block 2 has no model: its paint is this package's own, and it says so
+  // Block 2's ship is made from Block 3's model, on the later Block 1 booster
   await press(page, "variant-v2");
-  await expect(hero(page)).toHaveAttribute("data-painted", "code", { timeout: 60_000 });
-  await expect(credit).toContainText("own code");
-  expect(models.length).toBe(back);
+  await expect.poll(() => models.slice(back).sort(), { timeout: 60_000 }).toEqual(["starship-v1-booster.glb", "starship-v2-ship.glb"]);
+  await expect(hero(page)).toHaveAttribute("data-painted", "model", { timeout: 60_000 });
+  await expect(credit).toContainText("Clarence365");
   await press(page, "variant-2019");
   await expect(credit).toContainText("MartianDays");
   await expect(hero(page)).toHaveAttribute("data-painted", "model", { timeout: 60_000 });

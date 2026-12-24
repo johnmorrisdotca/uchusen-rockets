@@ -66,8 +66,8 @@ export interface PartRecord {
   joints: { readonly top?: Joint; readonly bottom?: Joint };
   /** It is placed rather than stacked, this far from the rocket's axis and this far up (left out: on the ground): a side booster beside the core, or a booster standing on a deck. */
   strapOn?: { x: number; z: number; y?: number };
-  /** The painted look's mesh, when a licensed model gives one: its file under assets/models/ and whose it is. Otherwise this package's own code paints it. `ownNozzle`: the model has none, so this package's own shows with it unless the part is nested in the stage below. */
-  painted: { file: string; credit: CreditId; ownNozzle?: true; /** Other models the same file is built from. */ also?: readonly CreditId[] } | null;
+  /** The painted look's mesh, when there is a model for it: its file under assets/models/ and whose it is, or null when this package drew it. Otherwise this package's own code paints it. `ownNozzle`: the model has none, so this package's own shows with it unless the part is nested in the stage below. */
+  painted: { file: string; credit: CreditId | null; ownNozzle?: true; /** Other models the same file is built from. */ also?: readonly CreditId[] } | null;
   /** What a reader should be told about where its shape came from. */
   drawnFrom: string;
 }

@@ -492,8 +492,8 @@ export const NASA_RECIPES: readonly NasaRecipe[] = [
     changes: "the lettering removed with the two pictures that carried it, which are plain white here; rescaled to the sourced height; separated into its tail unit, Redstone body, spinning tub and top stage by its own named objects; its materials made into one picture a part",
     parts: [JC_TAIL, JC_BODY, JC_TUB, JC_TOP],
     partOf: (_centre, _material, node) => (JC_TAIL_NODES.test(node) ? JC_TAIL : JC_TUB_NODES.test(node) ? JC_TUB : node.startsWith("pCylinder3") ? JC_TOP : JC_BODY),
-    // its two pictures are lettering and stray lines on white: plain white is what is left once the marks are gone
-    colours: { jupiterc_blinn6S: [1, 1, 1], jupiterc_blinn7S: [1, 1, 1] },
+    // its two pictures are lettering and stray lines on white: plain white is what is left once the marks are gone. The file's blue band above the tail is on no photograph of the vehicle, so it is the body's white
+    colours: { jupiterc_blinn6S: [1, 1, 1], jupiterc_blinn7S: [1, 1, 1], jupiterc_blinn2S: [1, 1, 1] },
     atlas: 256,
   },
   {

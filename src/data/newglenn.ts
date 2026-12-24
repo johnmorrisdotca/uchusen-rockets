@@ -13,7 +13,7 @@ export const NEW_GLENN_VARIANTS: readonly Variant[] = [
     status: "flown",
     firstFlight: said("2025-01-16", S),
     slots: ["first-stage", "second-stage", "fairing"],
-    note: "Seven engines below and two above. No source read here gives the fairing's own length, so it is what the whole leaves. Its legs and strakes are judged from photographs, and no name or mark is drawn. The 9×4, announced in 2025, is not listed: its article gives it only as about 400 feet, with no parts.",
+    note: "Seven engines below and two above. No source read here gives the fairing's own length, so it is what the whole leaves. Its aft section and strakes are judged from photographs, and no name or mark is drawn. The 9×4, announced in 2025, is not listed: its article gives it only as about 400 feet, with no parts.",
     facts: {
       height: m(98, S),
       diameter: m(7, S),
