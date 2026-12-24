@@ -1,0 +1,582 @@
+// The picture of the flight view. Two passes: what is far (the Earth, the air, the Sun, stars and the track, in kilometres from the eye), and then, over it, what is near (the craft, the tower, flames, in metres from the followed craft). Every place is worked out in double precision first and only differences go to the graphics card, so nothing shakes. It draws when it is told to and never by itself.
+import { ACESFilmicToneMapping, AmbientLight, BoxGeometry, DirectionalLight, Group, Matrix4, Mesh, PCFSoftShadowMap, PerspectiveCamera, PMREMGenerator, Quaternion, Scene, ShadowMaterial, CircleGeometry, SphereGeometry, MeshBasicMaterial, SRGBColorSpace, TextureLoader, Vector3, type WebGLRenderTarget, WebGLRenderer } from "three";
+import { PartPlumes, PlumeKit } from "../element/plumes.ts";
+import { pickBells } from "../engines.ts";
+import { craftAt, emptyState } from "../flightpath/state.ts";
+import type { CraftState, FlightPath, Vehicle } from "../flightpath/types.ts";
+import type { Vec3 } from "../physics/vector.ts";
+import { pixelRatioFor } from "../pixels.ts";
+import type { FlapAngle } from "../pose.ts";
+import { darkness, EARTH_KM, hazeBetween, throughAir } from "./air.ts";
+import { between, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, sideAt, type Sides, sidesOf, type Spot, spotsOf, type Subject } from "./cameras.ts";
+import { endOf, type Timeline } from "./clock.ts";
+import { drawn, drop, type Mover, painted, Wardrobe } from "./craft.ts";
+import { Cloud, EntryGlow, Plume } from "./effects.ts";
+import { groundMaps, NEAR_REACH, WIDE_REACH } from "./ground.ts";
+import { add, ease, type Frame, frameAt, heightOf, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
+import { armsAt, glowAt, HELD, poseAt, pressureAt } from "./pose.ts";
+import { LaunchTower, tanks } from "./site.ts";
+import { Sky, wrapEarth } from "./sky.ts";
+import { Stars, Way } from "./track.ts";
+import type { CraftDraw, Rocket } from "./vehicles.ts";
+
+export interface ViewOptions {
+  /** Where the package's `assets` folder is served from, ending in a slash. */
+  assets: string;
+  /** A folder of pictures of the whole Earth (`day-2048.webp` and so on), or null for plain land and sea. */
+  earth: string | null;
+  /** A phone or another small or weak screen: fewer dots, the cheaper skins, no shadows. */
+  light: boolean;
+  /** Something has come (a model, a picture) and the picture should be drawn again. */
+  changed: () => void;
+}
+
+/** What the reader is looking at. */
+export interface Looking {
+  follow: "ship" | "booster";
+  camera: CameraName;
+  reader: Reader;
+}
+
+/** Where a craft is on the picture, for a small mark when it is too small to see: parts of the picture from its top left corner, and how tall the craft is in dots. */
+export interface Mark {
+  craft: "ship" | "booster";
+  x: number;
+  y: number;
+  tall: number;
+}
+
+const POLE = 1.0033640898;
+const SUN = 5;
+
+interface Part {
+  draw: CraftDraw;
+  /** Stands at the tracked point, turned as the path has it. */
+  group: Group;
+  /** The craft, moved down so that the tracked point is where it should be. */
+  body: Group;
+  shape: Group;
+  movers: Mover[];
+  flames: PartPlumes;
+  plume: Plume;
+  pivot: number;
+}
+
+const flapOf = (angle: FlapAngle | undefined, side: 1 | -1): number => (angle === undefined ? 0 : typeof angle === "number" ? angle : angle[side === 1 ? 0 : 1]);
+
+export class ReplayView {
+  readonly canvas: HTMLCanvasElement;
+  private renderer: WebGLRenderer;
+  private options: ViewOptions;
+  private sky: Sky;
+  private stars = new Stars();
+  private far = new Scene();
+  private farCamera = new PerspectiveCamera(34, 1, 1, 400_000);
+  private globe = new Group();
+  private hidden: Mesh<SphereGeometry, MeshBasicMaterial>;
+  private near = new Scene();
+  private camera = new PerspectiveCamera(34, 1, 1, 60_000);
+  private sun = new DirectionalLight("#ffffff", 1);
+  private fill = new AmbientLight("#b9c8e6", 0);
+  private around = new Scene();
+  private pmrem: PMREMGenerator;
+  private reflections: WebGLRenderTarget | null = null;
+  private reflected = { sun: Number.NaN, height: Number.NaN, at: 0, place: [0, 0, 0] as Vec3 };
+  private wardrobe: Wardrobe;
+  private kit = new PlumeKit();
+  private cloud = new Cloud();
+  private shade: Mesh<CircleGeometry, ShadowMaterial>;
+  private site = new Group();
+  private tower: LaunchTower;
+  private twin: Group | null = null;
+  private tanks: Group;
+  private parts: Partial<Record<"ship" | "booster", Part>> = {};
+  private glow: EntryGlow | null = null;
+  private ways: Way[] = [];
+  private path: FlightPath | null = null;
+  private sides: Partial<Record<Vehicle, Sides>> = {};
+  private spots: Partial<Record<Vehicle, Spot[]>> = {};
+  private pad: Frame = frameAt(0, 0, 0);
+  private padTurn = 0;
+  private towerEye: Frame = frameAt(0, 0, 0);
+  private rails = 123;
+  private size = { width: 1, height: 1, ratio: 1 };
+  private slow = 1;
+  private states: Record<"ship" | "booster", CraftState> = { ship: emptyState(), booster: emptyState() };
+  private gone = false;
+  private loading = 0;
+  /** Draw calls and triangles of the last picture. */
+  drawn = { calls: 0, triangles: 0 };
+  marks: Mark[] = [];
+
+  constructor(options: ViewOptions) {
+    this.options = options;
+    const renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    this.renderer = renderer;
+    this.canvas = renderer.domElement;
+    renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.outputColorSpace = SRGBColorSpace;
+    renderer.autoClear = false;
+    renderer.info.autoReset = false;
+    renderer.shadowMap.enabled = !options.light;
+    renderer.shadowMap.type = PCFSoftShadowMap;
+    const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    this.pmrem = new PMREMGenerator(renderer);
+    this.wardrobe = new Wardrobe(Math.min(4, anisotropy), options.light);
+    this.sky = new Sky(options.light);
+    this.sky.uniforms.uLight.value = SUN;
+    this.around.add(new Mesh(new BoxGeometry(10, 10, 10), this.sky.round));
+    // the Earth's ball as something to be behind, for the track: a little small, so that a low track is never cut
+    this.hidden = new Mesh(new SphereGeometry(EARTH_KM - 22, 96, 48), new MeshBasicMaterial({ colorWrite: false }));
+    this.globe.add(this.hidden);
+    this.globe.matrixAutoUpdate = false;
+    this.far.add(this.sky.screen, this.stars.points, this.globe);
+
+    this.kit.setLook(true);
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.12;
+    this.shade = new Mesh(new CircleGeometry(700, 40), new ShadowMaterial({ opacity: 0.55, depthWrite: false }));
+    this.shade.rotation.x = -Math.PI / 2;
+    this.shade.position.y = 0.05;
+    this.shade.receiveShadow = true;
+    this.shade.visible = !options.light;
+    this.tower = new LaunchTower(this.wardrobe);
+    this.tanks = tanks(this.wardrobe);
+    this.site.add(this.tower.group, this.tanks, this.shade, this.cloud.mesh);
+    this.near.add(this.sun, this.sun.target, this.fill, this.site);
+    this.shadows(this.site);
+    void this.tower.paint(`${options.assets}models/`).then(
+      () => {
+        if (this.gone) return;
+        this.twin = this.tower.twin();
+        this.site.add(this.twin);
+        this.shadows(this.site);
+        options.changed();
+      },
+      () => undefined,
+    );
+    if (options.earth) this.pictures(options.earth, anisotropy);
+  }
+
+  /** The pictures of the whole Earth, each put in when it has come. */
+  private pictures(folder: string, anisotropy: number): void {
+    const wide = this.options.light ? 1024 : 2048;
+    const loader = new TextureLoader();
+    for (const [file, name] of [["day", "uDay"], ["night", "uNight"], ["clouds", "uCloud"]] as const)
+      void loader.loadAsync(`${folder}${file}-${wide}.webp`).then(
+        (texture) => {
+          if (this.gone) texture.dispose();
+          else {
+            this.sky.picture(name, wrapEarth(texture, anisotropy));
+            this.reflected.sun = Number.NaN;
+            this.options.changed();
+          }
+        },
+        () => undefined,
+      );
+  }
+
+  private shadows(group: Group): void {
+    group.traverse((node) => {
+      if (node instanceof Mesh && node !== this.shade && node !== this.cloud.mesh) node.castShadow = node.receiveShadow = true;
+    });
+  }
+
+  /** Puts a flight on the stage. Its craft show in this package's own shapes until the painted ones have come. */
+  show(path: FlightPath, rocket: Rocket): void {
+    const turn = ++this.loading;
+    this.clear();
+    this.path = path;
+    for (const follow of ["ship", "booster"] as const) {
+      this.sides[follow] = sidesOf(path, follow);
+      this.spots[follow] = spotsOf(path, follow, this.sides[follow]!, endOf(path, follow));
+    }
+    const start = craftAt(path, "stack", 0);
+    this.pad = frameAt(start.latitude, start.longitude, 0);
+    // the tiles face away from the tower
+    const tiles = turned(start.turn, [0, 0, 1]);
+    this.padTurn = Math.atan2(-tiles[2], tiles[0]);
+    const eye = this.fromPad([-14.5, 0, 9.5]);
+    this.towerEye = (() => {
+      const [x, y, z] = outOf(this.pad, [eye[0], 124.5, eye[2]]);
+      const { at: _, ...axes } = this.pad;
+      return { at: [x, y, z], ...axes };
+    })();
+    this.rails = 123;
+    for (const craft of ["booster", "ship"] as const) {
+      const track = path.tracks[craft];
+      const draw = rocket[craft];
+      const { group: shape, movers } = drawn(draw.pieces, this.wardrobe, draw.tiled);
+      const [group, body] = [new Group(), new Group()];
+      const flames = new PartPlumes(this.kit, draw.bells, rocket.flame);
+      const plume = new Plume();
+      const pivot = track?.pivot ?? path.tracks.stack.pivot;
+      body.position.y = -pivot;
+      body.add(shape, flames.group, plume.mesh);
+      group.add(body);
+      this.near.add(group);
+      const part: Part = { draw, group, body, shape, movers, flames, plume, pivot };
+      this.parts[craft] = part;
+      this.shadows(shape);
+      if (draw.file)
+        void painted(`${this.options.assets}models/${draw.file}`, this.wardrobe, draw.tiled).then(
+          (model) => {
+            if (this.gone || turn !== this.loading) return drop(model.group, this.wardrobe);
+            drop(part.shape, this.wardrobe);
+            part.shape = model.group;
+            part.movers = model.movers;
+            body.add(model.group);
+            this.shadows(model.group);
+            this.options.changed();
+          },
+          () => undefined,
+        );
+    }
+    if (path.events.some((event) => event.id === "entry")) {
+      this.glow = new EntryGlow(rocket.ship.hull, rocket.ship.height * 1.6);
+      this.parts.ship!.body.add(this.glow.mesh);
+    }
+    this.ways = [new Way(path, "ship", "#ffc46b"), new Way(path, "booster", "#7fd0ff")];
+    for (const way of this.ways) this.globe.add(way.mesh);
+    const maps = groundMaps(start.latitude, start.longitude, this.options.light ? 1024 : 2048);
+    this.sky.picture("uNear", maps.near);
+    this.sky.picture("uWide", maps.wide);
+    this.sky.uniforms.uReach.value.set(NEAR_REACH, WIDE_REACH);
+    this.reflected.sun = Number.NaN;
+  }
+
+  /** A place given in the tower's own metres, in the pad's. */
+  private fromPad([x, y, z]: Vec3): Vec3 {
+    const [c, s] = [Math.cos(this.padTurn), Math.sin(this.padTurn)];
+    return [x * c + z * s, y, z * c - x * s];
+  }
+
+  private clear(): void {
+    for (const part of Object.values(this.parts)) {
+      drop(part.shape, this.wardrobe);
+      part.flames.dispose();
+      part.plume.dispose();
+      part.group.removeFromParent();
+    }
+    this.parts = {};
+    this.glow?.dispose();
+    this.glow = null;
+    for (const way of this.ways) way.dispose();
+    this.ways = [];
+  }
+
+  resize(width: number, height: number): void {
+    const ratio = Math.min(pixelRatioFor(width, height, globalThis.devicePixelRatio), this.options.light ? 1.5 : 2) * this.slow;
+    if (this.size.width === width && this.size.height === height && this.size.ratio === ratio) return;
+    this.size = { width, height, ratio };
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(width, height, false);
+  }
+
+  /** Fewer dots, for a screen that cannot keep up. Not below half. */
+  ease(): boolean {
+    if (this.slow <= 0.5) return false;
+    this.slow *= 0.8;
+    const { width, height } = this.size;
+    this.resize(width, height);
+    return true;
+  }
+
+  /** Where the chosen camera stands at this moment. */
+  private shot(path: FlightPath, line: Timeline, here: Frame, subject: Subject, looking: Looking, rate: number): Shot {
+    const { camera, follow, reader } = looking;
+    const aspect = this.size.width / this.size.height;
+    const { state } = subject;
+    const plain: Reader = { yaw: 0, tilt: 0, zoom: 1 };
+    if (camera === "map") return map(path, follow, line, here, state.t, reader, aspect);
+    if (camera === "board") {
+      const { board, height } = this.parts[follow]!.draw;
+      return onBoard({ ...subject, length: height, middle: height / 2 - this.parts[follow]!.pivot }, board[0], board[1], reader);
+    }
+    const side = sideAt(this.sides[follow]!, state.t);
+    const away = sizeOf(into(here, this.pad.at));
+    const near = camera === "ground" ? ground(this.spots[follow]!, here, subject, reader) : camera === "tower" ? fromTower(this.towerEye, this.spots[follow]!, here, subject, reader) : chase(subject, side, away < 3_000 ? 172 : 0, reader, aspect);
+    const back = drawnBack(rate);
+    return back > 0 ? between(near, map(path, follow, line, here, state.t, plain, aspect), back) : near;
+  }
+
+  /** Draws one moment. `rate` is how many times faster than flown the clock runs, 0 or 1 when it stands. */
+  draw(line: Timeline, t: number, rate: number, looking: Looking, now: number): void {
+    const { path } = this;
+    if (!path || this.gone) return;
+    const { follow } = looking;
+    const states = this.states;
+    craftAt(path, "ship", t, states.ship);
+    craftAt(path, "booster", t, states.booster);
+    const state = states[follow];
+    const own = this.parts[follow]!;
+    const here = frameAt(state.latitude, state.longitude, state.height);
+    const whole = this.parts.booster!.draw.height + this.parts.ship!.draw.height;
+    const alone = ease(path.parted + 0.4, path.parted + 7, t);
+    const stackMiddle = whole / 2 - own.pivot - (follow === "ship" ? this.parts.booster!.draw.height : 0);
+    const subject: Subject = { state, length: mix(whole, own.draw.height, alone), middle: mix(stackMiddle, own.draw.height / 2 - own.pivot, alone) };
+    const shot = this.shot(path, line, here, subject, looking, rate);
+    const { sun, turn } = sunAt(Date.parse(path.liftoff) + t * 1000);
+    const sunHere = turnInto(here, sun);
+    const eye = outOf(here, shot.eye);
+    const eyeKm = Math.max(0.002, heightOf(eye) / 1000);
+    const { width, height } = this.size;
+    const aspect = width / height;
+
+    this.camera.position.set(...shot.eye);
+    this.camera.up.set(...shot.up);
+    this.camera.lookAt(...shot.look);
+    this.camera.fov = shot.fov;
+    this.camera.aspect = aspect;
+    const away = sizeOf(shot.eye);
+    this.camera.near = Math.min(4, Math.max(0.3, away * 0.004));
+    this.camera.far = Math.max(6_000, away * 1.5 + 2_000);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+
+    // what is far
+    const { uniforms } = this.sky;
+    const half = Math.tan((shot.fov / 2) * RAD);
+    uniforms.uHalf.value.set(half * aspect, half);
+    uniforms.uTurn.value.setFromMatrix4(this.camera.matrixWorld);
+    this.look(eye, here, sun);
+    uniforms.uHigh.value = ease(6, 60, eyeKm);
+    const back = looking.camera === "map" ? 1 : drawnBack(rate);
+    uniforms.uLift.value = 0.05 * back;
+    this.farCamera.quaternion.copy(this.camera.quaternion);
+    this.farCamera.fov = shot.fov;
+    this.farCamera.aspect = aspect;
+    this.farCamera.near = Math.max(0.5, Math.min(2_000, sizeOf(shot.eye) / 1e6));
+    this.farCamera.updateProjectionMatrix();
+    const shown = ease(25_000, 500_000, away);
+    for (const way of this.ways) way.set(t, shown, width, height, this.size.ratio);
+    const { east, up, south } = here;
+    this.globe.visible = shown > 0.01;
+    // the Earth's axes to the scene's, seen from the eye
+    const place = turnInto(here, [-eye[0] / 1000, -eye[1] / 1000, -eye[2] / 1000]);
+    this.globe.matrix.set(east[0], east[1], east[2], place[0], up[0], up[1], up[2], place[1], south[0], south[1], south[2], place[2], 0, 0, 0, 1);
+    const spun = new Matrix4().makeRotationZ(-turn);
+    this.stars.points.quaternion.setFromRotationMatrix(new Matrix4().set(east[0], east[1], east[2], 0, up[0], up[1], up[2], 0, south[0], south[1], south[2], 0, 0, 0, 0, 1).multiply(spun));
+    const star = this.stars.points.material.uniforms;
+    const sine = (eye[0] * sun[0] + eye[1] * sun[1] + eye[2] * sun[2]) / sizeOf(eye);
+    star.uDark!.value = darkness(eyeKm, sine) * (1 - 0.6 * back);
+    this.stars.points.visible = star.uDark!.value > 0.01;
+    star.uRatio!.value = this.size.ratio;
+    star.uOver!.value = uniforms.uOver.value;
+    (star.uEye!.value as Vector3).set(...turnInto(here, [eye[0] / 1000, eye[1] / 1000, eye[2] / 1000]));
+
+    // the light on what is near
+    const light = throughAir(state.height / 1000, sunHere[1]);
+    const lit = Math.max(...light);
+    this.sun.color.setRGB(light[0], light[1], light[2]);
+    this.sun.intensity = SUN;
+    this.sun.position.set(sunHere[0] * 900, sunHere[1] * 900, sunHere[2] * 900);
+    this.fill.intensity = 0.12 + 0.5 * (1 - Math.min(1, lit * 3));
+    const reach = away < 1_500 ? 170 : 90;
+    const box = this.sun.shadow.camera;
+    this.sun.castShadow = !this.options.light && lit > 0.02 && away < 4_000;
+    if (this.sun.castShadow && box.top !== reach) {
+      box.left = box.bottom = -reach;
+      box.right = box.top = reach;
+      box.near = 10;
+      box.far = 2_000;
+      box.updateProjectionMatrix();
+    }
+    this.sun.target.position.set(0, state.height < 400 ? -state.height * 0.4 : 0, 0);
+    this.sun.position.add(this.sun.target.position);
+    this.renderer.toneMappingExposure = mix(1.9, 0.92, Math.min(1, lit * 1.6));
+    const toCraft = unit(add([0, 0, 0], shot.eye, -1));
+    const eyeUp = turnInto(here, unit(eye));
+    const wayUp = toCraft[0] * eyeUp[0] + toCraft[1] * eyeUp[1] + toCraft[2] * eyeUp[2];
+    const haze = hazeBetween(eyeKm, wayUp, Math.min(2_000, away / 1000), sine, toCraft[0] * sunHere[0] + toCraft[1] * sunHere[1] + toCraft[2] * sunHere[2]);
+    this.wardrobe.haze.uThrough.value.setRGB(...haze.through);
+    this.wardrobe.haze.uAdded.value.setRGB(haze.added[0] * SUN, haze.added[1] * SUN, haze.added[2] * SUN);
+    this.wardrobe.haze.uRange.value = Math.max(1, away);
+    this.reflect(here, sun, sunHere[1], state.height, now);
+
+    this.stand(path, here, t, states, light);
+    this.mark(states, here, height);
+
+    this.renderer.info.reset();
+    this.renderer.clear();
+    this.renderer.render(this.far, this.farCamera);
+    if (away < 3e6) {
+      this.renderer.clearDepth();
+      this.renderer.render(this.near, this.camera);
+    }
+    this.drawn = { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles };
+  }
+
+  /** Tells the sky's shader where the eye is. */
+  private look(eye: Vec3, here: Frame, sun: Vec3): void {
+    const { uniforms } = this.sky;
+    const { east, up, south } = here;
+    const [x, y, z] = [eye[0] / 1000, eye[1] / 1000, (eye[2] / 1000) * POLE];
+    uniforms.uEye.value.set(x, y, z);
+    uniforms.uOver.value = Math.max(0.02, x * x + y * y + z * z - EARTH_KM * EARTH_KM);
+    uniforms.uEarth.value.set(east[0], up[0], south[0], east[1], up[1], south[1], east[2], up[2], south[2]);
+    uniforms.uSun.value.set(...sun);
+    const from = into(this.pad, eye);
+    uniforms.uFromPad.value.set(...from);
+    const [a, b, c] = [turnInto(this.pad, east), turnInto(this.pad, up), turnInto(this.pad, south)];
+    uniforms.uPad.value.set(a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]);
+  }
+
+  /** What the hull reflects: the same sky and Earth, looked at from the craft. Made again when the light or the height has changed enough to see, and at most about twice a second. */
+  private reflect(here: Frame, sun: Vec3, sine: number, height: number, now: number): void {
+    const { reflected } = this;
+    const known = !Number.isNaN(reflected.sun);
+    const level = Math.log(height + 400);
+    const moved = sizeOf(add(here.at, reflected.place, -1)) > Math.max(40_000, height * 2);
+    if (known && !moved && Math.abs(reflected.sun - sine) < 0.02 && Math.abs(reflected.height - level) < 0.12) return;
+    if (known && now - reflected.at < 450 && now >= reflected.at) return;
+    Object.assign(reflected, { sun: sine, height: level, at: now, place: here.at });
+    const { uniforms } = this.sky;
+    const kept = { eye: uniforms.uEye.value.clone(), over: uniforms.uOver.value, pad: uniforms.uFromPad.value.clone(), high: uniforms.uHigh.value };
+    const lifted: Vec3 = height < 30 ? outOf(here, [0, 30 - height, 0]) : here.at;
+    this.look(lifted, here, sun);
+    uniforms.uHigh.value = ease(6, 60, height / 1000);
+    const old = this.reflections;
+    this.reflections = this.pmrem.fromScene(this.around, 0, 0.1, 100);
+    this.near.environment = this.reflections.texture;
+    old?.dispose();
+    uniforms.uEye.value.copy(kept.eye);
+    uniforms.uOver.value = kept.over;
+    uniforms.uFromPad.value.copy(kept.pad);
+    uniforms.uHigh.value = kept.high;
+  }
+
+  /** Stands the craft, the tower, the flames and the glow where they are at this moment. */
+  private stand(path: FlightPath, here: Frame, t: number, states: Record<"ship" | "booster", CraftState>, light: readonly [number, number, number]): void {
+    const joined = t < path.parted;
+    const seconds = Math.abs(t) % 5_000;
+    const turnHere = new Matrix4();
+    for (const craft of ["booster", "ship"] as const) {
+      const part = this.parts[craft]!;
+      const state = states[craft];
+      const track = path.tracks[craft];
+      const frame = frameAt(state.latitude, state.longitude, state.height);
+      const at = into(here, frame.at);
+      const away = sizeOf(at);
+      const over = state.phase === "ended" && t > endOf(path, craft) + (track?.ending === "caught" ? HELD : 6);
+      part.group.visible = away < 40_000 && !over && (joined || Boolean(track));
+      if (!part.group.visible) continue;
+      part.group.position.set(...at);
+      const [a, b, c] = [turnInto(here, frame.east), turnInto(here, frame.up), turnInto(here, frame.south)];
+      turnHere.set(a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1);
+      part.group.quaternion.setFromRotationMatrix(turnHere).multiply(new Quaternion(...state.turn));
+      // while they are joined the stack is one, and its engines are the booster's
+      const pivot = joined && craft === "booster" ? path.tracks.stack.pivot : part.pivot;
+      part.body.position.y = -pivot;
+      const pose = poseAt(path, craft, state, part.draw.folding);
+      for (const mover of part.movers) {
+        const angle = mover.name === "forward-flaps" ? flapOf(pose.flaps?.fore, mover.side) : mover.name === "aft-flaps" ? flapOf(pose.flaps?.aft, mover.side) : mover.name === "grid-fins" ? (typeof pose.fins === "number" ? pose.fins : (pose.fins?.[part.movers.filter((one) => one.name === "grid-fins").indexOf(mover) % 4] ?? 0)) : 0;
+        mover.node.quaternion.setFromAxisAngle(mover.axis, angle * RAD);
+      }
+      const burning = joined && craft === "ship" ? 0 : state.engines;
+      const floor = -frameHeight(here, this.pad, state.height);
+      part.flames.light(pickBells(part.draw.bells, burning));
+      const share = burning / Math.max(1, part.draw.bells.length);
+      part.plume.set(share, part.draw.radius * 0.82, pressureAt(state.base), seconds, floor);
+      part.plume.mesh.position.y = Math.min(...part.draw.bells.map((bell) => bell.y), 0) + 0.2;
+      if (craft === (joined ? "booster" : "ship") || burning > 0) {
+        this.kit.setBurning(burning);
+        this.kit.setAir(1 - Math.min(1, pressureAt(state.base) ** 0.32));
+        this.kit.setFloor(floor);
+        this.kit.setTime(seconds);
+      }
+    }
+    this.heat(states.ship, joined, seconds);
+
+    const at = into(here, this.pad.at);
+    const away = sizeOf(at);
+    this.site.visible = away < 60_000;
+    if (!this.site.visible) return;
+    this.site.position.set(...at);
+    const [a, b, c] = [turnInto(here, this.pad.east), turnInto(here, this.pad.up), turnInto(here, this.pad.south)];
+    this.site.quaternion.setFromRotationMatrix(turnHere.set(a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1));
+    this.tower.group.rotation.y = this.padTurn;
+    this.tower.set(armsAt(path, t), this.rails);
+    this.clouds(path, t, light);
+  }
+
+  /** The steam of the launch, and what the last engines blow up under a craft that comes back to the tower. */
+  private clouds(path: FlightPath, t: number, light: readonly [number, number, number]): void {
+    const { uniforms } = this.cloud.mesh.material;
+    uniforms.uSun!.value.setRGB(light[0] * SUN, light[1] * SUN, light[2] * SUN);
+    uniforms.uSky!.value.setRGB(0.32, 0.44, 0.62).multiplyScalar(SUN * 0.32 * Math.max(...light));
+    (uniforms.uWind!.value as Vector3).set(-2.4, 0, -1.2);
+    (uniforms.uToSun!.value as Vector3).copy(this.sun.position).sub(this.sun.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
+    const ends = (["booster", "ship"] as const).filter((craft) => path.tracks[craft]?.ending === "caught").map((craft) => endOf(path, craft));
+    const back = ends.find((end) => t > end - 8 && t < end + 60);
+    if (back === undefined) this.cloud.set(t + 1.5, 11, 260, 0.9);
+    else this.cloud.set(t - back + 7.5, 6, 95, 0.5);
+    const fire = back === undefined ? ease(-1, 1, t) * ease(16, 5, t) : 0.25 * ease(back - 7, back - 5, t) * ease(back + 0.5, back - 0.5, t);
+    uniforms.uFire!.value.setRGB(1.6 * fire, 0.62 * fire, 0.2 * fire);
+  }
+
+  /** The glow of an entry, from how fast the ship meets how much air. */
+  private heat(state: CraftState, joined: boolean, seconds: number): void {
+    const glow = joined || state.phase !== "flying" || state.climb > 200 ? 0 : glowAt(state.height, state.speed);
+    this.wardrobe.heat.value = glow * 0.55;
+    if (!this.glow) return;
+    const flat = Math.sqrt(Math.max(0, state.speed ** 2 - state.climb ** 2));
+    const heading = (state.heading ?? 0) * RAD;
+    const way = unit([flat * Math.sin(heading), state.climb, -flat * Math.cos(heading)]);
+    const [x, y, z, w] = state.turn;
+    this.glow.set(glow, turned([-x, -y, -z, w], way) as [number, number, number], seconds);
+  }
+
+  /** Where each craft is on the picture. */
+  private mark(states: Record<"ship" | "booster", CraftState>, here: Frame, height: number): void {
+    this.marks = [];
+    const at = new Vector3();
+    const half = Math.tan((this.camera.fov / 2) * RAD);
+    const eye = this.camera.position;
+    for (const craft of ["booster", "ship"] as const) {
+      const state = states[craft];
+      if (!this.parts[craft] || (this.path && !this.path.tracks[craft] && state.phase === "ended")) continue;
+      at.set(...into(here, frameAt(state.latitude, state.longitude, state.height).at));
+      const away = at.distanceTo(eye);
+      // hidden by the Earth
+      const [o, d] = [outOf(here, [eye.x, eye.y, eye.z]), unit(add(outOf(here, [at.x, at.y, at.z]), outOf(here, [eye.x, eye.y, eye.z]), -1))];
+      const b = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+      const over = o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - 6_350_000 ** 2;
+      if (b < 0 && b * b > over && over / (-b + Math.sqrt(b * b - over)) < away) continue;
+      at.project(this.camera);
+      if (at.z > 1 && away < this.camera.far) continue;
+      const ahead = new Vector3(...into(here, frameAt(state.latitude, state.longitude, state.height).at)).sub(eye).dot(this.camera.getWorldDirection(new Vector3()));
+      if (ahead <= 0 || Math.abs(at.x) > 1 || Math.abs(at.y) > 1) continue;
+      this.marks.push({ craft, x: at.x / 2 + 0.5, y: 0.5 - at.y / 2, tall: (this.parts[craft]!.draw.height / away / (2 * half)) * height });
+    }
+  }
+
+  dispose(): void {
+    this.gone = true;
+    this.clear();
+    this.tower.dispose();
+    drop(this.tanks, this.wardrobe);
+    this.shade.geometry.dispose();
+    this.shade.material.dispose();
+    this.cloud.dispose();
+    this.kit.dispose();
+    this.wardrobe.dispose();
+    this.stars.dispose();
+    this.hidden.geometry.dispose();
+    this.hidden.material.dispose();
+    this.around.traverse((node) => {
+      if (node instanceof Mesh) node.geometry.dispose();
+    });
+    this.sky.dispose();
+    this.reflections?.dispose();
+    this.pmrem.dispose();
+    this.sun.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.canvas.remove();
+  }
+}
+
+/** Height of the followed craft's origin over the ground at the pad: what the flames stop at. */
+const frameHeight = (here: Frame, pad: Frame, height: number): number => (sizeOf(into(here, pad.at)) < 30_000 ? height : 1e9);

@@ -1,0 +1,170 @@
+// The craft of a flight as three.js models: this package's own shapes at once, and the painted model in their place when it has come. Both keep the groups a flight can turn (flaps, grid fins, legs), so a painted model that has them moves as the drawn one does.
+import { BufferGeometry, Color, type DataTexture, DoubleSide, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, type Object3D, Vector3 } from "three";
+import { loadModel } from "../element/modelFile.ts";
+import { dress, noiseTexture, placeSkin, skinOf } from "../element/surface.ts";
+import { MATERIALS, type MaterialName } from "../model/materials.ts";
+import { meshOf, type PartMesh, type Piece } from "../model/pieces.ts";
+
+const PICTURES = ["map", "roughnessMap", "metalnessMap"] as const;
+
+/** Every material of the view, each made once, and what the heat of an entry does to the tiles. */
+export class Wardrobe {
+  private made = new Map<string, MeshStandardMaterial>();
+  private noise: DataTexture;
+  private light: boolean;
+  /** How hot the windward tiles are, 0 to 1. */
+  readonly heat = { value: 0 };
+  /** The air between the eye and the craft: what comes through it, what it adds, and how far that is, metres. Anything nearer or further gets its share. */
+  readonly haze = { uThrough: { value: new Color(1, 1, 1) }, uAdded: { value: new Color(0, 0, 0) }, uRange: { value: 1 } };
+
+  constructor(anisotropy: number, light: boolean) {
+    this.noise = noiseTexture(anisotropy);
+    this.light = light;
+  }
+
+  get(name: string, hasUv: boolean, tiled = false): MeshStandardMaterial {
+    const key = `${name}/${hasUv}/${tiled}`;
+    const known = this.made.get(key);
+    if (known) return known;
+    const spec = name in MATERIALS ? MATERIALS[name as MaterialName] : MATERIALS.steel;
+    const material = new MeshStandardMaterial({ name, color: spec.color, metalness: spec.metal, roughness: spec.rough, side: DoubleSide });
+    const skin = skinOf(name, hasUv);
+    if (skin) {
+      if (skin.ring) material.color.set(MATERIALS["steel-seamed"].color);
+      dress(material, skin, this.noise, this.light);
+      if (tiled && skin.hex) this.warm(material);
+    }
+    this.veil(material);
+    this.made.set(key, material);
+    return material;
+  }
+
+  /** Puts the air in front of a material. */
+  veil(material: MeshStandardMaterial): void {
+    const before = material.onBeforeCompile;
+    const key = material.customProgramCacheKey();
+    material.onBeforeCompile = (shader, renderer) => {
+      before.call(material, shader, renderer);
+      Object.assign(shader.uniforms, this.haze);
+      shader.fragmentShader = `uniform vec3 uThrough;\nuniform vec3 uAdded;\nuniform float uRange;\n${shader.fragmentShader.replace("#include <opaque_fragment>", "vec3 airLeft = pow(uThrough, vec3(length(vViewPosition) / uRange));\noutgoingLight = outgoingLight * airLeft + uAdded * (1.0 - airLeft) / max(1.0 - uThrough, vec3(1e-4));\n#include <opaque_fragment>")}`;
+    };
+    material.customProgramCacheKey = () => `${key}-veiled`;
+  }
+
+  owns(material: MeshStandardMaterial): boolean {
+    return [...this.made.values()].includes(material);
+  }
+
+  /** The tiles that face the wind glow a little, most along the middle. */
+  private warm(material: MeshStandardMaterial): void {
+    const before = material.onBeforeCompile;
+    material.onBeforeCompile = (shader, renderer) => {
+      before.call(material, shader, renderer);
+      shader.uniforms.uHeat = this.heat;
+      shader.fragmentShader = `uniform float uHeat;\n${shader.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nif (uHeat > 0.0) totalEmissiveRadiance += vec3(1.0, 0.2, 0.035) * uHeat * pow(clamp(normalize(vOut).z, 0.0, 1.0), 1.6) * (0.75 + 0.5 * skinHash(floor(vPlace.xy * 3.3)));")}`;
+    };
+    material.customProgramCacheKey = () => (this.light ? "skin-light-hot" : "skin-hot");
+  }
+
+  dispose(): void {
+    this.noise.dispose();
+    for (const one of this.made.values()) one.dispose();
+    this.made.clear();
+  }
+}
+
+/** A group a flight can turn: its name (`aft-flaps`, `legs`) and the axis it turns about. */
+export interface Mover {
+  name: string;
+  /** Which side of the craft it is on: 1 to the right of the windward side, -1 to the left. */
+  side: 1 | -1;
+  node: Object3D;
+  axis: Vector3;
+}
+
+export interface Model {
+  group: Group;
+  movers: Mover[];
+}
+
+const meshes = (part: PartMesh, into: Object3D, wardrobe: Wardrobe, tiled: boolean): void => {
+  for (const [name, buffers] of part.faces) {
+    if (!buffers.indices.length) continue;
+    const shape = new BufferGeometry();
+    shape.setAttribute("position", new Float32BufferAttribute(buffers.positions, 3));
+    shape.setAttribute("normal", new Float32BufferAttribute(buffers.normals, 3));
+    if (buffers.hasUv) shape.setAttribute("uv", new Float32BufferAttribute(buffers.uvs, 2));
+    shape.setIndex(buffers.indices);
+    into.add(new Mesh(shape, wardrobe.get(name, buffers.hasUv, tiled)));
+  }
+};
+
+/** Tells every dressed shape where it stands on its part, a turning group's own swing left out. */
+function place(group: Object3D): void {
+  const [toPart, step] = [new Matrix4(), new Matrix4()];
+  group.traverse((node) => {
+    if (!(node instanceof Mesh) || !skinOf((node.material as MeshStandardMaterial).name, Boolean(node.geometry.getAttribute("uv")))) return;
+    toPart.identity();
+    for (let at: Object3D | null = node; at && at !== group; at = at.parent) toPart.premultiply(step.compose(at.position, at.quaternion, at.scale));
+    placeSkin(node, toPart);
+  });
+}
+
+/** This package's own shape of a part. */
+export function drawn(pieces: readonly Piece[], wardrobe: Wardrobe, tiled = false): Model {
+  const part = meshOf(pieces);
+  const group = new Group();
+  meshes(part, group, wardrobe, tiled);
+  const movers = part.moves.map((move): Mover => {
+    const node = new Group();
+    node.position.set(...move.pivot);
+    meshes(move.mesh, node, wardrobe, tiled);
+    group.add(node);
+    return { name: move.name, side: move.pivot[0] < 0 ? -1 : 1, node, axis: new Vector3(...move.axis).normalize() };
+  });
+  place(group);
+  return { group, movers };
+}
+
+/** A painted model, dressed as the drawn one is. A node that says which group it is and what it turns about moves with the flight. */
+export async function painted(url: string, wardrobe: Wardrobe, tiled = false): Promise<Model> {
+  const { scene } = await loadModel(url);
+  const movers: Mover[] = [];
+  const old = new Set<MeshStandardMaterial>();
+  scene.traverse((node) => {
+    const { group, axis } = node.userData as { group?: string; axis?: [number, number, number] };
+    if (group && axis) movers.push({ name: group, side: node.position.x < 0 ? -1 : 1, node, axis: new Vector3(...axis).normalize() });
+    if (!(node instanceof Mesh)) return;
+    const material = node.material as MeshStandardMaterial;
+    // a Starship model's plain black faces are its tiled flaps and nose
+    const name = tiled && material.name === "tile-plain" ? "tile-hex" : material.name;
+    const hasUv = Boolean(node.geometry.getAttribute("uv"));
+    if (!(name in MATERIALS)) {
+      wardrobe.veil(material);
+      return;
+    }
+    old.add(material);
+    node.material = wardrobe.get(name, hasUv, tiled);
+  });
+  for (const one of old) {
+    for (const slot of PICTURES) one[slot]?.dispose();
+    one.dispose();
+  }
+  const group = new Group();
+  group.add(scene);
+  place(group);
+  return { group, movers };
+}
+
+/** Lets a model's shapes go, and the pictures and materials that are its own. */
+export function drop(group: Object3D, wardrobe: Wardrobe): void {
+  group.removeFromParent();
+  group.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    node.geometry.dispose();
+    const material = node.material as MeshStandardMaterial;
+    if (wardrobe.owns(material)) return;
+    for (const slot of PICTURES) material[slot]?.dispose();
+    material.dispose();
+  });
+}

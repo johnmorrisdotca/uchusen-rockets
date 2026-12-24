@@ -1,0 +1,246 @@
+// Where each camera stands and looks, worked out from the flight path alone: the same moment always gives the same picture, so nothing drifts and nothing shakes. Everything comes back in the frame of the followed craft (metres; x east, y up, z south), whose origin is the craft's tracked point. Pure.
+import { craftAt, emptyState } from "../flightpath/state.ts";
+import type { CraftState, FlightPath, Vehicle } from "../flightpath/types.ts";
+import type { Vec3 } from "../physics/vector.ts";
+import type { Timeline } from "./clock.ts";
+import { seenAt } from "./clock.ts";
+import { add, dot, ease, type Frame, frameAt, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
+
+/** The cameras a reader can choose from. */
+export const CAMERAS = ["chase", "ground", "tower", "board", "map"] as const;
+export type CameraName = (typeof CAMERAS)[number];
+
+/** Where a camera stands, what it looks at, which way is up, and how much it takes in from top to bottom, degrees. */
+export interface Shot {
+  eye: Vec3;
+  look: Vec3;
+  up: Vec3;
+  fov: number;
+}
+
+/** What the reader has added to a camera: turned round, tilted (degrees) and brought closer. */
+export interface Reader {
+  yaw: number;
+  tilt: number;
+  zoom: number;
+}
+
+export const FOV = 34;
+const EARTH_R = 6_371_000;
+
+/** The craft as a camera needs it: how long it is, and how far its middle is from its tracked point, along the nose. */
+export interface Subject {
+  state: CraftState;
+  length: number;
+  middle: number;
+}
+
+/** The side each stretch of a path is watched from: a compass direction square to the way it flies, always the same side of the plane it flies in, so that a booster that turns back is not circled. */
+export interface Sides {
+  t: number[];
+  side: number[];
+}
+
+/** The way a craft must be moving over the ground, metres a second, before it says which way it flies. */
+const SURE = 250;
+
+export function sidesOf(path: FlightPath, follow: Vehicle): Sides {
+  const state = emptyState();
+  const t: number[] = [];
+  const side: number[] = [];
+  const tracks = follow === "stack" ? [path.tracks.stack] : [path.tracks.stack, path.tracks[follow] ?? path.tracks.stack];
+  for (const track of new Set(tracks))
+    for (const at of track.t) {
+      craftAt(path, follow, at, state);
+      if (state.heading === null || Math.sqrt(Math.max(0, state.speed ** 2 - state.climb ** 2)) < SURE) continue;
+      const wanted = state.heading + 90;
+      const before = side[side.length - 1] ?? wanted;
+      t.push(at);
+      side.push(wanted + 180 * Math.round((before - wanted) / 180));
+    }
+  if (!t.length) return { t: [0], side: [180] };
+  // evened out over its neighbours, so that a sharp turn is followed gently
+  const even = side.map((_, i) => {
+    let [sum, count] = [0, 0];
+    for (let k = i; k >= 0 && t[i]! - t[k]! < 25; k--) [sum, count] = [sum + side[k]!, count + 1];
+    for (let k = i + 1; k < t.length && t[k]! - t[i]! < 25; k++) [sum, count] = [sum + side[k]!, count + 1];
+    return sum / count;
+  });
+  return { t, side: even };
+}
+
+export function sideAt({ t, side }: Sides, at: number): number {
+  if (at <= t[0]!) return side[0]!;
+  let [low, high] = [0, t.length - 1];
+  if (at >= t[high]!) return side[high]!;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (t[middle]! <= at) low = middle;
+    else high = middle;
+  }
+  const s = (at - t[low]!) / (t[high]! - t[low]!);
+  return mix(side[low]!, side[high]!, s * s * (3 - 2 * s));
+}
+
+/** A direction from a compass bearing and a height above the horizon, degrees. */
+const towards = (bearing: number, above: number): Vec3 => [Math.sin(bearing * RAD) * Math.cos(above * RAD), Math.sin(above * RAD), -Math.cos(bearing * RAD) * Math.cos(above * RAD)];
+
+const UP: Vec3 = [0, 1, 0];
+
+/** How far off something so tall and so wide fits the picture. */
+export const fit = (tall: number, wide: number, aspect: number, fov = FOV): number => {
+  const half = Math.tan((fov / 2) * RAD);
+  return Math.max(tall / 2 / half, wide / 2 / (half * aspect));
+};
+
+const direction = (from: Vec3, to: Vec3, s: number): Vec3 => {
+  const angle = Math.acos(Math.min(1, Math.max(-1, dot(from, to))));
+  if (angle < 1e-4) return to;
+  if (angle > 3.1) return unit([mix(from[0], to[0], s) + 0.01, mix(from[1], to[1], s) + 0.02, mix(from[2], to[2], s)]);
+  const [a, b] = [Math.sin((1 - s) * angle) / Math.sin(angle), Math.sin(s * angle) / Math.sin(angle)];
+  return [from[0] * a + to[0] * b, from[1] * a + to[1] * b, from[2] * a + to[2] * b];
+};
+
+/** Behind the craft and to its side. Close to the pad it stands back, so that the tower is in the picture. */
+export function chase({ state, length, middle }: Subject, side: number, tower: number, reader: Reader, aspect: number): Shot {
+  const nose = turned(state.turn, UP);
+  // the craft and some of its flame, and near the tower the tower too
+  const near = tower * ease(1_600, 250, state.base);
+  const tall = Math.max(length * 1.75, near);
+  const flat = Math.sqrt(Math.max(0, state.speed ** 2 - state.climb ** 2));
+  const back = state.heading === null ? 0 : 24 * ease(60, 700, flat) * Math.sign(Math.cos((state.heading + 90 - side) * RAD));
+  const above = mix(1.5, 13, ease(4_000, 110_000, state.height)) + reader.tilt;
+  const away = fit(tall, Math.max(length * 1.25, near * 0.8), aspect) / reader.zoom;
+  const low = Math.min(1, near / Math.max(tall, 1));
+  const middleOf: Vec3 = [nose[0] * (middle - length * 0.12), nose[1] * (middle - length * 0.12), nose[2] * (middle - length * 0.12)];
+  const look: Vec3 = [middleOf[0], mix(middleOf[1], Math.max(-state.height + tower * 0.47, middleOf[1] - tower * 0.12), low * 0.8), middleOf[2]];
+  const [x, y, z] = add(look, towards(side + back + reader.yaw, Math.max(-60, Math.min(85, above))), away);
+  return { eye: [x, Math.max(y, 4 - state.height), z], look, up: UP, fov: FOV };
+}
+
+/** A place on the ground a craft is watched from, and until when. */
+export interface Spot {
+  until: number;
+  frame: Frame;
+}
+
+const elevation = (spot: Frame, at: Vec3): number => {
+  const p = into(spot, at);
+  return Math.atan2(p[1], Math.hypot(p[0], p[2])) / RAD;
+};
+
+/** Where to watch a flight from the ground: from near the pad while the craft is well above the horizon there, then from places under its way, and at last from near where it comes down. */
+export function spotsOf(path: FlightPath, follow: Vehicle, sides: Sides, end: number): Spot[] {
+  const state = emptyState();
+  const place = (t: number, off: number, further = 0): Frame => {
+    craftAt(path, follow, t, state);
+    const here = frameAt(state.latitude, state.longitude, 0);
+    const side = towards(sideAt(sides, t) + further, 0);
+    const spot = outOf(here, [side[0] * off, 0, side[2] * off]);
+    const across = Math.hypot(spot[0], spot[1]);
+    return frameAt(Math.atan2(spot[2] * 1.0067394967, across) / RAD, Math.atan2(spot[1], spot[0]) / RAD, 2.5);
+  };
+  const at = (t: number): Vec3 => {
+    craftAt(path, follow, t, state);
+    return frameAt(state.latitude, state.longitude, state.height).at;
+  };
+  const first = place(0, 1_150, 28);
+  const last = place(end, 1_150, 28);
+  let leave = 0;
+  while (leave < end && elevation(first, at(leave)) > (leave < 30 ? -90 : 11)) leave += 2;
+  if (leave >= end) return [{ until: Number.POSITIVE_INFINITY, frame: first }];
+  let come = end;
+  while (come > leave && elevation(last, at(come)) > (end - come < 30 ? -90 : 11)) come -= 2;
+  const out: Spot[] = [{ until: leave, frame: first }];
+  let t = leave;
+  while (t < come) {
+    craftAt(path, follow, t, state);
+    const long = Math.min(600, Math.max(20, (7 * state.height) / Math.max(300, state.speed)));
+    const until = come - t < long * 1.4 ? come : t + long;
+    out.push({ until, frame: place((t + until) / 2, state.height * 0.55) });
+    t = until;
+  }
+  out.push({ until: Number.POSITIVE_INFINITY, frame: last });
+  return out;
+}
+
+/** From a fixed place, turning after the craft and drawing it closer the further it goes. */
+function watch(spot: Frame, here: Frame, { state, length, middle }: Subject, reader: Reader, widest: number, part: number): Shot {
+  const eye = into(here, spot.at);
+  const nose = turned(state.turn, UP);
+  const look: Vec3 = [nose[0] * middle, nose[1] * middle, nose[2] * middle];
+  const away = sizeOf(add(look, eye, -1));
+  const wanted = (2 * Math.atan((length * part) / 2 / away)) / RAD;
+  return { eye, look, up: turnInto(here, spot.up), fov: Math.min(widest, Math.max(0.7, wanted) / reader.zoom) };
+}
+
+export function ground(spots: readonly Spot[], here: Frame, subject: Subject, reader: Reader): Shot {
+  const spot = spots.find((one) => subject.state.t < one.until) ?? spots[spots.length - 1]!;
+  return watch(spot.frame, here, subject, reader, 40, 3.2);
+}
+
+/** From the tower, above the arms, looking out at the craft. When it is out of sight from there, from the ground under it. */
+export function fromTower(tower: Frame, spots: readonly Spot[], here: Frame, subject: Subject, reader: Reader): Shot {
+  if (elevation(tower, here.at) < 1 && sizeOf(into(tower, here.at)) > 20_000) return ground(spots, here, subject, reader);
+  return watch(tower, here, subject, reader, 78, 1.9);
+}
+
+/** On the hull, looking down it to the engines, as the webcast does. The two points are in the craft's own metres, from its engines' end. */
+export function onBoard({ state, length, middle }: Subject, from: Vec3, to: Vec3, reader: Reader): Shot {
+  const base = middle - length / 2;
+  const place = (p: Vec3): Vec3 => turned(state.turn, [p[0], p[1] + base, p[2]]);
+  const eye = place(from);
+  const look = place(to);
+  const ahead = add(look, eye, -1);
+  const out = turned(state.turn, unit([from[0], 0, from[2]]));
+  const across = unit([ahead[1] * out[2] - ahead[2] * out[1], ahead[2] * out[0] - ahead[0] * out[2], ahead[0] * out[1] - ahead[1] * out[0]]);
+  const [yaw, tilt] = [Math.tan(Math.max(-70, Math.min(70, reader.yaw)) * RAD), Math.tan(Math.max(-60, Math.min(60, reader.tilt)) * RAD)];
+  const size = sizeOf(ahead);
+  return { eye, look: add(add(look, across, yaw * size), out, tilt * size), up: out, fov: Math.min(100, 74 / reader.zoom) };
+}
+
+/** The whole Earth with the track round it. While the clock runs through a coast the camera stands still among the stars and the craft goes round; otherwise it stays over the craft. */
+export function map(path: FlightPath, follow: Vehicle, line: Timeline, here: Frame, t: number, reader: Reader, aspect: number): Shot {
+  const liftoff = Date.parse(path.liftoff);
+  const state = emptyState();
+  // a direction among the stars: the Earth's own, turned by how far it has turned
+  const { sun, turn } = sunAt(liftoff + t * 1000);
+  const still = (at: number): Vec3 => {
+    craftAt(path, follow, at, state);
+    const p = unit(frameAt(state.latitude, state.longitude, 0).at);
+    const spin = sunAt(liftoff + at * 1000).turn - turn;
+    return [Math.cos(spin) * p[0] - Math.sin(spin) * p[1], Math.sin(spin) * p[0] + Math.cos(spin) * p[1], p[2]];
+  };
+  const one = line.stretches.find((stretch) => stretch.coast && t > stretch.from && t < stretch.to);
+  let over: Vec3;
+  if (one) {
+    const x = (seenAt(line, t) - one.seen) / one.watch;
+    over = direction(still(one.from), still(one.to), ease(0, 1, x));
+    // a long coast is watched from the day side
+    over = unit(add(over, sun, 1.6 * ease(3_000, 20_000, one.to - one.from) * ease(0, 0.2, x) * ease(1, 0.8, x)));
+  } else over = unit(here.at);
+  const [lat, lon] = [Math.asin(over[2]) / RAD, Math.atan2(over[1], over[0]) / RAD];
+  const [a, o] = [Math.max(-84, Math.min(84, lat * 0.75 + 12 + reader.tilt)) * RAD, (lon - 14 + reader.yaw) * RAD];
+  const from: Vec3 = [Math.cos(a) * Math.cos(o), Math.cos(a) * Math.sin(o), Math.sin(a)];
+  const half = Math.atan(Math.tan((FOV / 2) * RAD) * Math.min(1, aspect));
+  const away = EARTH_R / Math.sin(half * 0.9) / reader.zoom;
+  const eye = into(here, [from[0] * Math.max(away, EARTH_R * 1.12), from[1] * Math.max(away, EARTH_R * 1.12), from[2] * Math.max(away, EARTH_R * 1.12)]);
+  return { eye, look: into(here, [0, 0, 0]), up: turnInto(here, [0, 0, 1]), fov: FOV };
+}
+
+/** Somewhere between a near camera and the map, 0 to 1: the camera draws back from the craft and only then turns to the Earth's middle. */
+export function between(near: Shot, far: Shot, s: number): Shot {
+  if (s <= 0) return near;
+  if (s >= 1) return far;
+  const [a, b] = [sizeOf(near.eye), sizeOf(far.eye)];
+  const away = Math.exp(mix(Math.log(a), Math.log(b), s));
+  const out = direction(unit(near.eye), unit(far.eye), ease(0, 1, s));
+  const eye: Vec3 = [out[0] * away, out[1] * away, out[2] * away];
+  const toCraft = unit(add(near.look, eye, -1));
+  const toMiddle = unit(add(far.look, eye, -1));
+  const ahead = direction(toCraft, toMiddle, ease(0.72, 1, s));
+  return { eye, look: add(eye, ahead, away), up: unit(direction(near.up, far.up, ease(0.3, 1, s))), fov: mix(near.fov, far.fov, s) };
+}
+
+/** How far the chase camera has drawn back to the map: it follows closely until the clock runs so fast that the ground would blur. */
+export const drawnBack = (rate: number): number => ease(Math.log(40), Math.log(500), Math.log(Math.max(1, rate)));

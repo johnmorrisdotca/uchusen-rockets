@@ -1,0 +1,334 @@
+// The fire and the steam of a flight: one long plume behind the engines, clouds where it meets the ground, and the glow of an entry. All of it is a picture, worked out from the time and the air, so that the same moment always looks the same and a jump along the flight needs nothing played through.
+import { AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector3 } from "three";
+
+const NOISE = /* glsl */ `
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y);
+}
+float rough(vec2 p) {
+  return 0.55 * noise(p) + 0.3 * noise(p * 2.1 + 5.1) + 0.15 * noise(p * 4.7 + 1.7);
+}`;
+
+const OUT = /* glsl */ `
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>`;
+
+/** Rings of points round the y axis, from y = 0 down to y = -1, radius 1. */
+function sleeve(steps: number, around: number): BufferGeometry {
+  const position: number[] = [];
+  const index: number[] = [];
+  for (let i = 0; i <= steps; i++)
+    for (let k = 0; k <= around; k++) {
+      const a = (k / around) * Math.PI * 2;
+      position.push(Math.sin(a), -((i / steps) ** 1.4), Math.cos(a));
+    }
+  for (let i = 0; i < steps; i++)
+    for (let k = 0; k < around; k++) {
+      const a = i * (around + 1) + k;
+      index.push(a, a + around + 1, a + 1, a + 1, a + around + 1, a + around + 2);
+    }
+  const shape = new BufferGeometry();
+  shape.setAttribute("position", new Float32BufferAttribute(position, 3));
+  shape.setIndex(index);
+  return shape;
+}
+
+const PLUME_VERTEX = /* glsl */ `
+uniform float uRadius;
+uniform float uLong;
+uniform float uThin;
+varying float vT;
+varying float vFace;
+varying float vRound;
+varying float vHigh;
+float wide(float t) {
+  // held in by the air low down; in thin air it opens like a bell and goes on opening
+  float held = 1.0 + 0.55 * sqrt(t) - 0.75 * t * t;
+  float open = 1.0 + 15.0 * pow(t, 0.55);
+  return mix(held, open, uThin);
+}
+void main() {
+  float t = -position.y;
+  float r = uRadius * wide(t);
+  float slope = uRadius * (wide(t + 0.01) - wide(max(0.0, t - 0.01))) / ((t < 0.01 ? t + 0.01 : 0.02) * uLong);
+  vec3 p = vec3(position.x * r, -t * uLong, position.z * r);
+  vec3 n = normalize(vec3(position.x, slope, position.z));
+  vec4 view = modelViewMatrix * vec4(p, 1.0);
+  vFace = abs(dot(normalize(normalMatrix * n), normalize(-view.xyz)));
+  vT = t;
+  vRound = atan(position.x, position.z);
+  vHigh = (modelMatrix * vec4(p, 1.0)).y;
+  gl_Position = projectionMatrix * view;
+}`;
+
+const PLUME_FRAGMENT = /* glsl */ `
+uniform float uTime;
+uniform float uThin;
+uniform float uPower;
+uniform float uFloor;
+uniform vec3 uHot;
+uniform vec3 uCool;
+varying float vT;
+varying float vFace;
+varying float vRound;
+varying float vHigh;
+${NOISE}
+void main() {
+  if (vHigh < uFloor) discard;
+  float lick = rough(vec2(vRound * 2.0, vT * 9.0 - uTime * 7.0)) * 0.6 + rough(vec2(vRound * 5.0 + 3.0, vT * 24.0 - uTime * 15.0)) * 0.4;
+  float core = pow(vFace, mix(1.5, 2.4, uThin));
+  float along = mix(pow(1.0 - vT, 1.25), pow(1.0 - vT, 2.6) * 0.55, uThin);
+  float ragged = mix(1.0, 0.45 + 1.1 * lick, smoothstep(0.02, 0.45, vT));
+  float white = exp(-vT * mix(4.5, 16.0, uThin));
+  vec3 tone = mix(uCool, uHot, clamp(core * white * 1.4, 0.0, 1.0));
+  float strength = core * along * ragged * mix(1.5, 0.34 + 1.6 * white, uThin) * uPower;
+  gl_FragColor = vec4(tone * strength, 1.0);${OUT}
+}`;
+
+/** One long plume for all the engines of a craft that burn. Its own height 0 is the engines' end, and it points down. */
+export class Plume {
+  readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
+
+  constructor(hot = "#ffe9c9", cool = "#ff7a2c") {
+    const material = new ShaderMaterial({
+      vertexShader: PLUME_VERTEX,
+      fragmentShader: PLUME_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+      uniforms: { uRadius: { value: 1 }, uLong: { value: 1 }, uThin: { value: 0 }, uTime: { value: 0 }, uPower: { value: 0 }, uFloor: { value: -1e9 }, uHot: { value: new Color(hot) }, uCool: { value: new Color(cool) } },
+    });
+    this.mesh = new Mesh(sleeve(36, 24), material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 6;
+    this.mesh.visible = false;
+  }
+
+  /** `share` is how many of the engines burn, 0 to 1; `radius` the ring they stand in; `air` how thick the air is, 1 at the ground. */
+  set(share: number, radius: number, air: number, time: number, floor: number): void {
+    this.mesh.visible = share > 0;
+    if (!share) return;
+    const thin = 1 - Math.min(1, air ** 0.32);
+    const { uniforms } = this.mesh.material;
+    const wide = Math.sqrt(share);
+    uniforms.uRadius!.value = radius * Math.max(0.24, wide);
+    uniforms.uLong!.value = radius * Math.max(0.35, wide) * (26 + 60 * thin);
+    uniforms.uThin!.value = thin;
+    uniforms.uTime!.value = time % 1000;
+    uniforms.uPower!.value = 1.15 - 0.35 * thin;
+    uniforms.uFloor!.value = floor;
+  }
+
+  dispose(): void {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
+
+const CLOUD_VERTEX = /* glsl */ `
+attribute vec4 seed;
+uniform float uAge;
+uniform float uBurst;
+uniform float uReach;
+uniform vec3 uWind;
+varying vec2 vCorner;
+varying float vAlpha;
+varying float vSeed;
+varying float vLow;
+void main() {
+  // each puff is born while the engines blow at the ground, rolls out along it and rises slowly
+  float age = uAge - seed.x * uBurst;
+  float life = 26.0 + 30.0 * seed.y;
+  float grown = 1.0 - exp(-max(age, 0.0) / (5.0 + 4.0 * seed.y));
+  float turn = seed.z * 6.2831853;
+  float away = uReach * (0.12 + grown * (0.45 + 0.75 * seed.w));
+  vec3 middle = vec3(sin(turn) * away, 0.0, cos(turn) * away) + uWind * max(age, 0.0);
+  float size = uReach * (0.1 + 0.36 * grown) * (0.6 + 0.8 * seed.y);
+  middle.y = size * 0.42 + uReach * 0.5 * grown * seed.y * seed.w + max(age, 0.0) * 0.5 * seed.y;
+  vec4 view = modelViewMatrix * vec4(middle, 1.0);
+  view.xy += position.xy * size;
+  vCorner = position.xy;
+  vSeed = seed.z * 37.0;
+  vLow = position.y * size + middle.y;
+  vAlpha = step(0.0, age) * smoothstep(0.0, 1.2, age) * (1.0 - smoothstep(life * 0.45, life, age));
+  gl_Position = projectionMatrix * view;
+}`;
+
+const CLOUD_FRAGMENT = /* glsl */ `
+uniform vec3 uSun;
+uniform vec3 uSky;
+uniform vec3 uFire;
+uniform vec3 uToSun;
+uniform float uThick;
+varying vec2 vCorner;
+varying float vAlpha;
+varying float vSeed;
+varying float vLow;
+${NOISE}
+void main() {
+  float r = length(vCorner);
+  float lumps = rough(vCorner * 2.6 + vSeed);
+  float body = smoothstep(1.0, 0.25, r + (lumps - 0.5) * 0.9);
+  float alpha = body * vAlpha * uThick * smoothstep(-2.0, 6.0, vLow);
+  if (alpha < 0.004) discard;
+  vec3 n = normalize(vec3(vCorner + (lumps - 0.5) * 0.9, sqrt(max(0.05, 1.0 - r * r))));
+  float lit = 0.5 + 0.5 * dot(n, uToSun);
+  vec3 colour = 0.82 * (uSun * lit * lit + uSky) / 3.14159 + uFire * (1.0 - smoothstep(0.0, 0.8, r));
+  gl_FragColor = vec4(colour, alpha);${OUT}
+}`;
+
+const PUFFS = 90;
+
+/** Steam and dust thrown up where a plume meets the ground. */
+export class Cloud {
+  readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
+
+  constructor() {
+    const shape = new InstancedBufferGeometry();
+    shape.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    shape.setIndex([0, 1, 2, 0, 2, 3]);
+    // the same puffs every time
+    const part = (i: number, k: number) => Math.abs((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1);
+    shape.setAttribute("seed", new InstancedBufferAttribute(Float32Array.from({ length: PUFFS * 4 }, (_, i) => part(Math.floor(i / 4) + 1, (i % 4) + 1)), 4));
+    shape.instanceCount = PUFFS;
+    const material = new ShaderMaterial({
+      vertexShader: CLOUD_VERTEX,
+      fragmentShader: CLOUD_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      uniforms: { uAge: { value: -1 }, uBurst: { value: 1 }, uReach: { value: 1 }, uThick: { value: 0 }, uWind: { value: new Vector3() }, uSun: { value: new Color() }, uSky: { value: new Color() }, uFire: { value: new Color() }, uToSun: { value: new Vector3(0, 0, 1) } },
+    });
+    this.mesh = new Mesh(shape, material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 4;
+    this.mesh.visible = false;
+  }
+
+  /** `age` is the seconds since the plume first met the ground, `burst` how long it did, `reach` how far the cloud rolls, metres. */
+  set(age: number, burst: number, reach: number, thick: number): void {
+    this.mesh.visible = age > 0 && age < burst + 56 && thick > 0;
+    const { uniforms } = this.mesh.material;
+    uniforms.uAge!.value = age;
+    uniforms.uBurst!.value = burst;
+    uniforms.uReach!.value = reach;
+    uniforms.uThick!.value = thick;
+  }
+
+  dispose(): void {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
+
+const GLOW_VERTEX = /* glsl */ `
+uniform vec3 uFrom;
+uniform float uWake;
+uniform float uOff;
+varying float vInto;
+varying float vFace;
+varying float vBack;
+varying vec2 vAt;
+void main() {
+  float into_ = dot(normal, uFrom);
+  // stood off the hull into the wind, and drawn out behind it down the wind
+  float back = pow(clamp(0.35 - into_, 0.0, 1.35) / 1.35, 1.5);
+  vec3 p = position + normal * uOff * (0.4 + 0.6 * max(into_, 0.0)) - uFrom * back * uWake;
+  p -= normal * back * 1.5;
+  vInto = into_;
+  vBack = back;
+  vAt = vec2(position.y, atan(normal.x, normal.z));
+  vec4 view = modelViewMatrix * vec4(p, 1.0);
+  vFace = abs(dot(normalize(normalMatrix * normal), normalize(-view.xyz)));
+  gl_Position = projectionMatrix * view;
+}`;
+
+const GLOW_FRAGMENT = /* glsl */ `
+uniform float uGlow;
+uniform float uTime;
+varying float vInto;
+varying float vFace;
+varying float vBack;
+varying vec2 vAt;
+${NOISE}
+void main() {
+  float shock = smoothstep(-0.15, 0.85, vInto);
+  // seen edge on the thin shell is deep, seen flat it is not
+  float edge = pow(1.0 - vFace, 1.6);
+  float flow = rough(vec2(vAt.x * 0.22, vAt.y * 2.2 + vBack * 3.0 - uTime * 3.5));
+  float wake = smoothstep(0.0, 0.12, vBack) * pow(1.0 - vBack, 1.7) * (0.3 + 1.1 * flow);
+  vec3 hot = mix(vec3(1.0, 0.3, 0.1), vec3(1.0, 0.72, 0.42), clamp(uGlow * shock, 0.0, 1.0));
+  vec3 cool = mix(vec3(0.95, 0.25, 0.3), vec3(0.55, 0.3, 0.85), smoothstep(0.05, 0.8, vBack));
+  vec3 colour = hot * shock * (0.32 + 1.9 * edge) + cool * wake * (0.18 + 0.5 * vFace);
+  gl_FragColor = vec4(colour * uGlow, 1.0);${OUT}
+}`;
+
+/** The glow of an entry: a thin shell on the side that faces the wind, and what streams off it. In the craft's own metres. */
+export class EntryGlow {
+  readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
+
+  /** `profile` is the hull's outline as [radius, height]; `tail` is how far the wake streams, metres. */
+  constructor(profile: readonly (readonly [number, number])[], tail: number) {
+    const position: number[] = [];
+    const normal: number[] = [];
+    const index: number[] = [];
+    const around = 48;
+    profile.forEach(([r, y], i) => {
+      const [before, after] = [profile[Math.max(0, i - 1)]!, profile[Math.min(profile.length - 1, i + 1)]!];
+      const [out, up] = [after[1] - before[1], before[0] - after[0]];
+      const size = Math.hypot(out, up) || 1;
+      for (let k = 0; k <= around; k++) {
+        const a = (k / around) * Math.PI * 2;
+        position.push(Math.sin(a) * r, y, Math.cos(a) * r);
+        normal.push((Math.sin(a) * out) / size, up / size, (Math.cos(a) * out) / size);
+      }
+    });
+    for (let i = 0; i + 1 < profile.length; i++)
+      for (let k = 0; k < around; k++) {
+        const a = i * (around + 1) + k;
+        index.push(a, a + 1, a + around + 1, a + 1, a + around + 2, a + around + 1);
+      }
+    const shape = new BufferGeometry();
+    shape.setAttribute("position", new Float32BufferAttribute(position, 3));
+    shape.setAttribute("normal", new Float32BufferAttribute(normal, 3));
+    shape.setIndex(index);
+    const material = new ShaderMaterial({
+      vertexShader: GLOW_VERTEX,
+      fragmentShader: GLOW_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+      uniforms: { uFrom: { value: new Vector3(0, 0, 1) }, uWake: { value: tail }, uOff: { value: 0.55 }, uGlow: { value: 0 }, uTime: { value: 0 } },
+    });
+    this.mesh = new Mesh(shape, material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 5;
+    this.mesh.visible = false;
+  }
+
+  /** `from` is where the wind comes from, in the craft's own axes. */
+  set(glow: number, from: readonly [number, number, number], time: number): void {
+    this.mesh.visible = glow > 0.012;
+    const { uniforms } = this.mesh.material;
+    uniforms.uGlow!.value = glow;
+    uniforms.uTime!.value = time % 1000;
+    (uniforms.uFrom!.value as Vector3).set(...from);
+  }
+
+  dispose(): void {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
