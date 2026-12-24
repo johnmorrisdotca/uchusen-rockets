@@ -349,8 +349,11 @@ describe("the help", () => {
     run(5);
     near(tiltOf(inside.fly!.lean), tilt, 0.5, "nobody brings it upright");
     assert.equal(inside.fly!.power, 0);
-    land.setAttribute("assist", "nonsense");
-    assert.equal(land.assist, "both");
+    // the last three are names that every object has
+    for (const name of ["nonsense", "", "BOTH", "toString", "constructor", "__proto__"]) {
+      land.setAttribute("assist", name);
+      assert.equal(land.assist, "both", name);
+    }
   });
 
   test("it is said when the engine must come on, and when it is too late", async () => {

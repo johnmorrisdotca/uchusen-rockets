@@ -182,7 +182,7 @@ export class UchusenLand extends Base {
 
   get assist(): Assist {
     const asked = this.getAttribute("assist") ?? "";
-    return asked in HELP ? (asked as Assist) : "both";
+    return Object.hasOwn(HELP, asked) ? (asked as Assist) : "both";
   }
 
   get playing(): boolean {
