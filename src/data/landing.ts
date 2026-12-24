@@ -14,22 +14,23 @@ const LANDED = blank("Falcon 9 Block 5's first stage, as its own part: its legs'
 const from = (value: string, source: Figure["source"]): Figure<string> => ({ value, source });
 const BARGE = "The barge it is built on, one of three the same. Its owner's list was read only through a search engine's quote of it.";
 
-const ship = (id: string, name: string, firstUse: Figure<string>, note: string, deckWidth: Figure, nameFrom: Figure<string>): Variant => ({
+const ship = (id: string, name: string, firstUse: Figure<string>, note: string, deckWidth: Figure, nameFrom: Figure<string>, stage = true): Variant => ({
   id,
   rocket: "droneship",
   name,
   status: "support",
   firstWord: "In service",
   firstFlight: firstUse,
-  slots: ["deck", "landed"],
+  slots: stage ? ["deck", "landed"] : ["deck"],
   note: `${note} ${nameFrom.value} No name, target mark or logo is drawn: its deck carries only plain rings. The equipment is measured from photographs against the hull.`,
-  facts: { height: blank("No source read here gives it."), diameter: blank("A ship has a length and a width instead."), parts: { deck: blank("No source read here gives its height."), landed: LANDED }, engines: {}, more: { nameFrom }, sizes: { "Hull length": m(91.44, "mcdonough-barges", { note: `300 feet. ${BARGE}` }), "Hull width": m(30.48, "mcdonough-barges", { note: `100 feet. ${BARGE}` }), "Hull depth": m(6.02, "mcdonough-barges", { note: `19 feet 9 inches. ${BARGE}` }), "Deck width": deckWidth } },
+  facts: { height: blank("No source read here gives it."), diameter: blank("A ship has a length and a width instead."), parts: { deck: blank("No source read here gives its height."), ...(stage && { landed: LANDED }) }, engines: {}, more: { nameFrom }, sizes: { "Hull length": m(91.44, "mcdonough-barges", { note: `300 feet. ${BARGE}` }), "Hull width": m(30.48, "mcdonough-barges", { note: `100 feet. ${BARGE}` }), "Hull depth": m(6.02, "mcdonough-barges", { note: `19 feet 9 inches. ${BARGE}` }), "Deck width": deckWidth } },
 });
 
 export const DRONESHIP_VARIANTS: readonly Variant[] = [
   ship("ocisly", "Of Course I Still Love You", said("2015-06", A, { brief: "entered service", note: "On the Marmac 304 hull. It incorporated a steel blast wall." }), "The first drone ship to carry a rocket stage that landed on one, in 2016. It has been based at Long Beach since 2021. Its thrusters fold up along its sides, and the corners of its deck have been cut back since it moved.", m(46, "space-offshore-ocisly", { note: "150 feet.", others: [{ value: 51.82, source: A, note: "170 feet, for the first barge of this kind; this ship's size is said to be nearly identical." }] }), from("It is named after a spaceship in Iain M. Banks' novel The Player of Games.", "space-offshore-ocisly")),
   ship("jrti", "Just Read the Instructions", said("2016-01-17", A, { brief: "first use", note: "On the Marmac 303 hull, the third of these ships and the second of this name. Refitted with four larger thrusters in 2019 and 2020." }), "It made its last landing on 21 April 2026. It is to carry Starship and Super Heavy from Texas to Florida instead, as You'll Thank Me Later does. Its deck has straight sides, and its thrusters stand in drums at its corners.", m(46, "space-offshore-jrti", { note: "150 feet." }), from("It is named after a spaceship in Iain M. Banks' novel The Player of Games.", "space-offshore-jrti")),
   ship("asog", "A Shortfall of Gravitas", said("2021-07-09", A, { brief: "first sea trials", note: "On the Marmac 302 hull." }), "It needs no tug to reach the landing area. The robot that holds a landed stage lives with the ship's other equipment under one black housing.", m(40, "space-offshore-asog", { brief: "estimated by its source", note: "130 feet. Photographs from above show about 44 metres against the hull's sourced width, and it is drawn so." }), from("Its name plays on that of a spaceship in Iain M. Banks' novel Look to Windward, Experiencing A Significant Gravitas Shortfall.", "space-offshore-asog")),
+  ship("jrti-2015", "Just Read the Instructions (2015)", said("2015-01-10", A, { brief: "first landing attempt", note: "On the Marmac 300 hull. It was in service from November 2014 to May 2015." }), "SpaceX's first drone ship, used for two landing attempts, on 10 January and 14 April 2015. Neither stage was left standing, so none stands on it here. Its deck's wings then went to the second ship of this name. It is drawn as it was in April 2015. Its source gives it four thrusters; the two that the photographs show are drawn, one down in the water and one swung up.", m(51.82, A, { note: "170 feet. Photographs show the deck itself about 46 metres wide against the hull's sourced width, and open frames at its sides that reach about 52 metres. It is drawn so." }), from("It is named after a spaceship in Iain M. Banks' novel The Player of Games.", "space-offshore-jrti"), false),
   {
     id: "jacklyn",
     rocket: "droneship",

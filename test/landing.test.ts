@@ -52,6 +52,7 @@ const HULLS: readonly { rocket: string; id: string; paint: readonly string[]; up
   { rocket: "droneship", id: "ocisly", paint: ["hull-barge"], upTo: [6.02, 0.001], past: [0.5, 15.6], why: "the deck's wings, 46 m across" },
   { rocket: "droneship", id: "jrti", paint: ["hull-barge"], upTo: [6.02, 0.001], past: [0.5, 15.6], why: "the deck's wings, 46 m across" },
   { rocket: "droneship", id: "asog", paint: ["hull-barge"], upTo: [6.02, 0.001], past: [0.5, 14], why: "the deck's wings" },
+  { rocket: "droneship", id: "jrti-2015", paint: ["hull-barge"], upTo: [6.02, 0.001], past: [0.5, 21.4], why: "the deck's wings and the frames at their sides, 52 m across" },
   { rocket: "droneship", id: "jacklyn", paint: ["hull-black"], upTo: [6.706, 2], past: [1.3, 0.4], why: "the fender round her" },
   { rocket: "droneship", id: "roi", paint: ["hull-charcoal", "ship-red"], upTo: [7.62, 7.62], past: [0.5, 0.5], why: "nothing" },
   { rocket: "recovery-ship", id: "bob", paint: ["hull-navy", "house-white"], upTo: [40, 2], past: [0.05, 0.45], why: "the rubbing strake" },
@@ -143,7 +144,7 @@ describe("closed shapes", () => {
 });
 
 describe("where a stage comes down", () => {
-  for (const { rocket, id } of ALL.filter(({ rocket }) => rocket === "droneship" || rocket === "landing-zone"))
+  for (const { rocket, id } of ALL.filter(({ rocket, id }) => variantOf(rocket, id)!.slots.includes("landed")))
     test(`${id} holds the stage up and keeps clear of it`, () => {
       const built = craft(rocket, id);
       const slot = rocket === "droneship" ? "deck" : "pad";

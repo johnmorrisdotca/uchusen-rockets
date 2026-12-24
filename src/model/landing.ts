@@ -2,7 +2,7 @@
 import { blank } from "../data/types.ts";
 import { deg } from "../framing.ts";
 import { LINGHANGZHE, linghangzhe, XINGJI, xingjiGuihang } from "./chinaships.ts";
-import { DRONESHIPS, HULL, SHIP_DECK } from "./droneship.ts";
+import { DRONESHIPS, FIRST_DECK, HULL, SHIP_DECK } from "./droneship.ts";
 import { COVERED_BARGE, coveredBarge } from "./coveredbarge.ts";
 import { capsule, DRAGON_DRAWS, falconFirstStageBare, FALCON_DRAWS } from "./falcon.ts";
 import { brace } from "./kit.ts";
@@ -44,7 +44,8 @@ function landed(): Piece[] {
 const LANDED_NAME = "First stage, Falcon 9 Block 5, landed with its legs out";
 const NONE = blank("No source read here gives it.");
 const standing = (y: number): StackPart => ({ slot: "landed", kind: "first-stage", name: LANDED_NAME, height: STAGE_H + LIFT, diameter: FOOT * 2, place: { x: 0, z: 0, y }, sourcedDiameter: NONE, painted: { file: "falcon-9-block-5-landed.glb", credit: "stanley-falcon-9" }, pieces: landed });
-const SHIP_FROM = "This package's code. Its hull is the size its owner gives; the deck, walls and equipment are this ship's own, measured from photographs against that hull. No name, mark or logo is drawn. The stage on it is Stanley Creative's Falcon 9 in the painted look, changed by this package: legs down, and the soot of a flight.";
+const BARGE_FROM = "This package's code. Its hull is the size its owner gives; the deck, walls and equipment are this ship's own, measured from photographs against that hull. No name, mark or logo is drawn.";
+const SHIP_FROM = `${BARGE_FROM} The stage on it is Stanley Creative's Falcon 9 in the painted look, changed by this package: legs down, and the soot of a flight.`;
 
 const JACKLYN_BUILD: StackBuild = {
   rocket: "droneship",
@@ -71,7 +72,12 @@ export const DRONESHIP_BUILDS: readonly StackBuild[] = [...(["ocisly", "jrti", "
   variant,
   drawnFrom: SHIP_FROM,
   parts: [{ slot: "deck", kind: "deck", name: "Deck and hull", height: SHIP_DECK, diameter: HULL.length, sourcedDiameter: NONE, pieces: DRONESHIPS[variant] }, standing(SHIP_DECK)],
-})), JACKLYN_BUILD, NEUTRON_BUILD];
+})), {
+  rocket: "droneship",
+  variant: "jrti-2015",
+  drawnFrom: BARGE_FROM,
+  parts: [{ slot: "deck", kind: "deck", name: "Deck and hull", height: FIRST_DECK, diameter: HULL.length, sourcedDiameter: NONE, pieces: DRONESHIPS["jrti-2015"] }],
+}, JACKLYN_BUILD, NEUTRON_BUILD];
 
 const PAD_FROM = "This package's code. The pad is as wide as its source says; its paint, the ground round it and the road are drawn as far as photographs or the site's plan show them, and the stage's legs are judged from photographs. No mark is drawn. The stage is Stanley Creative's Falcon 9 in the painted look, changed by this package: legs down, and the soot of a flight.";
 
