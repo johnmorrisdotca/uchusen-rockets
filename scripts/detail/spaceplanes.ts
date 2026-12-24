@@ -10,7 +10,7 @@ const [TILE, FELT, STENCIL, RUST] = ["#2b2c31", "#e2e1dc", "#9da0a3", "#8a4a34"]
 type Corner = Parameters<Part["tri"]>[1];
 const about = ([x, y, z]: V3): V3 => [-x, y, -z];
 /** A part drawn half round: what goes into it comes out turned, so a spaceplane that stands alone shows its back first and not its dark belly. */
-class Turned extends Part {
+export class Turned extends Part {
   private readonly to: Part;
   constructor(to: Part) {
     super();
@@ -23,19 +23,19 @@ class Turned extends Part {
 }
 
 /** The value of a [place, value] table at a place. */
-function read(table: readonly (readonly [number, number])[], at: number): number {
+export function read(table: readonly (readonly [number, number])[], at: number): number {
   const i = Math.max(1, table.findIndex(([a]) => a >= at));
   const [[a0, v0], [a1, v1]] = [table[i - 1], table[i]];
   return v0 + (v1 - v0) * Math.min(1, Math.max(0, (at - a0) / (a1 - a0)));
 }
 
 /** A body's skin, spoken of as metres back from the nose and an angle from the belly's middle. */
-interface Body {
+export interface Body {
   table: readonly Slice[];
   y: (at: number) => number;
 }
 /** A point on a body and the way out there. `side` is 1 or -1. */
-function onBody({ table, y }: Body, at: number, angle: number, side: number, lift = 0): { p: V3; n: V3 } {
+export function onBody({ table, y }: Body, at: number, angle: number, side: number, lift = 0): { p: V3; n: V3 } {
   const point = (a: number, b: number): V3 => {
     const [x, z] = onSlice(sliceAt(table, a), b);
     return [x * side, y(a), z];
@@ -46,13 +46,13 @@ function onBody({ table, y }: Body, at: number, angle: number, side: number, lif
   return { p: along(p, out, lift), n: out };
 }
 /** A flat patch on a body: `tall` metres along it and `wide` across, on a frame that lies in the skin. Points are [across, up] from its middle. */
-function patchOn(part: Part, finish: Finish, body: Body, at: number, angle: number, side: number, points: readonly (readonly [number, number])[], colour: string, lift: number): void {
+export function patchOn(part: Part, finish: Finish, body: Body, at: number, angle: number, side: number, points: readonly (readonly [number, number])[], colour: string, lift: number): void {
   const { p, n } = onBody(body, at, angle, side, lift);
   const up = unit([-n[0] * n[1], 1 - n[1] * n[1], -n[2] * n[1]]);
   const u = cross(up, n);
   part.flat(finish, points.map(([a, b]) => along(along(p, u, a), up, b)), colour, n);
 }
-const oblong = (wide: number, tall: number, round = 0.5): [number, number][] => {
+export const oblong = (wide: number, tall: number, round = 0.5): [number, number][] => {
   const r = Math.min(wide, tall) * round;
   return [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([a, b], k) => [0, 30, 60, 90].map((d): [number, number] => {
     const t = ((d + k * 90) * Math.PI) / 180;
@@ -60,7 +60,7 @@ const oblong = (wide: number, tall: number, round = 0.5): [number, number][] => 
   }));
 };
 /** A pale plate with round dark ports on it. */
-function ports(part: Part, body: Body, at: number, angle: number, side: number, wide: number, tall: number, places: readonly (readonly [number, number])[], r: number, plate: string): void {
+export function ports(part: Part, body: Body, at: number, angle: number, side: number, wide: number, tall: number, places: readonly (readonly [number, number])[], r: number, plate: string): void {
   const { p, n } = onBody(body, at, angle, side);
   const up = unit([-n[0] * n[1], 1 - n[1] * n[1], -n[2] * n[1]]);
   const u = cross(up, n);
@@ -70,6 +70,26 @@ function ports(part: Part, body: Body, at: number, angle: number, side: number, 
     part.disc("engine-metal", c, n, r, "#7d8084", { sides: 14 });
     part.disc("soot", along(c, n, 0.004), n, r * 0.72, "#17181a", { sides: 14 });
   }
+}
+
+/** A wing or a fin: stations from the root to the tip, each with its front edge, its back edge and half its thickness; `chord` lists [share back from the front edge, share of the half thickness]. `up` is the upper face's side. `paint` gives a cell's colour by face, station and chord. */
+export function foil(part: Part, stations: readonly { lead: V3; trail: V3; half: number }[], chord: readonly (readonly [number, number])[], up: V3, paint: (upper: boolean, station: number, chord: number) => string): void {
+  const last = chord.length - 1;
+  const at = ({ lead, trail, half }: (typeof stations)[number], k: number, face: number): V3 => {
+    const [t, thick] = chord[k];
+    return along([lead[0] + (trail[0] - lead[0]) * t, lead[1] + (trail[1] - lead[1]) * t, lead[2] + (trail[2] - lead[2]) * t], up, face * half * thick);
+  };
+  const rows = stations.map((s) => [...chord.map((_, k) => at(s, last - k, 1)), ...chord.slice(1).map((_, k) => at(s, k + 1, -1))]);
+  const middle = (j: number): V3 => {
+    const [a, b] = [stations[j], stations[j + 1]];
+    return [0, 1, 2].map((k) => (a.lead[k] + a.trail[k] + b.lead[k] + b.trail[k]) / 4) as unknown as V3;
+  };
+  skin(part, rows, middle, (j, i) => ["white", paint(i < last, j, i < last ? last - 1 - i : i - last)]);
+  const drop = unit([stations[0].trail[0] - stations[0].lead[0], stations[0].trail[1] - stations[0].lead[1], stations[0].trail[2] - stations[0].lead[2]]);
+  for (let j = 0; j + 1 < stations.length; j++) part.flat("white", [at(stations[j], last, 1), at(stations[j + 1], last, 1), at(stations[j + 1], last, -1), at(stations[j], last, -1)], paint(true, j, last - 1), drop);
+  const tip = rows[rows.length - 1];
+  const [root, end] = [middle(0), middle(stations.length - 2)];
+  part.flat("white", tip, paint(true, stations.length - 2, 0), unit([end[0] - root[0], 0, end[2] - root[2]]));
 }
 
 /** The cargo module: a white cone on its ring, cloth over its shoulder and front, its solar arrays folded against two sides, its thrusters in pairs. */

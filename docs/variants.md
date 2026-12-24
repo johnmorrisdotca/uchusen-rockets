@@ -540,7 +540,9 @@ flight5.variant; // "v1"
 
 `tianzhou`: one form, `tianzhou`. China's cargo ship, 10.6 m long and 3.35 m across, from the China Great Wall Industry Corporation, with a span of 14.9 m, from China's state broadcaster, first flown on 2017-04-20. Where the cargo module ends, the wings' place, the dish and the fittings are measured on the same photograph. Maker `china`, country China.
 
-All eleven were read 2026-12-23. The painted look of each is this package's own model at the same sizes as its line looks. No name, flag or mark is drawn. Slot: `craft`.
+`x-37b`: one form, `x-37b`. The US Air Force's uncrewed spaceplane, built by Boeing, 8.92 m long (29 feet 3 inches) with a wingspan of 4.55 m (14 feet 11 inches), from the Air Force's fact sheet, first flown on 2010-04-22. It stands on its tail with its cargo bay shut and its wheels up, and its back faces the front view. The outlines and the paint are measured on the Air Force's photographs of the landings of 2017 and 2019. The solar array that it opens in space is not drawn. Maker `boeing`, country the United States.
+
+All twelve were read 2026-12-23. The painted look of each is this package's own model at the same sizes as its line looks. No name, flag or mark is drawn. Slot: `craft`.
 
 ## Still to come
 

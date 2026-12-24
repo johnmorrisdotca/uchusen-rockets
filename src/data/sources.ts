@@ -296,6 +296,7 @@ export const SOURCES = {
   "space40-2011-063a": { title: "2011-063A, SZ-8 (Shenzhou 8)", publisher: "Library of the Czech Academy of Sciences", url: "https://www.lib.cas.cz/space.40/2011/063A.HTM", date: "2026-12-23", read: "direct" },
   "cgtn-tianzhou-2": { title: "China Space Station: What does Tianzhou-2 cargo spacecraft look like? (30 May 2021)", publisher: "CGTN", url: "https://news.cgtn.com/news/2021-05-30/China-Space-Station-What-does-Tianzhou-2-cargo-spacecraft-look-like--10GpmuoPgQ0/index.html", date: "2026-12-23", read: "direct" },
   "cgwic-tianzhou-1": { title: "LM-7 successfully launches China's first cargo spacecraft Tianzhou-1 (20 April 2017)", publisher: "China Great Wall Industry Corporation", url: "https://cgwic.com/News/2017/0420h.html", date: "2026-12-23", read: "direct" },
+  "dvids-x-37b": { title: "X-37B Orbital Test Vehicle Fact Sheet (7 May 2017)", publisher: "US Air Force, Secretary of the Air Force Public Affairs, on DVIDS", url: "https://www.dvidshub.net/news/printable/232877", date: "2026-12-23", read: "direct" },
 } as const satisfies Record<string, Source>;
 
 /**

@@ -94,6 +94,7 @@ export const ROCKET_COUNTRIES: Readonly<Record<string, Figure<CountryCode>>> = {
   "dream-chaser": us("nasa-dream-chaser", "Built by Sierra Space, of the United States."),
   shenzhou: { value: "CN", source: "space40-2011-063a" },
   tianzhou: { value: "CN", source: "cgwic-tianzhou-1" },
+  "x-37b": us("dvids-x-37b", "Built by Boeing for the US Air Force."),
   "explorer-1": us("nasa-explorer-1-fast-facts", "NASA's page for the first United States satellite."),
   n1: blank("Its source names the USSR. The Soviet Union is not one of the ISO 3166-1 codes this package lists.", "Soviet Union"),
   "titan-ii-glv": us("wikipedia-titan-ii-glv"),

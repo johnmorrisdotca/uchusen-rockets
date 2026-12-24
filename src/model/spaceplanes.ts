@@ -10,9 +10,9 @@ import type { StackBuild } from "./stacks.ts";
 
 /**
  * A slice across a spaceplane's body: metres back from the nose, half its breadth, then the belly, the widest line and the back as distances towards the belly's side, and how square its lower and upper corners are
- * (2 is an ellipse, more is squarer).
+ * (2 is an ellipse, more is squarer). `lean` is how much narrower the belly is than the widest line, as a share of it.
  */
-export type Slice = readonly [at: number, half: number, belly: number, side: number, back: number, low: number, high: number];
+export type Slice = readonly [at: number, half: number, belly: number, side: number, back: number, low: number, high: number, lean?: number];
 
 /** A slice between two in a table, eased so the skin stays smooth. */
 export function sliceAt(table: readonly Slice[], at: number): Slice {
@@ -23,16 +23,18 @@ export function sliceAt(table: readonly Slice[], at: number): Slice {
   const [t2, t3] = [t * t, t * t * t];
   const wide = b[0] - a[0];
   const value = (k: number) => {
-    const slope = (l: Slice, m: Slice, r: Slice) => (l === m || m === r ? (r[k] - l[k]) / (r[0] - l[0]) : (m[k] - l[k]) * (r[k] - m[k]) <= 0 ? 0 : (r[k] - l[k]) / (r[0] - l[0]));
-    return (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * wide * slope(p, a, b) + (3 * t2 - 2 * t3) * b[k] + (t3 - t2) * wide * slope(a, b, q);
+    const v = (m: Slice) => m[k] ?? 0;
+    const slope = (l: Slice, m: Slice, r: Slice) => (l === m || m === r ? (v(r) - v(l)) / (r[0] - l[0]) : (v(m) - v(l)) * (v(r) - v(m)) <= 0 ? 0 : (v(r) - v(l)) / (r[0] - l[0]));
+    return (2 * t3 - 3 * t2 + 1) * v(a) + (t3 - 2 * t2 + t) * wide * slope(p, a, b) + (3 * t2 - 2 * t3) * v(b) + (t3 - t2) * wide * slope(a, b, q);
   };
-  return [at, value(1), value(2), value(3), value(4), value(5), value(6)];
+  return [at, value(1), value(2), value(3), value(4), value(5), value(6), value(7)];
 }
 
 /** A point on a slice, [across, towards the belly], at an angle from the belly's middle (0) round the side (90) to the back's middle (180). */
-export function onSlice([, half, belly, side, back, low, high]: Slice, angle: number): readonly [number, number] {
+export function onSlice([, half, belly, side, back, low, high, lean = 0]: Slice, angle: number): readonly [number, number] {
   const n = 2 / (angle <= 90 ? low : high);
-  return [half * Math.abs(Math.sin(deg(angle))) ** n, side + (angle <= 90 ? belly - side : back - side) * Math.abs(Math.cos(deg(angle))) ** n];
+  const share = Math.abs(Math.cos(deg(angle))) ** n;
+  return [half * Math.abs(Math.sin(deg(angle))) ** n * (angle <= 90 ? 1 - lean * share : 1), side + (angle <= 90 ? belly - side : back - side) * share];
 }
 /** The angle on the back where the skin is `x` across. */
 export const angleAcross = ([, half, , , , , high]: Slice, x: number): number => 180 - Math.asin(Math.min(1, Math.max(0, x / half)) ** (high / 2)) / deg(1);
@@ -40,6 +42,9 @@ export const angleAcross = ([, half, , , , , high]: Slice, x: number): number =>
 export const angleUnder = ([, half, , , , low]: Slice, x: number): number => Math.asin(Math.min(1, Math.max(0, x / half)) ** (low / 2)) / deg(1);
 /** The angle on the back where the skin is at `z`. */
 export const angleUp = ([, , , side, back, , high]: Slice, z: number): number => 90 + (90 - Math.acos(Math.min(1, Math.max(0, (side - z) / (side - back))) ** (high / 2)) / deg(1));
+
+/** The angle where the skin is at `z`, on the belly's side of the widest line or on the back. */
+export const angleAt = (slice: Slice, z: number): number => (z < slice[3] ? angleUp(slice, z) : Math.acos(Math.min(1, (z - slice[3]) / (slice[2] - slice[3])) ** (slice[5] / 2)) / deg(1));
 
 /** The spaceplane's body, measured on NASA's photographs against its sourced length. */
 export const DREAM_CHASER_BODY: readonly Slice[] = [
@@ -87,7 +92,7 @@ export function sliceBody(material: MaterialName, table: readonly Slice[], ats: 
   return { kind: "plate", material, only: "mesh", plain: true, frame: { o: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] }, outline: [[-wide, low], [wide, low], [wide, high], [-wide, high]], thickness: 1, facets };
 }
 
-const AHEAD: Frame = { o: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] };
+export const AHEAD: Frame = { o: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] };
 const ACROSS: Frame = { o: [0, 0, 0], u: [0, 0, 1], v: [0, 1, 0], w: [-1, 0, 0] };
 /** The two flat outlines a drawing uses for a body of slices: from the side, then from the front, which stands `at` metres towards the belly so that it covers the first from the back. */
 export function sliceOutlines(material: MaterialName, table: readonly Slice[], ats: readonly number[], y: (at: number) => number, at: number): Piece[] {
@@ -101,7 +106,7 @@ export function sliceOutlines(material: MaterialName, table: readonly Slice[], a
 
 const about = ([x, y, z]: Vec3): Vec3 => [-x, y, -z];
 /** Shapes turned half round, so a spaceplane that stands alone shows its back first and not its dark belly. */
-const turned = (pieces: readonly Piece[]): Piece[] =>
+export const turned = (pieces: readonly Piece[]): Piece[] =>
   pieces.map((piece) => {
     if (piece.kind === "plate") return { ...piece, frame: { o: about(piece.frame.o), u: about(piece.frame.u), v: about(piece.frame.v), w: about(piece.frame.w) } };
     return piece.kind === "lines" ? { ...piece, paths: piece.paths.map((path) => path.map(about)) } : piece;
