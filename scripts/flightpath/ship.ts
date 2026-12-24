@@ -30,6 +30,8 @@ export interface DescentFacts {
   facing?: number;
   /** Ends here instead: lost on the way down. */
   lost?: number;
+  /** It had lost its attitude control: it comes in broadside to the air, with no lift, and only its drag is fitted. */
+  adrift?: boolean;
   /** `within` is how closely the place is known, kilometres: left out, the ship comes down exactly there. */
   goal: { latitude?: number; longitude?: number; height: number; within?: number };
   /** The path round the Earth after a burn, where it is known: kilometres above the equator's radius. */
@@ -61,8 +63,8 @@ export const descentKnobs = (facts: DescentFacts): Knob[] => {
     { key: "flat", start: from.flat ?? 3.4, spread: 0.5 },
     { key: "slow", start: from.slow ?? 1.8, spread: 0.12 },
     ...(facts.down ? [{ key: "sonic", start: from.sonic ?? 2.6, spread: 0.5 }] : []),
-    ...(facts.down ?? DOWN).map((at) => ({ key: `attack${at}`, start: from[`attack${at}`] ?? attackAt(at), spread: at > 0.9 ? 4 : 6 })),
-    ...(facts.down ?? DOWN).map((at, i) => ({ key: `bank${at}`, start: from[`bank${at}`] ?? facts.bank?.[i] ?? 0, spread: facts.bankSpread ?? 25 })),
+    ...(facts.down ?? DOWN).map((at) => ({ key: `attack${at}`, start: facts.adrift ? 90 : (from[`attack${at}`] ?? attackAt(at)), spread: at > 0.9 ? 4 : 6 })),
+    ...(facts.down ?? DOWN).map((at, i) => ({ key: `bank${at}`, start: facts.adrift ? 0 : (from[`bank${at}`] ?? facts.bank?.[i] ?? 0), spread: facts.bankSpread ?? 25 })),
     ...(facts.landing
       ? [
           ...LYING.flatMap((at) => [
@@ -250,7 +252,7 @@ export function fitDescent(facts: DescentFacts, extra?: (legs: readonly Leg[]) =
     held[first.key] = best;
     if (facts.log) console.log(`${facts.log}: ${first.key} ${best.toFixed(2)} comes down ${(far(best) / 1000).toFixed(1)} km from the goal`);
   }
-  round("entry", (key) => !landing(key), false, 1, 40);
+  round("entry", (key) => !landing(key) && !(facts.adrift && (key.startsWith("attack") || key.startsWith("bank"))), false, 1, 40);
   if (facts.landing) {
     round("landing", landing, true, 1, 40);
     round("all", () => true, true, 1, 40);

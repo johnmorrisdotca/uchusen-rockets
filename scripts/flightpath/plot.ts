@@ -160,17 +160,17 @@ function sheet(facts: FlightFacts, path: FlightPath): string {
     out += map(940, y, 790, 420, "The ship's last 15 minutes", a2, u2, end - 900, end, true);
   }
   y += 500;
-  out += chart(70, y, 790, 360, "height", 0, firstEnd, "Height from liftoff, km", crafts, undefined, true) + chart(940, y, 790, 360, "speed", 0, firstEnd, "Speed over the ground from liftoff, km/h");
+  out += chart(70, y, 790, 360, "height", 0, firstEnd, "Height of the craft's middle from liftoff, km", crafts, undefined, true) + chart(940, y, 790, 360, "speed", 0, firstEnd, "Speed over the ground from liftoff, km/h");
   y += 440;
   if (long) {
-    out += chart(70, y, 790, 300, "height", 0, end, "Height, the whole flight, km") + chart(940, y, 790, 300, "speed", 0, end, "Speed, the whole flight, km/h");
+    out += chart(70, y, 790, 300, "height", 0, end, "Height of the craft's middle, the whole flight, km") + chart(940, y, 790, 300, "speed", 0, end, "Speed, the whole flight, km/h");
     y += 380;
-    out += chart(70, y, 790, 360, "height", end - 1500, end, "Height, the ship's last 25 minutes, km", ["ship"], undefined, true) + chart(940, y, 790, 360, "speed", end - 1500, end, "Speed, the ship's last 25 minutes, km/h", ["ship"]);
+    out += chart(70, y, 790, 360, "height", end - 1500, end, "Height of the ship's middle, its last 25 minutes, km", ["ship"], undefined, true) + chart(940, y, 790, 360, "speed", end - 1500, end, "Speed, the ship's last 25 minutes, km/h", ["ship"]);
     y += 440;
   }
   const last = (vehicle: Vehicle, seconds: number) => {
     const to = span(vehicle)[1];
-    out += chart(70, y, 790, 300, "height", to - seconds, to, `${NAME[vehicle]}: height in the last ${seconds} s, km`, [vehicle], undefined, true) + chart(940, y, 790, 300, "speed", to - seconds, to, `${NAME[vehicle]}: speed in the last ${seconds} s, km/h`, [vehicle]);
+    out += chart(70, y, 790, 300, "height", to - seconds, to, `${NAME[vehicle]}: height of its middle in the last ${seconds} s, km`, [vehicle], undefined, true) + chart(940, y, 790, 300, "speed", to - seconds, to, `${NAME[vehicle]}: speed in the last ${seconds} s, km/h`, [vehicle]);
     y += 380;
   };
   if (path.tracks.booster) last("booster", 40);

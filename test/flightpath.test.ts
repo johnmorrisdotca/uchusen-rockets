@@ -20,6 +20,10 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
   "starship-flight-12": { cutoff: { at: 800, high: 194, low: -7, inclination: 28, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.7, longitude: -94, within: 0.3 }, ends: { booster: 375, ship: 3982 } },
   // the ship's place is the target area, the same as flight 10's
   "starship-flight-11": { cutoff: { at: 800, high: 192, low: -1, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.9, within: 0.4 }, ends: { ship: 3985 } },
+  // no source says how far out the booster came down
+  "starship-flight-10": { cutoff: { at: 800, high: 192, low: 2, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 410, ship: 3990 } },
+  // its perigee is given as 5 km by the speeds and -15 km by the heights; the ship was lost over the Indian Ocean at 59 km
+  "starship-flight-9": { cutoff: { at: 800, high: 189, low: -5, inclination: 26.5, within: 13 }, ship: { latitude: -26, longitude: 60, within: 10 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 376, ship: 2808 } },
   // where the ship came down is only given as the Indian Ocean
   "starship-flight-5": { cutoff: { at: 800, high: 212, low: -15, inclination: 26.2, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.9961, longitude: -97.1544, within: 0.001 }, ends: { booster: 416, ship: 3940 } },
   // 650 km from the pad and roughly due east of Charleston
@@ -167,7 +171,7 @@ describe.each(FLIGHT_PATHS.map((one) => [one.id, one] as const))("%s", (id, entr
         slowest = Math.min(slowest, speed);
         // a slow last metre is a landing; picking up speed again, or rising, is not
         assert.ok(slowest > 3 || speed < slowest + 1, `${vehicle} at ${t.toFixed(1)} went from ${slowest} to ${speed} m/s`);
-        assert.ok(climb < 0.5, `${vehicle} at ${t.toFixed(1)} rises at ${climb} m/s`);
+        if (track.ending !== "lost") assert.ok(climb < 0.5, `${vehicle} at ${t.toFixed(1)} rises at ${climb} m/s`);
       }
     }
   });
