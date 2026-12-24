@@ -95,9 +95,39 @@ void main() {
   gl_FragColor = vec4(tone * strength, 1.0);${OUT}
 }`;
 
+const FLARE_VERTEX = /* glsl */ `
+uniform float uRadius;
+uniform float uTime;
+varying vec2 vCorner;
+varying float vStrong;
+void main() {
+  vec4 view = modelViewMatrix * vec4(0.0, -0.4 * uRadius, 0.0, 1.0);
+  // most of the light goes the way the flame goes
+  float into_ = smoothstep(-0.25, 1.0, dot(normalize(normalMatrix * vec3(0.0, -1.0, 0.0)), normalize(-view.xyz)));
+  // far off it is still a spark
+  float size = max(uRadius * (2.0 + 3.6 * into_ * into_), -view.z * 0.004);
+  view.xy += position.xy * size;
+  vCorner = position.xy;
+  vStrong = (0.12 + 1.1 * into_ * into_) * (0.94 + 0.06 * sin(uTime * 41.0));
+  gl_Position = projectionMatrix * view;
+}`;
+
+const FLARE_FRAGMENT = /* glsl */ `
+uniform vec3 uHot;
+uniform vec3 uCool;
+varying vec2 vCorner;
+varying float vStrong;
+void main() {
+  float r = length(vCorner);
+  float light = exp(-r * r * 26.0) * 2.2 + 0.05 * pow(max(0.0, 1.0 - r), 2.0) / (r + 0.06);
+  gl_FragColor = vec4(mix(uCool, uHot, exp(-r * r * 14.0)) * light * vStrong * step(r, 1.0), 1.0);${OUT}
+}`;
+
 /** One long plume for all the engines of a craft that burn. Its own height 0 is the engines' end, and it points down. */
 export class Plume {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
+  /** The glare of the burning engines, brightest from right behind them. */
+  private flare: Mesh<BufferGeometry, ShaderMaterial>;
 
   constructor(hot = "#ffe9c9", cool = "#ff7a2c") {
     const material = new ShaderMaterial({
@@ -113,6 +143,14 @@ export class Plume {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 6;
     this.mesh.visible = false;
+    const square = new BufferGeometry();
+    square.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+    square.setIndex([0, 1, 2, 0, 2, 3]);
+    const { uRadius, uTime, uHot, uCool } = material.uniforms;
+    this.flare = new Mesh(square, new ShaderMaterial({ vertexShader: FLARE_VERTEX, fragmentShader: FLARE_FRAGMENT, transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uRadius: uRadius!, uTime: uTime!, uHot: uHot!, uCool: uCool! } }));
+    this.flare.frustumCulled = false;
+    this.flare.renderOrder = 7;
+    this.mesh.add(this.flare);
   }
 
   /** `radius` is how far out the burning engines reach, 0 for none; `air` how thick the air is, 1 at the ground. */
@@ -131,8 +169,10 @@ export class Plume {
 
   dispose(): void {
     this.mesh.removeFromParent();
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
+    for (const one of [this.mesh, this.flare]) {
+      one.geometry.dispose();
+      one.material.dispose();
+    }
   }
 }
 

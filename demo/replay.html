@@ -14,7 +14,7 @@
           <uchusen-replay class="rp-stage" id="replay" data-testid="replay" earth-texture="./textures/"></uchusen-replay>
           <div class="rp-bar">
             <kazoku-replay-bar id="replay-bar" data-testid="replay-bar" no-repeat steps="0.5 1 2 5 10" speed="1"></kazoku-replay-bar>
-            <kazoku-choice-buttons id="coast" data-testid="coast"></kazoku-choice-buttons>
+            <kazoku-choice-buttons id="coast" data-testid="coast" no-label></kazoku-choice-buttons>
           </div>
           <div class="chips rp-events" id="events" data-testid="events" role="group" aria-label="Go to" data-say-label="rpEvents"></div>
         </div>
@@ -28,7 +28,7 @@
           <p id="about" data-testid="about" aria-live="polite"></p>
           <kazoku-choice-buttons id="follow" data-testid="follow"></kazoku-choice-buttons>
           <kazoku-choice-buttons id="camera" data-testid="camera"></kazoku-choice-buttons>
-          <kazoku-view-controls id="view-bar" data-testid="view-bar" for="replay" controls="basic" zoom-min="0.4" zoom-max="6"></kazoku-view-controls>
+          <kazoku-view-controls id="view-bar" data-testid="view-bar" for="replay" zoom-min="0.4" zoom-max="6"></kazoku-view-controls>
           <p class="rp-note" data-say="rpNote">Where the craft was is worked out from the heights and speeds shown on the webcasts. The label over the picture says what each moment rests on.</p>
         </div>
       </section>

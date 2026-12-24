@@ -144,6 +144,7 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
 for (const [name, value] of [["flight", address.get("flight")], ["follow", address.get("follow")], ["camera", address.get("camera")], ["speed", address.get("speed")], ["coast", address.get("coast")]] as const) if (value) replay.setAttribute(name, value);
 choices.flight.value = replay.flight;
 bar.setAttribute("speed", String(replay.speed));
-bindStage(replay, ({ yaw, tilt, zoom }) => replay.look({ yaw: yaw ?? 0, tilt: tilt ?? 0, zoom: zoom ?? 1 }), { theme: "dark" });
+// the bar stands beside the picture, not on it, so it takes the page's colour and not the picture's
+bindStage(replay, ({ yaw, tilt, zoom }) => replay.look({ yaw: yaw ?? 0, tilt: tilt ?? 0, zoom: zoom ?? 1 })).style.setProperty("--kazoku-surface", "var(--surface)");
 speak();
 document.addEventListener("kazoku-languagechange", () => queueMicrotask(speak));

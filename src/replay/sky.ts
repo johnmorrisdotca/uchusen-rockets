@@ -164,7 +164,7 @@ void main() {
     vec3 half_ = normalize(uSun - round);
     float glint = pow(max(dot(half_, up), 0.0), mix(90.0, 260.0, smoothstep(0.0, 40.0, ground)));
     vec3 lit = base * (sun * max(high, 0.0) + sky) / 3.14159;
-    lit = mix(lit, base * 0.55 * (sun * max(high, 0.0) + sky) / 3.14159 + min(mirror, 0.4) * uLight * vec3(0.045, 0.085, 0.15) * smoothstep(-0.1, 0.25, high) + sun * glint * (0.25 + 3.0 * mirror) * step(0.0, high), bare);
+    lit = mix(lit, base * 0.55 * (sun * max(high, 0.0) + sky) / 3.14159 + min(mirror, 0.4) * uLight * vec3(0.045, 0.085, 0.15) * smoothstep(-0.1, 0.25, high) + sun * glint * (0.25 + 3.0 * mirror) * mix(1.0, 0.3, smoothstep(1500.0, 9000.0, ground)) * step(0.0, high), bare);
     lit = mix(lit, vec3(0.86) * (sun * max(high * 0.85 + 0.1, 0.0) + sky * 1.4) / 3.14159, cloud);
     float night = 1.0 - smoothstep(-0.14, 0.02, high);
     if (uHas.y > 0.5 && night > 0.0) {

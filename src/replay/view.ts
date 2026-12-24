@@ -6,11 +6,10 @@ import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { CraftState, FlightPath, Vehicle } from "../flightpath/types.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import { pixelRatioFor } from "../pixels.ts";
-import type { FlapAngle } from "../pose.ts";
 import { darkness, EARTH_KM, hazeBetween, throughAir } from "./air.ts";
 import { between, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, sideAt, type Sides, sidesOf, type Spot, spotsOf, type Subject, tremble } from "./cameras.ts";
 import { endOf, type Timeline } from "./clock.ts";
-import { drawn, drop, type Mover, painted, Wardrobe } from "./craft.ts";
+import { drawn, drop, type Mover, painted, turnParts, Wardrobe } from "./craft.ts";
 import { Cloud, EntryGlow, Plume } from "./effects.ts";
 import { groundMaps, NEAR_REACH, WIDE_REACH } from "./ground.ts";
 import { add, ease, type Frame, frameAt, heightOf, into, mix, outOf, RAD, sizeOf, sunAt, turned, turnInto, unit } from "./place.ts";
@@ -63,8 +62,6 @@ interface Part {
   plume: Plume;
   pivot: number;
 }
-
-const flapOf = (angle: FlapAngle | undefined, side: 1 | -1): number => (angle === undefined ? 0 : typeof angle === "number" ? angle : angle[side === 1 ? 0 : 1]);
 
 export class ReplayView {
   readonly canvas: HTMLCanvasElement;
@@ -299,7 +296,7 @@ export class ReplayView {
     const side = sideAt(this.sides[follow]!, state.t);
     const away = sizeOf(into(here, this.pad.at));
     const end = endOf(path, follow);
-    const near = camera === "ground" ? ground(this.spots[follow]!, here, subject, reader, Math.max(ease(38, 16, state.t), ease(end - 32, end - 16, state.t))) : camera === "tower" ? fromTower(this.towerEye, this.spots[follow]!, here, subject, reader) : chase(subject, side, away < 3_000 ? 172 : 0, reader, aspect);
+    const near = camera === "ground" ? ground(this.spots[follow]!, here, subject, reader, Math.max(ease(38, 16, state.t), ease(end - 13, end - 7, state.t))) : camera === "tower" ? fromTower(this.towerEye, this.spots[follow]!, here, subject, reader) : chase(subject, side, away < 3_000 ? 172 : 0, reader, aspect);
     const back = drawnBack(rate);
     if (back > 0) return between(near, map(path, follow, line, here, state.t, plain, aspect), back);
     // engines close to the ground and to the camera
@@ -477,11 +474,7 @@ export class ReplayView {
       // while they are joined the stack is one, and its engines are the booster's
       const pivot = joined && craft === "booster" ? path.tracks.stack.pivot : part.pivot;
       part.body.position.y = -pivot;
-      const pose = poseAt(path, craft, state, part.draw.folding);
-      for (const mover of part.movers) {
-        const angle = mover.name === "forward-flaps" ? flapOf(pose.flaps?.fore, mover.side) : mover.name === "aft-flaps" ? flapOf(pose.flaps?.aft, mover.side) : mover.name === "grid-fins" ? (typeof pose.fins === "number" ? pose.fins : (pose.fins?.[part.movers.filter((one) => one.name === "grid-fins").indexOf(mover) % 4] ?? 0)) : 0;
-        mover.node.quaternion.setFromAxisAngle(mover.axis, angle * RAD);
-      }
+      turnParts(part.movers, poseAt(path, craft, state, part.draw.folding));
       const burning = joined && craft === "ship" ? 0 : state.engines;
       const floor = -frameHeight(here, this.pad, state.height);
       const lit = pickBells(part.draw.bells, burning);

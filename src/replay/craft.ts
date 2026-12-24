@@ -4,6 +4,8 @@ import { loadModel } from "../element/modelFile.ts";
 import { dress, noiseTexture, placeSkin, skinOf } from "../element/surface.ts";
 import { MATERIALS, type MaterialName } from "../model/materials.ts";
 import { meshOf, type PartMesh, type Piece } from "../model/pieces.ts";
+import type { FlapAngle, RocketPose } from "../pose.ts";
+import { RAD } from "./place.ts";
 
 const PICTURES = ["map", "roughnessMap", "metalnessMap"] as const;
 
@@ -80,6 +82,27 @@ export interface Mover {
   side: 1 | -1;
   node: Object3D;
   axis: Vector3;
+}
+
+/** Degrees a folded fin lies from where it stands out, and a leg swings from the hull to the ground. */
+const FIN_FOLDED = 85;
+const LEG_DOWN = 106;
+
+/** Turns a craft's moving parts to a pose. The one place that knows how a pose is told to a model. */
+export function turnParts(movers: readonly Mover[], pose: RocketPose): void {
+  const flap = (angle: FlapAngle | undefined, side: 1 | -1): number => (angle === undefined ? 0 : typeof angle === "number" ? angle : angle[side === 1 ? 0 : 1]);
+  let fin = 0;
+  for (const mover of movers) {
+    let angle = 0;
+    if (mover.name === "forward-flaps") angle = flap(pose.flaps?.fore, mover.side);
+    else if (mover.name === "aft-flaps") angle = flap(pose.flaps?.aft, mover.side);
+    else if (mover.name === "legs") angle = LEG_DOWN * (pose.legs ?? 0);
+    else if (mover.name === "grid-fins") {
+      const turn = typeof pose.fins === "number" ? pose.fins : (pose.fins?.[fin++ % 4] ?? 0);
+      angle = pose.finsOut === undefined ? turn : (1 - pose.finsOut) * FIN_FOLDED;
+    }
+    mover.node.quaternion.setFromAxisAngle(mover.axis, angle * RAD);
+  }
 }
 
 export interface Model {

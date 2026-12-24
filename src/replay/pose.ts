@@ -29,7 +29,7 @@ function shipPose(path: FlightPath, state: CraftState): RocketPose {
   // steering, harder where the air is thick
   const trim = 2 + 8 * push(state);
   const fold = ease(flip - 0.6, flip + 2.6, t);
-  const angle = (rest: number, k: number) => mix(out * rest + out * trim * wander(t, k), 82, fold);
+  const angle = (rest: number, k: number) => mix(out * rest + out * trim * wander(t, k), 60, fold);
   return { flaps: { fore: [angle(38, 1), angle(38, 2)], aft: [angle(30, 3), angle(30, 4)] } };
 }
 
