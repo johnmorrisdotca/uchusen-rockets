@@ -361,19 +361,29 @@ The parts add to 17 m, and no source read here says what the other metre is: it 
 
 On the `soyuz-2` the fairing's length is what the whole leaves, here a plain one. The `soyuz-fg` is the form that carried crews: a shroud of 9.2 m with four folded panels and an escape tower of 6.5 m share what its whole leaves, judged from photographs. The waist and the boosters' lean are judged from photographs.
 
-## Drone ships and landing zones
+## Drone ships, recovery ships and landing zones
 
-Each is drawn with a Falcon 9 Block 5 first stage standing on it, legs out, as its own part: `show="deck"` or `show="pad"` leaves it out.
+Each drone ship and pad is drawn with a Falcon 9 Block 5 first stage standing on it, legs out, as its own part (New Glenn's on Jacklyn): `show="deck"` or `show="pad"` leaves it out.
 
 | Variant | Size | In service |
 | --- | --- | --- |
-| `droneship` `ocisly` Of Course I Still Love You | Deck 91.44 by 51.82 m: 300 by 170 feet for the first barge of its kind, and its article says this one is nearly identical | June 2015 |
-| `droneship` `jrti` Just Read the Instructions | No source for this ship; drawn at the same size | 2016-01-17, first use |
-| `droneship` `asog` A Shortfall of Gravitas | No source for this ship; drawn at the same size | 2021-07-09, first sea trials |
-| `landing-zone` `lz-1` Cape Canaveral | 85.95 m across (282 feet) | 2015-12-22, first landing |
-| `landing-zone` `lz-4` Vandenberg | No source; drawn at LZ-1's size | 2018, landings began |
+| `droneship` `ocisly` Of Course I Still Love You | Deck 46 m wide, its corners cut back. Blue thrusters folded up along the sides, containers in many colours | June 2015 |
+| `droneship` `jrti` Just Read the Instructions | Deck 46 m wide, its sides straight. Thrusters in drums, dark generator houses two containers high | 2016-01-17, first use |
+| `droneship` `asog` A Shortfall of Gravitas | Deck 40 m wide by its source's estimate; about 44 m in photographs, and drawn so. All its equipment under one black housing | 2021-07-09, first sea trials |
+| `droneship` `jacklyn` Jacklyn | 115.9 by 45.72 m and 6.706 m deep. White and blue houses at both ends, a wall at the bow against the waves | 2025-11-13, first landing |
+| `recovery-ship` `bob` Bob, `doug` Doug | 85 by 18 m. Twins that tow the drone ships and lift fairings from the sea; Bob's crane is laid towards the bow, Doug's towards the stern | 2021 |
+| `recovery-ship` `shannon` Shannon | 49.85 by 10.97 m. A lifting frame at the stern, a deck for a helicopter, and a Dragon capsule aboard | 2018, with SpaceX |
+| `recovery-ship` `megan` Megan | 52 by 11 m. Shannon's twin | 2016, with SpaceX; retired in 2025 |
+| `china-recovery-ship` `linghangzhe` Linghangzhe | 144 by 50 m. A tall frame over the deck, with wires that catch a stage by its hooks; the frame's height is judged from photographs | 2026-07-10, first catch |
+| `china-recovery-ship` `xingji-guihang` Xingji Guihang | 100 by 42 m and 6.5 m deep. A clear deck between two walls | 2025, delivered |
+| `landing-zone` `lz-1` Cape Canaveral | 85.95 m across. Painted dark, with a white ring at its edge and a yellow one inside | 2015-12-22, first landing; retired in 2025 |
+| `landing-zone` `lz-2` Cape Canaveral | 85.95 m across. No photograph seen shows its paint: plain concrete | 2018-02-06, first landing |
+| `landing-zone` `lz-4` Vandenberg | 91.44 m across, as planned. Pale bare concrete on a low mound, and a road 12.19 m wide | 2018-10-07, first landing |
+| `landing-zone` `lz-40` Cape Canaveral | 85.34 m across in a gravel apron of 121.92 m, as planned. No photograph seen shows its surface: plain concrete | 2026-02-13, first landing |
 
-No name, target mark or logo is drawn: each deck and pad has a plain ring.
+The first three ships are built on barges of one kind, 91.44 by 30.48 m and 6.02 m deep, by their owner's list. What stands on them is measured from photographs against that hull. Jacklyn's houses are measured in the same way; no photograph seen shows its stern, so that is plain.
+
+No name, target mark or logo is drawn: a deck or pad that is painted has plain rings.
 
 ## Launch tower
 

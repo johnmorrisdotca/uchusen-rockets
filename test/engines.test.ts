@@ -99,7 +99,7 @@ test("every variant lights what a source says it has and the drawing shows, and 
   const stacked: Readonly<Record<string, number>> = {
     "saturn-v/saturn-v": 5, "space-shuttle/stack": 5, "space-shuttle/discovery": 3, "sls/block-1": 6, "new-glenn/7x2": 7, "electron/electron": 9, "soyuz/soyuz-2": 20, "falcon-1/falcon-1": 1, "falcon-1/falcon-1e": 1, "lunar-module/lunar-module": 1,
     "falcon-heavy/falcon-heavy": 27, "grasshopper/grasshopper": 1, "starship/v3": 33, "falcon-9/block-5": 9,
-    "droneship/ocisly": 0, "landing-zone/lz-1": 0, "landing-zone/lz-4": 0, "launch-tower/stack": 0, "launch-tower/catch": 0, "starbase/city": 0, "iss/iss": 0, "hubble/hubble": 0, "gemini/gemini": 0, "mercury/friendship-7": 0, "apollo-soyuz/apollo-soyuz": 0, "jupiter-c/jupiter-c": 0, "dragon/dragon-2": 0,
+    "droneship/ocisly": 0, "droneship/jacklyn": 0, "recovery-ship/bob": 0, "recovery-ship/shannon": 0, "china-recovery-ship/linghangzhe": 0, "china-recovery-ship/xingji-guihang": 0, "landing-zone/lz-1": 0, "landing-zone/lz-2": 0, "landing-zone/lz-4": 0, "landing-zone/lz-40": 0, "launch-tower/stack": 0, "launch-tower/catch": 0, "starbase/city": 0, "iss/iss": 0, "hubble/hubble": 0, "gemini/gemini": 0, "mercury/friendship-7": 0, "apollo-soyuz/apollo-soyuz": 0, "jupiter-c/jupiter-c": 0, "dragon/dragon-2": 0,
   };
   for (const [key, count] of Object.entries(stacked)) {
     const [rocket, variant] = key.split("/");
