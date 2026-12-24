@@ -1,7 +1,7 @@
 // The Proton-M from a table of numbers: every length and width is sourced, and the fairing's outline is the planner's guide's drawing. The outer tanks' noses, the open frame and the engines' size are judged from photographs.
 import { PROTON_BREEZE, PROTON_CORE, PROTON_FAIRING } from "../data/proton.ts";
 import { deg } from "../framing.ts";
-import { brace, engineRing, floor, raceway, slantNose, tube } from "./kit.ts";
+import { brace, engineRing, floor, moved, raceway, slantNose, tube } from "./kit.ts";
 import type { Piece, Vec3 } from "./pieces.ts";
 import type { StackBuild } from "./stacks.ts";
 import { merlin } from "./falcon.ts";
@@ -27,7 +27,7 @@ function firstStage(): Piece[] {
     const a = deg(i * 60);
     const [x, z] = [RING * Math.sin(a), RING * Math.cos(a)];
     out.push(tube("steel", TANK_R, foot, shoulder, { at: [x, z], segs: 20, rings: [foot + 0.02, 5.6, 10.4, shoulder] }));
-    out.push(...slantNose("steel", TANK_R, shoulder, 0.1, 19.2, [-x, -z], { segs: 20 }));
+    out.push(...moved(slantNose("steel", TANK_R, shoulder, 0.1, 19.2, [-x, -z], { segs: 20 }), x, z));
     out.push({ kind: "lathe", material: "soot", at: [x, z], segs: 20, under: true, profile: [[0, foot], [TANK_R, foot]] });
   }
   out.push(...engineRing(6, RING, 0, 0.72, 2));
