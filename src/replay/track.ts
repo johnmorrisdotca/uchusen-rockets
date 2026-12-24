@@ -4,6 +4,7 @@ import { starField } from "../element/starField.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { FlightPath, Vehicle } from "../flightpath/types.ts";
 import { EARTH_KM } from "./air.ts";
+import { tracksOf } from "./clock.ts";
 import { frameAt } from "./place.ts";
 
 const LINE_VERTEX = /* glsl */ `
@@ -47,8 +48,9 @@ export class Way {
 
   constructor(path: FlightPath, vehicle: Vehicle, colour: string) {
     const state = emptyState();
-    const track = path.tracks[vehicle];
-    const times = [...(vehicle === "booster" ? [] : path.tracks.stack.t), ...(track && vehicle !== "stack" ? track.t : [])];
+    // the way up is drawn once, with the craft that is followed first
+    const tracks = vehicle === path.crafts[0]?.id ? tracksOf(path, vehicle) : [path.tracks[vehicle]];
+    const times = tracks.flatMap((track, i) => [...(track?.t ?? [])].filter((t) => t < (tracks[i + 1]?.t[0] ?? Number.POSITIVE_INFINITY)));
     const points: number[] = [];
     for (const t of times) {
       craftAt(path, vehicle, t, state);

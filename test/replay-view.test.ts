@@ -4,7 +4,7 @@ import { Box3, type Group, type InstancedMesh, type Mesh, type Object3D, type Pe
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FLIGHT_PATHS, loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, emptyState, type FlightPath } from "../src/flightpath/index.ts";
-import { between, type CameraName, type Reader, type Shot } from "../src/replay/cameras.ts";
+import { between, type CameraName, type Reader, type Shot, UNMOVED } from "../src/replay/cameras.ts";
 import { endOf, flightAt, hurryAt, type Timeline, timelineOf, trackOf, watched } from "../src/replay/clock.ts";
 import type { UchusenReplay } from "../src/replay/element.ts";
 import { HELD } from "../src/replay/pose.ts";
@@ -34,7 +34,7 @@ type Craft = "ship" | "booster";
 type FlightId = (typeof FLIGHT_PATHS)[number]["id"];
 /** The parts of the view that the tests look at. */
 interface Inside {
-  parts: Record<Craft, { group: Group; body: Group; shape: Group; plume: { mesh: Mesh }; flames: { group: Group } }>;
+  parts: Record<Craft, { group: Group; body: Group; shape: Group; plume: { mesh: Mesh }; flames: { group: Group }; shells: { at: number; halves: Group[] } | null }>;
   sky: Sky;
   sun: { color: { r: number; g: number; b: number }; castShadow: boolean };
   blaze: { intensity: number; position: Vector3 };
@@ -80,7 +80,7 @@ async function stage(id: FlightId, options: Partial<ViewOptions> = {}): Promise<
     inside: view as unknown as Inside,
     renderer: renderers.at(-1)!,
     line: (follow) => timelineOf(one.path, follow),
-    at: (t, { follow = crafts(one.path)[0]!, camera = "chase", kept = false, reader = {} } = {}, rate = 0) => view.draw(one.line(follow), t, rate, { follow, camera, kept, reader: { yaw: 0, tilt: 0, zoom: 1, ...reader } }, 1_000 * ++moments),
+    at: (t, { follow = crafts(one.path)[0]!, camera = "chase", kept = false, reader = {} } = {}, rate = 0) => view.draw(one.line(follow), t, rate, { follow, camera, kept, reader: { ...UNMOVED, ...reader } }, 1_000 * ++moments),
     show: async (which) => {
       const entry = FLIGHT_PATHS.find((flight) => flight.id === which)!;
       one.path = watched(await loadFlightPath(which));
@@ -136,8 +136,13 @@ describe.each(FLIGHT_PATHS.map((one) => one.id))("%s", (id) => {
       for (const t of times) {
         for (const camera of ["chase", "ground", "board"] as const) {
           at(t, { follow, camera });
-          const mark = view.marks.find((one) => one.craft === follow);
-          assert.ok(mark, `${camera} at ${t}: the ${follow} is not in the picture`);
+          const mark = view.marks.find((one) => one.craft === follow)!;
+          if (camera === "board") {
+            // on the hull: some of it is in the picture, but not always its middle
+            assert.ok(mark.seen || mark.ends.some((one) => one > 0 && one < 1), `at ${t} the ${follow} looks away from itself`);
+            continue;
+          }
+          assert.ok(mark.seen, `${camera} at ${t}: the ${follow} is not in the picture`);
           assert.ok(mark.x > 0.3 && mark.x < 0.7 && mark.y > 0.1 && mark.y < 0.9, `${camera} at ${t}: the ${follow} is at ${mark.x}, ${mark.y}`);
           if (camera === "chase") assert.ok(mark.tall > 60 && mark.tall < 300, `at ${t} it is ${mark.tall} dots tall of 450`);
         }
@@ -162,7 +167,7 @@ describe.each(FLIGHT_PATHS.map((one) => one.id))("%s", (id) => {
       const whole = line(follow);
       const seen = (t: number, rate = 0) => {
         at(t, { follow }, rate);
-        return view.marks.find((one) => one.craft === follow);
+        return view.marks.find((one) => one.craft === follow && one.seen);
       };
       const same = (a: ReturnType<typeof seen>, b: ReturnType<typeof seen>, what: string) => {
         assert.ok(a && b, what);
@@ -216,6 +221,8 @@ describe.each(FLIGHT_PATHS.map((one) => one.id))("%s", (id) => {
         assert.equal(inside.cloud.mesh.visible, true);
         at(end - 60, { follow });
         assert.equal(uFoam.value.y, 0, "none before it comes");
+      } else if (ending === "orbit") {
+        assert.deepEqual([group.visible, inside.water.visible, uFoam.value.y], [true, false, 0]);
       } else {
         const left = inside.wardrobe.loss.uLeft;
         const shown: number[] = [];
@@ -296,7 +303,7 @@ describe("the light", () => {
     at(130);
     assert.equal(Reflections.made, first + 1);
     // not more than about twice a second
-    const looking = { follow: "ship", camera: "chase", reader: { yaw: 0, tilt: 0, zoom: 1 } } as const;
+    const looking = { follow: "ship", camera: "chase", reader: UNMOVED } as const;
     for (let i = 0; i < 10; i++) view.draw(line("ship"), 140 + i * 20, 1, looking, 1e9 + i * 40);
     assert.equal(Reflections.made, first + 2);
     assert.equal(Reflections.held, 1);
@@ -362,17 +369,24 @@ describe("the pads", () => {
     }
   });
 
-  test("a Falcon 9's upper stage flies on ahead, lights its engine and is gone after a minute and a quarter", async () => {
+  test("a Falcon 9's upper stage flies on ahead, lights its engine and drops the halves of its fairing", async () => {
     const { at, inside, path } = await stage("falcon-9-starlink-2019");
     const { ship, booster } = inside.parts;
     const ahead = [0.5, 5, 10, 30, 60].map((since) => {
       at(path.parted + since);
-      assert.equal(flamesOf(ship), since > 7 ? 1 : 0, `${since} s after`);
+      assert.equal(flamesOf(ship), since > 8 ? 1 : 0, `${since} s after`);
       return placeOf(ship.group).distanceTo(placeOf(booster.group));
     });
     assert.deepEqual(ahead, [...ahead].sort((a, b) => a - b));
-    at(path.parted + 80);
-    assert.equal(ship.group.visible, false);
+    const { at: drops, halves } = ship.shells!;
+    assert.equal(drops, path.events.find((one) => one.id === "fairing")!.t);
+    const apart = (t: number) => {
+      at(t, { follow: "ship" });
+      return halves.map((one) => (one.visible ? placeOf(one).distanceTo(placeOf(ship.body)) : null));
+    };
+    assert.deepEqual(apart(drops - 1), [0, 0]);
+    assert.ok(apart(drops + 3).every((one) => one! > 30 && one! < 60));
+    assert.deepEqual(apart(drops + 40), [null, null]);
   });
 });
 
@@ -422,7 +436,7 @@ describe("the cameras", () => {
 
   test("a stage that lands at sea is watched from the ship", async () => {
     const { at, renderer, inside, path } = await stage("falcon-9-starlink-2019");
-    at(endOf(path, "booster") - 2, { camera: "tower" });
+    at(endOf(path, "booster") - 2, { follow: "booster", camera: "tower" });
     const eye = placeOf(renderer.pictures.at(-1)!.camera).sub(placeOf(inside.afloat!));
     assert.ok(Math.hypot(eye.x, eye.z) < 45 && eye.y > DECK, `${eye.toArray()}`);
   });
@@ -567,7 +581,7 @@ describe("what it holds", () => {
     assert.deepEqual([renderer.held.shapes.size, renderer.held.materials.size, renderer.held.textures.size, Reflections.held], [0, 0, 0, 0]);
     assert.deepEqual([renderer.gone, renderer.lost, page.body.children.length], [true, true, 0], "the context goes back too");
     // a picture asked for just before is not drawn any more
-    view.draw(timelineOf(path, "ship"), 10, 0, { follow: "ship", camera: "chase", reader: { yaw: 0, tilt: 0, zoom: 1 } }, 0);
+    view.draw(timelineOf(path, "ship"), 10, 0, { follow: "ship", camera: "chase", reader: UNMOVED }, 0);
   });
 
   test("what comes after the view is gone is let go", async () => {

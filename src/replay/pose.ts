@@ -34,25 +34,25 @@ function shipPose(path: FlightPath, state: CraftState): RocketPose {
   return { flaps: { fore: [angle(38, 1), angle(38, 2)], aft: [angle(30, 3), angle(30, 4)] } };
 }
 
-function boosterPose(path: FlightPath, state: CraftState, folding: boolean): RocketPose {
+function boosterPose(path: FlightPath, craft: Vehicle, state: CraftState, folding: boolean): RocketPose {
   const { t } = state;
   if (state.phase === "joined" || state.phase === "waiting") return folding ? { fins: 0, finsOut: 0, legs: 0 } : { fins: 0 };
-  const track = path.tracks.booster;
+  const track = path.tracks[craft];
   const end = track ? track.t[track.t.length - 1]! : path.end;
   const force = push(state) * ease(-20, -200, state.climb);
   const fins = [1, 2, 3, 4].map((k) => (2 + 12 * force) * force * wander(t * 0.9, k));
   if (!folding) return { fins };
-  return { fins, finsOut: ease(path.parted + 12, path.parted + 24, t), legs: track?.ending === "landed" ? ease(end - 7, end - 3.5, t) : 0 };
+  return { fins, finsOut: ease((track?.t[0] ?? path.parted) + 12, (track?.t[0] ?? path.parted) + 24, t), legs: track?.ending === "landed" ? ease(end - 7, end - 3.5, t) : 0 };
 }
 
-/** The pose of the booster or the ship. `folding` is for a first stage whose fins and legs lie along the hull until they are needed. */
-export const poseAt = (path: FlightPath, craft: Exclude<Vehicle, "stack">, state: CraftState, folding: boolean): RocketPose => (craft === "ship" ? shipPose(path, state) : boosterPose(path, state, folding));
+/** The pose of a craft: flaps on a Starship's ship, and fins and legs on the others. `folding` is for a first stage whose fins and legs lie along the hull until they are needed. */
+export const poseAt = (path: FlightPath, craft: Vehicle, state: CraftState, folding: boolean): RocketPose => (craft === "ship" ? shipPose(path, state) : boosterPose(path, craft, state, folding));
 
 /** How far the tower's arms have closed, 0 to 1: shut on a caught craft over its last seconds, and wide again while nothing hangs in them. */
 export function armsAt(path: FlightPath, t: number): number {
   let closed = 0;
-  for (const craft of ["booster", "ship"] as const) {
-    const track = path.tracks[craft];
+  for (const { id } of path.crafts) {
+    const track = path.tracks[id];
     if (track?.ending !== "caught") continue;
     const end = track.t[track.t.length - 1]!;
     closed = Math.max(closed, ease(end - 7.5, end - 1.2, t) * (1 - ease(end + HELD, end + HELD + 20, t)));

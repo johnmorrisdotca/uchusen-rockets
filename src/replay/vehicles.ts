@@ -15,6 +15,8 @@ export interface CraftDraw {
   folding: boolean;
   /** The hull's outline as [radius, height], for the glow of an entry. */
   hull: readonly (readonly [number, number])[];
+  /** Two shells that drop away at one of its events, and how high the craft is without them. */
+  sheds?: { event: string; pieces: readonly [readonly Piece[], readonly Piece[]]; height: number };
   /** A place on the hull for a camera, and what it looks at, in the craft's own metres. */
   board: readonly [from: readonly [number, number, number], to: readonly [number, number, number]];
 }
@@ -23,12 +25,17 @@ export interface Rocket {
   booster: CraftDraw;
   /** The ship, or the upper stage with what it carries. */
   ship: CraftDraw;
+  /** The shapes of further craft, by their ids. One that is not here is drawn as the booster. */
+  others?: Readonly<Record<string, CraftDraw>>;
   /** How far the ship's height 0 is over the booster's while they are one. */
   mate: number;
   /** What it stands on before it leaves: Starbase's tower and mount, or a plain stand. */
   pad: "tower" | "stand";
   flame: "methane" | "kerosene";
 }
+
+/** The shape a craft of the flight is drawn with. */
+export const drawOf = (rocket: Rocket, craft: string): CraftDraw => rocket.others?.[craft] ?? (craft === "ship" ? rocket.ship : rocket.booster);
 
 const FILES: Readonly<Record<string, readonly [booster: string, ship: string]>> = {
   v1: ["starship-v1-booster", "starship-v1-flight1-ship"],
@@ -75,13 +82,15 @@ async function falcon(variant: string): Promise<Rocket> {
   const booster = falconFirstStage(variant);
   // the upper stage's nozzle stands down inside the first stage's top: its height 0 is where its tank begins
   const body = second.height - second.joint;
-  const ship = [...shifted(falconSecondStage(variant), 0, -second.joint, 0), ...shifted(falconFairing(variant), 0, body, 0)];
+  const [shell, ...floor] = shifted(falconFairing(variant), 0, body, 0).filter((one) => one.kind === "lathe");
+  const ship = [...shifted(falconSecondStage(variant), 0, -second.joint, 0), ...floor];
+  const half = (from: number): Piece[] => [{ ...shell!, arc: () => [from, from + Math.PI] }];
   const r = first.radius;
   return {
     flame: "kerosene",
     mate: first.height,
     pad: "stand",
     booster: { pieces: booster, file: `falcon-9-${variant}-first-stage.glb`, height: first.height, radius: r, bells: bellsOf(booster), tiled: false, folding: true, hull: [[r, 0], [r, first.height]], board: [[-r - 1.15, first.height - 1.6, 1.5], [-r - 0.35, 0, 0.35]] },
-    ship: { pieces: ship, file: null, height: body + fairing.height, radius: r, bells: bellsOf(ship), tiled: false, folding: false, hull: [[r, 0], [r, body]], board: [[-r - 0.6, body - 1, 0.8], [-r, -second.joint, 0.2]] },
+    ship: { pieces: ship, file: null, height: body + fairing.height, radius: r, bells: bellsOf(ship), tiled: false, folding: false, sheds: { event: "fairing", pieces: [half(-Math.PI / 2), half(Math.PI / 2)], height: body }, hull: [[r, 0], [r, body]], board: [[-r - 0.6, body - 1, 0.8], [-r, -second.joint, 0.2]] },
   };
 }
