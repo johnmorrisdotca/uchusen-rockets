@@ -81,6 +81,7 @@ import { TIANZHOU_VARIANTS } from "./data/tianzhou.ts";
 import { X_37B_VARIANTS } from "./data/x37b.ts";
 import { BURAN_VARIANTS, ENERGIA_BURAN } from "./data/buran.ts";
 import { SURVEYOR_VARIANTS } from "./data/surveyor.ts";
+import { LUNA_9_VARIANTS } from "./data/luna9.ts";
 import { VANGUARD_VARIANTS } from "./data/vanguard.ts";
 import { SPUTNIK_VARIANTS } from "./data/sputnik.ts";
 import { HUBBLE_VARIANTS } from "./data/hubble.ts";
@@ -181,7 +182,7 @@ export interface PlannedRocket {
 }
 
 /** Craft that fly in space: seen from any side, from straight above or below. Everything else stands on the ground or the sea, and keeps the ground in view. */
-const IN_SPACE = new Set(["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "roman", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "explorer-1", "vanguard-1", "skylab", "mir", "sputnik-1", "tiangong-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "shenzhou", "tianzhou", "x-37b", "buran", "surveyor"]);
+const IN_SPACE = new Set(["dragon", "lunar-module", "apollo-soyuz", "gemini", "mercury", "iss", "hubble", "tiangong", "roadster", "voyager", "juno", "jwst", "roman", "parker-solar-probe", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "explorer-1", "vanguard-1", "skylab", "mir", "sputnik-1", "tiangong-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "shenzhou", "tianzhou", "x-37b", "buran", "surveyor", "luna-9"]);
 
 /**
  * Whether a craft flies in space: the same ones that may be seen from straight above or below, including the fleet. A rocket or a place on the ground does not. On the compare page one of these stands on a marked plinth, so it is not read as a rocket on a pad.
@@ -299,6 +300,7 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   "x-37b": { id: "x-37b", name: "X-37B", status: "built", ...MADE_BY["x-37b"], variants: X_37B_VARIANTS, defaultVariant: "x-37b" },
   buran: { id: "buran", name: "Buran", status: "built", ...MADE_BY.buran, variants: BURAN_VARIANTS, defaultVariant: "buran" },
   surveyor: { id: "surveyor", name: "Surveyor", status: "built", ...MADE_BY.surveyor, variants: SURVEYOR_VARIANTS, defaultVariant: "surveyor" },
+  "luna-9": { id: "luna-9", name: "Luna 9", status: "built", ...MADE_BY["luna-9"], variants: LUNA_9_VARIANTS, defaultVariant: "luna-9" },
   "sputnik-1": { id: "sputnik-1", name: "Sputnik 1", status: "built", ...MADE_BY["sputnik-1"], variants: SPUTNIK_VARIANTS, defaultVariant: "sputnik-1" },
   droneship: { id: "droneship", name: "Drone ships", status: "built", ...MADE_BY["droneship"], variants: DRONESHIP_VARIANTS, defaultVariant: "ocisly" },
   "recovery-ship": { id: "recovery-ship", name: "Recovery ships", status: "built", ...MADE_BY["recovery-ship"], variants: RECOVERY_SHIP_VARIANTS, defaultVariant: "bob" },

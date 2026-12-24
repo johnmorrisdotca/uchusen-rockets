@@ -7,6 +7,7 @@ import { ROCKETS, variantOf } from "../src/index.ts";
 const LANDERS: readonly [keyof typeof ROCKETS, number | null, number | null, number, number, string][] = [
   // id, height, width, breadth of the drawing, its top, maker
   ["surveyor", 3.05, 4.27, 3.96, 3.05, "nasa"],
+  ["luna-9", 1.12, 1.6, 1.15, 1.12, "ussr"],
 ];
 
 for (const [id, height, width, breadth, top, maker] of LANDERS) {
@@ -24,3 +25,12 @@ for (const [id, height, width, breadth, top, maker] of LANDERS) {
     assert.ok(built.svg({ look: "line" }).startsWith("<svg"));
   });
 }
+
+test("Luna 9: the whole craft stands as tall as its source says, and the page gives no width", () => {
+  const facts = variantOf("luna-9", "flight")?.facts;
+  assert.equal(facts?.height.value, 2.7);
+  assert.equal(facts?.diameter.value, null);
+  const built = build({ rocket: "luna-9", variant: "flight" });
+  assert.ok(Math.abs(built.boundsOf("together").max[1] - 2.7) < 0.03);
+  assert.equal(built.parts[0]?.record.painted?.file, "luna-9-flight-craft.glb");
+});

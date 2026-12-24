@@ -318,6 +318,10 @@ export const SOURCES = {
   "nssdca-surveyor-3": { title: "Surveyor 3, 1967-035A", publisher: "NASA Space Science Data Coordinated Archive", url: "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1967-035A", date: "2026-12-24", read: "direct" },
   "si-surveyor": { title: "Lunar Lander, Surveyor (A19700294000; its size, read in a search result)", publisher: "Smithsonian National Air and Space Museum", url: "https://www.si.edu/object/lunar-lander-surveyor:nasm_A19700294000", date: "2026-12-24", read: "search" },
   "hughes-surveyor-a21a": { title: "Surveyor Spacecraft A-21A Model Description (NTRS 19670029911, the general arrangement drawing)", publisher: "Hughes Aircraft Company, for NASA's Jet Propulsion Laboratory", url: "https://ntrs.nasa.gov/citations/19670029911", date: "1964", read: "direct" },
+  "nssdca-luna-9": { title: "Luna 9, 1966-006A (the archived page of 2024-12-19)", publisher: "NASA Space Science Data Coordinated Archive", url: "https://web.archive.org/web/20241219084752/https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1966-006A", date: "2026-12-24", read: "direct" },
+  "rostec-luna-9": { title: "«Луна-9»: полет в неизвестность (Luna 9: a flight into the unknown; the archived page of 2022-05-14)", publisher: "Rostec", url: "https://web.archive.org/web/20220514182623/https://rostec.ru/news/4515443/", date: "2026-12-24", read: "direct" },
+  "russianspaceweb-luna-9": { title: "Soviet probe makes world's first soft landing on the Moon", publisher: "RussianSpaceWeb.com (Anatoly Zak)", url: "https://www.russianspaceweb.com/luna9.html", date: "2026-12-24", read: "direct" },
+  "nasa-luna-9-photographs": { title: "Analysis of Luna 9 Photography (NTRS 19680007369, figures 1 to 3)", publisher: "Lockheed Electronics Company, for NASA's Manned Spacecraft Center", url: "https://ntrs.nasa.gov/citations/19680007369", date: "1968", read: "direct" },
 } as const satisfies Record<string, Source>;
 
 /**
