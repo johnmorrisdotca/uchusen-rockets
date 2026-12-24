@@ -1,7 +1,8 @@
 // Shapes that the robot landers' painted models share: boxes with leaning sides, boards that face any way, and foil that is not quite flat.
 import { facingFrame } from "../../src/model/landerkit.ts";
 import { pointOf } from "../../src/model/pieces.ts";
-import { chance, type Finish, type Part, shade, type V3 } from "./kit.ts";
+import { cross, unit } from "./craft.ts";
+import { along, chance, type Finish, linear, type Part, shade, type V3 } from "./kit.ts";
 
 export const between = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
@@ -75,5 +76,67 @@ export function footpad(part: Part, [x, z]: readonly [number, number], y: number
 
 /** Zigzag bracing from one rod to another and back, each rod given by its two ends. */
 export function lattice(part: Part, finish: Finish, a: readonly [V3, V3], b: readonly [V3, V3], cells: number, r: number, colour: string, sides = 4): void {
-  part.pipe(finish, Array.from({ length: cells + 1 }, (_, i) => between(...(i % 2 ? a : b), i / cells)), r, colour, sides);
+  strut(part, finish, Array.from({ length: cells + 1 }, (_, i) => between(...(i % 2 ? a : b), i / cells)), r, colour, sides);
+}
+
+/** A thin rod or hoop: a pipe whose bends share their corners and whose ends are left open, for the many struts whose ends lie inside something. */
+export function strut(part: Part, finish: Finish, points: readonly V3[], r: number, colour: string, sides = 6, r1 = r): void {
+  const c = linear(colour);
+  const last = points.length - 1;
+  const way = (i: number) => unit(along(points[i + 1], points[i], -1));
+  const loop = Math.hypot(...along(points[last], points[0], -1)) < 1e-6;
+  let v: V3 = [0, 0, 0];
+  const rings = points.map((point, i) => {
+    const t = unit(along(way(i ? i - 1 : loop ? last - 1 : 0), way(i < last ? i : loop ? 0 : last - 1), 1));
+    const from: V3 = i ? v : Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    v = unit(along(from, t, -(from[0] * t[0] + from[1] * t[1] + from[2] * t[2])));
+    const w = cross(t, v);
+    return Array.from({ length: sides }, (_, k) => {
+      const a = (k / sides) * 2 * Math.PI;
+      const n = along(along([0, 0, 0], v, Math.cos(a)), w, Math.sin(a));
+      return { p: along(point, n, r + ((r1 - r) * i) / last), n, c };
+    });
+  });
+  for (let i = 0; i < last; i++)
+    for (let k = 0; k < sides; k++) {
+      const m = (k + 1) % sides;
+      part.tri(finish, rings[i][k], rings[i][m], rings[i + 1][m]);
+      part.tri(finish, rings[i][k], rings[i + 1][m], rings[i + 1][k]);
+    }
+}
+
+/** A small thruster: a cone that opens along `out`, with a dark mouth. */
+export function jet(part: Part, at: V3, out: V3, r: number, long: number, colour = "#8d9096", finish: Finish = "engine-metal"): void {
+  const way = unit(out);
+  strut(part, finish, [at, along(at, way, long)], r * 0.45, colour, 7, r);
+  part.disc("soot", along(at, way, long - 0.004), way, r * 0.98, "#141416", { sides: 7 });
+}
+
+/** An engine bell that hangs from `top` to `exit`: its outside, its dark inside and a short neck above. */
+export function nozzle(part: Part, [x, z]: readonly [number, number], exit: number, r: number, top: number, colour: string, segs = 16): void {
+  const throat = exit + (top - exit) * 0.7;
+  const wall = [0, 0.25, 0.55, 1].map((t): [number, number] => [r * (0.3 + 0.7 * (1 - t) ** 0.68), exit + (throat - exit) * t]);
+  part.turn("bell", { at: [x, z], segs, profile: [...wall, [r * 0.4, throat + 0.01], [r * 0.4, top]], colour });
+  part.turn("bell", { at: [x, z], segs, profile: [[0.001, throat], ...wall.map(([w, y]): [number, number] => [w * 0.97, y]).reverse()], colour: "#241f1d", tone: (_, y) => 1.25 - (0.9 * (y - exit)) / (throat - exit) });
+}
+
+/** A round dish open along `facing`, its rim `deep` metres in front of its middle. */
+export function dish(part: Part, finish: Finish, centre: V3, facing: V3, r: number, deep: number, colour: string, back = colour, segs = 16): void {
+  const n = unit(facing);
+  const u = unit(cross(n, Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
+  const v = cross(n, u);
+  for (const face of [1, -1]) {
+    const c = linear(face > 0 ? colour : back);
+    const at = (t: number, i: number) => {
+      const a = (i * 2 * Math.PI) / segs;
+      const way = along(along([0, 0, 0], u, Math.cos(a)), v, Math.sin(a));
+      const lean = (2 * deep * t) / r;
+      return { p: along(along(centre, way, r * t), n, deep * t * t + face * 0.003), n: unit(along(along([0, 0, 0], n, face), way, -face * lean)), c };
+    };
+    for (let i = 0; i < segs; i++) {
+      part.tri(finish, at(0, 0), at(0.55, i), at(0.55, (i + 1) % segs));
+      part.tri(finish, at(0.55, i), at(1, i), at(1, (i + 1) % segs));
+      part.tri(finish, at(0.55, i), at(1, (i + 1) % segs), at(0.55, (i + 1) % segs));
+    }
+  }
 }

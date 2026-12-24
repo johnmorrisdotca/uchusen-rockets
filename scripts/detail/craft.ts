@@ -200,7 +200,7 @@ export function skin(part: Part, rows: readonly (readonly V3[])[], inside: (row:
 }
 
 /** Cloth over a hull: a plain finish whose light is broken by soft folds. */
-export function blanket(part: Part, finish: Finish, hull: Hull, colour: (az: number, y: number) => string, segs: number, step: number, fold: number, seed: number): void {
+export function blanket(part: Part, finish: Finish, hull: Hull, colour: (az: number, y: number) => string, segs: number, step: number, fold: number, seed: number, [x, z]: readonly [number, number] = [0, 0]): void {
   const heights = hull.flatMap(([, y], i) => {
     const next = hull[i + 1]?.[1];
     const count = next === undefined ? 1 : Math.max(1, Math.round((next - y) / step));
@@ -209,7 +209,7 @@ export function blanket(part: Part, finish: Finish, hull: Hull, colour: (az: num
   const corner = (i: number, j: number, c: V3) => {
     const at = (k: number) => chance(i % segs, j, seed + k) - 0.5;
     const { p, n } = onHull(hull, (i * 360) / segs, heights[j]);
-    return { p, n: unit(along(along(n, polar(1, 0, (i * 360) / segs + 90), at(0) * fold), [0, 1, 0], at(1) * fold)), c };
+    return { p: [p[0] + x, p[1], p[2] + z] as V3, n: unit(along(along(n, polar(1, 0, (i * 360) / segs + 90), at(0) * fold), [0, 1, 0], at(1) * fold)), c };
   };
   for (let j = 0; j + 1 < heights.length; j++)
     for (let i = 0; i < segs; i++) {
