@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Added Jacklyn, New Glenn's landing barge, with a landed first stage on its deck. ニューグレンの着陸用の船 Jacklyn を追加しました。甲板に、着陸した第1段が立っています。
+- Added four recovery ships: Bob and Doug, which tow the drone ships and lift fairings from the sea, and Shannon and Megan, each with a Dragon on its stern. 回収船を4隻追加しました。Bob と Doug は、ドローン船を引き、海に落ちたフェアリングを引き上げます。Shannon と Megan は、船尾に Dragon を載せています。
+- Added two of China's recovery ships: Linghangzhe, which catches a stage on wires, and Xingji Guihang. 中国の回収船を2隻追加しました。ワイヤーでロケットの段を受け止める Linghangzhe と、Xingji Guihang です。
+- Added Landing Zone 2 and Landing Zone 40. Landing Zones 1 and 4 are redrawn, each as wide as its source says and with its own ground and burn marks. 着陸地点の Landing Zone 2 と Landing Zone 40 を追加しました。Landing Zone 1 と 4 は描き直しました。パッドの幅は出典どおりで、まわりの地面と焼け跡も、それぞれ違います。
+- The three drone ships are no longer alike: each has its own deck, walls, equipment and thrusters, with worn paint and a rusty hull. 3隻のドローン船を、別々の姿にしました。甲板、壁、機器、スラスターが船ごとに違い、塗装は傷み、船体にはさびがあります。
+- In the flight view, the drone ship sits deeper in the sea and Falcon 9 lands with its feet on the deck. The round launch pad is burnt concrete in a gravel apron. 飛行の画面で、ドローン船がより深く海に浮かび、ファルコン9は甲板に脚をつけて着陸します。丸い発射台は、焼け跡のあるコンクリートになり、まわりに砂利を敷きました。
+- Fixed: the Japanese label of a landing pad said "launch pad". 修正：着陸パッドの日本語の表示が「発射台」になっていました。
+
 ## [0.46.0] - 2026-12-24
 
 - Watch a real flight: a new page and the `<uchusen-replay>` element show Starship's 16 test flights and a Falcon 9 landing in 3D, from the launch to the landing. 実際の飛行を見られるようになりました。新しいページと `<uchusen-replay>` 要素で、スターシップの16回の試験飛行とファルコン9の着陸を、打ち上げから着陸まで3Dで表示します。
