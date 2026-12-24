@@ -63,6 +63,7 @@ const HULLS: readonly { rocket: string; id: string; paint: readonly string[]; up
   { rocket: "recovery-ship", id: "youll-thank-me-later", paint: ["hull-ink", "ship-red"], upTo: [7.5, 7.5], past: [0.9, 0.1], why: "the fenders at her stern and the lamp at her bow" },
   { rocket: "china-recovery-ship", id: "linghangzhe", paint: ["ship-red", "ship-blue", "hull-orange-red"], upTo: [8.8, 8.8], past: [2.9, 0.9], why: "the towing frames and the arm's carriage" },
   { rocket: "china-recovery-ship", id: "xingji-guihang", paint: ["ship-red", "house-white"], upTo: [6.5, 2], past: [0.2, 0.3], why: "the fenders" },
+  { rocket: "china-recovery-ship", id: "tianju", paint: ["ship-red", "house-white", "hull-indigo"], upTo: [9.6, 5], past: [1.5, 14.5], why: "the anchors' covers, the deck and the walkways from the bridge" },
 ];
 
 describe("the hulls", () => {
@@ -89,6 +90,12 @@ describe("the hulls", () => {
       const floor = facesOf(craft(rocket, id), "deck").filter(({ material }) => material === deck).flatMap(({ corners }) => corners.map(([, y]) => y));
       assert.ok(floor.length && Math.max(...floor) >= depth && Math.max(...floor) < depth + 0.15, `${id}'s deck is at ${Math.max(...floor)} m, over a hull ${depth} m deep`);
     }
+  });
+
+  test("Tianju's landing deck is as wide as its source says, at the hull's sourced depth", () => {
+    const sizes = variantOf("china-recovery-ship", "tianju")!.facts.sizes!;
+    const floor = facesOf(craft("china-recovery-ship", "tianju"), "deck").filter(({ material, corners }) => material === "deck-plum" && corners.every(([, y]) => Math.abs(y - sizes["Hull depth"]!.value!) < 0.001));
+    assert.ok(Math.abs(span(floor, 2) - sizes["Deck width"]!.value!) < 0.1, `its deck is ${span(floor, 2)} m wide`);
   });
 
   test("twins share a hull, and only what their notes name sets them apart", () => {

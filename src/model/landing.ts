@@ -15,6 +15,7 @@ import { NEUTRON_LANDED, neutronLanded } from "./neutron.ts";
 import { NET_SHIPS, netShip } from "./netship.ts";
 import { newGlennLanded, NEW_GLENN_FIRST, NEW_GLENN_FOOT, NEW_GLENN_LIFT } from "./newglenn.ts";
 import { shifted } from "./fleet/solids.ts";
+import { TIANJU, tianju } from "./tianju.ts";
 import type { Frame, Piece, Plate } from "./pieces.ts";
 import type { StackBuild, StackPart } from "./stacks.ts";
 
@@ -99,4 +100,5 @@ export const RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [
 export const CHINA_RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [
   { rocket: "china-recovery-ship", variant: "linghangzhe", drawnFrom: HELPER_FROM, parts: [shipPart(LINGHANGZHE.top, LINGHANGZHE.length, linghangzhe)] },
   { rocket: "china-recovery-ship", variant: "xingji-guihang", drawnFrom: HELPER_FROM, parts: [shipPart(XINGJI.top, XINGJI.length, xingjiGuihang)] },
+  { rocket: "china-recovery-ship", variant: "tianju", drawnFrom: `${HELPER_FROM} Its stern was not finished in the one photograph of it, and is drawn plain.`, parts: [shipPart(TIANJU.top, TIANJU.length, tianju)] },
 ];

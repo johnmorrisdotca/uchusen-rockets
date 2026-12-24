@@ -33,21 +33,43 @@ export interface Hull {
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** A ship's hull as one skin: from the keel up the side, over the bulwark and across the deck. The bow is fine at the water and full at the rail. */
-export function hull(h: Hull): Piece[] {
-  const [aft, fore] = [-h.length / 2, h.length / 2];
-  const [half, high] = [h.beam / 2, h.top(fore)];
-  const [under, upper] = h.paint ?? ["hull-navy", "house-white"];
+/** Where the bow's edge is at a height, and half the hull's width at a place along the ship and a height. `fore` is the tip of the bow and `high` its top. */
+export function bow(h: Pick<Hull, "length" | "beam" | "round" | "rake" | "bluff">, fore: number, high: number): { stem: (y: number) => number; wide: (x: number, y: number) => number } {
   const stem = (y: number) => fore - h.rake * (1 - Math.min(1, y / high)) ** 1.25;
   const wide = (x: number, y: number) => {
     const up = Math.min(1, Math.max(0, (y - 1) / (high - 1)));
     const from = mix(h.round - h.length * 0.1, h.round, up);
     const t = Math.min(1, Math.max(0, (x - from) / (stem(y) - from)));
-    return half * (1 - t ** (h.bluff ? 2.2 : mix(1.7, 2.3, up))) ** (h.bluff ? 0.5 : mix(1, 0.55, up));
+    return (h.beam / 2) * (1 - t ** (h.bluff ? 2.2 : mix(1.7, 2.3, up))) ** (h.bluff ? 0.5 : mix(1, 0.55, up));
   };
+  return { stem, wide };
+}
+
+/** Skins in several paints, made of four-cornered faces. `outline` and `thickness` are the box that they fill. */
+export function skins(outline: readonly Point[], thickness: number): { face: (material: MaterialName, a: Vec3, b: Vec3, c: Vec3, d: Vec3) => void; pieces: () => Plate[] } {
+  const all = new Map<MaterialName, [Vec3, Vec3, Vec3][]>();
+  return {
+    face: (material, a, b, c, d) => {
+      const list = all.get(material) ?? [];
+      all.set(material, list);
+      for (const [p, q, r] of [[a, b, c], [a, c, d]] as const) {
+        if (Math.hypot(...[0, 1, 2].map((k) => { const [i, j] = [(k + 1) % 3, (k + 2) % 3]; return (q[i] - p[i]) * (r[j] - p[j]) - (q[j] - p[j]) * (r[i] - p[i]); })) > 1e-6) list.push([p, q, r]);
+      }
+    },
+    pieces: () => [...all].map(([material, facets]): Plate => ({ kind: "plate", material, frame: SPACE, outline, thickness, sheet: true, plain: true, only: "mesh", facets })),
+  };
+}
+export const over = ([x, y, z]: Vec3): Vec3 => [x, y, -z];
+
+/** A ship's hull as one skin: from the keel up the side, over the bulwark and across the deck. The bow is fine at the water and full at the rail. */
+export function hull(h: Hull): Piece[] {
+  const [aft, fore] = [-h.length / 2, h.length / 2];
+  const high = h.top(fore);
+  const [under, upper] = h.paint ?? ["hull-navy", "house-white"];
+  const { stem, wide } = bow(h, fore, high);
   const even = Array.from({ length: 7 }, (_, i) => aft + ((h.round - h.length * 0.1 - aft) * i) / 6);
-  const bow = Array.from({ length: 18 }, (_, i) => mix(h.round - h.length * 0.1, fore, Math.sin(((i + 1) / 18) * (Math.PI / 2))));
-  const stations = [...even, ...bow, ...h.breaks].sort((a, b) => a - b);
+  const front = Array.from({ length: 18 }, (_, i) => mix(h.round - h.length * 0.1, fore, Math.sin(((i + 1) / 18) * (Math.PI / 2))));
+  const stations = [...even, ...front, ...h.breaks].sort((a, b) => a - b);
   // the flat of the bottom rises to the stern
   const floor = (x: number) => Math.max(0, (aft + h.length * 0.2 - x) / (h.length * 0.2)) * h.deck * 0.45;
   const column = (x: number): Vec3[] => {
@@ -62,15 +84,7 @@ export function hull(h: Hull): Piece[] {
     return [[keel[0], low, 0], [keel[0], low, keel[2] * 0.86], at(low + 0.9), at(Math.max(h.boot?.[1] ?? h.band * 0.7, low + 1)), at(band), at(mix(band, top, 0.5)), at(top), at(top, 0.22), [at(h.deck, 0.22)[0], h.deck, at(h.deck, 0.22)[2]], [at(h.deck, 0.22)[0], h.deck, 0]];
   };
   const columns = stations.map(column);
-  const skins = new Map<MaterialName, [Vec3, Vec3, Vec3][]>();
-  const face = (material: MaterialName, a: Vec3, b: Vec3, c: Vec3, d: Vec3) => {
-    const list = skins.get(material) ?? [];
-    skins.set(material, list);
-    for (const [p, q, r] of [[a, b, c], [a, c, d]] as const) {
-      if (Math.hypot(...[0, 1, 2].map((k) => { const [i, j] = [(k + 1) % 3, (k + 2) % 3]; return (q[i] - p[i]) * (r[j] - p[j]) - (q[j] - p[j]) * (r[i] - p[i]); })) > 1e-6) list.push([p, q, r]);
-    }
-  };
-  const over = ([x, y, z]: Vec3): Vec3 => [x, y, -z];
+  const { face, pieces } = skins([[aft, 0], [stem(0), 0], [fore, high], [aft, h.top(aft)]], h.beam);
   const paint = (row: number): MaterialName => (h.boot && row < 3 ? h.boot[0] : row < 4 || row === 8 ? under : upper);
   for (let i = 0; i + 1 < columns.length; i++)
     for (let row = 0; row < 9; row++) {
@@ -81,8 +95,7 @@ export function hull(h: Hull): Piece[] {
   for (let row = 0; row < 8; row++) if (row !== 6 && row !== 7) face(paint(row), columns[0][row], columns[0][row + 1], over(columns[0][row + 1]), over(columns[0][row]));
   face(upper, columns[0][6], columns[0][7], over(columns[0][7]), over(columns[0][6]));
   face(upper, columns[0][8], over(columns[0][8]), over(columns[0][7]), columns[0][7]);
-  const box: Point[] = [[aft, 0], [stem(0), 0], [fore, high], [aft, h.top(aft)]];
-  const out: Piece[] = [...skins].map(([material, facets]): Plate => ({ kind: "plate", material, frame: SPACE, outline: box, thickness: h.beam, sheet: true, plain: true, only: "mesh", facets }));
+  const out: Piece[] = pieces();
   // the drawing's own hull: two flat outlines
   const plan = (y: number): Point[] => {
     const side = stations.filter((x, i) => i % 2 === 0 || x === aft).map((x): Point => [Math.min(x, stem(y)), wide(Math.min(x, stem(y)), y)]);

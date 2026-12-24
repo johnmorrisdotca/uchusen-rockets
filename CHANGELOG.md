@@ -5,6 +5,7 @@
 - Added Return On Investment, the landing barge being built for Neutron, with Neutron standing on its deck. It is drawn from the maker's own picture. ニュートロンの着陸用の船 Return On Investment を追加しました。まだ建造中なので、メーカーの画像をもとに描いています。甲板には、ニュートロンが立っています。
 - Added Ms. Tree and Ms. Chief, the ships that caught falling fairing halves in a large net. 落ちてくるフェアリングを大きな網で受け止めた船、Ms. Tree と Ms. Chief を追加しました。
 - Added You'll Thank Me Later, the covered barge that takes Starship and Super Heavy from Texas to Florida. スターシップとスーパーヘビーをテキサスからフロリダへ運ぶ、屋根付きの船 You'll Thank Me Later を追加しました。
+- Added Tianju, a Chinese ship for a rocket stage to land on, launched in November 2026. It is drawn as it was at its launch. 2026年11月に進水した中国のロケット回収船「天挙」（Tianju）を追加しました。進水したときの姿で描いています。
 - The note on each ship now says where its name comes from. 船の説明に、名前の由来を加えました。
 
 ## [0.48.0] - 2026-12-24

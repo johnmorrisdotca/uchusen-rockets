@@ -34,7 +34,7 @@ export function bars(material: MaterialName, list: readonly (readonly [Vec3, Vec
 }
 
 /** Posts and two rails along each of some lines, as one piece. */
-const rails = (lines: readonly (readonly [Vec3, Vec3])[]): Piece => bars("house-white", lines.flatMap(([a, b]) => {
+export const rails = (lines: readonly (readonly [Vec3, Vec3])[]): Piece => bars("house-white", lines.flatMap(([a, b]) => {
   const count = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 2.4));
   const at = (i: number, up: number): Vec3 => [mix(a[0], b[0], i / count), a[1] + up, mix(a[2], b[2], i / count)];
   return [[at(0, 1.1), at(count, 1.1), 0.09] as const, [at(0, 0.55), at(count, 0.55), 0.07] as const, ...Array.from({ length: count + 1 }, (_, i) => [at(i, 0), at(i, 1.1), 0.09] as const)];
