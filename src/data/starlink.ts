@@ -30,7 +30,7 @@ export const STARLINK_F9_1: Variant = {
       "Solar array width": fromFiling(2.8, "F9-1 solar-array width, the side it shares with the bus length."),
     },
   },
-  note: "The filing names this form F9-1 and gives it one solar array. No thickness and no stowed size are given, so both stay blank and only the deployed form is drawn.",
+  note: "The filing names this form F9-1 and gives it one solar array. The painted model's bus follows a photograph of one in a museum; its array's twelve panels follow a drawing, not a photograph. No thickness and no stowed size are given, so both stay blank and only the deployed form is drawn.",
 };
 
 /** F9-2, the filing's second form: one bus and two solar arrays. */
@@ -58,7 +58,7 @@ export const STARLINK_F9_2: Variant = {
       "Solar array width": fromFiling(4.1, "F9-2 solar-array width, the side it shares with the bus length."),
     },
   },
-  note: "The filing names this form F9-2 and gives it two solar arrays. No thickness and no stowed size are given, so both stay blank and only the deployed form is drawn.",
+  note: "The filing names this form F9-2 and gives it two solar arrays. No picture of it was found, so the painted model has cells and no folds. No thickness and no stowed size are given, so both stay blank and only the deployed form is drawn.",
 };
 
 // Starlink V3. SpaceX has published no drawing, size or mass of it. The wings are the Starship form of the same filing; the bus drawn is an estimate, the one made by the author of the model in the painted look.
