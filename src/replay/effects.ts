@@ -74,6 +74,7 @@ uniform float uTime;
 uniform float uThin;
 uniform float uPower;
 uniform float uFloor;
+uniform float uSoft;
 uniform vec3 uHot;
 uniform vec3 uFan;
 uniform vec3 uCool;
@@ -92,7 +93,7 @@ void main() {
   // in thin air there is little left to burn with: the plume is a pale, nearly clear fan, blue-violet at its edge and faintly orange along its middle
   vec3 fan = mix(uFan, vec3(1.0, 0.66, 0.45), core * (1.0 - vT) * 0.8);
   vec3 tone = mix(mix(uCool, fan, smoothstep(0.15, 0.7, uThin)), uHot, clamp(core * white * 1.4, 0.0, 1.0));
-  float strength = core * along * ragged * mix(1.5, 0.13 + 1.6 * white, uThin) * uPower;
+  float strength = core * along * ragged * mix(1.5, 0.13 + 1.6 * white, uThin) * uPower * smoothstep(uFloor, uFloor + uSoft, vHigh);
   gl_FragColor = vec4(tone * strength, 1.0);${OUT}
 }`;
 
@@ -144,7 +145,7 @@ export class Plume {
       depthWrite: false,
       side: DoubleSide,
       blending: AdditiveBlending,
-      uniforms: { uRadius: { value: 1 }, uLong: { value: 1 }, uThin: { value: 0 }, uTime: { value: 0 }, uPower: { value: 0 }, uFloor: { value: -1e9 }, uHot: { value: new Color(hot) }, uCool: { value: new Color(cool) }, uFan: { value: new Color(fan) } },
+      uniforms: { uRadius: { value: 1 }, uLong: { value: 1 }, uThin: { value: 0 }, uTime: { value: 0 }, uPower: { value: 0 }, uFloor: { value: -1e9 }, uSoft: { value: 1 }, uHot: { value: new Color(hot) }, uCool: { value: new Color(cool) }, uFan: { value: new Color(fan) } },
     });
     this.mesh = new Mesh(sleeve(36, 24), material);
     this.mesh.frustumCulled = false;
@@ -160,8 +161,8 @@ export class Plume {
     this.mesh.add(this.flare);
   }
 
-  /** `radius` is how far out the burning engines reach, 0 for none; `air` how thick the air is, 1 at the ground. */
-  set(radius: number, air: number, time: number, floor: number): void {
+  /** `radius` is how far out the burning engines reach, 0 for none; `air` how thick the air is, 1 at the ground. The flame ends at the height `floor`, fading over the last `soft` metres. */
+  set(radius: number, air: number, time: number, floor: number, soft = 1): void {
     this.mesh.visible = radius > 0;
     if (!radius) return;
     const thin = 1 - Math.min(1, air ** 0.32);
@@ -172,6 +173,7 @@ export class Plume {
     uniforms.uTime!.value = time % 1000;
     uniforms.uPower!.value = 1.15 - 0.35 * thin;
     uniforms.uFloor!.value = floor;
+    uniforms.uSoft!.value = soft;
   }
 
   dispose(): void {
@@ -375,6 +377,7 @@ void main() {
 const GLOW_FRAGMENT = /* glsl */ `
 uniform float uGlow;
 uniform float uTime;
+uniform float uTall;
 varying float vInto;
 varying float vFace;
 varying float vBack;
@@ -386,8 +389,10 @@ void main() {
   float shock = smoothstep(0.05, 0.9, vInto);
   // seen edge on the thin shell is deep, seen flat it is not
   float edge = pow(1.0 - vFace, 1.6);
-  float flow = rough(vec2(vAt.x * 0.22, vAt.y * 2.2 + vBack * 3.0 - uTime * 3.5));
-  float wake = smoothstep(0.1, 0.42, vBack) * pow(1.0 - vBack, 1.6) * (0.15 + 1.3 * flow * flow) * pow(vFace, 1.6);
+  float flow = rough(vec2(vAt.x * 0.13, vAt.y * 1.6 + vBack * 4.5 - uTime * 3.5));
+  // it thins out all along its length, and towards the nose and the tail, so that it ends nowhere in a line
+  float rim = smoothstep(0.0, 0.34, vAt.x / uTall) * smoothstep(1.0, 0.72, vAt.x / uTall);
+  float wake = smoothstep(0.02, 0.3, vBack) * pow(1.0 - vBack, 3.0) * (0.35 + 1.0 * flow * flow) * pow(vFace, 1.6) * rim * mix(1.9, 0.9, uGlow);
   vec3 hot = mix(vec3(1.0, 0.24, 0.06), vec3(1.0, 0.6, 0.28), clamp(uGlow * shock * 1.2, 0.0, 1.0));
   vec3 cool = mix(vec3(1.0, 0.36, 0.14), vec3(0.8, 0.3, 0.36), smoothstep(0.1, 0.7, vBack));
   // far out it is only a haze, thickest where one looks straight through it
@@ -433,7 +438,7 @@ export class EntryGlow {
       depthWrite: false,
       side: DoubleSide,
       blending: AdditiveBlending,
-      uniforms: { uFrom: { value: new Vector3(0, 0, 1) }, uWake: { value: tail }, uOff: { value: 0.55 }, uGlow: { value: 0 }, uTime: { value: 0 } },
+      uniforms: { uFrom: { value: new Vector3(0, 0, 1) }, uWake: { value: tail }, uOff: { value: 0.55 }, uGlow: { value: 0 }, uTime: { value: 0 }, uTall: { value: Math.max(...profile.map(([, y]) => y)) } },
     });
     this.mesh = new Mesh(shape, material);
     this.mesh.frustumCulled = false;

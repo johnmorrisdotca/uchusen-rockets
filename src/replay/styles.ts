@@ -15,7 +15,7 @@ export const CSS = `
 .how .kind { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; font-size: 15px; }
 .how .why { opacity: .85; font-size: 13px; }
 .swatch { width: 26px; height: 10px; border-radius: 2px; display: inline-block; }
-.said { left: 50%; bottom: 12px; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: rgb(6 10 18 / .72); font-weight: 600; white-space: nowrap; text-shadow: none; }
+.said { left: 50%; bottom: 12px; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: rgb(6 10 18 / .72); font-weight: 600; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; text-align: center; text-shadow: none; }
 .said:empty { display: none; }
 .mark { left: 0; top: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; will-change: transform; }
 .mark i { width: 9px; height: 9px; border-radius: 50%; margin-left: -4.5px; box-shadow: 0 0 0 2px rgb(5 7 13 / .7), 0 0 10px currentColor; background: currentColor; }
@@ -41,7 +41,13 @@ input[type=range]::-moz-range-track { height: 36px; background: none; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 26px; margin-top: 5px; border-radius: 5px; background: #fff; border: 2px solid #0a0f1a; box-shadow: 0 0 0 1px #fff; }
 input[type=range]::-moz-range-thumb { width: 14px; height: 24px; border-radius: 5px; background: #fff; border: 2px solid #0a0f1a; }
 input[type=range]:focus-visible { outline: 2px solid #9cc4ff; outline-offset: 0; border-radius: 6px; }
-.flat { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flat { position: absolute; inset: 0; width: 100%; height: 100%; background: #17334d; }
+.flat .land { fill: #55705a; stroke: #8fa891; stroke-width: 1px; }
+.flat path { vector-effect: non-scaling-stroke; }
+.flat .way { fill: none; stroke-width: 2px; stroke-dasharray: 3 5; opacity: .75; }
+.flat .way.flown { stroke-width: 3px; stroke-dasharray: none; opacity: 1; }
+.flat .ship { stroke: #ffc46b; }
+.flat .booster { stroke: #7fd0ff; }
 @container (max-width: 560px) {
   .read { left: 10px; top: 8px; font-size: 12px; gap: 0 10px; }
   .read .clock { font-size: 22px; margin-bottom: 3px; }

@@ -281,6 +281,8 @@ void main() {
     lit = mix(lit, vec3(0.6, 0.66, 0.69) * (sun * max(high, 0.0) + sky) / 3.14159, min(crest, 0.92));
     lit = mix(lit, vec3(0.86) * (sun * max(high * 0.85 + 0.1, 0.0) + sky * 1.4) / 3.14159, cloud);
     float night = 1.0 - smoothstep(-0.14, 0.02, high);
+    // the sea at night has a little of the sky in it, more the flatter one looks: it can be told from the sky
+    lit += uLight * mix(vec3(0.0024, 0.0038, 0.006), vec3(0.0125, 0.019, 0.029), sqrt(mirror)) * bare * smoothstep(0.12, -0.08, high);
     if (uHas.y > 0.5 && night > 0.0) {
       vec2 uv = vec2(atan(up.y, up.x) / 6.2831853 + 0.5, asin(clamp(up.z, -1.0, 1.0)) / 3.14159265 + 0.5);
       vec3 lamps = textureLod(uNight, uv, log2(max(length(fwidth(up)) * 330.0, 1.0))).rgb;

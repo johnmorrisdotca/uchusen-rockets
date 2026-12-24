@@ -163,6 +163,7 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
     speak();
   }
   mark();
+  choices.camera.hidden = find("view-bar").hidden = state.flat;
   choices.camera.value = state.camera;
   choices.coast.value = state.hurry ? "fast" : "flown";
   address.setMany({ flight: state.flight, follow: state.follow === "ship" || !entry().ends.ship ? null : state.follow, camera: state.camera, speed: state.speed, coast: state.hurry ? "fast" : "flown", play: state.playing || state.ended ? null : "0", t: state.playing || state.ended ? null : Math.round(state.t) });

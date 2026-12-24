@@ -3,9 +3,10 @@ import { glProbe } from "../element/probe.ts";
 import { FLIGHT_PATHS, type FlightPathId, loadFlightPath } from "../flightpath/catalogue.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
-import { barAt, barOf, type Bar, endOf, hurryAt, step, type Timeline, timelineOf, timeOnBar } from "./clock.ts";
+import { barAt, barOf, type Bar, endOf, hurryAt, Pace, step, type Timeline, timelineOf, timeOnBar } from "./clock.ts";
 import type { CameraName, Reader } from "./cameras.ts";
-import { frameAt, into } from "./place.ts";
+import type { FlatMap } from "./flat.ts";
+import { readingAt } from "./read.ts";
 import { CSS } from "./styles.ts";
 import type { Rocket } from "./vehicles.ts";
 import type { ReplayView } from "./view.ts";
@@ -34,6 +35,8 @@ export interface ReplayState {
   /** Whether the coasts are hurried through. */
   hurry: boolean;
   speed: number;
+  /** Shown on a flat map, because this browser cannot draw in 3D: the cameras do nothing. */
+  flat: boolean;
 }
 
 const media = (query: string): boolean => typeof matchMedia === "function" && matchMedia(query).matches;
@@ -54,15 +57,15 @@ export class UchusenReplay extends Base {
   private rocket: Rocket | null = null;
   private line: Timeline | null = null;
   private scale: Bar | null = null;
-  private view: ReplayView | null = null;
+  private view: ReplayView | FlatMap | null = null;
   private making = false;
   private t = 0;
   private running = false;
   private frame = 0;
   private last = 0;
-  private late = { sum: 0, count: 0 };
-  /** 30 pictures a second instead of 60, for a screen that cannot keep up. */
-  private half = false;
+  private pace = new Pace();
+  /** How often the browser has taken the WebGL context away. */
+  private losses = 0;
   private kept = false;
   /** Height of the lowest engines over the ground at the last picture. */
   private low = 0;
@@ -196,7 +199,7 @@ export class UchusenReplay extends Base {
     }
     if (this.t >= this.line.to) this.t = this.line.from;
     this.running = true;
-    this.half = false;
+    this.pace = new Pace();
     this.wake();
     this.tell();
   }
@@ -227,9 +230,9 @@ export class UchusenReplay extends Base {
     this.redraw();
   }
 
-  /** What the last picture cost: draw calls and triangles. */
-  get cost(): { calls: number; triangles: number } {
-    return this.view?.drawn ?? { calls: 0, triangles: 0 };
+  /** What the last picture cost: draw calls and triangles, and the geometries and textures in memory. */
+  get cost(): { calls: number; triangles: number; geometries: number; textures: number } {
+    return this.view?.drawn ?? { calls: 0, triangles: 0, geometries: 0, textures: 0 };
   }
 
   private build(): void {
@@ -383,26 +386,46 @@ export class UchusenReplay extends Base {
   /** Makes the picture, once the element is on screen and the flight has come. */
   private async open(): Promise<void> {
     if (this.view || this.making || !this.path || !this.rocket || !this.seen) return;
-    if (!glProbe().works) return this.flat();
     this.making = true;
+    const view = (await this.picture()) ?? new (await import("./flat.ts")).FlatMap();
+    this.making = false;
+    // the element may have left the page, or been given another flight, while the code came
+    if (!this.isConnected || this.view || !this.path || !this.rocket) return view.dispose();
+    this.view = view;
+    this.nodes.stage.prepend(view.canvas);
+    view.canvas.setAttribute("aria-hidden", "true");
+    view.show(this.path, this.rocket);
+    this.redraw();
+    this.tell();
+  }
+
+  /** The 3D view, or null where the browser has no WebGL or keeps taking it away. */
+  private async picture(): Promise<ReplayView | null> {
+    if (!glProbe().works || this.losses > 2) return null;
     const { ReplayView: View } = await import("./view.ts");
-    if (!this.isConnected || this.view) return;
     const folder = (name: string): string | null => {
       const value = this.getAttribute(name);
       return value ? `${value.replace(/\/$/, "")}/` : null;
     };
     const { software } = glProbe();
-    this.view = new View({ assets: folder("assets") ?? assetBase ?? new URL("../assets/", import.meta.url).href, earth: folder("earth-texture"), light: software || media("(pointer: coarse), (max-width: 600px)"), still: media("(prefers-reduced-motion: reduce)"), changed: () => this.redraw() });
-    this.nodes.stage.prepend(this.view.canvas);
-    this.view.canvas.setAttribute("aria-hidden", "true");
-    this.view.show(this.path, this.rocket);
-    this.making = false;
-    this.redraw();
-    this.tell();
+    try {
+      const view = new View({ assets: folder("assets") ?? assetBase ?? new URL("../assets/", import.meta.url).href, earth: folder("earth-texture"), light: software || media("(pointer: coarse), (max-width: 600px)"), still: media("(prefers-reduced-motion: reduce)"), changed: () => this.redraw() });
+      view.canvas.addEventListener("webglcontextlost", () => {
+        if (this.view !== view) return;
+        this.losses++;
+        this.view = null;
+        view.dispose();
+        void this.open();
+      });
+      return view;
+    } catch {
+      return null;
+    }
   }
 
-  private flat(): void {
-    this.nodes.said.textContent = say(this.language, "flat");
+  /** Whether the flight is shown on the flat map, because the browser cannot draw it in 3D. */
+  get flat(): boolean {
+    return this.view !== null && !(this.view.canvas instanceof HTMLCanvasElement);
   }
 
   private get awake(): boolean {
@@ -428,7 +451,7 @@ export class UchusenReplay extends Base {
     this.frame = 0;
     if (!this.awake || !this.line || !this.path) return;
     // a fast screen asks twice as often as anyone can see: 60 pictures a second are enough
-    if (this.running && this.last && now - this.last < (this.half ? 28 : 12)) {
+    if (this.running && this.last && now - this.last < this.pace.least) {
       this.frame = requestAnimationFrame(this.tick);
       return;
     }
@@ -436,7 +459,7 @@ export class UchusenReplay extends Base {
     const before = this.t;
     if (this.running && passed) {
       this.t = step(this.line, this.t, passed * this.speed, this.hurry);
-      this.pace(now - this.last);
+      if (this.pace.add(now - this.last)) this.view?.ease();
       if (this.t >= this.line.to) {
         this.running = false;
         this.tell();
@@ -447,19 +470,6 @@ export class UchusenReplay extends Base {
     this.paint(now, rate);
     if (this.running) this.frame = requestAnimationFrame(this.tick);
   };
-
-  /** A screen that cannot keep up for a second and a half gets half the pictures, and if that is not enough, fewer dots. */
-  private pace(gap: number): void {
-    const { late } = this;
-    if (gap > 200) return;
-    late.sum += gap;
-    late.count++;
-    if (late.sum < 1500) return;
-    const usual = late.sum / late.count;
-    late.sum = late.count = 0;
-    if (!this.half) this.half = usual > 21;
-    else if (usual > 42) this.view?.ease();
-  }
 
   private paint(now: number, rate: number): void {
     const path = this.path!;
@@ -489,27 +499,19 @@ export class UchusenReplay extends Base {
       if (node.textContent !== text) node.textContent = text;
     };
     set(nodes.clock, timeText(this.t));
-    const start = path.tracks.stack;
-    const joined = this.t < path.parted;
-    const stack = joined ? craftAt(path, "stack", this.t) : state;
-    this.low = stack.base;
+    const read = readingAt(path, follow, this.t, state);
+    this.low = read.low;
     if (this.low < 250) this.kept = false;
-    // one zero for every craft: where the stack's engines stood on the pad. What comes down at sea is counted from the sea, from the parting on
-    const home = joined || path.tracks[follow]?.ending === "caught";
-    set(nodes.numbers.height[1], lengthText(stack.base - (home ? craftAt(path, "stack", 0).base : 0), language));
-    const pad = into(frameAt(start.latitude[0]!, start.longitude[0]!, 0), frameAt(state.latitude, state.longitude, 0).at);
-    const chord = Math.hypot(pad[0], pad[1], pad[2]);
-    set(nodes.numbers.away[1], lengthText(2 * 6_371_000 * Math.asin(Math.min(1, chord / 12_742_000)), language));
-    const bells = this.rocket![joined ? "booster" : follow].bells.length;
-    set(nodes.numbers.engines[1], engineText(stack.engines, bells, language));
-    const [name, why] = basisText(state.basis, language);
+    set(nodes.numbers.height[1], lengthText(read.height, language));
+    set(nodes.numbers.speed[1], speedText(read.speed, language));
+    set(nodes.numbers.away[1], lengthText(read.away, language));
+    set(nodes.numbers.engines[1], engineText(read.engines, this.rocket![read.of].bells.length, language));
+    const [name, why] = basisText(read.basis, language);
     set(nodes.kind, name);
     set(nodes.why, why);
-    if (nodes.swatch.className !== `swatch ${state.basis}`) nodes.swatch.className = `swatch ${state.basis}`;
-    const lost = state.phase === "ended" ? lostText(follow, path.tracks[follow]?.ending, language) : null;
-    // a lost craft did not stop there: its last speed stays
-    set(nodes.numbers.speed[1], speedText((lost ? craftAt(path, follow, path.tracks[follow]!.t.at(-1)!) : state).speed, language));
-    set(nodes.said, lost ?? (rate / this.speed > 1.5 && this.hurry ? hurryText(rate / this.speed, language) : ""));
+    if (nodes.swatch.className !== `swatch ${read.basis}`) nodes.swatch.className = `swatch ${read.basis}`;
+    const lost = read.lost ? lostText(follow, "lost", language) : null;
+    set(nodes.said, lost ?? (rate / this.speed > 1.5 && this.hurry ? hurryText(rate / this.speed, language) : this.flat ? say(language, "flat") : ""));
     const x = barAt(this.scale!, this.t);
     nodes.done.style.width = `${x * 100}%`;
     if (this.shadowRoot!.activeElement !== nodes.range || Math.abs(Number(nodes.range.value) - x * 1000) > 0.02) nodes.range.value = String(x * 1000);
@@ -519,7 +521,7 @@ export class UchusenReplay extends Base {
 
   /** Tells the page when something other than the time has changed. */
   private tell(): void {
-    const detail: ReplayState = { flight: this.flight, ready: this.path !== null, playing: this.running, ended: this.line !== null && this.t >= this.line.to, t: this.t, follow: this.follow, camera: this.camera, hurry: this.hurry, speed: this.speed };
+    const detail: ReplayState = { flight: this.flight, ready: this.path !== null, playing: this.running, ended: this.line !== null && this.t >= this.line.to, t: this.t, follow: this.follow, camera: this.camera, hurry: this.hurry, speed: this.speed, flat: this.flat };
     const { t, ...rest } = detail;
     const key = JSON.stringify(rest) + (this.running ? "" : t.toFixed(1));
     if (key === this.told) return;

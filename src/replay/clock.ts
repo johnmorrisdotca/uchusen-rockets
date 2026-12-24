@@ -125,6 +125,35 @@ export function step(line: Timeline, t: number, seconds: number, hurry: boolean)
   return Math.min(line.to, hurry ? flightAt(line, seenAt(line, t) + seconds) : t + seconds);
 }
 
+/** Milliseconds between two pictures at 60 a second and at 30: a little under, as frames come unevenly. */
+const GAP = { full: 12, half: 28 };
+
+/** Follows how far apart the pictures come. If they are late for a second and a half, the rate drops from 60 a second to 30. If that is not enough, the view should draw fewer pixels. */
+export class Pace {
+  half = false;
+  private sum = 0;
+  private count = 0;
+
+  /** Milliseconds to leave between two pictures. */
+  get least(): number {
+    return this.half ? GAP.half : GAP.full;
+  }
+
+  /** Adds the time since the last picture, in milliseconds. Returns true when the view should draw fewer pixels. */
+  add(gap: number): boolean {
+    // a long stop is a tab that was away, not a slow picture
+    if (gap > 200) return false;
+    this.sum += gap;
+    this.count++;
+    if (this.sum < 1500) return false;
+    const usual = this.sum / this.count;
+    this.sum = this.count = 0;
+    if (this.half) return usual > 42;
+    this.half = usual > 21;
+    return false;
+  }
+}
+
 /** Room each stretch between two marks takes on the time bar: a long wait takes more than a short one, but not as much more as it is longer. */
 const roomOf = (watch: number): number => Math.max(1.5, watch) ** 0.72;
 

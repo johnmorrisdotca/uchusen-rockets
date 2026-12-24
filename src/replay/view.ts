@@ -127,8 +127,8 @@ export class ReplayView {
   private states: Record<"ship" | "booster", CraftState> = { ship: emptyState(), booster: emptyState() };
   private gone = false;
   private loading = 0;
-  /** Draw calls and triangles of the last picture. */
-  drawn = { calls: 0, triangles: 0 };
+  /** What the last picture drew, and what the graphics card holds for this view. */
+  drawn = { calls: 0, triangles: 0, geometries: 0, textures: 0 };
   marks: Mark[] = [];
 
   constructor(options: ViewOptions) {
@@ -290,7 +290,7 @@ export class ReplayView {
         );
     }
     if (path.events.some((event) => event.id === "entry")) {
-      this.glow = new EntryGlow(rocket.ship.hull, rocket.ship.height * 1.6);
+      this.glow = new EntryGlow(rocket.ship.hull, rocket.ship.height * 1.25);
       this.parts.ship!.body.add(this.glow.mesh);
     }
     this.ways = [new Way(path, "ship", "#ffc46b"), new Way(path, "booster", "#7fd0ff")];
@@ -529,7 +529,8 @@ export class ReplayView {
       this.renderer.clearDepth();
       this.renderer.render(this.near, this.camera);
     }
-    this.drawn = { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles };
+    const { render, memory } = this.renderer.info;
+    this.drawn = { calls: render.calls, triangles: render.triangles, geometries: memory.geometries, textures: memory.textures };
   }
 
   /** Tells the sky's shader where the eye is. */
@@ -609,7 +610,7 @@ export class ReplayView {
       const floor = -state.height + (this.afloat && state.base < 3_000 && t > path.parted ? DECK : 0);
       const lit = pickBells(part.draw.bells, burning);
       part.flames.light(lit);
-      part.plume.set(Math.max(0, ...lit.map((bell) => Math.hypot(bell.x, bell.z) + bell.exit)), pressureAt(state.base), seconds, floor);
+      part.plume.set(Math.max(0, ...lit.map((bell) => Math.hypot(bell.x, bell.z) + bell.exit)), pressureAt(state.base), seconds, floor, track?.ending === "splashdown" ? 14 : 2);
       part.plume.mesh.position.y = Math.min(...part.draw.bells.map((bell) => bell.y), 0) + 0.2;
       if (craft === (joined ? "booster" : "ship") || burning > 0) {
         this.kit.setBurning(burning);
