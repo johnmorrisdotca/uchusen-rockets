@@ -107,10 +107,15 @@ test("each rocket's parts add up to its sourced whole, and its engines are the s
 
 test("a landing stands on each ship and pad, and only the sourced sizes carry a source", () => {
   const ocisly = variantOf("droneship", "ocisly");
-  assert.equal(ocisly?.facts.sizes?.["Deck length"].value, 91.44);
-  assert.equal(ocisly?.facts.sizes?.["Deck width"].value, 51.82);
-  assert.equal(figureWords(ocisly?.facts.sizes?.["Deck width"], " m"), "51.82 m, nearly identical to the first barge");
-  for (const id of ["jrti", "asog"]) assert.equal(variantOf("droneship", id)?.facts.sizes?.["Deck length"].value, null, id);
+  for (const id of ["ocisly", "jrti", "asog"]) {
+    const sizes = variantOf("droneship", id)?.facts.sizes;
+    assert.equal(sizes?.["Hull length"].value, 91.44, id);
+    const box = build({ rocket: "droneship", variant: id }).boundsOf("deck");
+    assert.ok(Math.abs(box.max[0] - box.min[0] - 91.44) < 3, `${id} is as long as its hull and what hangs over the ends`);
+    assert.ok(box.max[2] - box.min[2] >= 40, `${id}'s deck is wider than its hull`);
+  }
+  assert.equal(figureWords(variantOf("droneship", "asog")?.facts.sizes?.["Deck width"], " m"), "40 m, estimated by its source");
+  assert.equal(ocisly?.facts.sizes?.["Deck width"].others?.[0].value, 51.82);
   assert.equal(variantOf("landing-zone", "lz-1")?.facts.diameter.value, 85.95);
   assert.equal(variantOf("landing-zone", "lz-4")?.facts.diameter.value, null);
   const ship = build({ rocket: "droneship" });

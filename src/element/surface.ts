@@ -31,6 +31,16 @@ export interface Skin {
   heat?: number;
   /** How much a skin that is not metal shines, 1 as paint does. */
   gloss?: number;
+  /** For flat ground and ships, whose sides are never wrapped round an axis. How burnt it is where engines come down on the part's own axis, out to how far, and the colour it burns to. */
+  scorch?: number;
+  scorchSize?: number;
+  burnt?: readonly [number, number, number];
+  /** Square slabs or plates laid flat, and how long their sides are. */
+  slab?: number;
+  /** Rust that runs down the sides and blooms on the flat. */
+  rust?: number;
+  /** The height of the water line on the part. */
+  sea?: number;
 }
 
 const STEEL: Skin = { wave: 0.009, waveSize: 6, streak: 0.07, patch: 0.03, grain: 0.07 };
@@ -39,6 +49,7 @@ const SEAMED: Skin = { ...STEEL, ring: 1.83, weld: 0.03, pull: 0.035, ringTone: 
 /** A little under 30 cm across the flats on the tank section (Ringwatchers, "Just Don't Melt: Flight 5's Upgraded Heat Shield"). */
 const HEX: Skin = { hex: 0.29, gap: 0.008, hexTone: 0.5, hexLean: 0.05, grain: 0.1, wave: 0.006, waveSize: 6, gloss: 0.95 };
 const PAINT: Skin = { wave: 0.004, waveSize: 4, streak: 0.05, patch: 0.035, grain: 0.12 };
+const DECK: Skin = { wave: 0.006, waveSize: 38, streak: 0.16, patch: 0.3, grain: 0.2, scorch: 0.85, scorchSize: 17, burnt: [0.085, 0.066, 0.05], slab: 6.1, rust: 0.22, gloss: 0.5 };
 const FOIL: Skin = { wave: 0.45, waveSize: 1.7, fine: 0.5, fineSize: 0.6, patch: 0.06, grain: 0.1 };
 
 /** The skin each material name wears. A name that is not here stays plain. */
@@ -58,6 +69,10 @@ export const SKINS: Readonly<Record<string, Skin>> = {
   foil: FOIL,
   "gold-foil": FOIL,
   kapton: FOIL,
+  "deck-worn": DECK,
+  "mark-white": { ...DECK, slab: 0, scorch: 0.75, scorchSize: 27, rust: 0.12 },
+  "mark-yellow": { ...DECK, slab: 0, scorch: 0.8, scorchSize: 23, rust: 0.12 },
+  "hull-barge": { wave: 0.02, waveSize: 24, streak: 0.2, patch: 0.2, grain: 0.15, rust: 0.6, sea: 3, gloss: 0.6 },
 };
 
 /** The skin for a material: a steel hull or a tile that brings its own round-the-hull coordinates is a hull of rings or a mosaic, as this package has always drawn them. */
@@ -168,6 +183,9 @@ uniform vec4 skinWave;
 uniform vec4 skinWear;
 uniform vec4 skinHex;
 uniform vec2 skinHeat;
+uniform vec4 skinGround;
+uniform vec4 skinBurn;
+uniform float skinSea;
 float skinHash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * 0.1031);
   q += dot(q, q.yzx + 33.33);
@@ -199,7 +217,7 @@ const FRAGMENT_SKIN = /* glsl */ `
     at = p.xz;
     dx = px.xz;
     dy = py.xz;
-  } else if (abs(dot(normalize(outward.xz + 1e-5), radial)) > 0.7) {
+  } else if (skinBurn.w < 0.5 && abs(dot(normalize(outward.xz + 1e-5), radial)) > 0.7) {
     along = vec3(radial.y, 0.0, -radial.x);
     upward = vec3(0.0, 1.0, 0.0);
     at = vec2(atan(p.x, p.z) * R, p.y);
@@ -304,6 +322,37 @@ const FRAGMENT_SKIN = /* glsl */ `
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.041, 0.037), sooty);
     rough += 0.25 * sooty;
   }
+  if (skinBurn.w > 0.5) {
+    bool level = abs(outward.y) > 0.8;
+    if (level && skinGround.z > 0.0) {
+      vec2 grid = at / skinGround.z;
+      vec2 f = abs(fract(grid) - 0.5);
+      float seen = 1.0 - smoothstep(0.12, 0.45, pixel / skinGround.z);
+      tone *= 1.0 + (skinHash(floor(grid) + 5.0) - 0.5) * 0.18 * seen;
+      float wide = max(0.06, pixel);
+      tone *= 1.0 - 0.45 * (1.0 - smoothstep(0.5 * wide, 1.1 * wide, (0.5 - max(f.x, f.y)) * skinGround.z)) * 0.06 / wide;
+    }
+    if (skinGround.w > 0.0) {
+      vec2 runScale = waveScale * vec2(2.0, 0.9);
+      float run = textureLod(skinNoise, at * runScale + 0.21, log2(max(pixel * runScale.x * 256.0, 1.0))).a;
+      float rust = level ? 0.6 * smoothstep(0.58, 0.92, broad.b) : (skinSea > 0.0 ? 1.0 : 0.35) * smoothstep(0.5, 0.95, 0.65 * run + 0.5 * broad.b);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.125, 0.056, 0.028) * (0.6 + 0.8 * run), skinGround.w * rust);
+      rough += 0.2 * rust;
+    }
+    if (level && skinGround.x > 0.0) {
+      // the blast runs out from the middle in rays
+      float ray = textureLod(skinNoise, vec2(atan(p.x, p.z) * 0.15915494, r / (skinGround.y * 5.0)), log2(max(pixel / (6.2831853 * r) * 256.0, 1.0))).a;
+      float away = r / skinGround.y * (0.7 + 0.7 * ray) + (broad.b - 0.5) * 0.7;
+      float burn = skinGround.x * (1.0 - smoothstep(0.3, 1.05, away));
+      diffuseColor.rgb = mix(diffuseColor.rgb, skinBurn.rgb * (0.6 + 0.8 * broad.b), burn);
+      rough += 0.15 * burn;
+    }
+    if (skinSea > 0.0 && !level) {
+      float over = p.y - skinSea + (broad.b - 0.5) * 0.35;
+      diffuseColor.rgb = mix(vec3(0.034, 0.03, 0.02), diffuseColor.rgb, smoothstep(-0.15, 0.2, over));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.17, 0.13), 0.45 * exp(-10.0 * (over - 0.35) * (over - 0.35)));
+    }
+  }
   if (skinHeat.x > 0.0) {
     float t = smoothstep(0.1, 0.95, broad.b);
     vec3 tint = t < 0.5 ? mix(vec3(1.0, 0.96, 0.88), vec3(0.93, 0.8, 0.62), t * 2.0) : mix(vec3(0.93, 0.8, 0.62), vec3(0.62, 0.64, 0.78), t * 2.0 - 1.0);
@@ -326,6 +375,9 @@ export function dress(material: MeshStandardMaterial, skin: Skin, noise: DataTex
     skinWear: { value: new Vector4(skin.streak ?? 0, skin.patch ?? 0, skin.grain ?? 0, skin.soot ?? 0) },
     skinHex: { value: new Vector4(skin.hex ?? 0, skin.gap ?? 0, skin.hexTone ?? 0, skin.hexLean ?? 0) },
     skinHeat: { value: [skin.heat ?? 0, skin.gloss ?? 1] },
+    skinGround: { value: new Vector4(skin.scorch ?? 0, skin.scorchSize ?? 1, skin.slab ?? 0, skin.rust ?? 0) },
+    skinBurn: { value: new Vector4(...(skin.burnt ?? [0, 0, 0]), skin.scorch || skin.slab || skin.rust ? 1 : 0) },
+    skinSea: { value: skin.sea ?? 0 },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
