@@ -26,7 +26,6 @@ export const CSS = `${SHARED}
 .centre:focus-visible { outline: 3px solid #9cc4ff; outline-offset: 2px; }
 .stage > canvas.round { inset: 10px 10px auto auto; width: 132px; height: 132px; border-radius: 12px; background: rgb(6 10 18 / .5); }
 .score h2 + .total { margin-top: 2px; }
-.score td { white-space: nowrap; }
 .score .why { margin: 6px 0 8px; }
 /* without WebGL the way round the Earth is the picture */
 .stage.flat { background: #0b1626; }

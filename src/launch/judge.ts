@@ -5,7 +5,7 @@ import { dot } from "../physics/vector.ts";
 import { type End, type Fly, type Help, heightOf, type Launch, type Loss, leftNow, orbitOf, secondsOf, stageOf, type Wish, waysAt } from "./fly.ts";
 import { roundAt, secondsToGo } from "./guide.ts";
 
-export type Advice = "power" | "over" | "back" | "bend" | "less" | "drop" | "coast" | "off" | "nearly" | "up" | "lean" | "first" | "second" | "dry" | "falls";
+export type Advice = "power" | "over" | "back" | "bend" | "less" | "drop" | "coast" | "off" | "nearly" | "up" | "lean" | "first" | "second" | "dry" | "falls" | "engine";
 
 /** Seconds from the start in which it first leans over. */
 const LEANS = [9, 20] as const;
@@ -14,12 +14,17 @@ const OFF_MARK = 0.09;
 /** So near to breaking, the air comes before everything else. */
 const NEAR = 0.75;
 
+/** Seconds for which it is said that an engine has stopped. */
+const TOLD = 9;
+const stopping = ({ stops }: Launch, fly: Fly): boolean => Boolean(stops && fly.stage === 1 && secondsOf(fly) >= stops.at && secondsOf(fly) < stops.at + TOLD);
+
 /** The one thing to say now, the most urgent first. */
 export function adviceAt(launch: Launch, fly: Fly, wish: Wish): Advice {
   const { rocket } = launch;
   if (fly.held) return "power";
   if (fly.strain > NEAR) return fly.push / rocket.limits.push < fly.strain ? "bend" : "less";
   if (fly.stage === 1 && fly.left[0] <= 0) return "drop";
+  if (stopping(launch, fly)) return "engine";
   const { low, high } = orbitOf(fly);
   if (low >= rocket.orbit.least) return "off";
   if (leftNow(fly) <= 0) return "dry";
@@ -37,12 +42,13 @@ export function adviceAt(launch: Launch, fly: Fly, wish: Wish): Advice {
 /** Seconds before a thing to do that the clock comes back to 1x. */
 const SOON = 8;
 
-/** Whether the reader has something to do now or very soon: the first lean, the empty stage, or the engine that must stop in orbit. */
+/** Whether the reader has something to do now or very soon: the first lean, the empty stage, or the engine that must stop in orbit. An engine that fails is one too. */
 export function busyAt(launch: Launch, fly: Fly): boolean {
   const t = secondsOf(fly);
   if (fly.end) return false;
   if (t > LEANS[0] && t < LEANS[1]) return true;
   const { engine } = stageOf(launch, fly);
+  if (stopping(launch, fly)) return true;
   if (fly.stage === 1) return fly.left[0] < SOON * massFlow(engine);
   if (t - fly.parted! < launch.rocket.coasts.value! + 2) return true;
   return fly.power > 0 && (orbitOf(fly).low >= launch.rocket.orbit.least || secondsToGo(launch, fly) < SOON);

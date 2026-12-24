@@ -1,6 +1,6 @@
 // What the hand landing says, in English and Japanese. Pure.
 import type { Advice } from "./judge.ts";
-import type { Landing, Measure } from "./landings.ts";
+import type { Measure, Place } from "./landings.ts";
 
 export type Language = "en" | "ja";
 
@@ -116,6 +116,9 @@ export const WORDS = {
     "only-tower": "–: tilt and propellant count only if it is caught.",
     "nothing-tower": "–: it did not come down between the arms, so nothing counts.",
     "unknown-tower": "This package has no record of the real catch's own speed, place or tilt.",
+    "middle-pad": "Pad",
+    "look-when-pad": "The last moment to save it was {s} s before the end, {m} above the pad.",
+    "too-fast-pad": "Lost: it hit the pad too fast",
     "burn-tower": "Your engines burned for {n} s. The real ones burned for about {m} s (calculated).",
   },
   ja: {
@@ -229,6 +232,9 @@ export const WORDS = {
     "only-tower": "–：傾きと推進剤の点は、キャッチできたときだけ入ります。",
     "nothing-tower": "–：アームの間に降りなかったので、点は入りません。",
     "unknown-tower": "実際のキャッチの、速さ、場所、傾きの記録は、このパッケージにありません。",
+    "middle-pad": "着陸地点",
+    "look-when-pad": "助かる最後のチャンスは、終わる{s}秒前、着陸地点の{m}上にいたときでした。",
+    "too-fast-pad": "失敗：速すぎるまま着陸地点にぶつかりました",
     "burn-tower": "エンジンを使った時間は{n}秒でした。実際のキャッチでは約{m}秒です（計算）。",
   },
 } as const;
@@ -237,7 +243,7 @@ export type WordKey = keyof (typeof WORDS)["en"];
 export const say = (language: Language, key: WordKey, put: Readonly<Record<string, string | number>> = {}): string =>
   Object.entries(put).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), WORDS[language][key] as string);
 /** The same, or this kind of place's own words where it has them. */
-export const sayAt = (language: Language, place: Landing["stands"]["kind"], key: WordKey, put?: Readonly<Record<string, string | number>>): string => say(language, `${key}-${place}` in WORDS[language] ? (`${key}-${place}` as WordKey) : key, put);
+export const sayAt = (language: Language, place: Place, key: WordKey, put?: Readonly<Record<string, string | number>>): string => say(language, `${key}-${place}` in WORDS[language] ? (`${key}-${place}` as WordKey) : key, put);
 
 const NUMBERS: Record<Language, Intl.NumberFormat> = { en: new Intl.NumberFormat("en"), ja: new Intl.NumberFormat("ja") };
 /** Without "|| 0" a hair under nought reads "-0". */
@@ -254,7 +260,7 @@ export const degreesText = (degrees: number, language: Language): string => `${c
 export const kiloText = (kilos: number, language: Language): string => `${count(Math.round(kilos / 10) * 10, 0, language)} kg`;
 export const powerText = (power: number, language: Language): string => (power > 0 ? `${Math.round(power * 100)}%` : say(language, "off"));
 
-export function adviceText(advice: Advice, language: Language, place: Landing["stands"]["kind"] = "deck"): string {
+export function adviceText(advice: Advice, language: Language, place: Place = "deck"): string {
   const text = sayAt(language, place, `say-${advice.say}`);
   return advice.metres === undefined ? text : `${text}${language === "ja" ? "：" : ": "}${metresText(advice.metres, language)}`;
 }

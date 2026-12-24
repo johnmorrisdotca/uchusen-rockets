@@ -1,7 +1,8 @@
 // <uchusen-launch> on a page: from the start to the score or the loss, its keys, dial, lever and button, its help, clock and hints, its words, and when it asks for frames.
 import { strict as assert } from "node:assert";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
-import type { Fly } from "../src/launch/fly.ts";
+import type { Fly, Launch } from "../src/launch/fly.ts";
+import { scoreOf } from "../src/launch/judge.ts";
 import type { LaunchState, UchusenLaunch } from "../src/launch/element.ts";
 import { WORDS } from "../src/launch/words.ts";
 import { type PageNode, page, Reflections, Renderer, until } from "./stage.ts";
@@ -23,6 +24,7 @@ setReplayAssets("https://assets.test/");
 
 /** What the tests read of the flight itself. */
 interface Inside {
+  launch: Launch;
   fly: Fly;
   lever: number;
   lean: number;
@@ -95,7 +97,7 @@ describe("a launch on the page", () => {
   test("waits on the pad and draws nothing until it is started", async () => {
     const { launch, told, part, numbers } = await open();
     assert.deepEqual([launch.assist, launch.speed, launch.slow, launch.hints, launch.camera, launch.language, launch.playing, launch.score], ["both", 2, "on", "on", "chase", "en", false, null]);
-    assert.deepEqual(told.at(-1), { rocket: "falcon-9", assist: "both", phase: "ready", end: null, score: null, best: null });
+    assert.deepEqual(told.at(-1), { rocket: "falcon-9", assist: "both", phase: "ready", end: null, score: null, best: null, measures: null });
     assert.equal(part("said").textContent, WORDS.en.ready);
     assert.equal(part("advice").textContent, "");
     assert.equal(part("hint").hidden, false);
@@ -116,7 +118,7 @@ describe("a launch on the page", () => {
     until_(seen, () => !said.add(part("advice").textContent));
     for (const words of ["say-up", "say-lean", "say-first", "say-drop", "say-coast", "say-second"] as const) assert.ok(said.has(WORDS.en[words]), WORDS.en[words]);
     assert.ok(launch.score! >= 90, `${launch.score}`);
-    assert.deepEqual(told.at(-1), { rocket: "falcon-9", assist: "both", phase: "over", end: "orbit", score: launch.score, best: launch.score });
+    assert.deepEqual(told.at(-1), { rocket: "falcon-9", assist: "both", phase: "over", end: "orbit", score: launch.score, best: launch.score, measures: scoreOf(seen.inside.launch, seen.inside.fly).values });
     assert.equal(part("score").hidden, true);
     run(2);
     const text = part("score").textContent;

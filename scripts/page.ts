@@ -24,6 +24,7 @@ const TITLES = {
   "land.html": ["Uchusen Rockets 宇宙船: land it yourself", "Fly the last part of a real landing by hand, in the browser, and get a score: a Falcon 9 down onto its drone ship, or Super Heavy or Starship into the arms of the launch tower."],
   "launch.html": ["Uchusen Rockets 宇宙船: launch it yourself", "Fly a Falcon 9 from its pad to orbit by hand, in the browser: lean it over, set the power, drop the empty stage, and get a score."],
   "mission.html": ["Uchusen Rockets 宇宙船: fly a whole mission", "Fly a whole Falcon 9 mission by hand, in the browser: land its first stage on a drone ship and take its second stage to orbit. You fly one, the computer flies the other, and you can swap them at any time."],
+  "short.html": ["Uchusen Rockets 宇宙船: short missions", "Twelve short parts of real flights to fly by hand in the browser, each with one goal and three levels: land a booster on its ship, stop a slide, fly the last push to orbit, or be caught by the tower."],
   "poster.html": ["Uchusen Rockets 宇宙船: Rockets of the World", "Every built craft at one true scale, with the SPX ships in their own row. Zoom in or print it."],
   "beam.html": ["Uchusen Rockets 宇宙船: tractor beam", "A soft cone from a drone to the part it carries, in the painted look, the line look, and as a dotted line when motion is reduced."],
   "swarm.html": ["Uchusen Rockets 宇宙船: drone swarm", "Boxes represent the drones. They fly outside the hull and move in on the final leg, at the busiest moment of the build."],
@@ -45,6 +46,7 @@ const WHAT: Record<string, PageName> = {
   "land.html": { en: "land it yourself", ja: "自分で着陸させる", jaDescription: "実際の着陸の最後の部分を、ブラウザーで自分で操縦して、点数に挑戦できます。ファルコン9をドローン船に、スーパーヘビーやスターシップをタワーのアームに降ろします。" },
   "launch.html": { en: "launch it yourself", ja: "自分で打ち上げる", jaDescription: "ファルコン9を発射台から軌道まで、ブラウザーで自分で操縦します。機体を傾け、出力を調整し、空になった第1段を切りはなして、点数に挑戦できます。" },
   "mission.html": { en: "fly a whole mission", ja: "ミッション全体に挑戦する", jaDescription: "ファルコン9の飛行を、ブラウザーで始めから終わりまで操縦できます。第1段はドローン船に着陸させ、第2段は軌道に乗せます。片方は自分で、もう片方はコンピューターが操縦し、いつでも入れかえられます。" },
+  "short.html": { en: "short missions", ja: "短いミッション", jaDescription: "実際の飛行の短い場面を、ブラウザーで自分で操縦します。全部で12あり、目標はひとつずつ、結果は3段階です。ブースターを船に着陸させたり、横すべりを止めたり、軌道への最後のひと押しをしたり、タワーにキャッチされたりします。" },
   "poster.html": { en: "Rockets of the World", ja: "世界のロケット", jaDescription: "作られたすべての機体を同じ縮尺で並べ、SPX の船は別の列に置いたポスターです。印刷も拡大もできます。" },
   "beam.html": { en: "tractor beam", ja: "トラクタービーム", jaDescription: "ドローンから運ぶ部品へのびるやわらかい光の円すいを、彩色、線の絵、動きを減らす設定の点線で見せます。" },
   "swarm.html": { en: "drone swarm", ja: "ドローンの群れ", jaDescription: "箱がドローンの代わりです。船体の外を飛び、組み立てがいちばん忙しいときに最後の区間で近づきます。" },
@@ -100,7 +102,7 @@ export function pageBar(file: string): string {
 }
 
 /** The pages with a side panel, which get the Wide toggle at the end of the page bar. The choice is kept in the address and on the device. */
-const WIDE_PAGES: readonly string[] = ["index.html", "fleet-db.html", "yard.html", "journey.html", "replay.html", "land.html", "launch.html", "mission.html", "builder.html", "embed-page.html"];
+const WIDE_PAGES: readonly string[] = ["index.html", "fleet-db.html", "yard.html", "journey.html", "replay.html", "land.html", "launch.html", "mission.html", "short.html", "builder.html", "embed-page.html"];
 const WIDE_TOGGLE = `<kazoku-wide-toggle address storage="johnmorrisdotca.wide" data-testid="wide"></kazoku-wide-toggle>`;
 
 /** The page's text with the family's blocks put in where its comments say. */

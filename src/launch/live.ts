@@ -1,13 +1,14 @@
 // The flight that is being flown, in the shape that the flight view draws: tracks of two moments each, written again at every step. Pure.
-import { curvature, EARTH, metresToPlace, RAD, SPIN } from "../flightpath/earth.ts";
+import { curvature, EARTH, metresToPlace, placeToMetres, RAD, SPIN } from "../flightpath/earth.ts";
+import { craftAt } from "../flightpath/state.ts";
 import type { FlightCraft, FlightEvent, FlightPath, Track } from "../flightpath/types.ts";
 import { atmosphereAt, EARTH_ATMOSPHERE } from "../physics/atmosphere.ts";
 import { quatFromAxisAngle } from "../physics/attitude.ts";
 import { gravityAt } from "../physics/gravity.ts";
 import { step as move } from "../physics/propagate.ts";
-import { addScaled, cross, length, sub, type Vec3 } from "../physics/vector.ts";
-import { frameAt, turnInto } from "../replay/place.ts";
-import { type Fly, type Launch, STEP, secondsOf, turnBack, waysAt } from "./fly.ts";
+import { add, addScaled, cross, length, scale, sub, type Vec3 } from "../physics/vector.ts";
+import { frameAt, turned, turnInto } from "../replay/place.ts";
+import { begin, enginesOf, type Fly, type Launch, STEP, secondsOf, turnBack, waysAt } from "./fly.ts";
 
 type Open<T> = { -readonly [K in keyof T]: T[K] };
 type Turn = readonly [number, number, number, number];
@@ -28,6 +29,28 @@ export function fallOn({ position, velocity }: Falling, area: number, h = STEP):
     const air = high < 150_000 ? atmosphereAt(EARTH_ATMOSPHERE, Math.max(0, high)).density : 0;
     return addScaled(gravityAt(p, EARTH), wind, -0.5 * air * length(wind) * area);
   }, "rk4");
+}
+
+/** The first stage of a real flight at a time, in the frame that does not turn. */
+export function fallingAt(path: FlightPath, t: number, craft = "booster"): Falling {
+  const { latitude, longitude, height, speed, climb, heading } = craftAt(path, craft, t);
+  const position = placeToMetres(latitude * RAD, longitude * RAD, height);
+  const { east, up, south } = frameAt(latitude, longitude, 0);
+  const flat = Math.sqrt(Math.max(0, speed ** 2 - climb ** 2));
+  const [e, s] = [flat * Math.sin((heading ?? 0) * RAD), -flat * Math.cos((heading ?? 0) * RAD)];
+  const over = [0, 1, 2].map((i) => east[i]! * e + up[i]! * climb + south[i]! * s) as unknown as Vec3;
+  return { position: turnBack(position, t, 1), velocity: turnBack(add(over, cross([0, 0, SPIN], position)), t, 1) };
+}
+
+/** A launch that begins on the way up, at a time of the real flight after the stages have parted. Its second stage is full. */
+export function launchFrom(launch: Launch, path: FlightPath, t: number): Launch {
+  const { position, velocity } = fallingAt(path, t, "ship");
+  const { rocket: { second }, pad } = launch;
+  const { height, turn } = craftAt(path, "ship", t);
+  const [x, up, z] = turned(turn, [0, 1, 0]);
+  const across = cross(position, velocity);
+  const from: Fly = { ...begin(launch), n: Math.round(t / STEP), position, velocity, tilt: Math.atan2(Math.hypot(x, z), up), stage: 2, left: [0, second.propellant.value!], held: false, emptied: path.parted, parted: path.parted, top: Math.max(height, pad.height) };
+  return { ...launch, across: scale(across, 1 / length(across)), from };
 }
 
 const product = (a: Turn, b: Turn): Turn => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
@@ -63,17 +86,20 @@ export class Live {
     for (const [i, craft] of this.crafts.entries()) craft.parted = crafts[i]!.parted;
   }
 
-  /** Puts a flight at its start in place of the real one. */
+  /** Puts a flight at its start in place of the real one. Where the stages have parted by then, the first one falls from where the real one was. */
   start(fly: Fly): void {
     const { path, crafts, source } = this;
-    for (const craft of crafts) craft.parted = NEVER;
-    path.parted = path.end = NEVER;
+    const at = secondsOf(fly);
+    const parted = fly.parted ?? NEVER;
+    for (const craft of crafts) craft.parted = parted;
+    path.parted = parted;
+    path.end = NEVER;
     path.events = [];
     const pivots = Object.fromEntries(crafts.map(({ id }) => [id, source.tracks[id]!.pivot]));
-    path.tracks = { stack: blank(source.tracks.stack.pivot, 0), ...Object.fromEntries(crafts.map(({ id }) => [id, blank(pivots[id]!, 0)])) };
-    this.booster = null;
+    path.tracks = { stack: blank(source.tracks.stack.pivot, at), ...Object.fromEntries(crafts.map(({ id }) => [id, blank(pivots[id]!, at)])) };
+    this.booster = fly.stage === 1 ? null : fallingAt(source, at);
     this.changed = true;
-    for (const track of Object.values(path.tracks)) for (const i of [0, 1] as const) this.write(track!, i, fly, (i - 1) * STEP, this.turnOf(fly, 0));
+    for (const track of Object.values(path.tracks)) for (const i of [0, 1] as const) this.write(track!, i, track === path.tracks.booster && this.booster ? this.booster : fly, at + (i - 1) * STEP, this.turnOf(fly, at));
   }
 
   /** The turn that stands a model as the rocket is: leaned over from how it stood on the pad. */
@@ -112,7 +138,6 @@ export class Live {
   follow(was: Fly, fly: Fly): void {
     const { path, crafts, launch } = this;
     const [from, to] = [secondsOf(was), secondsOf(fly)];
-    const stage = fly.stage === 1 ? launch.rocket.first : launch.rocket.second;
     const parts = fly.stage === 2 && was.stage === 1;
     if (parts) {
       for (const craft of crafts) craft.parted = from;
@@ -128,7 +153,7 @@ export class Live {
     const start = parts ? { ...was, position: addScaled(was.position, this.noseOf(was), launch.mate) } : was;
     this.write(track, 0, start, from, this.turnOf(was, from));
     this.write(track, 1, fly, to, this.turnOf(fly, to));
-    track.engines = [[-NEVER, fly.power > 0.02 && !fly.end ? stage.engines : 0]];
+    track.engines = [[-NEVER, fly.power > 0.02 && !fly.end ? enginesOf(launch, fly) : 0]];
     const { booster } = this;
     if (!booster) return;
     const dropped = path.tracks.booster as Open<Track>;

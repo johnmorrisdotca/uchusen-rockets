@@ -16,10 +16,10 @@ import { bestOf, keepBest } from "./best.ts";
 import { onPicture, shotOf, sidesFrom, VIEWS } from "./camera.ts";
 import { remainsOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
-import { type Advice, adviceAt, countsFor, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
-import { type Landing, type LandingId, landingOf, leastOf, powerAt, shipsOf, wayTo } from "./landings.ts";
-import { markOn, pin } from "./marks.ts";
-import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, tiltOf, turnOf } from "./places.ts";
+import { type Advice, adviceAt, countsFor, type Loss, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
+import { type Landing, type LandingId, landingOf, leastOf, placeOf, powerAt, shipsOf, wayTo } from "./landings.ts";
+import { apart, markOn, pin } from "./marks.ts";
+import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onShip, restOf, type Touch, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
 import { CSS } from "./styles.ts";
 import { loadWay } from "./way.ts";
@@ -66,6 +66,15 @@ export interface LandState {
   best: number | null;
   /** It was started again from a look back, so its score is not kept as a best one. */
   retried: boolean;
+  /** What was measured when it came down, once it is over, and how it was lost, or null. */
+  touch: Touch | null;
+  loss: Loss | null;
+}
+
+/** A landing of the page's own: its record, and the path that it starts on with the rocket that is drawn. */
+export interface Given {
+  landing: Landing;
+  load(): Promise<readonly [FlightPath, Rocket]>;
 }
 
 /** The part of the lever, from its lower end, where the engine is off. */
@@ -124,6 +133,7 @@ export class UchusenLand extends Base {
 
   /** How many frames the element has drawn. */
   frames = 0;
+  private own: Given | null = null;
   private path: FlightPath | null = null;
   private rocket: Rocket | null = null;
   private line: Timeline | null = null;
@@ -224,8 +234,23 @@ export class UchusenLand extends Base {
     return landingOf(this.getAttribute("landing")).id as LandingId;
   }
 
+  /** A landing of the page's own in place of one of these, or null. The `landing` and `ship` attributes wait meanwhile. */
+  get given(): Given | null {
+    return this.own;
+  }
+
+  set given(given: Given | null) {
+    this.own = given;
+    if (this.shadowRoot) void this.fetch();
+  }
+
+  private get chosen(): Landing {
+    return this.own?.landing ?? landingOf(this.landing, this.ship);
+  }
+
   /** The ship it lands on, or null at a tower. */
   get ship(): ShipId | null {
+    if (this.own) return null;
     const ships = shipsOf(this.landing);
     return ships.find((one) => one === this.getAttribute("ship")) ?? ships[0] ?? null;
   }
@@ -321,7 +346,7 @@ export class UchusenLand extends Base {
 
   /** Words that stay the same for every landing, or this place's own. */
   private say(key: WordKey, put?: Readonly<Record<string, string | number>>): string {
-    return sayAt(this.language, landingOf(this.landing).stands.kind, key, put);
+    return sayAt(this.language, placeOf(this.chosen), key, put);
   }
 
   private letGo(): void {
@@ -386,7 +411,7 @@ export class UchusenLand extends Base {
   /** The keys, and the stick, the lever and the button for a thumb or a mouse. */
   private hands(): void {
     const { stage, stick, lever, flip } = this.nodes;
-    const known = (event: KeyboardEvent): string | null => (event.key in STEERING ? event.key : ["KeyW", "KeyS", "KeyP", "KeyR", ...(landingOf(this.landing).flip ? ["KeyF"] : [])].includes(event.code) ? event.code : null);
+    const known = (event: KeyboardEvent): string | null => (event.key in STEERING ? event.key : ["KeyW", "KeyS", "KeyP", "KeyR", ...(this.chosen.flip ? ["KeyF"] : [])].includes(event.code) ? event.code : null);
     stage.addEventListener("keydown", (event) => {
       const key = known(event);
       if (!key || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -441,7 +466,7 @@ export class UchusenLand extends Base {
   /** The words that stay, in the element's language. */
   private name(): void {
     const { language, nodes } = this;
-    const flips = Boolean(landingOf(this.landing).flip);
+    const flips = Boolean(this.chosen.flip);
     const also = (key: "game" | "keys", between: string) => say(language, key) + (flips ? between + say(language, `${key}-flip`) : "");
     nodes.stage.setAttribute("aria-label", also("game", " "));
     for (const key of ["height", "down", "aside", "tilt", "left"] as const) nodes.numbers[key][0].textContent = this.say(key);
@@ -461,10 +486,10 @@ export class UchusenLand extends Base {
     this.reset();
     this.name();
     const { ship } = this;
-    const landing = landingOf(this.landing, ship);
+    const landing = this.chosen;
     this.nodes.said.textContent = say(this.language, "loading");
     try {
-      const [path, rocket] = await loadWay(landing, ship ?? undefined);
+      const [path, rocket] = await (this.own?.load() ?? loadWay(landing, ship ?? undefined));
       if (turn !== this.turn) return;
       const track = path.tracks[landing.craft]!;
       const tower = landing.stands.kind === "tower" ? awayFromTower(path) : null;
@@ -612,7 +637,7 @@ export class UchusenLand extends Base {
   private finish(): void {
     const { landing } = this.field!;
     this.result = scoreOf(this.fly!.touch!, landing);
-    this.record = !this.retried && keepBest(this.landing, this.assist, this.result.total, this.ship);
+    this.record = !this.retried && keepBest(this.chosen.id, this.assist, this.result.total, this.ship);
     const { loss } = this.result;
     if (!loss) this.dust ??= { from: this.fly!.n, until: null, at: this.under() };
     if (this.dust) this.dust.until = this.fly!.n;
@@ -702,8 +727,9 @@ export class UchusenLand extends Base {
     view.resize(width, height);
     view.draw(this.line!, this.state.t, 1, { follow: landing.craft, camera: "chase", reader: UNMOVED, hand }, now);
     const deck = stands.kind === "tower" ? stands.rails : stands.deck;
-    pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180 && !result);
-    pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
+    const frame = pin(nodes.deck, onPicture(shot, aspect, [-position[0], deck - position[1], -position[2]]), width, height, gap > 180 && !result);
+    const at = pin(nodes.lands, onPicture(shot, aspect, [this.lands[0] - position[0], deck - position[1], this.lands[1] - position[2]]), width, height, !result && gap > 12);
+    apart(nodes.lands, at, frame, width);
   }
 
   /** The camera on a craft that is lost. It goes on looking as it did, turns from the place to land to where the craft is and then to its fire, and stands farther off for a large one. */
@@ -753,7 +779,7 @@ export class UchusenLand extends Base {
     nodes.numbers.left[1].classList.toggle("low", left < 1_000 || this.spares < SPARE);
     const line = this.running && advice;
     const low = this.spares < SPARE && line && !["low", "out"].includes(line.say) ? `${say(language, "say-low")}${language === "ja" ? "。" : ". "}` : "";
-    set(nodes.advice, line ? low + adviceText(advice, language, field.landing.stands.kind) : "");
+    set(nodes.advice, line ? low + adviceText(advice, language, placeOf(field.landing)) : "");
     nodes.advice.classList.toggle("good", line !== false && line?.say === "good");
     nodes.advice.classList.toggle("urgent", line !== false && ["fast", "light", "flip", "out"].includes(line?.say ?? ""));
     nodes.lands.classList.toggle("good", Math.hypot(...this.lands) <= field.landing.near);
@@ -780,7 +806,7 @@ export class UchusenLand extends Base {
   private tally(): void {
     const { language, nodes, assist } = this;
     const { loss, points, result, total, touch } = this.result!;
-    const landing: Landing = landingOf(this.landing);
+    const landing = this.chosen;
     const known = MEASURES.some((key) => landing.real[key]);
     const table = document.createElement("table");
     const head = table.appendChild(document.createElement("thead")).appendChild(document.createElement("tr"));
@@ -809,7 +835,7 @@ export class UchusenLand extends Base {
       ...(this.wreck ? [this.back(result === "dry")] : []),
       table,
       ...(loss ? [make("p", this.say(countsFor("speed", loss) ? "only" : "nothing"), "note")] : []),
-      make("p", `${known ? "" : `${this.say("unknown")}${language === "ja" ? "" : " "}`}${this.say("burn", { n: Math.round(touch.burned), m: landing.burn })}`, "note"),
+      ...(known && !landing.burn ? [] : [make("p", `${known ? "" : `${this.say("unknown")}${language === "ja" ? "" : " "}`}${landing.burn ? this.say("burn", { n: Math.round(touch.burned), m: landing.burn }) : ""}`, "note")]),
     );
     nodes.score.hidden = false;
   }
@@ -833,8 +859,8 @@ export class UchusenLand extends Base {
 
   /** Tells the page when something other than the flight's own numbers has changed. */
   private tell(): void {
-    const { landing, ship, assist } = this;
-    const detail: LandState = { landing, ship, assist, phase: !this.fly ? "loading" : this.result ? "over" : this.running ? "flying" : this.started ? "paused" : "ready", score: this.score, best: bestOf(landing, assist, ship), retried: this.retried };
+    const { ship, assist, chosen: { id: landing } } = this;
+    const detail: LandState = { landing, ship, assist, phase: !this.fly ? "loading" : this.result ? "over" : this.running ? "flying" : this.started ? "paused" : "ready", score: this.score, best: bestOf(landing, assist, ship), retried: this.retried, touch: this.result?.touch ?? null, loss: this.result?.loss ?? null };
     const key = JSON.stringify(detail);
     if (key === this.told) return;
     this.told = key;

@@ -86,8 +86,10 @@ export class PageNode extends EventTarget {
     if (isConnected) this.#tell("disconnectedCallback");
   }
   #tell(what: "connectedCallback" | "disconnectedCallback"): void {
+    // what it puts into its own shadow now is told by that
+    const inside = [...(this.shadowRoot?.children ?? [])];
     (this as unknown as Record<string, (() => void) | undefined>)[what]?.();
-    for (const node of [...this.children]) node.#tell(what);
+    for (const node of [...inside, ...this.children]) node.#tell(what);
   }
 
   getAttribute(name: string): string | null {
