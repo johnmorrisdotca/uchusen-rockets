@@ -53,7 +53,7 @@ const step = async (name: string, run: () => Promise<void> | void): Promise<void
 // 1. The package as npm packs it, installed beside the examples.
 rmSync(usage, { recursive: true, force: true });
 mkdirSync(usage, { recursive: true });
-const packed = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", usage], { cwd: root, encoding: "utf8" })) as { filename: string }[];
+const packed = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", usage], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })) as { filename: string }[];
 const tarball = join(usage, packed[0]!.filename);
 // A package.json of its own ends the repository's scope, so the package name is read from node_modules (the tarball), never from this checkout.
 writeFileSync(join(usage, "package.json"), JSON.stringify({ private: true, type: "module" }));
