@@ -1,6 +1,6 @@
 // What the hand landing says, in English and Japanese. Pure.
-import type { Advice, Result } from "./judge.ts";
-import type { Measure } from "./landings.ts";
+import type { Advice } from "./judge.ts";
+import type { Landing, Measure } from "./landings.ts";
 
 export type Language = "en" | "ja";
 
@@ -64,6 +64,19 @@ export const WORDS = {
     "row-left": "Propellant left",
     unknown: "This package has no record of the real landing's own speed, place or tilt at touchdown.",
     burn: "Your engine burned for {n} s. The real one burned for about {m} s (calculated).",
+    "height-tower": "To the arms",
+    "middle-tower": "Arms",
+    "lands-tower": "Comes down here",
+    "say-light-tower": "Engines on now",
+    "landed-tower": "Caught",
+    "too-fast-tower": "Lost: it was too fast for the arms",
+    "tipped-tower": "Lost: it leaned too far for the arms",
+    struck: "Lost: it hit an arm or the tower",
+    "missed-tower": "Lost: it came down beside the arms",
+    "row-speed-tower": "Speed at the catch",
+    "row-distance-tower": "Pins from the arms' middle",
+    "unknown-tower": "This package has no record of the real catch's own speed, place or tilt.",
+    "burn-tower": "Your engines burned for {n} s. The real ones burned for about {m} s (calculated).",
   },
   ja: {
     height: "高さ",
@@ -124,12 +137,27 @@ export const WORDS = {
     "row-left": "残った推進剤",
     unknown: "実際の着陸の、着いたときの速さ、場所、傾きの記録は、このパッケージにありません。",
     burn: "エンジンを使った時間は{n}秒でした。実際の着陸では約{m}秒です（計算）。",
+    "height-tower": "アームまで",
+    "middle-tower": "アーム",
+    "lands-tower": "ここに降ります",
+    "say-light-tower": "今、エンジンをつけて",
+    "landed-tower": "キャッチ成功",
+    "too-fast-tower": "失敗：速すぎて、アームで受け止められませんでした",
+    "tipped-tower": "失敗：傾きすぎて、アームで受け止められませんでした",
+    struck: "失敗：アームかタワーにぶつかりました",
+    "missed-tower": "失敗：アームを外れました",
+    "row-speed-tower": "キャッチのときの速さ",
+    "row-distance-tower": "ピンとアームの中心の間",
+    "unknown-tower": "実際のキャッチの、速さ、場所、傾きの記録は、このパッケージにありません。",
+    "burn-tower": "エンジンを使った時間は{n}秒でした。実際のキャッチでは約{m}秒です（計算）。",
   },
 } as const;
 
 export type WordKey = keyof (typeof WORDS)["en"];
 export const say = (language: Language, key: WordKey, put: Readonly<Record<string, string | number>> = {}): string =>
   Object.entries(put).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), WORDS[language][key] as string);
+/** The same, or this kind of place's own words where it has them. */
+export const sayAt = (language: Language, place: Landing["stands"]["kind"], key: WordKey, put?: Readonly<Record<string, string | number>>): string => say(language, `${key}-${place}` in WORDS[language] ? (`${key}-${place}` as WordKey) : key, put);
 
 const NUMBERS: Record<Language, Intl.NumberFormat> = { en: new Intl.NumberFormat("en"), ja: new Intl.NumberFormat("ja") };
 /** Without "|| 0" a hair under nought reads "-0". */
@@ -145,12 +173,10 @@ export const degreesText = (degrees: number, language: Language): string => `${c
 export const kiloText = (kilos: number, language: Language): string => `${count(Math.round(kilos / 10) * 10, 0, language)} kg`;
 export const powerText = (power: number, language: Language): string => (power > 0 ? `${Math.round(power * 100)}%` : say(language, "off"));
 
-export function adviceText(advice: Advice, language: Language): string {
-  const text = say(language, `say-${advice.say}`);
+export function adviceText(advice: Advice, language: Language, place: Landing["stands"]["kind"] = "deck"): string {
+  const text = sayAt(language, place, `say-${advice.say}`);
   return advice.metres === undefined ? text : `${text}${language === "ja" ? "：" : ": "}${metresText(advice.metres, language)}`;
 }
 
 /** A measured thing, as the score shows it. */
 export const measureText = (key: Measure, value: number, language: Language): string => ({ speed: paceText, distance: metresText, tilt: degreesText, left: kiloText })[key](value, language);
-
-export const resultText = (result: Result, language: Language): string => say(language, result);

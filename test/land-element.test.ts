@@ -3,8 +3,9 @@ import { strict as assert } from "node:assert";
 import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import type { LandState, UchusenLand } from "../src/land/element.ts";
-import { type Fly, needed, tiltOf } from "../src/land/fly.ts";
+import { type Fly, needed } from "../src/land/fly.ts";
 import type { Sides } from "../src/land/judge.ts";
+import { tiltOf } from "../src/land/places.ts";
 import { WORDS } from "../src/land/words.ts";
 import { type PageCanvas, type PageNode, page, Reflections, Renderer, renderers, until } from "./stage.ts";
 
@@ -100,14 +101,14 @@ const finish = (seen: Seen, each: () => void = () => undefined, gap = 1000 / 60)
   }
   assert.notEqual(seen.land.score, null, "it never came down");
 };
-/** Holds the arrow keys that bring the marker to the deck. */
-const steer = ({ inside, key }: Seen) => (): void => {
+/** Holds the arrow keys that bring the marker to the deck, or as near to the middle as is asked. */
+const steer = ({ inside, key }: Seen, dead = 6) => (): void => {
   const { right, away } = inside.sides;
   const [east, south] = inside.lands;
   const off = [east * right[0] + south * right[1], east * away[0] + south * away[1]] as const;
   for (const [i, [less, more]] of [["ArrowLeft", "ArrowRight"], ["ArrowDown", "ArrowUp"]].entries()) {
-    key(more!, off[i]! < -6 ? "keydown" : "keyup");
-    key(less!, off[i]! > 6 ? "keydown" : "keyup");
+    key(more!, off[i]! < -dead ? "keydown" : "keyup");
+    key(less!, off[i]! > dead ? "keydown" : "keyup");
   }
 };
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
@@ -433,6 +434,39 @@ describe("a page that is not looked at", () => {
     }, "the picture again");
     assert.equal(node.shadowRoot!.all("plain").length, 1);
   });
+});
+
+describe("another landing", () => {
+  test("starts from its own start, says its own words, and is caught with the same keys", async () => {
+    for (const webgl of [false, true]) {
+      page.webgl = webgl;
+      const seen = await open();
+      const { land, told, part, numbers } = seen;
+      land.setAttribute("landing", "super-heavy");
+      await until(() => {
+        page.frame();
+        return told.at(-1)?.landing === "super-heavy" && told.at(-1)?.phase === "ready" && "To the arms" in numbers() && seen.inside.fly !== null;
+      }, "the other landing");
+      page.frame();
+      assert.match(numbers()["To the arms"]!, /^6,\d{3} m$/);
+      assert.equal(numbers().Propellant, "65,000 kg");
+      assert.equal(part("deck").lastElementChild!.textContent, "Arms");
+      land.play();
+      const move = steer(seen, 1.5);
+      finish(seen, move);
+      const { touch } = seen.inside.fly!;
+      assert.equal(touch!.on, "arms", JSON.stringify(touch));
+      assert.ok(land.score! >= 70, `${land.score}: ${JSON.stringify(touch)}`);
+      run(3);
+      const text = part("score").textContent;
+      for (const words of ["Caught", `${land.score} of 100`, "Speed at the catch", "Pins from the arms' middle", "/ 25", WORDS.en["unknown-tower"], "about 26 s"]) assert.ok(text.includes(words), `${words} is not in: ${text}`);
+      assert.deepEqual([told.at(-1)!.landing, told.at(-1)!.best! >= land.score!], ["super-heavy", true]);
+      land.setAttribute("landing", "no-such-landing");
+      await until(() => told.at(-1)?.landing === "falcon-9" && told.at(-1)?.phase === "ready", "the first landing again");
+      assert.ok("Height" in numbers());
+      page.body.replaceChildren();
+    }
+  }, 30_000);
 });
 
 describe("the words", () => {

@@ -109,6 +109,26 @@ test("the help is chosen with the family's buttons, starts it again and stays in
   await expect(part(page, ".said")).toHaveText("Paused");
 });
 
+test("another landing is chosen with its button, and it has its own words, its own flight and its place in the address", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.goto(`${URL}?assist=upright`);
+  await ready(page);
+  await button(page, "landing").getByText("Super Heavy", { exact: true }).click();
+  await expect(part(page, ".read")).toContainText("To the arms");
+  await expect(button(page, "goal")).toContainText("between the arms");
+  await expect(button(page, "watch")).toHaveAttribute("href", "replay.html?flight=starship-flight-5");
+  await expect(page).toHaveURL(/landing=super-heavy/);
+  await page.reload();
+  await expect(part(page, ".read")).toContainText("To the arms");
+  expect(await read(page, (node) => `${node.landing} ${node.assist}`)).toBe("super-heavy upright");
+  await button(page, "go").click();
+  await expect.poll(() => read(page, (node) => node.playing)).toBe(true);
+  await button(page, "landing").getByText("Falcon 9", { exact: true }).click();
+  await expect(part(page, ".read")).not.toContainText("To the arms");
+  expect(await read(page, (node) => `${node.landing} ${node.assist} ${node.playing}`)).toBe("falcon-9 upright false");
+  await expect(page).not.toHaveURL(/landing=/);
+});
+
 test("in Japanese every word is Japanese, and the guide is the Japanese one", async ({ page }) => {
   await page.addInitScript(NO_WEBGL);
   await page.goto(`${URL}?lang=ja`);
@@ -167,11 +187,12 @@ for (const [name, width, height] of [["a desk", 1440, 900], ["a small desk", 128
     for (const lang of ["en", "ja"]) {
       await page.goto(`${URL}?lang=${lang}`);
       await ready(page);
-      await land(page).scrollIntoViewIfNeeded();
-      const top = (await land(page).boundingBox())!.y;
-      for (const id of ["land", "go", "again", "assist"]) {
+      // on a small phone the header leaves the screen first
+      await button(page, "assist").scrollIntoViewIfNeeded();
+      for (const id of ["land", "go", "again", "landing", "assist"]) {
         const box = (await button(page, id).boundingBox())!;
-        expect(box.y + box.height - Math.min(0, top), `${id}, ${lang}`).toBeLessThanOrEqual(height);
+        expect(box.y, `${id}, ${lang}`).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height, `${id}, ${lang}`).toBeLessThanOrEqual(height);
         expect(box.x + box.width, `${id}, ${lang}`).toBeLessThanOrEqual(width);
       }
       for (const id of ["go", "again"]) expect((await button(page, id).boundingBox())!.height).toBeGreaterThanOrEqual(44);

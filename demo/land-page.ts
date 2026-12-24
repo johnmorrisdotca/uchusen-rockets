@@ -1,8 +1,9 @@
-// The page of the hand landing: start, pause and start again, and what the computer helps with. The flying, the numbers and the score are the package's <uchusen-land>; the choice is the family's buttons, and the address keeps it.
+// The page of the hand landing: which landing, start, pause and start again, and what the computer helps with. The flying, the numbers and the score are the package's <uchusen-land>; the choices are the family's buttons, and the address keeps them.
 import "@johnmorrisdotca/kazoku-ui/choice-buttons/define";
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
 import type { ChoiceButtonsElement } from "@johnmorrisdotca/kazoku-ui/choice-buttons/element";
 import { type LandState, setReplayAssets, type UchusenLand } from "../src/land/index.ts";
+import { LANDINGS } from "../src/land/landings.ts";
 import { WORDS } from "./words.ts";
 
 setReplayAssets(new URL("assets/", document.baseURI).href);
@@ -10,29 +11,40 @@ setReplayAssets(new URL("assets/", document.baseURI).href);
 const chosen = (): "en" | "ja" => ((window as unknown as { uchusenLanguage?: { lang?: string } }).uchusenLanguage?.lang === "ja" ? "ja" : "en");
 const word = (key: string, language = chosen()): string => WORDS[language][key] ?? key;
 const land = document.getElementById("land") as UchusenLand;
-const assist = document.getElementById("assist") as ChoiceButtonsElement;
+const [landing, assist] = ["landing", "assist"].map((id) => document.getElementById(id)) as [ChoiceButtonsElement, ChoiceButtonsElement];
 const [go, again, helps] = ["go", "again", "helps"].map((id) => document.getElementById(id)!) as [HTMLElement, HTMLElement, HTMLElement];
-const guide = document.getElementById("guide") as HTMLAnchorElement;
-const address = createAddressState({ defaults: { assist: "both" } });
+const [guide, watch] = ["guide", "watch"].map((id) => document.getElementById(id)) as [HTMLAnchorElement, HTMLAnchorElement];
+const address = createAddressState({ defaults: { landing: LANDINGS[0].id, assist: "both" } });
 
 function speak(): void {
   const language = chosen();
-  land.lang = assist.lang = language;
+  land.lang = landing.lang = assist.lang = language;
+  landing.words = { group: word("ld_landing") };
   assist.words = { group: word("ld_assist") };
+  for (const name of ["goal", "counts", "basis"]) {
+    const node = document.getElementById(name)!;
+    node.dataset.say = `ld${name[0]!.toUpperCase()}${name.slice(1)}_${land.landing}`;
+    node.textContent = word(node.dataset.say);
+  }
+  watch.href = `replay.html?flight=${LANDINGS.find((one) => one.id === land.landing)!.flight}`;
   helps.textContent = word(`ldHelps_${land.assist}`);
   guide.href = `docs/${language === "ja" ? "ja/" : ""}guides/land-by-hand.html`;
   go.textContent = word(land.playing ? "ldPause" : "ldStart");
 }
 
-assist.options = ["both", "upright", "power", "none"].map((value) => ({ value, label: word(`ldAssist_${value}`, "en"), labelJa: word(`ldAssist_${value}`, "ja") }));
-if (address.get("assist")) land.setAttribute("assist", address.get("assist")!);
-assist.value = land.assist;
-assist.addEventListener("kazoku-choicechange", ((event: CustomEvent<{ value: string; reason: string }>) => {
-  if (event.detail.reason !== "user") return;
-  land.setAttribute("assist", event.detail.value);
-  address.setMany({ assist: event.detail.value });
-  speak();
-}) as EventListener);
+const options = (group: string, values: readonly string[]) => values.map((value) => ({ value, label: word(`${group}_${value}`, "en"), labelJa: word(`${group}_${value}`, "ja") }));
+landing.options = options("ldLanding", LANDINGS.map(({ id }) => id));
+assist.options = options("ldAssist", ["both", "upright", "power", "none"]);
+for (const [name, buttons] of [["landing", landing], ["assist", assist]] as const) {
+  if (address.get(name)) land.setAttribute(name, address.get(name)!);
+  buttons.value = land[name];
+  buttons.addEventListener("kazoku-choicechange", ((event: CustomEvent<{ value: string; reason: string }>) => {
+    if (event.detail.reason !== "user") return;
+    land.setAttribute(name, event.detail.value);
+    address.setMany({ [name]: event.detail.value });
+    speak();
+  }) as EventListener);
+}
 /** All of the picture on the screen: on a phone held sideways the head of the page is above it. */
 const show = (): void => land.scrollIntoView({ block: "nearest" });
 go.addEventListener("click", () => {

@@ -49,10 +49,10 @@ export interface ByHand {
   state: CraftState;
   pose: RocketPose;
   shot: Shot;
-  /** How far the tower's arms have closed, 0 to 1. */
+  /** How far the tower's arms have closed, 0 to 1. Below 0 they stand wider than for a launch. */
   arms: number;
-  /** Seconds since its flame first blew up dust or spray, for how long it does, and where. */
-  dust: { since: number; lasts: number; at: Frame } | null;
+  /** Seconds since its flame first blew up dust or spray, for how long it does, where, how many metres wide and how thick, 0 to 1. */
+  dust: { since: number; lasts: number; at: Frame; wide: number; thick: number } | null;
   /** Seconds since it was lost. */
   lost: number | null;
 }
@@ -768,7 +768,7 @@ export class ReplayView {
   /** What a craft flown by hand blows up from the deck or the water under it. */
   private dust(here: Frame, dark: number, { dust }: ByHand): void {
     const { mesh } = this.cloud;
-    this.cloud.set(dust ? dust.since : -1, dust?.lasts ?? 5, 40, 0.3);
+    this.cloud.set(dust ? dust.since : -1, dust?.lasts ?? 5, dust?.wide ?? 40, dust?.thick ?? 0.3);
     if (!dust) return;
     set(mesh, here, dust.at);
     const fire = mix(0.25, 2.2, dark) * ease(0, 1, dust.since) * ease(dust.lasts + 0.5, dust.lasts, dust.since);

@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real Falcon 9 landing and get a score out of 100. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、ファルコン9の実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。
+- Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, or Super Heavy into the arms of the launch tower. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9をドローン船に降ろすか、スーパーヘビーをタワーのアームに降ろします。
 
 ## [0.47.0] - 2026-12-24
 

@@ -6,13 +6,14 @@ import { SOURCES } from "../src/data/sources.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, type FlightPath } from "../src/flightpath/index.ts";
 import { bestOf, keepBest } from "../src/land/best.ts";
-import { onPicture, shotOf, sidesFrom } from "../src/land/camera.ts";
-import { advance, begin, bite, clearance, comesDown, type Field, type Fly, fieldOf, type Help, type Input, leftIn, needed, noseOf, onDeck, onShip, STEP, type Touch, tiltOf } from "../src/land/fly.ts";
-import { adviceAt, LIMITS, MEASURES, NEAR, POINTS, scoreOf } from "../src/land/judge.ts";
-import { LANDINGS, type Landing, landingOf } from "../src/land/landings.ts";
+import { onPicture, shotOf, sidesFrom, VIEWS } from "../src/land/camera.ts";
+import { advance, begin, bite, comesDown, type Fly, type Help, type Input, needed, STEP, wanted } from "../src/land/fly.ts";
+import { adviceAt, MEASURES, scoreOf } from "../src/land/judge.ts";
+import { LANDINGS, type Landing, landingOf, leastOf, powerAt, wayTo } from "../src/land/landings.ts";
+import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onDeck, onShip, restOf, roomAt, type Touch, tiltOf } from "../src/land/places.ts";
 import { adviceText, degreesText, kiloText, measureText, metresText, paceText, powerText, say, WORDS, type WordKey } from "../src/land/words.ts";
 import { Wardrobe } from "../src/replay/craft.ts";
-import { DECK, droneShip } from "../src/replay/site.ts";
+import { DECK, droneShip, LaunchTower } from "../src/replay/site.ts";
 
 type Pair = readonly [number, number];
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
@@ -20,7 +21,8 @@ const HELPS = { both: { upright: true, power: true }, upright: { upright: true, 
 const NOTHING: Input = { steer: [0, 0], power: 0 };
 const clamp = (x: number): number => Math.max(-1, Math.min(1, x));
 
-const falcon: Landing = LANDINGS[0];
+const falcon = LANDINGS[0];
+const { limits: LIMITS, near: NEAR, points: POINTS } = falcon;
 let path: FlightPath;
 let field: Field;
 let start: Fly;
@@ -61,7 +63,8 @@ describe("the landings", () => {
   test("a real craft that has landed stands at the height the landing here ends at", () => {
     const last = craftAt(path, falcon.craft, path.tracks[falcon.craft]!.t.at(-1)!);
     const { deck, legs } = falcon.stands;
-    near(last.height, deck + legs + field.pivot, 0.3);
+    near(last.height, restOf(field), 0.3);
+    near(restOf(field), deck + legs + field.pivot, 1e-9);
     assert.equal(deck, DECK, "the deck is the drone ship's");
   });
 
@@ -89,7 +92,7 @@ describe("the landings", () => {
 
   test("each figure names a source that the package has, and what the real landing was is left out where nothing says it", () => {
     for (const one of LANDINGS as readonly Landing[]) {
-      for (const figure of [one.empty, one.least, one.stands.long, one.stands.wide, ...Object.values(one.real)]) {
+      for (const figure of [one.empty, ...(typeof one.least === "number" ? [] : [one.least]), ...(one.stands.kind === "deck" ? [one.stands.long, one.stands.wide] : []), ...Object.values(one.real)]) {
         assert.ok(figure.source! in SOURCES, `${one.id}: ${figure.source}`);
         assert.ok(figure.value! > 0);
       }
@@ -221,7 +224,7 @@ describe("the flight", () => {
       const { touch } = flown(help);
       assert.equal(touch!.on, "sea");
       assert.ok(touch!.distance > 300, `${touch!.distance}`);
-      assert.equal(scoreOf(touch!).total, 0);
+      assert.equal(scoreOf(touch!, falcon).total, 0);
     }
   });
 
@@ -246,7 +249,7 @@ describe("the flight", () => {
     for (const [name, pilot] of Object.entries(pilots)) {
       lit = false;
       const { touch } = flown(HELPS[name as keyof typeof HELPS], pilot);
-      const { result, total } = scoreOf(touch!);
+      const { result, total } = scoreOf(touch!, falcon);
       assert.equal(result, "landed", `${name}: ${JSON.stringify(touch)}`);
       assert.ok(total >= 75, `${name}: ${total}`);
     }
@@ -301,16 +304,16 @@ describe("the score", () => {
 
   test("is a hundred for a landing with nothing wrong, and falls evenly with each thing that counts", () => {
     assert.equal(MEASURES.reduce((sum, key) => sum + POINTS[key].most, 0), 100);
-    assert.deepEqual(scoreOf(perfect), { result: "landed", total: 100, points: { speed: 40, distance: 25, tilt: 20, left: 15 }, touch: perfect });
-    assert.equal(scoreOf({ ...perfect, speed: 6 }).points.speed, 20);
-    assert.equal(scoreOf({ ...perfect, distance: 13.5 }).points.distance, 13);
-    assert.equal(scoreOf({ ...perfect, tilt: 5.25 }).points.tilt, 10);
-    assert.equal(scoreOf({ ...perfect, left: 1_000 }).points.left, 3);
+    assert.deepEqual(scoreOf(perfect, falcon), { result: "landed", total: 100, points: { speed: 40, distance: 25, tilt: 20, left: 15 }, touch: perfect });
+    assert.equal(scoreOf({ ...perfect, speed: 6 }, falcon).points.speed, 20);
+    assert.equal(scoreOf({ ...perfect, distance: 13.5 }, falcon).points.distance, 13);
+    assert.equal(scoreOf({ ...perfect, tilt: 5.25 }, falcon).points.tilt, 10);
+    assert.equal(scoreOf({ ...perfect, left: 1_000 }, falcon).points.left, 3);
     for (const key of MEASURES) {
       const { best, none } = POINTS[key];
       let last = Infinity;
       for (let i = 0; i <= 10; i++) {
-        const { points, total } = scoreOf({ ...perfect, [key]: best + ((none - best) * i) / 10 });
+        const { points, total } = scoreOf({ ...perfect, [key]: best + ((none - best) * i) / 10 }, falcon);
         assert.ok(points[key] <= last, key);
         assert.equal(total, points.speed + points.distance + points.tilt + points.left);
         last = points[key];
@@ -319,15 +322,15 @@ describe("the score", () => {
   });
 
   test("a craft that is lost gets nothing for its tilt or its propellant, and one that missed gets nothing at all", () => {
-    assert.equal(scoreOf({ ...perfect, speed: LIMITS.speed }).result, "landed");
-    const fast = scoreOf({ ...perfect, speed: LIMITS.speed + 0.1 });
+    assert.equal(scoreOf({ ...perfect, speed: LIMITS.speed }, falcon).result, "landed");
+    const fast = scoreOf({ ...perfect, speed: LIMITS.speed + 0.1 }, falcon);
     assert.deepEqual([fast.result, fast.points.tilt, fast.points.left, fast.points.distance], ["too-fast", 0, 0, 25]);
-    const over = scoreOf({ ...perfect, tilt: LIMITS.tilt + 0.1 });
+    const over = scoreOf({ ...perfect, tilt: LIMITS.tilt + 0.1 }, falcon);
     assert.deepEqual([over.result, over.points.tilt, over.points.left, over.points.speed], ["tipped", 0, 0, 40]);
-    const edge = scoreOf({ ...perfect, on: "edge" });
+    const edge = scoreOf({ ...perfect, on: "edge" }, falcon);
     assert.deepEqual([edge.result, edge.points.tilt, edge.points.left, edge.points.speed], ["edge", 0, 0, 40]);
-    assert.deepEqual([scoreOf({ ...perfect, on: "sea" }).result, scoreOf({ ...perfect, on: "sea" }).total], ["missed", 0]);
-    assert.ok(fast.total < scoreOf({ ...perfect, speed: LIMITS.speed }).total);
+    assert.deepEqual([scoreOf({ ...perfect, on: "sea" }, falcon).result, scoreOf({ ...perfect, on: "sea" }, falcon).total], ["missed", 0]);
+    assert.ok(fast.total < scoreOf({ ...perfect, speed: LIMITS.speed }, falcon).total);
   });
 });
 
@@ -335,7 +338,7 @@ describe("what is said on the way down", () => {
   const sides = sidesFrom(0);
   const [right, away] = [sides.right, sides.away];
   const scale = ([x, y]: Pair, n: number): Pair => [x * n, y * n];
-  const said = (fly: Fly, lands: Pair = [0, 0], alone = true) => adviceAt(field, fly, lands, sides, alone);
+  const said = (fly: Fly, lands: Pair = [0, 0], help: Help = HELPS.none) => adviceAt(field, fly, lands, sides, help);
 
   test("the most urgent thing comes first", () => {
     assert.deepEqual(said(at(300, { velocity: [0, -150, 0] })), { say: "fast" });
@@ -349,7 +352,7 @@ describe("what is said on the way down", () => {
   });
 
   test("nothing about the power while the computer gives it", () => {
-    assert.deepEqual(said(at(300, { velocity: [0, -150, 0] }), [0, 0], false), { say: "good" });
+    assert.deepEqual(said(at(300, { velocity: [0, -150, 0] }), [0, 0], HELPS.power), { say: "good" });
   });
 
   test("the four sides are the reader's own", () => {
@@ -375,7 +378,7 @@ describe("the picture", () => {
           if (i % 30 === 0) {
             const gap = clearance(field, fly);
             const nose = noseOf(fly.lean);
-            const shot = shotOf({ at: fly.position, nose, gap, length: LENGTH, pivot: field.pivot, side, aspect, covered, aside: 0 });
+            const shot = shotOf({ at: fly.position, nose, gap, view: VIEWS.deck, length: LENGTH, pivot: field.pivot, side, aspect, covered, aside: 0 });
             const where = `side ${side}, ${aspect} wide, ${gap.toFixed(0)} m up`;
             const [top, foot] = [LENGTH - field.pivot, -field.pivot].map((up) => onPicture(shot, aspect, [nose[0] * up, nose[1] * up, nose[2] * up])) as [ReturnType<typeof onPicture>, ReturnType<typeof onPicture>];
             for (const end of [top, foot]) assert.ok(end.ahead && end.x > 0.02 && end.x < 0.98 && end.y > covered[0] + 0.02 && end.y < 0.98, `${where}: the craft at ${end.x.toFixed(2)}, ${end.y.toFixed(2)}`);
@@ -395,7 +398,7 @@ describe("the picture", () => {
       near(Math.hypot(...right), 1, 1e-9);
       near(right[0] * away[0] + right[1] * away[1], 0, 1e-9);
       for (const height of [40, 300, 5_000]) {
-        const shot = shotOf({ at: [0, height, 0], nose: [0, 1, 0], gap: height, length: LENGTH, pivot: 20, side, aspect: 1.6, covered: [0, 0], aside: 0 });
+        const shot = shotOf({ at: [0, height, 0], nose: [0, 1, 0], gap: height, view: VIEWS.deck, length: LENGTH, pivot: 20, side, aspect: 1.6, covered: [0, 0], aside: 0 });
         const put = ([x, z]: Pair) => onPicture(shot, 1.6, [x * 10, 0, z * 10]);
         assert.ok(put(right).x > put([-right[0], -right[1]]).x + 0.01);
         assert.ok(put(away).y < put([-away[0], -away[1]]).y);
@@ -404,7 +407,7 @@ describe("the picture", () => {
   });
 
   test("the craft makes room for the score by moving to the left, and stays as high", () => {
-    const scene = { at: [0, 25, 0], nose: [0, 1, 0], gap: 0, length: LENGTH, pivot: 20, side: 137, aspect: 1.6, covered: [0, 0] } as const;
+    const scene = { at: [0, 25, 0], nose: [0, 1, 0], gap: 0, view: VIEWS.deck, length: LENGTH, pivot: 20, side: 137, aspect: 1.6, covered: [0, 0] } as const;
     const [before, after] = [0, 0.2].map((aside) => onPicture(shotOf({ ...scene, aside }), 1.6, [0, 1, 0])) as [ReturnType<typeof onPicture>, ReturnType<typeof onPicture>];
     near(before.x, 0.5, 0.01);
     near(after.x, 0.3, 0.02);

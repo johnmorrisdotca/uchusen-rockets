@@ -1,6 +1,7 @@
 // What is said on the way down, and the score at the end: a hundred points from four things that can be measured. Pure.
-import { clearance, type Field, type Fly, needed, type Touch, tiltOf } from "./fly.ts";
-import type { Measure } from "./landings.ts";
+import { type Fly, type Help, needed, wanted } from "./fly.ts";
+import { type Landing, type Measure, wayTo } from "./landings.ts";
+import { clearance, type Field, type Touch, tiltOf } from "./places.ts";
 
 /** The reader's own left, right, away and near, as the camera looks: unit vectors, east and south. */
 export interface Sides {
@@ -18,41 +19,30 @@ function sideOf({ right, away }: Sides, [east, south]: readonly [number, number]
   return y > 0 ? "away" : "near";
 }
 
-/** How far from the middle still counts as on course, metres. */
-export const NEAR = 10;
-
-/** The one thing to say now, the most urgent first. `lands` is where it comes down at its present course, and `alone` means that nobody helps with the power. */
-export function adviceAt(field: Field, fly: Fly, lands: readonly [number, number], sides: Sides, alone: boolean): Advice {
+/** The one thing to say now, the most urgent first. `lands` is where it comes down at its present course. */
+export function adviceAt(field: Field, fly: Fly, lands: readonly [number, number], sides: Sides, help: Help): Advice {
+  const { landing } = field;
   const gap = clearance(field, fly);
   const [east, climb, south] = fly.velocity;
   if (climb > 0.5) return { say: "up" };
-  if (alone && gap > 3) {
-    const want = needed(field, fly);
-    if (want > 1) return { say: "fast" };
-    if (want > 0.78 && fly.power === 0) return { say: "light" };
-    if (want > fly.power + 0.12 && fly.power > 0) return { say: "more" };
+  if (!help.power && gap > 3) {
+    if (needed(field, fly) > 1) return { say: "fast" };
+    const want = wanted(field, fly);
+    if (want > landing.brakes.lights - 0.02 && fly.power === 0) return { say: "light" };
+    if (fly.power > 0 && wayTo(landing, want) > wayTo(landing, fly.power) + 0.17) return { say: "more" };
   }
   if (gap < 120) {
-    if (tiltOf(fly.lean) > 8) return { say: "lean" };
-    if (Math.hypot(east, south) > 4) return { say: `drift-${sideOf(sides, [east, south])}` };
+    // a computer that takes the sideways speed off leans it for that
+    if ((gap < 15 || !help.upright || !landing.brakes.steadies) && tiltOf(fly.lean) > landing.limits.tilt * 0.8) return { say: "lean" };
+    if (Math.hypot(east, south) > landing.limits.speed / 1.5) return { say: `drift-${sideOf(sides, [east, south])}` };
   }
   const metres = Math.hypot(...lands);
-  return metres > NEAR ? { say: `far-${sideOf(sides, lands)}`, metres } : { say: "good" };
+  return metres > landing.near ? { say: `far-${sideOf(sides, lands)}`, metres } : { say: "good" };
 }
 
-/** Faster than this when it meets the deck, metres a second, or leaning more than this, degrees, it is lost. No source gives the real limits: these are this package's own. */
-export const LIMITS = { speed: 6, tilt: 10 } as const;
-
-/** What counts, how much of the hundred it is, where it has them all and where it has none left. */
-export const POINTS: Readonly<Record<Measure, { most: number; best: number; none: number }>> = {
-  speed: { most: 40, best: 2, none: 10 },
-  distance: { most: 25, best: 1, none: 26 },
-  tilt: { most: 20, best: 0.5, none: LIMITS.tilt },
-  left: { most: 15, best: 5_000, none: 0 },
-};
 export const MEASURES = ["speed", "distance", "tilt", "left"] as const satisfies readonly Measure[];
 
-export type Result = "landed" | "too-fast" | "tipped" | "edge" | "missed";
+export type Result = "landed" | "too-fast" | "tipped" | "edge" | "struck" | "missed";
 
 export interface Score {
   result: Result;
@@ -61,15 +51,15 @@ export interface Score {
   touch: Touch;
 }
 
-/** The score of a landing. A craft that is lost gets nothing for standing straight or for saving propellant, and nothing at all if it missed the deck. */
-export function scoreOf(touch: Touch): Score {
-  const result: Result = touch.on === "sea" ? "missed" : touch.speed > LIMITS.speed ? "too-fast" : touch.tilt > LIMITS.tilt ? "tipped" : touch.on === "edge" ? "edge" : "landed";
+/** The score of a landing. A craft that is lost gets nothing for standing straight or for saving propellant, and nothing at all if it missed the place or struck the tower. */
+export function scoreOf(touch: Touch, { limits, points: counts }: Landing): Score {
+  const { on, speed, tilt } = touch;
+  const result: Result = on === "sea" || on === "ground" ? "missed" : on === "struck" ? "struck" : speed > limits.speed ? "too-fast" : tilt > limits.tilt ? "tipped" : on === "edge" ? "edge" : "landed";
   const points = { speed: 0, distance: 0, tilt: 0, left: 0 };
   for (const key of MEASURES) {
-    if (result === "missed" || (result !== "landed" && (key === "tilt" || key === "left"))) continue;
-    const { most, best, none } = POINTS[key];
+    if (result === "missed" || result === "struck" || (result !== "landed" && (key === "tilt" || key === "left"))) continue;
+    const { most, best, none } = counts[key];
     points[key] = Math.round(most * Math.min(1, Math.max(0, (touch[key] - none) / (best - none))));
   }
   return { result, points, touch, total: points.speed + points.distance + points.tilt + points.left };
 }
-

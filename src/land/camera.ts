@@ -15,8 +15,10 @@ export interface Scene {
   /** The tracked point, metres from the middle of the place to land. */
   at: Vec3;
   nose: Vec3;
-  /** How high its feet are over the deck, metres. */
+  /** How far it still has to go down, metres. */
   gap: number;
+  /** The height over sea level that is kept near the lower end of the picture, how much farther off the camera stands than for a craft of 48 m on a deck, and how steeply it looks down at the end, degrees. */
+  view: { low: number; far: number; steep: number };
   length: number;
   pivot: number;
   /** The side of the craft that the camera is on, a compass direction, degrees. */
@@ -29,17 +31,18 @@ export interface Scene {
 }
 
 const [CLOSE, WIDE] = [40, 84];
+export const VIEWS = { deck: { low: 0, far: 1, steep: 7 }, tower: { low: 50, far: 1.5, steep: 14 } } as const;
 
 /** Where the camera stands, in metres from the tracked point. */
-export function shotOf({ at, nose, gap, length, pivot, side, aspect, covered, aside }: Scene): Shot {
+export function shotOf({ at, nose, gap, view, length, pivot, side, aspect, covered, aside }: Scene): Shot {
   const [top, foot] = covered;
   const high = gap / (gap + 350);
   const middle = length / 2 - pivot;
   const craft: Vec3 = [nose[0] * middle, nose[1] * middle, nose[2] * middle];
-  const away = fit(mix(108, 118, high), mix(104, 80, high), aspect, CLOSE) * (1 + (top + foot) * 0.4);
-  const eye = add(craft, towards(side, mix(7, 50, high)), away);
+  const away = fit(mix(108, 118, high), mix(104, 80, high), aspect, CLOSE) * (1 + (top + foot) * 0.4) * view.far;
+  const eye = add(craft, towards(side, mix(view.steep, 50, high)), away);
   const toCraft = unit(add(craft, eye, -1));
-  const toDeck = unit(add([-at[0], -at[1], -at[2]], eye, -1));
+  const toDeck = unit(add([-at[0], view.low - at[1], -at[2]], eye, -1));
   // the craft over a quarter of the way down the picture, the deck near its lower end, and as wide a view as that needs
   const cos = dot(toCraft, toDeck);
   const apart = Math.acos(Math.min(1, cos));
