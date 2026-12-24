@@ -39,14 +39,14 @@ test("the index panel has the old six ways and the family's, a note each, Copy, 
   const note = panel.locator('[part="note"]');
   const ways: [string, string, string][] = [
     ["html", "importmap", "One script from the CDN and the tag"],
-    ["module", "rocket.svg(", "The drawing from a script of your own"],
+    ["module", "rocket.svg(", "The drawing from your own script"],
     ["react", "useEffect", "for a page built with a bundler"],
     ["vue", "onMounted", "for a page built with a bundler"],
     ["angular", "CUSTOM_ELEMENTS_SCHEMA", "for a page built with a bundler"],
     ["svelte", "onMount", "for a page built with a bundler"],
-    ["iframe", "embed.html?", "No script of your own"],
+    ["iframe", "embed.html?", "No scripts on your page"],
     ["svg", "<svg", "The drawing itself"],
-    ["data", "data:image/svg+xml", "as an address"],
+    ["data", "data:image/svg+xml", "as a data URL"],
     ["link", "dist/assets/starship-v3.painted.svg", "A link to the file in the package"],
   ];
   for (const [kind, needle, words] of ways) {

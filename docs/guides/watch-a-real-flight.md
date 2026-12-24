@@ -46,7 +46,7 @@ On a Falcon 9 landing, the `tower` camera stands on the drone ship.
 
 ## Control it from a script
 
-`play()`, `pause()`, `seek(seconds)` and `jump(eventId)` control the time. `events` lists the events, and `look()` turns, tilts and zooms the camera.
+`play()`, `pause()`, `seek(seconds)` and `jump(eventId)` control playback. `events` lists the events, and `look()` turns, tilts and zooms the camera.
 
 ```ts no-run
 import type { ReplayState, UchusenReplay } from "@johnmorrisdotca/uchusen-rockets/replay";
@@ -76,10 +76,10 @@ A label on the picture shows the basis of the numbers at each moment, and the ti
 | Planned time | From the timeline published before launch |
 | Calculated | Calculated between known points |
 
-The heights and speeds match the published readings to within the limits in each path's `within`. The clouds, the flames, the steam, the angles of the flaps, fins and legs, and the turning of a craft that lost its steering are drawn, not recorded. The Falcon 9's launch pad is a simple stand, not a model of the real one.
+The heights and speeds match the published readings to within the limits in each path's `within`. The clouds, flames, steam, the angles of the flaps, fins and legs, and the tumbling of a craft that lost attitude control are illustrative, not recorded. The Falcon 9's launch pad is a simple stand, not a model of the real one.
 
-A flight that was lost ends where contact ended, with a sentence that says so.
+A lost flight ends where contact was lost, with a sentence saying so.
 
 ## Performance
 
-The element draws up to 60 frames a second, and 30 if the screen cannot keep up. It draws nothing while it is paused, off screen, in a hidden tab or at the end of the flight. If the reader prefers reduced motion, `playing` is ignored and the element shows a still picture until the reader presses play.
+The element draws up to 60 frames a second, and drops to 30 if the device cannot keep up. It draws nothing while it is paused, off screen, in a hidden tab or at the end of the flight. If the reader prefers reduced motion, `playing` is ignored and the element shows a still picture until the reader presses play.

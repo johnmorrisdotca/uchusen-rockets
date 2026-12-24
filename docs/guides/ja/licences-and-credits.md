@@ -12,7 +12,7 @@ description: どれが MIT で、どれが CC BY 4.0、パブリックドメイ�
 | 内容 | ライセンス |
 | --- | --- |
 | コード、コードで作ったメッシュ、図面 | MIT |
-| `models/` の彩色モデル | CC BY 4.0。ただし1点は CC0、NASA のものはパブリックドメイン |
+| `models/` の彩色モデル | CC BY 4.0。ただし1点は CC0、1点（Starlink V3）は MIT、NASA のものはパブリックドメイン |
 | スターベースの座標・輪郭・標高、タワーの13 mの敷地 | © OpenStreetMap contributors、ODbL 1.0 |
 | 打ち上げ記録のデータ（`launches`） | CC BY 4.0。ジョナサン・C・マクダウェルの GCAT による |
 | 艦隊の船体表記の字形 | SIL Open Font License 1.1 |

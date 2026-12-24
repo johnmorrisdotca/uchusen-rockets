@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob: data:; base-uri 'none'; form-action 'none'" />
     <title>Uchusen Rockets code builder</title>
-    <meta name="description" content="Choose a rocket, its look, its view and its parts, and copy the code that puts exactly that on your own page." />
+    <meta name="description" content="Choose a rocket, its look, view and parts, then copy the code to put it on your own page." />
     <link rel="stylesheet" href="family.css" />
     <link rel="stylesheet" href="demo.css" />
   </head>
@@ -13,7 +13,7 @@
     <header class="top">
       <div>
         <h1>Rocket code builder <span class="jp" lang="ja">宇宙船</span></h1>
-        <p class="lede">Choose a rocket, how it looks and which parts show. Copy the code that puts exactly that on your own page. <a href="./">The full demo</a> · <a href="docs/">The documentation</a></p>
+        <p class="lede">Choose a rocket, its look and its parts, then copy the code to put it on your own page. <a href="./">The full demo</a> · <a href="docs/">The documentation</a></p>
       </div>
       <kazoku-theme-switch storage="johnmorrisdotca.theme"></kazoku-theme-switch>
     </header>
@@ -41,7 +41,7 @@
             <div class="chips" id="variants" role="group" aria-labelledby="variant-title"></div>
           </div>
           <div class="field">
-            <h2 id="show-title">The parts</h2>
+            <h2 id="show-title">Parts</h2>
             <div class="chips" id="shows" role="group" aria-labelledby="show-title"></div>
           </div>
           <div class="field-pair">
@@ -50,7 +50,7 @@
               <div class="chips" id="looks" role="group" aria-labelledby="look-title"></div>
             </div>
             <div class="field">
-              <h2 id="view-title">From</h2>
+              <h2 id="view-title">View</h2>
               <div class="chips" id="views" role="group" aria-labelledby="view-title"></div>
             </div>
             <div class="field">

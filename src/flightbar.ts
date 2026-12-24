@@ -60,7 +60,7 @@ const WORDS: FlightWords = {
   next: "Next",
   leave: "Back to the rocket",
   range: "Where along the flight",
-  none: "No flight timeline for this version yet: no page read here gives one.",
+  none: "No flight timeline for this version yet: none of the sources read gives one.",
   sourced: " The times and engine counts are sourced; how the picture moves between them is illustrative, not to scale. ",
   reduced: "This device asks for reduced motion, so nothing plays and no flame shows: move the slider or step through, and the charts say which engines burn. ",
   from: "From ",

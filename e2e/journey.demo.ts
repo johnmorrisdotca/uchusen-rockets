@@ -183,9 +183,9 @@ test("seeking to a moment draws that moment on its own, and the end shows the su
   await expect(page.getByTestId("now-speed")).toHaveText("0 m/s");
   await expect(page.getByTestId("summary-leaves")).toContainText("UTC");
   await expect(page.getByTestId("summary-arrives")).toContainText("UTC");
-  await expect(page.getByTestId("summary")).toContainText("runs slower than the clocks at the two ends");
+  await expect(page.getByTestId("summary")).toContainText("runs slower than clocks at the start and destination");
   await expect(page.getByTestId("summary")).toContainText("smaller than the times above");
-  await expect(page.getByTestId("now-clocks")).toContainText("runs slower than the clocks at the two ends");
+  await expect(page.getByTestId("now-clocks")).toContainText("runs slower than clocks at the start and destination");
   const beside = await page.getByTestId("now-clocks").evaluate((note) => {
     const box = note.parentElement;
     const ship = box?.querySelector("[data-testid=now-ship]");
@@ -334,7 +334,7 @@ test("the Fuel row is the propellant used or n/a with a reason, and the payload 
   await expect(page.getByTestId("trip-payload")).toContainText("n/a: no published payload figure covers a trip to Mars");
   await open(page, `${URL}&craft=kaminari&to=mars`);
   await expect(page.getByTestId("trip-fuel")).toContainText("/");
-  await expect(page.getByTestId("trip-ratio")).toHaveText(/^[0-9]+\.[0-9]+, the tanks hold it$/);
+  await expect(page.getByTestId("trip-ratio")).toHaveText(/^[0-9]+\.[0-9]+, fits in the tanks$/);
   await expect(page.getByTestId("trip-escsurf")).toHaveCount(0);
   await expect(page.getByTestId("trip-payload")).toContainText("million t");
 });
@@ -584,7 +584,7 @@ test("a fast trip shows a hotter microwave sky ahead", async ({ page }) => {
 
 test("the ship turns round for the braking burn, and the timeline names the flip", async ({ page }) => {
   await open(page, `${URL}&craft=kaminari&to=mars`);
-  await expect(page.getByTestId("route-flip")).toHaveText("TURNING ROUND");
+  await expect(page.getByTestId("route-flip")).toHaveText("TURNING AROUND");
   await page.locator("#scrub").evaluate((node) => {
     const input = node as HTMLInputElement;
     input.value = "800";
@@ -629,7 +629,7 @@ test("no braking shows where keeping on would reach, out to Andromeda", async ({
   await expect.poll(async () => route.getByTestId("coast-ship").textContent()).not.toBe(shipBefore);
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await expect(route.getByTestId("route-flip")).toHaveText("TURNING ROUND");
+  await expect(route.getByTestId("route-flip")).toHaveText("TURNING AROUND");
   await expect(route.getByTestId("coast-andromeda")).toHaveCount(0);
 });
 

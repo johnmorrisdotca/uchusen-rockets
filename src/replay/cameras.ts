@@ -281,7 +281,7 @@ function reachOf(path: FlightPath, follow: Vehicle): { far: number; middle: Vec3
 /** A path that reaches less far than this is seen from close by, not on the whole Earth. */
 const SHORT = 2_000_000;
 
-/** The Earth with the track over it, and only the part under the path where that is short. While the clock runs through a coast the camera stands still among the stars and the craft goes round; otherwise it stays over the craft. */
+/** The Earth with the track over it, and only the part under the path where that is short. While the clock runs through a coast the camera stands still among the stars and the craft goes around; otherwise it stays over the craft. */
 export function map(path: FlightPath, follow: Vehicle, line: Timeline, here: Frame, t: number, reader: Reader, aspect: number): Shot {
   const liftoff = Date.parse(path.liftoff);
   const state = emptyState();

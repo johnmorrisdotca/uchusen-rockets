@@ -41,7 +41,7 @@ const HEX: Skin = { hex: 0.29, gap: 0.008, hexTone: 0.5, hexLean: 0.05, grain: 0
 const PAINT: Skin = { wave: 0.004, waveSize: 4, streak: 0.05, patch: 0.035, grain: 0.12 };
 const FOIL: Skin = { wave: 0.45, waveSize: 1.7, fine: 0.5, fineSize: 0.6, patch: 0.06, grain: 0.1 };
 
-/** The skin each material name wears. A name that is not here stays plain. */
+/** The skin each material name uses. A name that is not here stays plain. */
 export const SKINS: Readonly<Record<string, Skin>> = {
   steel: STEEL,
   "steel-seamed": SEAMED,

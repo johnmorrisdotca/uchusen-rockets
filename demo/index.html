@@ -18,7 +18,7 @@
           </div>
           <kazoku-view-controls id="view-bar" data-testid="view-bar" for="hero" address autoplay autoplay-for="60" speed="5" paces="0.5 1 2" theme="dark" controls="advanced" zoom-min="0.25"></kazoku-view-controls>
           <div class="chips turn-row" id="turn" role="group" aria-label="Which way it turns" data-say-label="turnLabel" data-testid="turn"></div>
-          <p class="hint" data-say="hint">Drag to turn it. The controls tip, zoom and move it; the wheel zooms.</p>
+          <p class="hint" data-say="hint">Drag to turn it. Use the controls to tilt, zoom and pan; the mouse wheel zooms.</p>
         </div>
         <div class="panel">
           <div class="field">
@@ -59,7 +59,7 @@
           </div>
           <div class="panel-group" data-panel="look">
             <div class="field">
-              <h2 id="show-title" data-say="parts">The parts</h2>
+              <h2 id="show-title" data-say="parts">Parts</h2>
               <div class="chips" id="shows" role="group" aria-labelledby="show-title"></div>
             </div>
             <div class="field-pair">
@@ -72,7 +72,7 @@
                 <div class="chips" id="looks" role="group" aria-labelledby="look-title"></div>
               </div>
               <div class="field">
-                <h2 id="view-title" data-say="from">From</h2>
+                <h2 id="view-title" data-say="from">View</h2>
                 <div class="chips" id="views" role="group" aria-labelledby="view-title"></div>
               </div>
               <div class="field">
@@ -105,7 +105,7 @@
             <div class="field">
               <h2 id="background-title" data-say="background">Background</h2>
               <div class="chips" id="backgrounds" role="group" aria-labelledby="background-title"></div>
-              <p class="moon-heading"><span data-say="turnPace">Turn</span> <span data-say="turnPaceNote">0 is still, 1 is slow, 10 is faster, and 100 is real time.</span></p>
+              <p class="moon-heading"><span data-say="turnPace">Turn</span> <span data-say="turnPaceNote">0 stops it, 1 is slow, 10 is faster and 100 is real time.</span></p>
               <kazoku-speed-buttons id="turn-pace" data-testid="turn-pace" steps="0 1 10 100" value="1" unit="" no-label></kazoku-speed-buttons>
               <p class="moon-heading" id="moon-heading" data-testid="moon-heading" hidden></p>
               <div class="chips moon-row" id="moons" data-testid="moons" role="group" hidden></div>
@@ -182,9 +182,9 @@
 
       <section id="compare" aria-labelledby="compare-title">
         <h2 id="compare-title" data-say="compareTitle">Compare, to scale</h2>
-        <p data-say="compareIntro">The same metre on every one, with a ruler, a person, a ten-storey building, the Statue of Liberty, a 747 and the Eiffel Tower. The person and the building are round numbers. The other three use sourced heights.</p>
-        <div class="chips" id="compare-picks" role="group" aria-label="Which variants to compare" data-say-label="comparePicks"></div>
-        <div class="chips" id="compare-filter" role="group" aria-label="Which kind to show" data-say-label="compareFilter"></div>
+        <p data-say="compareIntro">Everything is at the same scale, with a ruler, a person, a ten-storey building, the Statue of Liberty, a 747 and the Eiffel Tower. The person and the building are round numbers. The other three use sourced heights.</p>
+        <div class="chips" id="compare-picks" role="group" aria-label="Variants to compare" data-say-label="comparePicks"></div>
+        <div class="chips" id="compare-filter" role="group" aria-label="Kind to show" data-say-label="compareFilter"></div>
         <div class="chips" id="compare-real" role="group" aria-label="Real craft for scale" data-say-label="compareRealLabel"></div>
         <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable comparison needs to receive keyboard focus. -->
         <div class="compare-frame" id="compare-view" data-testid="compare-view" role="group" aria-labelledby="compare-title" tabindex="0">
@@ -196,7 +196,7 @@
 
       <section id="builder" aria-labelledby="builder-title">
         <h2 id="builder-title" data-say="builderTitle">Build one from parts</h2>
-        <p data-say="builderIntro">Parts from every rocket. Each row offers what fits on the row below, and a row with one answer is answered for you. A mix is labelled as what it is: never a vehicle that flew.</p>
+        <p data-say="builderIntro">Parts from every rocket. Each row offers what fits on the row below, and a row with one option is filled in for you. A mix is labelled as what it is, never as a vehicle that flew.</p>
         <div class="builder">
           <div class="builder-picks">
             <div class="builder-rows" id="builder-rows" data-testid="builder-rows"></div>
@@ -208,17 +208,17 @@
       </section>
 
       <section id="details" aria-labelledby="details-title">
-        <h2 id="details-title" data-say="detailsTitle">The parts on their own</h2>
+        <h2 id="details-title" data-say="detailsTitle">Individual parts</h2>
         <div class="gallery" id="gallery" data-testid="gallery"></div>
       </section>
 
       <section id="planned" aria-labelledby="planned-title">
-        <h2 id="planned-title" data-say="plannedTitle">Still to come</h2>
+        <h2 id="planned-title" data-say="plannedTitle">Planned</h2>
         <ul id="planned-list" data-testid="planned"></ul>
       </section>
 
       <section id="sources" aria-labelledby="sources-title">
-        <h2 id="sources-title" data-say="sourcesTitle">Where it comes from</h2>
+        <h2 id="sources-title" data-say="sourcesTitle">Sources</h2>
         <ul id="source-list" class="sources" data-testid="sources"></ul>
         <h3 data-say="modelsTitle">Models</h3>
         <ul id="credit-list" class="sources" data-testid="credits"></ul>
@@ -229,7 +229,7 @@
         </ul>
       </section>
       <div class="legal" id="legal">
-        <p data-say="legal">No logo, wordmark or flag is on any rocket here. All trademarks belong to their owners, and this project is not affiliated with or endorsed by SpaceX, NASA or any other maker or agency named here. The code is MIT; the painted models are CC BY 4.0 or public domain, each credited above; Starbase's map data is © OpenStreetMap contributors, under ODbL 1.0; the pictures of the Earth are NASA's.</p>
+        <p data-say="legal">No logo, wordmark or flag appears on any rocket here. All trademarks belong to their owners, and this project is not affiliated with or endorsed by SpaceX, NASA or any other maker or agency named here. The code is MIT; the painted models are CC BY 4.0, CC0, MIT or public domain, each credited above; Starbase's map data is © OpenStreetMap contributors, under ODbL 1.0; the pictures of the Earth are NASA's.</p>
       </div>
       <!--family:unreviewed-->
       <!--frame:credits-->

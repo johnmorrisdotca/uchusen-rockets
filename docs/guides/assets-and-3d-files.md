@@ -2,23 +2,23 @@
 title: Ready files and 3D models
 section: how-to
 order: 9
-description: Use the shipped .glb and .svg files directly, make your own with build, and know what is inside them.
+description: Use the included .glb and .svg files directly, or make your own with build.
 ---
 
-The package ships ready files under `@johnmorrisdotca/uchusen-rockets/assets/`. Use the SVG drawings and available GLB meshes directly in a page or in other software. Complete fleet ships are built at runtime.
+The package includes files under `@johnmorrisdotca/uchusen-rockets/assets/`. You can use the SVG drawings and GLB meshes directly in a page or in other software. Complete fleet ships are built at runtime.
 
-## What is there
+## Files
 
 | File | What |
 | --- | --- |
-| `starship-v3.glb` | A rocket's code-made mesh, its parts as nodes named for their slots (`booster`, `ship`), with the line looks' lines as line primitives. |
+| `starship-v3.glb` | A rocket's generated mesh. The parts are nodes named after their slots (`booster`, `ship`), and the lines of the line looks are line primitives. ||
 | `starship-v3-booster.glb`, `starship-v3-ship.glb` | Each part on its own. |
-| `starship-v3.svg`, `starship-v3.thick.svg`, `starship-v3.painted.svg` | Together, in each look. |
-| `starship-v3-apart.svg`, `starship-v3-booster.svg` | Apart, and one part. |
+| `starship-v3.svg`, `starship-v3.thick.svg`, `starship-v3.painted.svg` | The assembled rocket, in each look. ||
+| `starship-v3-apart.svg`, `starship-v3-booster.svg` | The separated parts, and one part. ||
 | `parts/raptor-vacuum.glb` | A small part. |
 | `models/starship-v3-booster.glb` | A painted model, under CC BY 4.0. |
 
-Everything is in metres, Y up, the base of a part on its axis, the windward side towards +Z. Positions and normals are short numbers (`KHR_mesh_quantization`), which three.js and other viewers read with no decoder. The painted models in `models/` are also packed and need one: see below.
+Units are metres and Y is up. A part's base is at the origin, centred on its axis, and the windward side faces +Z. Positions and normals are stored as short integers (`KHR_mesh_quantization`), which three.js and other viewers read without a decoder. The painted models in `models/` are also compressed and need one: see below.
 
 ## Use one directly
 
@@ -26,7 +26,7 @@ Everything is in metres, Y up, the base of a part on its axis, the windward side
 <img src="https://cdn.jsdelivr.net/npm/@johnmorrisdotca/uchusen-rockets@0/dist/assets/starship-v3.svg" alt="Starship Block 3">
 ```
 
-`assetPathOf(options)` gives the path of a file for a set of options, or `null` when none is shipped for them.
+`assetPathOf(options)` returns the path of the file for a set of options, or `null` if there is none.
 
 ```ts
 import { assetPathOf } from "@johnmorrisdotca/uchusen-rockets";
@@ -37,7 +37,7 @@ console.log(assetPathOf({ rocket: "falcon-9", variant: "block-5", view: "side" }
 
 ## Load a painted model yourself
 
-The files in `models/` are packed with `EXT_meshopt_compression`, which makes them half the size or less. The `<uchusen-rocket>` element unpacks them by itself. With your own `GLTFLoader`, give it the decoder that comes with three.js, or the file does not load:
+The files in `models/` are compressed with `EXT_meshopt_compression`, which at least halves their size. The `<uchusen-rocket>` element decompresses them itself. With your own `GLTFLoader`, set the decoder that comes with three.js, or the file will not load:
 
 ```ts no-run
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -47,11 +47,11 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const { scene } = await loader.loadAsync("/static/uchusen-assets/models/starship-v3-ship.glb");
 ```
 
-The decoder uses WebAssembly. A page with a content security policy has to allow it with `script-src 'wasm-unsafe-eval'`. For a program that cannot read packed files, write an unpacked copy with `npx @gltf-transform/cli copy starship-v3-ship.glb plain.glb`. All other `.glb` files here, and those `build` makes, are not packed.
+The decoder uses WebAssembly, so a page with a content security policy must allow `script-src 'wasm-unsafe-eval'`. For software that cannot read compressed files, make an uncompressed copy with `npx @gltf-transform/cli copy starship-v3-ship.glb plain.glb`. The other `.glb` files here, and those that `build` makes, are not compressed.
 
 ## Make your own
 
-`build` makes the same bytes, in Node or a browser, with no dependency. The same description always gives the same bytes: no clock, no random number.
+`build` produces these files in Node or a browser, with no dependencies. The same description always gives the same bytes, because nothing depends on the time or on random numbers.
 
 ```ts
 import { build } from "@johnmorrisdotca/uchusen-rockets/build";
@@ -66,7 +66,7 @@ Write the bytes to a file in Node with `writeFileSync("saturn-v.glb", glb.bytes)
 
 ## Size budgets
 
-The shipped mesh limit for real rockets is 600 KiB and the drawing limit is 80 KiB. Fleet drawings can reach 512 KiB and standalone fleet parts can reach 1 MiB. A painted model has an 8 MiB limit and loads when the painted look requests it. Browser tests measure what each scene costs.
+The size limits for real rockets are 600 KiB for a mesh and 80 KiB for a drawing. Fleet drawings can reach 512 KiB, and single fleet parts 1 MiB. A painted model is limited to 8 MiB and loads only for the painted look. Browser tests measure the cost of each scene.
 
 ```ts
 import { build } from "@johnmorrisdotca/uchusen-rockets/build";
@@ -77,4 +77,4 @@ console.log(size < 600_000);
 
 ## Painted models and their credit
 
-The files in `models/` come from other people's licensed work. A painted rocket must carry the credit of the parts showing, and `check(description).credits` says which belong to a rocket. [Licences and credits](licences-and-credits.md) has the rules.
+The files in `models/` come from other people's licensed work. A painted rocket must be shown with the credit for its visible parts, and `check(description).credits` lists the models a rocket uses. [Licences and credits](licences-and-credits.md) has the rules.

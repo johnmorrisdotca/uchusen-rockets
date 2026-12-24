@@ -18,11 +18,11 @@ description: Lit engines and flights, NASA's models and the table of the public-
 
 ![The flight bar: play, back, a slider and next, what happens at hot staging and a chart of the engines that burn.](../images/flight.jpg)
 
-`engines="on"` lights each engine that shows, in the colour of what its engine burns (each from a page), and a flight lights only the engines that burn in each phase, from a published timeline, with the altitude and speed where its page gives them. Grid fins, legs and flaps turn in a flight where the pages say they do. How the picture moves between phases, how far a part turns, and a flame's length, is illustrative; the times, counts, altitudes and speeds are sourced. [The guide](engines-and-flights.md) has the details.
+`engines="on"` lights every visible engine, in the colour of its propellant (sourced for each engine). A flight lights only the engines that burn in each phase, following a published timeline, and shows the altitude and speed where its source gives them. Grid fins, legs and flaps move during a flight where the sources say they do. The movement between phases, how far a part turns and the flame length are illustrative; the times, engine counts, altitudes and speeds are sourced. See [the guide](engines-and-flights.md) for details.
 
 ## NASA's models
 
-The Apollo lunar module, Apollo docked to Soyuz, Gemini, Mercury, Jupiter-C, the Space Shuttle, the International Space Station, Voyager and Juno are painted by NASA's own public-domain models, each with its marks removed and its sizes set from a source. The Hubble Space Telescope and Tiangong are painted by Sketchfab models under CC BY 4.0, credited in the [README](../../README.md).
+NASA's public domain models paint the Apollo lunar module, Apollo docked to Soyuz, Gemini, Mercury, Jupiter-C, the Space Shuttle, the International Space Station, Voyager and Juno, each with its markings removed and its size set from a source. Sketchfab models under CC BY 4.0, credited in the [README](../../README.md), paint the Hubble Space Telescope and Tiangong.
 
 ![The Apollo lunar module painted from NASA's model.](../images/lunar-module.jpg)
 ![The Space Shuttle stacked for launch, painted from NASA's models.](../images/shuttle.jpg)
