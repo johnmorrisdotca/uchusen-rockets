@@ -57,8 +57,9 @@ test("no way for a flight to end lacks a word, on its button, in its sentence or
       assert.ok(WORDS[language][`rpDay_${rocket}`], `the day of a ${rocket}`);
       for (const [craft, ending] of Object.entries(ends)) {
         const name = rocket === "starship" || craft === "stack" ? craft : craft === "booster" ? "stage" : "second";
-        assert.ok(WORDS[language][`rpEnd_${ending}`], `${id}: ${ending}`);
-        assert.ok(WORDS[language][`rpTold_${name}_${ending}`], `${id}: ${name} ${ending}`);
+        assert.ok(WORDS[language][`rpEnd_${rocket === "falcon-heavy" ? "heavy" : ending}`], `${id}: ${ending}`);
+        // a Falcon Heavy's four craft are told of together
+        assert.ok(WORDS[language][rocket === "falcon-heavy" ? "rpTold_heavy" : `rpTold_${name}_${ending}`], `${id}: ${name} ${ending}`);
         assert.ok(`end_${ending}` in SHOWN[language], `${id}: ${ending} on the picture`);
       }
     }

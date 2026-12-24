@@ -19,7 +19,7 @@ The 3D view needs `three`. It loads when the element is on screen. In a browser 
 
 ## Choose a flight
 
-`FLIGHT_PATHS` lists the flights: Starship's flights 1 to 16, and a Falcon 9 that lands on a drone ship.
+`FLIGHT_PATHS` lists the flights: Starship's flights 1 to 16, a Falcon 9 that lands on a drone ship, and a Falcon Heavy whose three boosters all land.
 
 ```ts
 import { FLIGHT_PATHS } from "@johnmorrisdotca/uchusen-rockets/flightpath";
@@ -48,6 +48,8 @@ console.log(FLIGHT_PATHS.map((flight) => flight.id));
 With `coast="fast"`, long coasts with no engine burning are played fast. `coast="flown"` plays them in real time.
 
 On a Falcon 9 landing, the `tower` camera stands on the drone ship.
+
+The Falcon Heavy flight, `falcon-heavy-arabsat-6a`, has four craft: the side boosters `side-left` and `side-right`, the centre core `booster` and the upper stage `ship`. The side boosters land at the same time on two pads, and the two pictures show one each. Their `tower` camera stands beside the landing pad.
 
 ## Ride on the hull
 

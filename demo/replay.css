@@ -3,13 +3,13 @@ body.replay main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
 .rp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 25rem); gap: 0.6rem 1rem; align-items: start; margin-top: 10px; }
 .rp [hidden] { display: none; }
 .rp-stage { width: 100%; aspect-ratio: auto; height: calc(100vh - 22.4rem); min-height: 300px; border-radius: 12px; }
-.rp-follow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1.3fr); gap: 0.4rem 0.6rem; align-items: center; margin: 0.5rem 0 0; font-size: 0.92rem; font-weight: 650; }
+.rp-follow { display: grid; grid-template-columns: auto minmax(max-content, 1fr) auto minmax(min-content, 1.3fr); gap: 0.4rem 0.6rem; align-items: center; margin: 0.5rem 0 0; font-size: 0.92rem; font-weight: 650; }
 .rp-follow kazoku-choice-buttons + span { margin-left: 0.6rem; }
 .rp-follow:has(#follow[hidden]) > :first-child { display: none; }
 .rp-bar { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; margin: 0.5rem 0; }
 .rp-bar #coast { flex: 0 1 22rem; }
 .rp-events { display: grid; gap: 0.3rem; font-size: 0.85rem; }
-.rp-events > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; }
+.rp-events > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; }
 .rp-events span { font-weight: 650; }
 .rp-events .chips { gap: 0.3rem; }
 .rp-events .chip { min-height: 30px; padding: 0.1rem 0.55rem; font-size: inherit; }
@@ -21,7 +21,7 @@ body.replay main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
 .rp-flights .chip { display: grid; justify-items: center; align-content: center; min-height: 44px; padding: 0.2rem 0.1rem; line-height: 1.15; white-space: nowrap; }
 .rp-flights .chip b { font-size: 1rem; }
 .rp-flights .chip small { font-size: 0.72rem; opacity: 0.85; }
-.rp-flights .wide { grid-column: 1 / -1; }
+.rp-flights .wide { grid-column: span 2; }
 .rp .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--felt) 16%, var(--surface)); color: var(--ink); border-color: var(--felt); box-shadow: inset 0 0 0 1px var(--felt); }
 .rp-watch .chip { flex: 1 1 auto; justify-content: center; font-weight: 650; }
 #landings { display: contents; }
@@ -30,6 +30,15 @@ body.replay main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
   --kazoku-surface: var(--surface);
   --kazoku-line: var(--rule);
   --kazoku-accent: var(--felt);
+}
+@media (min-width: 901px) {
+  .rp-watch .chip { min-height: 36px; padding-inline: 0.5rem; font-size: 0.88rem; }
+  .rp-flights { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .rp-flights .chip { min-height: 36px; padding-block: 0; }
+  /* a flight with four craft has more rows of events */
+  .rp-main:has(.rp-events > :nth-child(5)) .rp-stage { height: calc(100vh - 26.4rem); }
+  .rp-side p { line-height: 1.35; }
+  .rp-side #about { font-size: 0.88rem; }
 }
 @media (max-width: 900px) {
   /* the picture comes first: what the site is stands on the front page */

@@ -90,7 +90,7 @@ function cameras(): void {
   choices.hull.options = replay.hullCameras.map(({ id, name, basis }) => ({ value: id, label: `${LENS_MARKS[basis]} ${name.en}`, labelJa: `${LENS_MARKS[basis]} ${name.ja}` }));
 }
 
-/** A grid of the flights, each with its number and, under it, how its ship ended; another rocket's flight has a row to itself. */
+/** A grid of the flights, each with its number and, under it, how its ship ended; another rocket's flight is as wide as two of them. */
 function fly(): void {
   const language = chosen();
   flights.replaceChildren(
