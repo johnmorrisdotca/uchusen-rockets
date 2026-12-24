@@ -102,7 +102,7 @@ const CSS = `
 .canvas { display: block; width: 100%; height: 100%; opacity: 0; filter: blur(3px); cursor: grab; border-radius: inherit; touch-action: none; }
 .canvas:active { cursor: grabbing; }
 .canvas[data-aboard] { cursor: default; outline: 1px solid color-mix(in srgb, currentColor 40%, transparent); outline-offset: -1px; }
-.canvas[data-aboard] ~ * { visibility: hidden; }
+.canvas[data-aboard] ~ *, .stage:has(> .canvas[data-aboard]) ~ .tilt { visibility: hidden; }
 .canvas:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .picture[data-state="3d"] .drawing { display: none; visibility: hidden; opacity: 0; filter: none; }
 .picture[data-state="3d"] .canvas { opacity: 1; filter: none; }
