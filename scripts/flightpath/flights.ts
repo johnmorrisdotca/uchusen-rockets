@@ -82,14 +82,15 @@ export const NAMES: Record<string, string> = {
   "second-ignition": "Second stage's engine lights",
   fairing: "Fairing drops away",
   "in-orbit": "Engine cuts off, in orbit",
+  "upper-ignition": "Upper stage's engine lights",
   "side-cutoff": "Side boosters' engines cut off",
   "side-separation": "Side boosters separate",
   "side-turn": "Burn back to land",
   "side-turn-end": "Burn back ends",
-  "side-entry": "Side booster's entry burn",
-  "side-entry-end": "Side booster's entry burn ends",
-  "side-burn": "Side booster's landing burn",
-  "side-landing": "Side booster lands",
+  "side-entry": "Entry burn",
+  "side-entry-end": "Entry burn ends",
+  "side-burn": "Landing burn",
+  "side-landing": "Landing on land",
   "core-cutoff": "Core's engines cut off",
   "core-separation": "Upper stage separates",
 };
@@ -125,8 +126,8 @@ const V1_BOOSTER = { mass: 310e3, base: 63.6, flank: 640 };
 
 /** Between the middles of a Falcon Heavy's core and of each side booster, metres: the shapes stand so far apart. */
 export const SIDE_BY_SIDE = 4.25;
-/** The Cape's landing pads are about 3 m over the sea, and the legs hold the engines 2 m over them. */
-const PAD_TOP = 21;
+/** The Cape's landing pads stand 0.4 m over the flat ground, which counts as the sea's height, and the legs hold the engines 2 m over them. */
+const PAD_TOP = 18.4;
 const SIDE_ENGINES: Steps = [[154, 0], [171, 3], [225, 0], [371, 3], [389, 0], [444, 1], [471, 0]];
 const HOME = { back: { start: 171, most: 224, end: 225, idle: 0, push: [34, 54], turn: [60, 110, 150, 160, 160] }, brake: { start: 371, end: 389 }, landing: { start: 444, end: 471, burn: [18, 18, 18, 18, 18, 18], least: 15 }, mass: 30e3, base: 10.5, flank: 165, ending: "landed" } as const;
 
@@ -620,8 +621,8 @@ export const FLIGHTS: readonly FlightFacts[] = [
     },
     inOrbit: 600,
     crafts: [
-      { id: "side-left", name: "Side booster 1", nameJa: "横のブースター1", mount: [-SIDE_BY_SIDE, 0, 0], share: 1 / 3 },
-      { id: "side-right", name: "Side booster 2", nameJa: "横のブースター2", mount: [SIDE_BY_SIDE, 0, 0], share: 1 / 3 },
+      { id: "side-left", name: "Side booster 1", nameJa: "横のブースター1", mount: [-SIDE_BY_SIDE, 0, 0], share: 1 / 3, pad: "lz-1" },
+      { id: "side-right", name: "Side booster 2", nameJa: "横のブースター2", mount: [SIDE_BY_SIDE, 0, 0], share: 1 / 3, pad: "lz-2" },
       { id: "booster", name: "Centre core", nameJa: "中央のブースター", share: 1 / 3 },
       { id: "ship", name: "Upper stage", nameJa: "上段", from: "booster", parted: 215, share: 0 },
     ],
@@ -646,7 +647,7 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ]),
       ["core-cutoff", 211, "b", "p", HEAVY],
       ["core-separation", 215, "b", "p", HEAVY],
-      ["second-ignition", 222, "s", "p", HEAVY],
+      ["upper-ignition", 222, "s", "p", HEAVY],
       ["fairing", 247, "s", "p", HEAVY],
       ["entry-burn", 420, "b", "p", HEAVY],
       ["entry-burn-end", 448, "b", "c", "Calculated, from the way it still has to go to the ship"],

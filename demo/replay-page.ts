@@ -17,7 +17,7 @@ setReplayAssets(new URL("assets/", document.baseURI).href);
 const LANDING = 120;
 
 /** The clocks of the launch sites: Starbase, and Cape Canaveral. */
-const ZONES: Readonly<Record<string, string>> = { starship: "America/Chicago", "falcon-9": "America/New_York" };
+const ZONES: Readonly<Record<string, string>> = { starship: "America/Chicago", "falcon-9": "America/New_York", "falcon-heavy": "America/New_York" };
 
 const word = (language: "en" | "ja", key: string): string => WORDS[language][key] ?? key;
 const chosen = (): "en" | "ja" => ((window as unknown as { uchusenLanguage?: { lang?: string } }).uchusenLanguage?.lang === "ja" ? "ja" : "en");
@@ -52,19 +52,17 @@ function speak(): void {
   bar.lang = language;
   const one = entry();
   const crafts = (["stack", "booster", "ship"] as const).filter((craft) => one.ends[craft]);
+  const heavy = one.rocket === "falcon-heavy";
   const name = (craft: "stack" | "booster" | "ship"): string => (one.rocket === "starship" || craft === "stack" ? craft : craft === "booster" ? "stage" : "second");
   const flown = replay.crafts;
   choices.follow.options = flown.map((craft) => ({ value: craft.id, label: craft.name, labelJa: craft.name }));
   choices.follow.hidden = flown.length < 2;
   choices.follow.value = replay.follow;
-  // the tower's camera is the drone ship's where a stage lands on one
-  choices.camera.options = ["chase", "ground", "tower", "board", "map"].map((value) => ({ value, ...both(`rpCamera_${value === "tower" && one.rocket !== "starship" ? "deck" : value}`) }));
-  choices.camera.value = replay.camera;
-  hulls();
+  cameras();
   find("hull-key").textContent = `${lensText("known", language)}${language === "ja" ? "　" : "  "}${lensText("chosen", language)}`;
   // the launch site's own day
   const day = replay.liftoff ? word(language, `rpDay_${one.rocket}`).replace("{day}", new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: ZONES[one.rocket] ?? "UTC" }).format(new Date(replay.liftoff))) : "";
-  about.textContent = [day, ...crafts.map((craft) => word(language, `rpTold_${name(craft)}_${one.ends[craft]}`)), one.rocket === "starship" ? "" : word(language, "rpStand")].filter(Boolean).map((one) => one.replace(/[.。]$/, "") + (language === "ja" ? "。" : ".")).join(language === "ja" ? "" : " ");
+  about.textContent = [day, ...(heavy ? [word(language, "rpTold_heavy")] : crafts).map((craft) => (heavy ? craft : word(language, `rpTold_${name(craft as (typeof crafts)[number])}_${one.ends[craft as (typeof crafts)[number]]}`))), one.rocket === "starship" ? "" : word(language, "rpStand")].filter(Boolean).map((one) => one.replace(/[.。]$/, "") + (language === "ja" ? "。" : ".")).join(language === "ja" ? "" : " ");
   find("landings").replaceChildren(
     ...(flown.length ? flown : [{ id: "ship", name: "", ending: "lost" }]).map((craft) => {
       const button = document.createElement("button");
@@ -84,8 +82,11 @@ function speak(): void {
   list();
 }
 
-/** The cameras on the hull of the craft that is followed. */
-function hulls(): void {
+/** The cameras for the craft that is followed: the tower's is the drone ship's where a stage lands on one, and the landing pad's for a booster that lands on land. */
+function cameras(): void {
+  const pad = replay.crafts.find(({ id }) => id === replay.follow)?.pad;
+  choices.camera.options = ["chase", "ground", "tower", "board", "map"].map((value) => ({ value, ...both(`rpCamera_${value !== "tower" ? value : pad ? "pad" : entry().rocket !== "starship" ? "deck" : value}`) }));
+  choices.camera.value = replay.camera;
   choices.hull.options = replay.hullCameras.map(({ id, name, basis }) => ({ value: id, label: `${LENS_MARKS[basis]} ${name.en}`, labelJa: `${LENS_MARKS[basis]} ${name.ja}` }));
 }
 
@@ -100,7 +101,7 @@ function fly(): void {
       button.dataset.flight = one.id;
       const [number, end] = [document.createElement("b"), document.createElement("small")];
       number.textContent = one.rocket === "starship" ? one.id.split("-").pop()! : word(language, `rpFlight_${one.rocket}`);
-      end.textContent = word(language, `rpEnd_${one.rocket === "starship" ? (one.ends.ship ?? one.ends.booster ?? one.ends.stack) : one.ends.booster}`);
+      end.textContent = word(language, `rpEnd_${one.rocket === "starship" ? (one.ends.ship ?? one.ends.booster ?? one.ends.stack) : one.rocket === "falcon-heavy" ? "heavy" : one.ends.booster}`);
       if (one.rocket !== "starship") button.classList.add("wide");
       button.append(number, " ", end);
       button.addEventListener("click", () => pick(one.id));
@@ -246,7 +247,7 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
   const now = `${state.follow} ${replay.hullCameras.length}`;
   if (now !== aboard) {
     aboard = now;
-    hulls();
+    cameras();
   }
   choices.follow.value = state.follow;
   mark();

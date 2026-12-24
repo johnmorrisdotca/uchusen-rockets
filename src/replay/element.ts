@@ -57,6 +57,8 @@ export interface ReplayCraft {
   parted: number;
   end: number;
   ending: Ending;
+  /** The landing pad on land that it came down on, such as `lz-1`. */
+  pad?: string;
 }
 
 /**
@@ -356,7 +358,7 @@ export class UchusenReplay extends Base {
   /** The craft that can be followed on their own, with names in the element's language. Empty until the flight has loaded, and for a rocket whose stages never separated. */
   get crafts(): ReplayCraft[] {
     const { path, language } = this;
-    return path ? flyers(path).map((id) => craftOf(path, id)!).map((one) => ({ id: one.id, name: nameOf(one, language), parted: one.parted!, end: endOf(path, one.id), ending: one.ending })) : [];
+    return path ? flyers(path).map((id) => craftOf(path, id)!).map((one) => ({ id: one.id, name: nameOf(one, language), parted: one.parted!, end: endOf(path, one.id), ending: one.ending, ...(one.pad ? { pad: one.pad } : {}) })) : [];
   }
 
   get speed(): number {

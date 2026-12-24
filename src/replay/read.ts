@@ -33,7 +33,7 @@ export function readingAt(path: FlightPath, follow: Vehicle, t: number, state: C
   // one zero for every craft, so that a booster in the arms reads 37 m and a ship beside it 65 m. What comes down at sea is counted from the sea, once the stack has parted
   const home = joined || own?.ending === "caught";
   const lost = state.phase === "ended" && own?.ending === "lost";
-  const [x, y, z] = into(frameAt(stack.latitude[0]!, stack.longitude[0]!, 0), frameAt(state.latitude, state.longitude, 0).at);
+  const [x, y, z] = into(frameAt(stack.latitude[0]!, stack.longitude[0]!, 0), frameAt(lowest.latitude, lowest.longitude, 0).at);
   return {
     height: lowest.base - (home ? craftAt(path, "stack", 0, emptyState()).base : 0),
     // a lost craft did not stop there: its last speed stays

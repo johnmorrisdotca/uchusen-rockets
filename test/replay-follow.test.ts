@@ -767,6 +767,23 @@ describe("the element", () => {
     assert.equal(replay.moved, false);
   });
 
+  test("a Falcon Heavy offers its four craft, and shows both side boosters as they land", async () => {
+    const { replay, part, at } = await element({ flight: "falcon-heavy-arabsat-6a" });
+    assert.deepEqual(replay.crafts.map(({ id, pad }) => [id, pad]), [["side-left", "lz-1"], ["side-right", "lz-2"], ["booster", undefined], ["ship", undefined]]);
+    at(100);
+    assert.deepEqual([replay.follow, replay.second], ["side-left", null]);
+    for (const t of [160, 300, 470, 473]) {
+      at(t);
+      assert.deepEqual([replay.follow, replay.second], ["side-left", "side-right"], `at ${t}`);
+    }
+    const cameras = () => part("tools").children.find((one) => one.tagName === "select")!.children.map((one) => one.textContent);
+    assert.ok(cameras().includes("Landing pad"), cameras().join());
+    replay.setAttribute("second", "booster");
+    at(300);
+    assert.equal(replay.second, "booster");
+    assert.ok(cameras().includes("Drone ship"), cameras().join());
+  });
+
   test("the flat map marks every craft, and the tags choose there too", async () => {
     page.webgl = false;
     const { replay, tag, part, at } = await element({ flight: "falcon-9-starlink-2019" }, four());

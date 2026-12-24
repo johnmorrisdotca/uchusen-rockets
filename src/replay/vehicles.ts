@@ -43,11 +43,16 @@ export interface Rocket {
   pad: "tower" | "stand";
   /** What a stage lands on at sea. */
   lands?: LandingShip;
+  /** The pads on land that its craft come down on, by their ids, and how high each stands over the ground. */
+  zones?: Readonly<Record<string, { pieces: readonly Piece[]; top: number }>>;
   flame: "methane" | "kerosene";
 }
 
 /** The shape a craft of the flight is drawn with. */
 export const drawOf = (rocket: Rocket, craft: string): CraftDraw => rocket.others?.[craft] ?? (craft === "ship" ? rocket.ship : rocket.booster);
+
+/** A Falcon Heavy's side booster with its nose cone, metres, as this package draws it. */
+const SIDE_HEIGHT = 45.6;
 
 const FILES: Readonly<Record<string, readonly [booster: string, ship: string]>> = {
   v1: ["starship-v1-booster", "starship-v1-flight1-ship"],
@@ -65,6 +70,7 @@ async function camerasOf(rocket: string, variant: string, feet: Readonly<Record<
 /** The shapes of the rocket a flight flew, loaded when it is asked for, and of the ship that its stage lands on. */
 export async function loadRocket(rocket: string, variant: string, boat: ShipId = "ocisly"): Promise<Rocket> {
   if (rocket === "falcon-9") return falcon(variant, boat);
+  if (rocket === "falcon-heavy") return heavy(boat);
   if (rocket !== "starship") throw new Error(`No flight view for ${rocket}`);
   const { STARSHIP_DRAWS, boosterPieces, shipPieces } = await import("../model/starship.ts");
   const draw = STARSHIP_DRAWS[variant];
@@ -126,5 +132,23 @@ async function falcon(variant: string, boat: ShipId): Promise<Rocket> {
     lands,
     booster: { pieces: booster, file: `falcon-9-${variant}-first-stage.glb`, height: first.height, radius: r, bells: bellsOf(booster), tiled: false, folding: true, hull: [[r, 0], [r, first.height]], cameras: await camerasOf("falcon-9", variant, { "first-stage": 0 }) },
     ship: { pieces: upper, file: null, height: body + fairing.height, radius: r, bells: bellsOf(upper), tiled: false, folding: false, sheds: { event: "fairing", pieces: [half(-Math.PI / 2), half(Math.PI / 2)], height: body }, hull: [[r, 0], [r, body]], cameras: await camerasOf("falcon-9", variant, { "second-stage": -second.joint, fairing: body }) },
+  };
+}
+
+/** The core and the upper stage are drawn as Falcon 9's, which they are close to: the painted Falcon Heavy has both in one shape that cannot come apart. */
+async function heavy(boat: ShipId): Promise<Rocket> {
+  const [nine, { sideBooster }, { ZONES }, cameras] = await Promise.all([falcon("block-5", boat), import("../model/falcon.ts"), import("../model/landingzone.ts"), camerasOf("falcon-heavy", "falcon-heavy", { centre: 0, "side-left": 0, "side-right": 0 })]);
+  const of = (slot: string) => cameras.filter(({ camera }) => camera.slot === slot);
+  const { radius: r } = nine.booster;
+  const side = (slot: string, way: 1 | -1): CraftDraw => {
+    const pieces = sideBooster(SIDE_HEIGHT, r, way);
+    return { pieces, file: "falcon-heavy-falcon-heavy-side.glb", height: SIDE_HEIGHT, radius: r, bells: bellsOf(pieces), tiled: false, folding: true, hull: [[r, 0], [r, SIDE_HEIGHT]], cameras: of(slot) };
+  };
+  const zone = (id: "lz-1" | "lz-2") => ({ pieces: ZONES[id].pieces(), top: ZONES[id].top });
+  return {
+    ...nine,
+    booster: { ...nine.booster, cameras: of("centre").filter(({ camera }) => !camera.id.startsWith("upper-stage")) },
+    others: { "side-left": side("side-left", -1), "side-right": side("side-right", 1) },
+    zones: { "lz-1": zone("lz-1"), "lz-2": zone("lz-2") },
   };
 }

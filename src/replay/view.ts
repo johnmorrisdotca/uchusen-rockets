@@ -75,6 +75,10 @@ export interface ByHand {
 
 /** How long a lost craft takes to fade, seconds. */
 const FADE = 2.5;
+/** Where the camera beside a landing pad stands, from its middle: outside its edge, to the southeast, so that the pad beside it is behind the craft. */
+const BESIDE_PAD: Vec3 = [32, 4, 60];
+/** The craft that comes down on a ship. */
+const atSea = (path: FlightPath) => path.crafts.find(({ ending, pad }) => ending === "landed" && !pad);
 /** How high the engines are, metres, when the tower's camera has nothing but flame to show. */
 const CLEAR = 260;
 const POLE = 1.0033640898;
@@ -148,6 +152,8 @@ export class ReplayView {
   /** What another rocket leaves from, and the ship it lands on. */
   private mount: Group | null = null;
   private afloat: Group | null = null;
+  /** The pads on land that this flight's craft come down on. */
+  private zones: { group: Group; place: Frame }[] = [];
   private rocket: Rocket | null = null;
   private parts: Record<string, Part> = {};
   private glow: EntryGlow | null = null;
@@ -158,10 +164,12 @@ export class ReplayView {
   private pad: Frame = frameAt(0, 0, 0);
   private padTurn = 0;
   /** The pad and the places where the craft come down: the low clouds are laid out round the nearest. */
-  private lands: { place: Frame; craft?: string; end: number; ending?: Ending; /** When its flame first reached the water. */ wet: number }[] = [];
+  private lands: { place: Frame; craft?: string; end: number; ending?: Ending; /** When its flame first reached the water. */ wet: number; /** How high what it stands on is over the ground or the sea, metres, and whether that is on land. */ deck: number; dry: boolean }[] = [];
   /** The sea where a craft comes down, unseen: it only hides what is under water. */
   private water: Mesh<CircleGeometry, MeshBasicMaterial>;
   private towerEye: Frame = frameAt(0, 0, 0);
+  /** The same beside a pad on land, by the craft that comes down there. */
+  private padEyes: Record<string, Frame> = {};
   /** The water where the drone ship lies, and how it lies there. */
   private sea: Frame = frameAt(0, 0, 0);
   private deckTurn = 0;
@@ -303,7 +311,7 @@ export class ReplayView {
       this.site.add(this.mount);
       this.shadows(this.mount);
     }
-    if (rocket.lands && path.crafts.some((one) => one.ending === "landed")) {
+    if (rocket.lands && atSea(path)) {
       this.afloat = droneShip(wardrobe, rocket.lands);
       this.near.add(this.afloat);
       this.shadows(this.afloat);
@@ -388,14 +396,24 @@ export class ReplayView {
     }
     this.ways = path.crafts.map(({ id }, i) => new Way(path, id, colourOf(i)));
     for (const way of this.ways) this.globe.add(way.mesh);
-    this.lands = [{ place: this.pad, end: 0, wet: 0 }, ...path.crafts.filter(({ id, ending }) => path.tracks[id] && ending !== "orbit").map(({ id }) => id).map((craft) => {
+    this.lands = [{ place: this.pad, end: 0, wet: 0, deck: 0, dry: true }, ...path.crafts.filter(({ id, ending }) => path.tracks[id] && ending !== "orbit").map(({ id: craft, pad }) => {
       const last = craftAt(path, craft, endOf(path, craft));
       let wet = last.t;
       while (last.t - wet < 15 && craftAt(path, craft, wet).base < 35) wet -= 0.25;
-      return { place: frameAt(last.latitude, last.longitude, 0), craft, end: last.t, ending: path.tracks[craft]!.ending, wet };
+      return { place: frameAt(last.latitude, last.longitude, 0), craft, end: last.t, ending: path.tracks[craft]!.ending, wet, deck: path.tracks[craft]!.ending !== "landed" ? 0 : pad ? (rocket.zones?.[pad]?.top ?? 0) : (rocket.lands?.deck ?? 0), dry: Boolean(pad) };
     })];
+    for (const { craft, place } of this.lands) {
+      const zone = craft && rocket.zones?.[craftOf(path, craft)?.pad ?? ""];
+      if (!zone) continue;
+      const { group } = drawn(zone.pieces, this.wardrobe);
+      this.near.add(group);
+      this.shadows(group);
+      this.zones.push({ group, place });
+      const { at: ___, ...level } = place;
+      this.padEyes[craft] = { at: outOf(place, BESIDE_PAD), ...level };
+    }
     if (this.afloat) {
-      const { id } = path.crafts.find((one) => one.ending === "landed")!;
+      const { id } = atSea(path)!;
       const last = craftAt(path, id, endOf(path, id));
       this.sea = frameAt(last.latitude, last.longitude, 0);
       this.deckTurn = broadside(sideAt(this.parts[id]!.sides, last.t));
@@ -463,8 +481,10 @@ export class ReplayView {
     this.glow = null;
     for (const way of this.ways) way.dispose();
     this.ways = [];
-    for (const group of [this.mount, this.afloat]) if (group) drop(group, this.wardrobe);
+    for (const group of [this.mount, this.afloat, ...this.zones.map((one) => one.group)]) if (group) drop(group, this.wardrobe);
     this.mount = this.afloat = null;
+    this.zones = [];
+    this.padEyes = {};
   }
 
   resize(width: number, height: number): void {
@@ -491,7 +511,7 @@ export class ReplayView {
     const carrier = craftAt(path, carrierAt(path, follow, subject.state.t), subject.state.t);
     const lowest = carrier.base;
     // a drone ship's camera has nothing to see of the launch, hundreds of kilometres away
-    const out = (!looking.kept && lowest > (subject.state.climb < 0 ? 1.7 * CLEAR : CLEAR)) || (this.afloat && subject.state.t < path.parted);
+    const out = (!looking.kept && lowest > (subject.state.climb < 0 ? 1.7 * CLEAR : CLEAR)) || (this.afloat && subject.state.t < (craftOf(path, follow)?.parted ?? path.parted));
     const camera = looking.camera === "tower" && out ? "ground" : looking.camera;
     const { state } = subject;
     if (camera === "map") return moved(map(path, follow, line, here, state.t, aspect), reader, here);
@@ -505,7 +525,7 @@ export class ReplayView {
       return yaw || tilt ? between(own, moved(behind(), reader, here), ease(0, 15, Math.hypot(yaw, tilt))) : own;
     }
     const end = endOf(path, follow);
-    const near = camera === "ground" ? ground(spots, here, subject, Math.max(ease(38, 16, state.t), ease(end - 13, end - 7, state.t) * ease(6_000, 3_000, state.height))) : camera === "tower" ? fromTower(this.towerEye, spots, here, subject, this.afloat !== null) : behind();
+    const near = camera === "ground" ? ground(spots, here, subject, Math.max(ease(38, 16, state.t), ease(end - 13, end - 7, state.t) * ease(6_000, 3_000, state.height))) : camera === "tower" ? fromTower(this.padEyes[follow] ?? this.towerEye, spots, here, subject, this.afloat !== null) : behind();
     const back = drawnBack(rate);
     if (back > 0) return moved(between(near, map(path, follow, line, here, state.t, aspect), back), reader, here);
     // engines close to the ground and to the camera
@@ -588,7 +608,7 @@ export class ReplayView {
     uniforms.uLow.value = ease(62, 28, eyeKm);
     uniforms.uTime.value = Math.abs(t) % 5_000;
     const nearest = (among: typeof this.lands) => among.map((one) => ({ one, away: sizeOf(into(here, one.place.at)) })).sort((x, y) => x.away - y.away)[0]!.one;
-    const { place: spot, ending, end, wet } = nearest(this.lands);
+    const { place: spot, ending, end, wet, dry } = nearest(this.lands);
     // one layer of clouds serves the pad and all the sea near it, so that nothing jumps on the way
     const land = nearest(this.lands.filter(({ place }) => place === this.pad || sizeOf(into(this.pad, place.at)) > 200_000)).place;
     const off = into(land, spot.at);
@@ -596,8 +616,9 @@ export class ReplayView {
     // the engines tear the water open, and the foam spreads and thins once they are out
     if (ending === "splashdown") uniforms.uFoam.value.set(14 + 40 * ease(wet, end + 1, t) + 45 * (1 - Math.exp(-Math.max(0, t - end) / 9)), ease(wet, wet + 3, t) * mix(1, 0.45, ease(end + 3, end + 40, t)));
     else uniforms.uFoam.value.set(1, 0);
-    uniforms.uHull.value.set(ending === "landed" ? Math.cos(this.deckTurn) : 0, ending === "landed" ? -Math.sin(this.deckTurn) : 0);
-    this.water.visible = ending !== undefined && ending !== "caught";
+    const ship = ending === "landed" && !dry;
+    uniforms.uHull.value.set(ship ? Math.cos(this.deckTurn) : 0, ship ? -Math.sin(this.deckTurn) : 0);
+    this.water.visible = ending !== undefined && ending !== "caught" && !dry;
     if (this.water.visible) {
       set(this.water, here, spot);
       this.water.rotateX(-Math.PI / 2);
@@ -768,7 +789,7 @@ export class ReplayView {
       turnParts(part.movers, own?.pose ?? poseAt(path, craft, state, part.draw.folding));
       if (own) this.wreck(own, part, here);
       const burning = state.engines;
-      const floor = -state.height + (this.afloat && state.base < 3_000 && t > path.parted ? this.rocket!.lands!.deck : 0);
+      const floor = -state.height + (state.base < 3_000 && t > path.parted ? (this.lands.find((one) => one.craft === craft)?.deck ?? 0) : 0);
       const lit = pickBells(part.draw.bells, burning);
       part.flames.light(lit);
       part.plume.set(Math.max(0, ...lit.map((bell) => Math.hypot(bell.x, bell.z) + bell.exit)), pressureAt(state.base), seconds, floor, track?.ending === "splashdown" ? 14 : 2);
@@ -810,6 +831,10 @@ export class ReplayView {
       this.afloat.visible = true;
       set(this.afloat, here, this.sea);
       this.afloat.rotateY(this.deckTurn);
+    }
+    for (const { group, place } of this.zones) {
+      group.visible = true;
+      set(group, here, place);
     }
     this.clouds(here, t, dark, hand);
   }
@@ -869,15 +894,15 @@ export class ReplayView {
       this.dust(here, dark, hand);
       return;
     }
-    const back = this.lands.find(({ end, ending, wet }) => ending !== "lost" && ending !== undefined && t > Math.min(end - 8, wet) && t < end + 60);
+    const back = this.lands.filter(({ end, ending, wet }) => ending !== "lost" && ending !== undefined && t > Math.min(end - 8, wet) && t < end + 60).sort((a, b) => sizeOf(into(here, a.place.at)) - sizeOf(into(here, b.place.at)))[0];
     if (!back) this.cloud.set(t + 1.5, 9, 210 * big, 0.6);
     else if (back.ending === "landed") this.cloud.set(t - back.end + 5.5, 5, 40, 0.3);
     else if (back.ending === "splashdown") this.cloud.set(t - back.wet, back.end - back.wet, 62, 0.5 * mix(1, 0.45, dark * ease(back.end, back.end + 5, t)));
     else this.cloud.set(t - back.end + 7.5, 6, 85, 0.42);
     const place = back?.place ?? this.pad;
-    set(this.cloud.mesh, here, back?.ending === "landed" ? { ...place, at: outOf(place, [0, this.rocket!.lands!.deck, 0]) } : place);
+    set(this.cloud.mesh, here, back?.deck ? { ...place, at: outOf(place, [0, back.deck, 0]) } : place);
     // spray is water: whiter than the dust of a pad
-    if (back && back.ending !== "caught") {
+    if (back && back.ending !== "caught" && !back.dry) {
       const sun = uniforms.uSun!.value as Color;
       sun.lerp(new Color().setScalar((sun.r + sun.g + sun.b) / 3), 0.55);
     }
