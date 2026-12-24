@@ -3,7 +3,7 @@ import { glProbe } from "../element/probe.ts";
 import { FLIGHT_PATHS, type FlightPathId, loadFlightPath } from "../flightpath/catalogue.ts";
 import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { FlightPath } from "../flightpath/types.ts";
-import { barAt, barOf, type Bar, hurryAt, step, type Timeline, timelineOf, timeOnBar } from "./clock.ts";
+import { barAt, barOf, type Bar, endOf, hurryAt, step, type Timeline, timelineOf, timeOnBar } from "./clock.ts";
 import type { CameraName, Reader } from "./cameras.ts";
 import { frameAt, into } from "./place.ts";
 import { CSS } from "./styles.ts";
@@ -124,8 +124,10 @@ export class UchusenReplay extends Base {
     return FLIGHT_PATHS.find((one) => one.id === asked)?.id ?? FLIGHT_PATHS[0].id;
   }
 
+  /** The craft that is followed: the ship where the flight's path has one, unless `follow` says the booster. */
   get follow(): "ship" | "booster" {
-    return this.getAttribute("follow") === "booster" && this.path?.tracks.booster !== undefined ? "booster" : "ship";
+    const { booster, ship } = FLIGHT_PATHS.find((one) => one.id === this.flight)!.ends as { booster?: unknown; ship?: unknown };
+    return booster && (!ship || this.getAttribute("follow") === "booster") ? "booster" : "ship";
   }
 
   get camera(): CameraName {
@@ -148,6 +150,25 @@ export class UchusenReplay extends Base {
   /** Seconds from liftoff. */
   get time(): number {
     return this.t;
+  }
+
+  /** When the view of the followed craft starts, a little before liftoff, and when its path ends, in seconds from liftoff. */
+  get start(): number {
+    return this.line?.from ?? 0;
+  }
+
+  get end(): number {
+    return this.path ? endOf(this.path, this.follow) : 0;
+  }
+
+  /** Liftoff in UTC, once the flight has come. */
+  get liftoff(): string | null {
+    return this.path?.liftoff ?? null;
+  }
+
+  /** The id of the followed craft's last event by now, or null before liftoff. */
+  get passed(): string | null {
+    return this.state.event?.id ?? null;
   }
 
   /** The events of the flight, in the element's language. */
@@ -392,6 +413,11 @@ export class UchusenReplay extends Base {
   private tick = (now: number): void => {
     this.frame = 0;
     if (!this.awake || !this.line || !this.path) return;
+    // a fast screen asks twice as often as anyone can see: 60 pictures a second are enough
+    if (this.running && this.last && now - this.last < 12) {
+      this.frame = requestAnimationFrame(this.tick);
+      return;
+    }
     const passed = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
     const before = this.t;
     if (this.running && passed) {
@@ -484,3 +510,5 @@ export class UchusenReplay extends Base {
 export function setReplayAssets(base: string): void {
   assetBase = base.endsWith("/") ? base : `${base}/`;
 }
+
+if (typeof customElements !== "undefined" && !customElements.get("uchusen-replay")) customElements.define("uchusen-replay", UchusenReplay);

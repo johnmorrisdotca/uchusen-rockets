@@ -56,7 +56,9 @@
   "license": "MIT AND CC-BY-4.0 AND ODbL-1.0",
   "type": "module",
   "sideEffects": [
-    "./dist/element.js"
+    "./dist/element.js",
+    "./dist/replay/index.js",
+    "./dist/replay/element.js"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -86,6 +88,11 @@
       "types": "./dist/flightpath/index.d.ts",
       "import": "./dist/flightpath/index.js",
       "default": "./dist/flightpath/index.js"
+    },
+    "./replay": {
+      "types": "./dist/replay/index.d.ts",
+      "import": "./dist/replay/index.js",
+      "default": "./dist/replay/index.js"
     },
     "./element": {
       "types": "./dist/element.d.ts",
