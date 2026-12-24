@@ -83,7 +83,7 @@ const v3 = (id: string, name: string, note: string): Variant => ({
   facts: {
     height: blank("No source read here gives one height for the whole satellite. The drawing's tall side is the estimated bus length."),
     diameter: blank("No source read here gives one span."),
-    parts: { craft: estimated(7, 6.4) },
+    parts: { craft: blank("No source read here gives one height for the whole satellite. The drawing is 7.35 m tall: the estimated 7 m bus, and what stands out at its ends.") },
     engines: {},
     more: {
       mass: { value: 2000, source: FILE, note: "The mass the filing gave the debris-assessment software for its Starship form in 2022, not a weighed V3." },

@@ -1,5 +1,6 @@
 // Roman in plain shapes, for the line looks: the bus, the instrument bay's struts, the telescope's barrel and hood, the solar array sun shield, the lower sun shade and the antenna, each where NASA's model has
 // it at the sourced mirror width. The painted look is that model.
+import { blank } from "../data/types.ts";
 import { deg } from "../framing.ts";
 import { tube } from "./kit.ts";
 import { flat, type Piece, strut } from "./pieces.ts";
@@ -47,6 +48,6 @@ export const ROMAN_BUILDS: readonly StackBuild[] = [
     rocket: "roman",
     variant: "roman",
     drawnFrom: "NASA's 3D model (A) for the painted look, scaled so its primary mirror is the sourced 2.4 m. This package's plain shapes for the line looks, measured from that model at that scale. No mark is drawn.",
-    parts: [{ slot: "craft", kind: "spacecraft", name: "Nancy Grace Roman Space Telescope", height: TOP, diameter: ARRAY_X * 2, painted: { file: "roman-craft.glb", credit: "nasa-roman" }, pieces: craft }],
+    parts: [{ slot: "craft", kind: "spacecraft", name: "Nancy Grace Roman Space Telescope", height: TOP, diameter: ARRAY_X * 2, sourcedDiameter: blank("Over 4.4 m, everything deployed. The solar array of NASA's model is 6.8 m across at the 2.4 m mirror."), painted: { file: "roman-craft.glb", credit: "nasa-roman" }, pieces: craft }],
   },
 ];
