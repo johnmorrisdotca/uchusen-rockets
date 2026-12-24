@@ -5,7 +5,7 @@ import { spaceSlots } from "../inspace.ts";
 import { BESIDE_ROCKET, besideBounds, besideLabel, besideLayout, canBeside, craftName } from "../beside.ts";
 import { scaleFactor, scalePieces, scaleReport } from "../concepts.ts";
 import { type Angle, cleanView, DEFAULT_VIEW, PICTURE_H, PICTURE_W, VIEWS, type Vec3, type ViewName } from "../framing.ts";
-import { cleanShow, placesFor, showsOf } from "../layout.ts";
+import { cleanShow, type Place, placesFor, showsOf, turnPoint } from "../layout.ts";
 import { DEFAULT_LOOK, type LookName } from "../looks.ts";
 import { detail, type DetailLevel } from "../model/detail.ts";
 import { dockedNow } from "../model/fleet/dockedState.ts";
@@ -16,7 +16,7 @@ import { partEntry } from "../model/registry.ts";
 import { partIdOf, variantOf } from "../rockets.ts";
 import type { PartRecord } from "../parts.ts";
 import { plumeMarkup } from "../draw/plume.ts";
-import { defsOf, drawPart, perspective } from "../draw/svg.ts";
+import { type Camera, defsOf, drawPart, perspective } from "../draw/svg.ts";
 import { bellsOf, litBells, type LitBell, pickBells, plumeLength } from "../engines.ts";
 import { type Glb, toGlb } from "./glb.ts";
 
@@ -124,7 +124,7 @@ export interface Built {
   /** The widest, in metres, the default fit holds for a choice of what to show, when a part names one (Juno's arrays run past it); null when the fit holds all of it. */
   fitWidthOf(show?: string): number | null;
   /** Where each part stands for a choice of what to show. */
-  placesOf(show?: string): { slot: string; at: Vec3; shown: boolean }[];
+  placesOf(show?: string): Place[];
   /** The engines alight at full thrust for a choice of what to show: those the drawing has, of the parts whose engines a source tells of. */
   flamesOf(show?: string): LitBell[];
   /** The .glb file's bytes: every part stacked, each its own node to move. */
@@ -188,6 +188,21 @@ function wrap(inner: string, look: LookName, width = PICTURE_W, height = PICTURE
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img"${label ? ` aria-label="${xmlText(label)}"` : ""}>${defsOf(look)}${halo}${inner}</svg>`;
 }
 
+/** The upright box round a box that is turned. */
+function turnedBox({ min, max }: Bounds, turn: Vec3): [Vec3, Vec3] {
+  const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => turnPoint(turn, [k & 1 ? max[0] : min[0], k & 2 ? max[1] : min[1], k & 4 ? max[2] : min[2]]));
+  return [[0, 1, 2].map((c) => Math.min(...corners.map((p) => p[c]))) as Vec3, [0, 1, 2].map((c) => Math.max(...corners.map((p) => p[c]))) as Vec3];
+}
+
+/** The camera as a turned part sees it: the part is drawn as it stands, and the camera is turned instead. */
+function turnedCamera(cam: Camera, at: Vec3, turn: Vec3): Camera {
+  const out = (p: Vec3): Vec3 => {
+    const q = turnPoint(turn, [p[0] - at[0], p[1] - at[1], p[2] - at[2]]);
+    return [q[0] + at[0], q[1] + at[1], q[2] + at[2]];
+  };
+  return { ...cam, project: (p) => cam.project(out(p)), depth: (p) => cam.depth(out(p)), toward: (p) => turnPoint(turn, cam.toward(out(p)), true) };
+}
+
 /** The widest a part reaches from its own axis. */
 const widthOf = (id: string, k = 1): number => {
   const { min, max } = made(id, k).bounds;
@@ -218,17 +233,19 @@ function assembled(report: FitReport, others: readonly Built[] = [], naming?: { 
   // what is drawn: the rocket's parts, then the ones beside it
   const parts: BuiltPart[] = [...own, ...beside];
   const ownPlaces = (show?: string) => placesFor(drawing, cleanShow(show, slots), (part) => widthOf(part.id, k));
-  const boundsOfPlaces = (places: { slot: string; at: Vec3; shown: boolean }[], reached = false): Bounds => {
+  const boundsOfPlaces = (places: readonly Place[], reached = false): Bounds => {
     const min: Vec3 = [Infinity, Infinity, Infinity];
     const max: Vec3 = [-Infinity, -Infinity, -Infinity];
     for (const place of places) {
       if (!place.shown) continue;
       const part = parts.find((one) => one.slot === place.slot) as BuiltPart;
-      for (const box of reached && part.reach ? [part.bounds, part.reach] : [part.bounds])
+      for (const box of reached && part.reach ? [part.bounds, part.reach] : [part.bounds]) {
+        const [low, high] = place.turn ? turnedBox(box, place.turn) : [box.min, box.max];
         for (let c = 0; c < 3; c++) {
-          min[c] = Math.min(min[c], box.min[c] + place.at[c]);
-          max[c] = Math.max(max[c], box.max[c] + place.at[c]);
+          min[c] = Math.min(min[c], low[c] + place.at[c]);
+          max[c] = Math.max(max[c], high[c] + place.at[c]);
         }
+      }
     }
     return { min, max };
   };
@@ -242,13 +259,13 @@ function assembled(report: FitReport, others: readonly Built[] = [], naming?: { 
     });
     return { at, box };
   };
-  const placesOf = (show?: string) => {
+  const placesOf = (show?: string): Place[] => {
     const mine = ownPlaces(show);
     if (others.length === 0) return mine;
     const { at } = standing(boundsOfPlaces(mine));
-    return [...mine, ...others.flatMap((other, index) => other.placesOf("together").map((place) => ({ slot: `${prefixOf(index)}${place.slot}`, at: [place.at[0] + at[index][0], place.at[1] + at[index][1], place.at[2] + at[index][2]] as Vec3, shown: true })))];
+    return [...mine, ...others.flatMap((other, index) => other.placesOf("together").map((place) => ({ ...place, slot: `${prefixOf(index)}${place.slot}`, at: [place.at[0] + at[index][0], place.at[1] + at[index][1], place.at[2] + at[index][2]] as Vec3, shown: true })))];
   };
-  const flamesAt = (places: { slot: string; at: Vec3; shown: boolean }[], together: boolean): LitBell[] =>
+  const flamesAt = (places: readonly Place[], together: boolean): LitBell[] =>
     litBells(
       places.map((place) => {
         const part = parts.find((p) => p.slot === place.slot) as BuiltPart;
@@ -325,7 +342,7 @@ function assembled(report: FitReport, others: readonly Built[] = [], naming?: { 
         : [];
       const body = ordered
         .map(({ place, part: drawn }) => {
-          const markup = drawPart(moved(drawnPieces(drawn, together), moves?.[drawn.slot] ?? {}), place.at, cam, look) + plumeMarkup(flames.filter((bell) => bell.slot === place.slot), place.at, cam, look, drawn.slot, drawn.flame);
+          const markup = drawPart(moved(drawnPieces(drawn, together), moves?.[drawn.slot] ?? {}), place.at, place.turn ? turnedCamera(cam, place.at, place.turn) : cam, look) + plumeMarkup(flames.filter((bell) => bell.slot === place.slot), place.at, cam, look, drawn.slot, drawn.flame);
           return part ? `<g data-slot="${place.slot}" opacity="${place.slot === part ? "1" : "0.28"}">${markup}</g>` : markup;
         })
         .join("");

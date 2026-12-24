@@ -1,6 +1,7 @@
 // One material naming scheme for every part from every source: this package's code and the licensed models alike. The viewer reads these names, so a part from anywhere looks as if it belongs, in the
 // painted look and in the two line looks. Colours are sRGB.
 import type { FillName } from "../looks.ts";
+import type { Skin } from "../skin.ts";
 import { FLEET_PALETTE as P } from "./fleet/palette.ts";
 
 /**
@@ -26,19 +27,14 @@ export interface MaterialSpec {
   glowColor?: string;
   /** How opaque it is in a painted 3D view, 0 to 1: glass you can see through. Left out: solid. */
   opacity?: number;
+  /** What a guest material wears in the painted 3D view: rings, waves, dirt. The materials of this package have theirs by name. */
+  skin?: Skin;
+  /** A guest material's own shader code for the painted 3D view: `head` holds its functions and `body` runs for each pixel, after the skin. See `addCraft`. */
+  paint?: { head?: string; body: string };
 }
 
-/**
- * Every material the meshes use, by name. One naming scheme serves every source.
- *
- * @example
- * ```ts
- * import { MATERIALS } from "@johnmorrisdotca/uchusen-rockets";
- *
- * console.log(Object.keys(MATERIALS).length > 5);
- * ```
- */
-export const MATERIALS = {
+/** This package's own materials. */
+const OWN = {
   steel: { color: "#c3c7cb", metal: 1, rough: 0.3, fill: "hull" },
   tile: { color: "#101114", metal: 0, rough: 0.62, fill: "tile" },
   "tile-plain": { color: "#101114", metal: 0, rough: 0.6, fill: "tile" },
@@ -168,6 +164,18 @@ export const MATERIALS = {
   "crop-green": { color: "#6fae3a", metal: 0, rough: 0.8, fill: "dark" },
   "water-clear": { color: "#3d7ea3", metal: 0.55, rough: 0.06, fill: "dark" },
 } as const satisfies Record<string, MaterialSpec>;
+
+/**
+ * Every material the meshes use, by name. One naming scheme serves every source.
+ *
+ * @example
+ * ```ts
+ * import { MATERIALS } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * console.log(Object.keys(MATERIALS).length > 5);
+ * ```
+ */
+export const MATERIALS: typeof OWN & { readonly [name: `guest-${string}`]: MaterialSpec } = OWN;
 
 /**
  * The name of one material in `MATERIALS`.

@@ -37,6 +37,22 @@ export interface Joint {
 }
 
 /**
+ * Where a part stands, in metres from the craft's own zero, and how it is turned: degrees about the x axis, then the y axis, then the z axis.
+ *
+ * @example
+ * ```ts
+ * import type { Stand } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * const out: Stand = { at: [0, 40, 0], turn: [0, 0, 90] };
+ * console.log(out.at[1]);
+ * ```
+ */
+export interface Stand {
+  at: readonly [number, number, number];
+  turn?: readonly [number, number, number];
+}
+
+/**
  * The one record every part has: its id, kind and name, the rocket and variants it is true for, its height and diameter in metres, the sourced figures, its joints, any painted model, and where its shape came from.
  *
  * @example
@@ -66,6 +82,8 @@ export interface PartRecord {
   joints: { readonly top?: Joint; readonly bottom?: Joint };
   /** It is placed rather than stacked, this far from the rocket's axis and this far up (left out: on the ground): a side booster beside the core, or a booster standing on a deck. */
   strapOn?: { x: number; z: number; y?: number };
+  /** Where it stands in each state, for a craft whose parts do not stack and part along one axis: a part that swings out and turns. A state left out is laid out as always, and null hides the part in it. */
+  stands?: { readonly together?: Stand | null; readonly apart?: Stand | null };
   /** The painted look's mesh, when there is a model for it: its file under assets/models/ and whose it is, or null when this package drew it. Otherwise this package's own code paints it. `ownNozzle`: the model has none, so this package's own shows with it unless the part is nested in the stage below. */
   painted: { file: string; credit: CreditId | null; ownNozzle?: true; /** Other models the same file is built from. */ also?: readonly CreditId[] } | null;
   /** What a reader should be told about where its shape came from. */

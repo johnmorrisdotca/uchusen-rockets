@@ -25,7 +25,7 @@ export type { Source, SourceId } from "./data/sources.ts";
 export { aboard, hullCameras, type HullCamera } from "./data/hullCameras.ts";
 export { creditLine, MODEL_CREDITS } from "./data/credits.ts";
 export type { CreditId, ModelCredit } from "./data/credits.ts";
-export type { Joint, PartKind, PartRecord } from "./parts.ts";
+export type { Joint, PartKind, PartRecord, Stand } from "./parts.ts";
 export { PART_ENTRIES, partEntry } from "./model/registry.ts";
 export { check } from "./fit.ts";
 export { spaceLength, spaceSlots } from "./inspace.ts";

@@ -11,6 +11,7 @@ import {
   Color,
   type DataTexture,
   DirectionalLight,
+  Euler,
   EdgesGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -266,6 +267,9 @@ interface PartView {
   weld: LineSegments2[];
   from: Vec3;
   to: Vec3;
+  /** How it is turned at each end of a move, in degrees. */
+  turnFrom: Quaternion;
+  turnTo: Quaternion;
   hideAtEnd: boolean;
   /** Its flames, made the first time an engine of it is lit. */
   plumes: PartPlumes | null;
@@ -308,6 +312,9 @@ interface PaintedTurn {
 }
 
 const UP = new Vector3(0, 1, 0);
+
+/** A place's turn, in degrees about x, then y, then z. */
+const standTurn = (turn: Vec3 | undefined): Quaternion => new Quaternion().setFromEuler(turn ? new Euler(MathUtils.degToRad(turn[0]), MathUtils.degToRad(turn[1]), MathUtils.degToRad(turn[2]), "ZYX") : new Euler());
 
 /** Turns a node about its hinge, after turning it round its own shaft if it has one. */
 function turnGroup(node: Object3D, axis: Vector3, angle: number, shaft?: Vec3, round = 0): void {
@@ -941,6 +948,8 @@ export class RocketViewer {
         weld: [],
         from: [0, 0, 0],
         to: [0, 0, 0],
+        turnFrom: new Quaternion(),
+        turnTo: new Quaternion(),
         hideAtEnd: false,
         plumes: null,
         moves: [],
@@ -987,6 +996,7 @@ export class RocketViewer {
       }
       const place = places.find((p) => p.slot === part.slot);
       holder.position.set(...(place?.at ?? [0, 0, 0]));
+      holder.quaternion.copy(standTurn(place?.turn));
       holder.visible = place?.shown ?? false;
       this.root.add(holder);
       this.parts.push(view);
@@ -1231,7 +1241,7 @@ export class RocketViewer {
       this.textures.push(this.noise);
     }
     if (skin.ring && name === "steel") material.color.set(MATERIALS["steel-seamed"].color);
-    dress(material, skin, this.noise, lightSkin());
+    dress(material, skin, this.noise, lightSkin(), (MATERIALS[name as MaterialName] as MaterialSpec | undefined)?.paint);
   }
 
   /** Tells each point of a dressed shape where it stands on its part. A flap's own swing is left out, so its skin stays with it. */
@@ -2141,6 +2151,7 @@ export class RocketViewer {
         const place = places.find((p) => p.slot === part.slot);
         if (!place) continue;
         part.holder.position.set(...place.at);
+        part.holder.quaternion.copy(standTurn(place.turn));
         part.holder.visible = place.shown;
       }
       this.pose = null;
@@ -2153,6 +2164,8 @@ export class RocketViewer {
       const place = places.find((p) => p.slot === part.slot);
       if (!place) continue;
       part.from = asVec(part.holder.position);
+      part.turnFrom.copy(part.holder.quaternion);
+      part.turnTo.copy(standTurn(place.turn));
       const height = this.built.parts.find((p) => p.slot === part.slot)?.record.height ?? 50;
       // a part leaving goes off upwards, or downwards if it is the lower one; a part arriving comes from where it left
       if (!place.shown) {
@@ -3215,6 +3228,7 @@ export class RocketViewer {
         const place = places.find((p) => p.slot === part.slot);
         if (place) {
           part.holder.position.set(...place.at);
+          part.holder.quaternion.copy(standTurn(place.turn));
           part.holder.visible = place.shown;
         }
       }
@@ -3225,18 +3239,25 @@ export class RocketViewer {
     }
     this.focusing = true;
     this.focusNow = focus;
-    const places = this.built.placesOf("together");
+    // a craft with a second state is looked at as it stands
+    const places = this.built.placesOf(this.show === "apart" && this.built.parts.some((part) => part.record.stands) ? "apart" : "together");
     for (const part of this.parts) {
       const place = places.find((p) => p.slot === part.slot);
-      if (place) part.holder.position.set(...place.at);
-      part.holder.visible = focus.slots.includes(part.slot);
+      if (place) {
+        part.holder.position.set(...place.at);
+        part.holder.quaternion.copy(standTurn(place.turn));
+      }
+      part.holder.visible = focus.slots.includes(part.slot) && place?.shown !== false;
     }
     const dir = new Vector3(...focus.direction).normalize().multiplyScalar(focus.distance);
     this.scaleZoom = null;
     this.startPose({ target: focus.target, position: [focus.target[0] + dir.x, focus.target[1] + dir.y, focus.target[2] + dir.z], distance: focus.distance } as ReturnType<RocketViewer["framingFor"]>, SIZE_EASE_MS, false, true);
     this.controls.minDistance = focus.distance * 0.04;
     this.controls.maxDistance = Math.max(focus.distance * 3, this.camera.position.distanceTo(this.controls.target));
-    this.clip(focus.distance / 80, Math.max(focus.distance * 10, this.camera.position.distanceTo(this.controls.target) * 4));
+    // a far plane that reaches every part on show: a close look at a small thing beside a very large one keeps the large one whole
+    const { min, max } = this.built.boundsOf(this.show);
+    const all = Math.hypot(...[0, 1, 2].map((i) => Math.max(Math.abs(min[i] - focus.target[i]), Math.abs(max[i] - focus.target[i])))) + focus.distance;
+    this.clip(focus.distance / 80, Math.max(focus.distance * 10, this.camera.position.distanceTo(this.controls.target) * 4, all));
     this.camera.updateProjectionMatrix();
     this.relight();
     this.wake();
@@ -3310,6 +3331,7 @@ export class RocketViewer {
           // lifts clear first, then across, then down: a stage does not slide through another
           const across = Math.min(1, Math.max(0, (e - 0.15) / 0.7));
           part.holder.position.set(MathUtils.lerp(part.from[0], part.to[0], across), MathUtils.lerp(part.from[1], part.to[1], e), MathUtils.lerp(part.from[2], part.to[2], across));
+          part.holder.quaternion.slerpQuaternions(part.turnFrom, part.turnTo, across);
         }
       this.needsDraw = true;
       if (k >= 1) {
@@ -3484,7 +3506,8 @@ export class RocketViewer {
     this.lens();
     this.syncSizes();
     const onHome = this.homeAngle === null && oldShot && Math.abs(current.az - oldShot.angle.az) < 0.001 && Math.abs(current.el - oldShot.angle.el) < 0.001;
-    if (this.built && !this.pose) this.applyFraming(this.framingFor(onHome ? null : current));
+    // a close look keeps its place when only the size of the frame changes
+    if (this.built && !this.pose && !this.focusing) this.applyFraming(this.framingFor(onHome ? null : current));
     this.wake();
   }
 

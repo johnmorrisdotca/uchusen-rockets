@@ -347,7 +347,7 @@ test.describe("in 3D", () => {
     const [small, tools, bar] = [text(page, ".inset"), text(page, ".tools"), page.locator('[data-testid="view-bar"]')];
     await expect(tools).toBeHidden();
     const [stage, inset] = [(await replay(page).boundingBox())!, (await small.boundingBox())!];
-    const [x, y] = [inset.x + 100, inset.y + 110];
+    const [x, y] = [inset.x + 100, inset.y + 60];
     const drag = async (from: number, down: number, button: "left" | "right" = "left") => {
       await page.mouse.move(from, down);
       await page.mouse.down({ button });

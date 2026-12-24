@@ -1,52 +1,10 @@
 // The skin of a painted hull, worked out on the graphics card from where each point stands on its part, in metres: ring welds, slight waves in the sheet, heat tiles that each catch the sky a little differently, paint grain and soot. It is chosen by material name, so a licensed model and this package's own shapes wear the same skin, and no model needs pictures of its own for it. Every skin shares one shader, and one small picture of noise.
 import { BufferAttribute, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix4, type Mesh, type MeshStandardMaterial, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector3, Vector4 } from "three";
+import { MATERIALS, type MaterialSpec } from "../model/materials.ts";
+import type { Skin } from "../skin.ts";
 import { seeded } from "./paint.ts";
 
-/** One skin. Lengths are metres, tilts are slopes (0.01 is a centimetre in a metre), the rest are parts of 1. */
-export interface Skin {
-  /** The height of one steel ring between two ring welds, and how wide a weld looks. */
-  ring?: number;
-  weld?: number;
-  /** How far the sheet draws in at a weld, and how much each ring differs from the next in tone. */
-  pull?: number;
-  ringTone?: number;
-  /** Long, slow waves in the sheet, and how far apart they are. */
-  wave?: number;
-  waveSize?: number;
-  /** A finer dent, crinkle or grain, and its size. */
-  fine?: number;
-  fineSize?: number;
-  /** Streaks that run down the hull, darkening it; patches lighter and darker; roughness that changes from place to place. */
-  streak?: number;
-  patch?: number;
-  grain?: number;
-  /** Soot over the paint. */
-  soot?: number;
-  /** Hexagonal tiles: across the flats, the gap, how much each differs in shade, and how much each leans. */
-  hex?: number;
-  gap?: number;
-  hexTone?: number;
-  hexLean?: number;
-  /** The colours of heated steel, straw to blue. */
-  heat?: number;
-  /** How much a skin that is not metal shines, 1 as paint does. */
-  gloss?: number;
-  /** For flat ground and ships, whose sides are never wrapped round an axis. How burnt it is where engines come down on the part's own axis, out to how far, and the colour it burns to. */
-  scorch?: number;
-  scorchSize?: number;
-  burnt?: readonly [number, number, number];
-  /** How far from the middle the burn may lie, in metres, and how soft it is. Where it lies, its turn and its size come from the part's own radius, so two pads of different sizes are not burnt alike. */
-  stray?: number;
-  soft?: number;
-  /** Square slabs or plates laid flat, and how long their sides are. */
-  slab?: number;
-  /** Rust that runs down the sides and blooms on the flat. */
-  rust?: number;
-  /** The height of the water line on the part. */
-  sea?: number;
-  /** Over this height the walls have weathered to grey and the roofs paler still. */
-  bleach?: number;
-}
+export type { Skin };
 
 const STEEL: Skin = { wave: 0.009, waveSize: 6, streak: 0.07, patch: 0.03, grain: 0.07 };
 /** A ring of Starship's hull is 1.83 m tall, one rolled sheet closed by one upright weld. */
@@ -111,7 +69,9 @@ export const SKINS: Readonly<Record<string, Skin>> = {
 export function skinOf(name: string, hasUv: boolean): Skin | undefined {
   if (hasUv && name === "steel") return SKINS["steel-seamed"];
   if (hasUv && name === "tile") return SKINS["tile-hex"];
-  return Object.hasOwn(SKINS, name) ? SKINS[name] : undefined;
+  if (Object.hasOwn(SKINS, name)) return SKINS[name];
+  const guest = name.startsWith("guest-") ? (MATERIALS as Readonly<Record<string, MaterialSpec>>)[name] : undefined;
+  return guest?.skin ?? (guest?.paint ? {} : undefined);
 }
 
 const SIDE = 256;
@@ -413,7 +373,7 @@ const FRAGMENT_SKIN = /* glsl */ `
 `;
 
 /** Puts a skin on a material. All skins share one shader and differ only in their numbers. `light` is the cheaper one for a phone: one plain look at the noise, and none of the finest detail, which a small screen does not show. */
-export function dress(material: MeshStandardMaterial, skin: Skin, noise: DataTexture, light = false): void {
+export function dress(material: MeshStandardMaterial, skin: Skin, noise: DataTexture, light = false, paint?: MaterialSpec["paint"]): void {
   const uniforms = {
     skinNoise: { value: noise },
     skinRing: { value: new Vector4(skin.ring ?? 0, skin.weld ?? 0.03, skin.pull ?? 0, skin.ringTone ?? 0) },
@@ -426,10 +386,12 @@ export function dress(material: MeshStandardMaterial, skin: Skin, noise: DataTex
     skinSea: { value: skin.sea ?? 0 },
     skinStray: { value: [skin.stray ?? 0, skin.soft ?? 0] },
   };
+  const body = paint ? `\nfloat skinShade = 1.0;\n{\n${paint.body}\n}\n` : "";
+  const after = paint ? "\nreflectedLight.directDiffuse *= skinShade;\nreflectedLight.directSpecular *= skinShade;\nreflectedLight.indirectDiffuse *= skinShade;\nreflectedLight.indirectSpecular *= skinShade;" : "";
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlace = place;\nvOut = normal;");
-    shader.fragmentShader = (light ? "#define SKIN_LIGHT\n" : "") + FRAGMENT_HEAD + shader.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>${FRAGMENT_SKIN}`).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= skinHeat.y;\nreflectedLight.indirectSpecular *= skinHeat.y;");
+    shader.fragmentShader = (light ? "#define SKIN_LIGHT\n" : "") + FRAGMENT_HEAD + (paint?.head ?? "") + shader.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>${FRAGMENT_SKIN}${body}`).replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= skinHeat.y;\nreflectedLight.indirectSpecular *= skinHeat.y;" + after);
   };
-  material.customProgramCacheKey = () => (light ? "skin-light" : "skin");
+  material.customProgramCacheKey = () => (light ? "skin-light" : "skin") + (paint ? `/${paint.head ?? ""}/${paint.body}` : "");
 }

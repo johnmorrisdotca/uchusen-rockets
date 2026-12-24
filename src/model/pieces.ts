@@ -30,7 +30,17 @@ export interface Move {
   shaft?: Vec3;
 }
 
-/** A body of revolution: `profile` is [radius, y] points going up the outside (going the other way faces inward). */
+/**
+ * A body of revolution: `profile` is [radius, y] points going up the outside (going the other way faces inward).
+ *
+ * @example
+ * ```ts
+ * import type { Lathe } from "@johnmorrisdotca/uchusen-rockets/craft";
+ *
+ * const hull: Lathe = { kind: "lathe", material: "white", segs: 48, profile: [[0, 0], [2, 0], [2, 9], [0, 12]], outline: true };
+ * console.log(hull.profile.length);
+ * ```
+ */
 export interface Lathe {
   kind: "lathe";
   material: MaterialName;
@@ -61,7 +71,23 @@ export interface Lathe {
   move?: Move;
 }
 
-/** A flat outline with a thickness, in a frame: `outline` is [u, v] points, going round; it stands from -thickness/2 to +thickness/2 along w. Convex, or it is drawn as its hull. */
+/**
+ * A flat outline with a thickness, in a frame: `outline` is [u, v] points, going round; it stands from -thickness/2 to +thickness/2 along w. Convex, or it is drawn as its hull. The frame is a point `o` and three directions, `u`, `v` and `w`.
+ *
+ * @example
+ * ```ts
+ * import type { Plate } from "@johnmorrisdotca/uchusen-rockets/craft";
+ *
+ * const wing: Plate = {
+ *   kind: "plate",
+ *   material: "solar",
+ *   frame: { o: [2, 5, 0], u: [1, 0, 0], v: [0, 1, 0], w: [0, 0, 1] },
+ *   outline: [[0, -1], [6, -1], [6, 1], [0, 1]],
+ *   thickness: 0.05,
+ * };
+ * console.log(wing.outline.length);
+ * ```
+ */
 export interface Plate {
   kind: "plate";
   material: MaterialName;
@@ -86,7 +112,17 @@ export interface Plate {
   move?: Move;
 }
 
-/** Lines only, in the part's own space. */
+/**
+ * Lines only, in the part's own space.
+ *
+ * @example
+ * ```ts
+ * import type { Lines } from "@johnmorrisdotca/uchusen-rockets/craft";
+ *
+ * const seam: Lines = { kind: "lines", weight: "weld", paths: [[[0, 0, 2], [0, 9, 2]]] };
+ * console.log(seam.paths.length);
+ * ```
+ */
 export interface Lines {
   kind: "lines";
   weight: "feature" | "weld";
@@ -95,6 +131,17 @@ export interface Lines {
   move?: Move;
 }
 
+/**
+ * One shape of a part: a body of revolution, a flat plate or lines.
+ *
+ * @example
+ * ```ts
+ * import type { Piece } from "@johnmorrisdotca/uchusen-rockets/craft";
+ *
+ * const pieces: Piece[] = [{ kind: "lathe", material: "white", segs: 48, profile: [[0, 0], [2, 0], [2, 9], [0, 9]], outline: true }];
+ * console.log(pieces[0].kind);
+ * ```
+ */
 export type Piece = Lathe | Plate | Lines;
 
 /** A frame standing on the axis: u points outwards at `az` radians, v is up, w is along the circle. */

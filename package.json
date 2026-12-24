@@ -81,6 +81,11 @@
       "import": "./dist/build/index.js",
       "default": "./dist/build/index.js"
     },
+    "./craft": {
+      "types": "./dist/craft.d.ts",
+      "import": "./dist/craft.js",
+      "default": "./dist/craft.js"
+    },
     "./journey": {
       "types": "./dist/journey/index.d.ts",
       "import": "./dist/journey/index.js",

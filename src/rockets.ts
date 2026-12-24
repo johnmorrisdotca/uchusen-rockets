@@ -369,6 +369,16 @@ export function variantOf(rocket: string, id?: string | null): TaggedVariant | u
   return entry?.variants.find((variant) => variant.id === (id ?? entry.defaultVariant));
 }
 
+/** The group of the craft that other packages and pages bring. It joins `MAKERS` with the first of them, so a page without any does not show an empty group. */
+export const GUEST = "guest" as MakerId;
+
+/** Takes a craft from outside into the list (see `addCraft`). */
+export function takeRocket(rocket: Omit<RocketEntry, "status" | "maker" | "variants"> & { variants: readonly Variant[] }, inSpace: boolean): void {
+  if (inSpace) IN_SPACE.add(rocket.id);
+  const variants = rocket.variants.map((variant) => ({ ...variant, view: { tiltMax: inSpace ? 90 : 45 }, tags: rocket.tags }));
+  (ROCKETS as Record<string, RocketEntry>)[rocket.id] = { ...rocket, status: "built", maker: GUEST, variants };
+}
+
 /**
  * A part's name for a rocket's slot in a variant.
  *

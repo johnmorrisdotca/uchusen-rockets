@@ -179,6 +179,18 @@ import { hardpointEntries, insetEntries, kitEntries, kitSwaps, SAMPLE_SHIPS, shi
 import { CONCEPT_FACES, conceptHull, miyamotoHull } from "./fleet/markingSets.ts";
 import { boosterPieces, flap, gridFin, raptor, shipPieces, STARSHIP_DRAWS } from "./starship.ts";
 
+/**
+ * A part: its record, and the code that makes its shapes when they are needed.
+ *
+ * @example
+ * ```ts
+ * import type { PartEntry } from "@johnmorrisdotca/uchusen-rockets/craft";
+ * import { partEntry } from "@johnmorrisdotca/uchusen-rockets";
+ *
+ * const ship: PartEntry | undefined = partEntry("starship-v3-ship");
+ * console.log(ship?.pieces().length);
+ * ```
+ */
 export interface PartEntry {
   record: PartRecord;
   pieces: () => Piece[];
@@ -435,6 +447,8 @@ export const PART_ENTRIES: readonly (PartEntry & { record: PartRecord & { readon
   record: { ...entry.record, tags: partTags(entry.record) },
 }));
 const byId = new Map(PART_ENTRIES.map((entry) => [entry.record.id, entry]));
+/** Takes a part from outside (see `addCraft`). It is found by its id, and `PART_ENTRIES` stays this package's own. */
+export const takePart = (entry: PartEntry, tags: readonly RocketTagId[]): void => void byId.set(entry.record.id, { ...entry, record: { ...entry.record, tags: ["part", ...tags] } });
 /**
  * Finds a part by its id.
  *
