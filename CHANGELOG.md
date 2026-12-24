@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-24
+
+- Watch a real flight: a new page and the `<uchusen-replay>` element show Starship's 16 test flights and a Falcon 9 landing in 3D, from the launch to the landing. 実際の飛行を見られるようになりました。新しいページと `<uchusen-replay>` 要素で、スターシップの16回の試験飛行とファルコン9の着陸を、打ち上げから着陸まで3Dで表示します。
+- The flight view says whether each moment's numbers are recorded, planned or calculated. 飛行の画面では、それぞれの瞬間の数字が、記録、予定、計算のどれなのかを表示します。
+- Added `./flightpath`: where each craft was at any second of Starship's 16 flights and one Falcon 9 drone ship landing, with its height, speed, attitude and number of burning engines. A guide in English and Japanese and a Node example show how to use it. `./flightpath` を追加しました。スターシップの16回の飛行とファルコン9のドローン船への着陸1回について、機体がどの秒にどこにいたかと、高さ、速さ、姿勢、動いているエンジンの数がわかります。使い方は、英語と日本語のガイドと Node の例にあります。
+- On Starship flights 1, 3, 8 and 9, a craft that lost its steering turns over until it is lost. How fast it turns is an estimate, except on flight 1. スターシップの1、3、8、9回目の飛行では、姿勢を制御できなくなった機体が、失われるまで回り続けます。回る速さは、1回目を除いて推定です。
+- The flight log has Starship flights 15 and 16. 飛行記録に、スターシップの15回目と16回目の飛行を加えました。
+- The flaps, grid fins and legs of painted Starships and Falcon stages can move: set `element.pose`. 塗装したスターシップとファルコンの各段で、フラップ、グリッドフィン、着陸脚を動かせます。`element.pose` で指定します。
+- Sputnik 1, Explorer 1, Vanguard 1, LAGEOS-1, Tiangong-1, two Starlink satellites, Mercury-Redstone and Titan II have detailed painted models, and Mir is NASA's model of the station in mid-1995. スプートニク1号、エクスプローラー1号、ヴァンガード1号、LAGEOS-1、天宮1号、スターリンク衛星2種類、マーキュリー・レッドストーン、タイタンIIに、細部まで作った塗装モデルを用意しました。ミールは、1995年半ばの姿を表したNASAのモデルです。
+- Galileo, Voyager, Cassini, New Horizons, Pioneer, Juno, Skylab and Freedom 7 have the colours that photographs show. ガリレオ、ボイジャー、カッシーニ、ニュー・ホライズンズ、パイオニア、ジュノー、スカイラブ、フリーダム7の色を、写真に合わせました。
+- Fixed: Mercury-Redstone has its four fins in every look, and the folded Starlink V3 shows its panels in the line looks. 修正：マーキュリー・レッドストーンの4枚のフィンが、どの見た目でも表示されます。折りたたんだスターリンク V3のパネルが、線画でも表示されます。
+
 ## [0.45.0] - 2026-12-23
 
 - Painted ships look closer to the real ones: steel with weld rings and real reflections, separate hexagonal heat tiles, textured paint, foam and foil, and one sun from the side. Small and touch screens get a lighter version. 塗装した機体が、より実物に近く見えるようになりました。輪のような溶接の継ぎ目と映り込みのある鋼板、1枚ずつ分かれた六角形の耐熱タイル、質感のある塗装、断熱材、金色のフィルムを描き、光は横から差す太陽ひとつにしました。小さい画面とタッチ画面では、軽い表示になります。
