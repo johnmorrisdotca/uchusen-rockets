@@ -145,6 +145,7 @@ test("another landing is chosen with its button, and it has its own words, its o
   await expect(button(page, "watch")).toHaveAttribute("href", "replay.html?flight=starship-flight-5");
   await expect(page).toHaveURL(/landing=super-heavy/);
   await page.reload();
+  await ready(page);
   await expect(part(page, ".read")).toContainText("To the arms");
   expect(await read(page, (node) => `${node.landing} ${node.assist}`)).toBe("super-heavy upright");
   await button(page, "go").click();
