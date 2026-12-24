@@ -6,6 +6,7 @@ import { advance, airAt, begin, type Fly, type Help, heightOf, type Input, landi
 import { comesDown, missOf, pilot, placeOf } from "../src/entry/guide.ts";
 import { adviceAt, busyAt, reasonOf } from "../src/entry/judge.ts";
 import { HOMEWARD } from "../src/entry/stages.ts";
+import { adviceText, WORDS } from "../src/entry/words.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, type FlightPath } from "../src/flightpath/index.ts";
 import { begin as beginLanding, advance as land, comesDown as landsAt } from "../src/land/fly.ts";
@@ -179,5 +180,14 @@ describe("what is said", () => {
     assert.match(say(atTime(405)), /^far-/);
     assert.equal(say(atTime(455)), "good");
     for (const [t, busy] of [[158, true], [300, false], [375, true], [390, true], [420, false], [457, true]] as const) assert.equal(busyAt(way, atTime(t)), busy, `${t} s`);
+  });
+
+  test("the words are there in both languages, and no gap in them is left open", () => {
+    assert.deepEqual(Object.keys(WORDS.ja), Object.keys(WORDS.en));
+    for (const language of ["en", "ja"] as const)
+      for (const fly of whole) {
+        const text = adviceText(adviceAt(way, fly, missOf(way, fly)), language);
+        assert.ok(text && !text.includes("{"), text);
+      }
   });
 });
