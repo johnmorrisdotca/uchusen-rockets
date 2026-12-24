@@ -15,7 +15,14 @@ export interface FlagSource {
   flag(code: string, options?: { shape?: "4:3" | "1:1" | "round" }): Promise<string | null>;
 }
 
-let loader: () => Promise<FlagSource> = () => import("@johnmorrisdotca/hata/load");
+// Inside `try`, webpack takes a package that is not installed for an optional one, and the build goes on.
+let loader: () => Promise<FlagSource> = async () => {
+  try {
+    return await import("@johnmorrisdotca/hata/load");
+  } catch {
+    return { flag: () => Promise.resolve(null) };
+  }
+};
 let loaded: Promise<FlagSource | null> | undefined;
 
 /**

@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { build as vite } from "vite";
+import webpack from "webpack";
 import { LOOK_NAMES, PART_ENTRIES, ROCKETS } from "../src/index.ts";
 import { SWAP_STAND_INS } from "../src/model/registry.ts";
 
@@ -119,3 +121,15 @@ console.log("ok   every entry imports, by ESM, and the installed package makes t
 writeFileSync(join(project, "cjs.cjs"), `const core = require(${JSON.stringify(pkg.name)}); if (!core.check({ rocket: "starship" }).ok) throw new Error("require");`);
 run(process.execPath, ["cjs.cjs"], project);
 console.log("ok   the core imports by require");
+
+// 6. The elements in a reader's own bundle, with three.js and nothing optional installed.
+writeFileSync(join(project, "bundle.js"), ["element", "replay", "land"].map((entry) => `import ${JSON.stringify(`${pkg.name}/${entry}`)};\n`).join(""));
+await vite({ root: project, configFile: false, logLevel: "error", build: { outDir: "out-vite", rolldownOptions: { input: join(project, "bundle.js") } } });
+console.log("ok   Vite bundles the elements with three.js alone");
+await new Promise<void>((done) =>
+  webpack({ mode: "production", context: project, entry: "./bundle.js", output: { path: join(project, "out-webpack") } }, (error, stats) => {
+    if (error || stats?.hasErrors()) fail(`webpack: ${error ?? stats?.toString({ all: false, errors: true })}`);
+    done();
+  }),
+);
+console.log("ok   webpack bundles the elements with three.js alone");

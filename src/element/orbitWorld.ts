@@ -1,5 +1,5 @@
 // The compare page's Earth, its Moon, the major moons, and a star field. The craft stay at the origin, 400 km above the surface. Loaded only when a page asks for it.
-import { BODIES, DWARF_IDS, heliocentric, PLANET_IDS, type HostId } from "@johnmorrisdotca/wakusei-planets";
+import { BODIES, DWARF_IDS, heliocentric, PLANET_IDS, type HostId } from "./planets.ts";
 import { BufferAttribute, BufferGeometry, Group, InstancedMesh, LineLoop, LineBasicMaterial, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3 } from "three";
 import { starField } from "./starField.ts";
 import { skyGroupOf, type SkyShown } from "./solarGroups.ts";

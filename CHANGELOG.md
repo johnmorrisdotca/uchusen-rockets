@@ -2,25 +2,13 @@
 
 ## [Unreleased]
 
-- A landing that you lose now ends the way it was flown: the rocket breaks up on the deck, falls over, tips into the sea or hits the tower, with a fire as large as the propellant left. Running out of propellant is its own way to lose, with a warning in time. 自分で操縦した着陸に失敗すると、そのときの速さや傾きに合わせた終わり方になります。ロケットは、甲板で壊れたり、倒れたり、海へ落ちたり、タワーにぶつかったりします。火の大きさは、残った推進剤で変わります。推進剤がなくなって失敗することもあり、その前に知らせます。
-- After a lost landing, a look back says when the last moment to save it was and what would have done it, and a button starts there again. 着陸に失敗したあと、助かる最後のチャンスがいつだったかと、何をすれば助かったかを振り返りで伝えます。ボタンを押すと、その少し前からもう一度始められます。
-- In the flight view the small picture no longer covers the followed craft when you make it larger: the craft moves to the free part. 飛行の画面で、小さい画面を大きくしても、大きい画面で追いかけている機体が隠れなくなりました。機体は、空いている側に移ります。
-- Ride on the hull: choose among cameras fixed to the rocket, in the large and the small picture of a flight and for every rocket on the Rockets page (`aboard` on `<uchusen-rocket>`). Each says whether the real rocket has a camera there or this package chose the place, and `hullCameras` lists them all. 機体に固定したカメラから見られるようになりました。飛行の大小の画面と、ロケットのページのどのロケットでも選べます（`<uchusen-rocket>` では `aboard` 属性）。実物にもあるカメラか、このパッケージが選んだ位置かも、それぞれに表示します。`hullCameras` で一覧を取り出せます。
-- When you land a rocket yourself and it comes down beside the arms or the deck, the height now says how far below them it is. 自分で操縦した着陸で、アームや甲板の横に降りてしまったとき、それより何メートル下にいるかを高さの欄に表示します。
-- Fixed: for a few seconds after a Starship's stages separate, the top of the booster was drawn inside the ship's tail. It now stays clear, on every flight. 修正：スターシップの段が切りはなされてから数秒間、ブースターの先端が宇宙船の尾部にめり込んで見える問題を、すべての飛行で直しました。
-- Fixed: on the Flights page, pressing an event of another craft with the keyboard no longer loses your place in the list. 修正：飛行のページで、別の機体のできごとをキーボードで選んだあとも、一覧の同じ場所から続けて操作できるようにしました。
-- Added Return On Investment, the landing barge being built for Neutron, with Neutron standing on its deck. It is drawn from the maker's own picture. Neutron の着陸用の船 Return On Investment を追加しました。まだ建造中なので、メーカーの画像をもとに描いています。甲板には、Neutron が立っています。
-- Added Ms. Tree and Ms. Chief, the ships that caught falling fairing halves in a large net. 落ちてくるフェアリングを大きな網で受け止めた船、Ms. Tree と Ms. Chief を追加しました。
-- Added You'll Thank Me Later, the covered barge that takes Starship and Super Heavy from Texas to Florida. スターシップとスーパーヘビーをテキサスからフロリダへ運ぶ、屋根付きの船 You'll Thank Me Later を追加しました。
-- Added Tianju, a Chinese ship for a rocket stage to land on, launched in November 2026. It is drawn as it was at its launch. 2026年11月に進水した中国のロケット回収船 Tianju を追加しました。進水したときの姿で描いています。
-- Added Liberty Star and Freedom Star, the ships that brought the Space Shuttle's boosters back from the sea. スペースシャトルのブースターを海から持ち帰った船、Liberty Star と Freedom Star を追加しました。
-- Added Harvey Stone, the ship that tows Jacklyn, the barge that New Glenn lands on. Harvey Stone を追加しました。ニューグレンが着陸する台船 Jacklyn を引っ張る船です。
-- Added the first Just Read the Instructions, the drone ship of SpaceX's first two landing attempts, in 2015. SpaceX の最初のドローン船、2015年当時の Just Read the Instructions を追加しました。
-- The note on each ship now says where its name comes from. 船の説明に、名前の由来を加えました。
-
 ## [0.48.0] - 2026-12-24
 
 - Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。
+- A landing that you lose now ends the way it was flown: the rocket breaks up on the deck, falls over, tips into the sea or hits the tower, with a fire as large as the propellant left. Running out of propellant is its own way to lose, with a warning in time. 自分で操縦した着陸に失敗すると、そのときの速さや傾きに合わせた終わり方になります。ロケットは、甲板で壊れたり、倒れたり、海へ落ちたり、タワーにぶつかったりします。火の大きさは、残った推進剤で変わります。推進剤がなくなって失敗することもあり、その前に知らせます。
+- When you land a Falcon 9 yourself, you now choose the drone ship: Of Course I Still Love You, Just Read the Instructions, A Shortfall of Gravitas, or the first Just Read the Instructions, of 2015. Each has its own deck and keeps its own best score. ファルコン9を自分で着陸させるとき、ドローン船を選べるようになりました。Of Course I Still Love You、Just Read the Instructions、A Shortfall of Gravitas と、2015年の初代 Just Read the Instructions の4隻です。甲板の形は船ごとに違い、最高点も船ごとに残ります。
+- After a lost landing, a look back says when the last moment to save it was and what would have done it, and a button starts there again. 着陸に失敗したあと、助かる最後のチャンスがいつだったかと、何をすれば助かったかを振り返りで伝えます。ボタンを押すと、その少し前からもう一度始められます。
+- When you land a rocket yourself and it comes down beside the arms or the deck, the height now says how far below them it is. 自分で操縦した着陸で、アームや甲板の横に降りてしまったとき、それより何メートル下にいるかを高さの欄に表示します。
 - In the flight view you can follow every craft. When the craft separate, a small picture shows another one live, and a button swaps the two. Every landing is seen: a coast is played fast only while neither picture has something to show. 飛行の画面で、どの機体も追いかけられるようになりました。機体が切りはなされると、小さい画面に別の機体の今の様子が出ます。ボタンを押すと、大小の画面が入れかわります。どちらかの画面に見せるものがある間は早送りしないので、どの着陸も見られます。
 - Turn, move and zoom the large and the small picture of a flight separately, each with its own camera. The small one can be made larger and moved to the other corner. 飛行の大小の画面を、別々に回したり、ずらしたり、拡大したりできるようになりました。カメラも画面ごとに選べます。小さい画面は、大きくしたり、反対側のすみに移したりできます。
 - Look around during a flight: the camera flies along with the craft and turns in any direction, and one button turns it back. 飛行中に、まわりを見回せるようになりました。カメラは機体と一緒に飛びながら、どの方向にも向けられます。ボタン1つで、もとの見え方に戻せます。
@@ -29,14 +17,27 @@
 - Added the X-37B spaceplane, in line, thick-line and painted looks. 無人の宇宙往還機 X-37B を追加しました。線画、太い線、塗装の3つの見た目があります。
 - Added Buran, alone and on Energia, in line, thick-line and painted looks. ブランを追加しました。単独の姿と、エネルギアに載せた姿があり、どちらも、線画、太い線、塗装の3つの見た目があります。
 - Added eight craft that land on the Moon, each in line, thick-line and painted looks: Surveyor, Luna 9 (open on the Moon and in flight), Lunokhod 1 (alone and on Luna 17's stage), Chang'e 5, Vikram and SLIM, and two that have not flown yet, Blue Moon Mark 1 and Starship HLS. No Starship HLS has been built, so it is drawn from its maker's pictures. 月に着陸する探査機と宇宙船を8種類追加しました。サーベイヤー、ルナ9号（月面で開いた姿と、飛行中の姿）、ルノホート1号（単独の姿と、ルナ17号の降下段に載った姿）、嫦娥5号、ヴィクラム、SLIM、Blue Moon Mark 1、Starship HLS です。Blue Moon Mark 1 と Starship HLS は、まだ飛んでいません。どれも、線画、太い線、塗装の3つの見た目があります。Starship HLS は実物がまだないため、メーカーの画像をもとに描いています。
-- Fixed: the covers on Energia's boosters are nearly as pale as the boosters, and its front fitting stands where Buran's front joint is, as photographs show. 修正：エネルギアのブースターのカバーを、写真のとおり、ブースターに近い明るい色にしました。前の取り付け金具も、ブランの前の結合部がある位置に移しました。
 - The Japanese Rockets page now has every size and part name in Japanese. ロケットのページを日本語で表示したとき、寸法の項目名と部品の名前がすべて日本語になるようにしました。
+- The package is about 5 MB smaller to download. The drawings and the ready-made `.glb` files are written in a shorter form and look the same. パッケージのダウンロードサイズが約5 MB小さくなりました。SVG の図と同梱の `.glb` ファイルを、よりコンパクトに書き出すようにしました。見た目は変わりません。
+- Ride on the hull: choose among cameras fixed to the rocket, in the large and the small picture of a flight and for every rocket on the Rockets page (`aboard` on `<uchusen-rocket>`). Each says whether the real rocket has a camera there or this package chose the place, and `hullCameras` lists them all. 機体に固定したカメラから見られるようになりました。飛行の大小の画面と、ロケットのページのどのロケットでも選べます（`<uchusen-rocket>` では `aboard` 属性）。実物にもあるカメラか、このパッケージが選んだ位置かも、それぞれに表示します。`hullCameras` で一覧を取り出せます。
+- Added Return On Investment, the landing barge being built for Neutron, with Neutron standing on its deck. It is drawn from the maker's own picture. Neutron の着陸用の船 Return On Investment を追加しました。まだ建造中なので、メーカーの画像をもとに描いています。甲板には、Neutron が立っています。
+- Added Ms. Tree and Ms. Chief, the ships that caught falling fairing halves in a large net. 落ちてくるフェアリングを大きな網で受け止めた船、Ms. Tree と Ms. Chief を追加しました。
+- Added You'll Thank Me Later, the covered barge that takes Starship and Super Heavy from Texas to Florida. スターシップとスーパーヘビーをテキサスからフロリダへ運ぶ、屋根付きの船 You'll Thank Me Later を追加しました。
+- Added Tianju, a Chinese ship for a rocket stage to land on, launched in November 2026. It is drawn as it was at its launch. 2026年11月に進水した中国のロケット回収船 Tianju を追加しました。進水したときの姿で描いています。
+- Added Liberty Star and Freedom Star, the ships that brought the Space Shuttle's boosters back from the sea. スペースシャトルのブースターを海から持ち帰った船、Liberty Star と Freedom Star を追加しました。
+- Added Harvey Stone, the ship that tows Jacklyn, the barge that New Glenn lands on. Harvey Stone を追加しました。ニューグレンが着陸する台船 Jacklyn を引っ張る船です。
+- Added the first Just Read the Instructions, the drone ship of SpaceX's first two landing attempts, in 2015. SpaceX の最初のドローン船、2015年当時の Just Read the Instructions を追加しました。
+- The note on each ship now says where its name comes from. 船の説明に、名前の由来を加えました。
+- The code of the 3D flight view is about half as large, because a drone ship is loaded only when it is needed. 飛行の3D画面のコードが、約半分の大きさになりました。ドローン船の形を、必要なときだけ読み込むようにしたためです。
+- Fixed: the covers on Energia's boosters are nearly as pale as the boosters, and its front fitting stands where Buran's front joint is, as photographs show. 修正：エネルギアのブースターのカバーを、写真のとおり、ブースターに近い明るい色にしました。前の取り付け金具も、ブランの前の結合部がある位置に移しました。
 - Fixed: some walls of 24 craft were lit from the wrong side, and were missing in their exported 3D files: among them the drone ships, Bob, Doug, Shannon, Megan, the Space Shuttle, Buran, the X-37B, the launch tower and Starship. 修正：24種類のモデルで、一部の壁に反対側から光が当たったように見え、同梱の3Dファイルや書き出した3Dファイルではその壁が抜けていた問題を直しました。ドローン船、Bob、Doug、Shannon、Megan、スペースシャトル、ブラン、X-37B、発射塔、スターシップなどです。
 - Fixed: the poster keeps the shape of A1 paper, however many craft are on it. 修正：ポスターは、載せる機体が何機になっても、A1の用紙と同じ縦横比になります。
 - Fixed: the note about the thickness of the painted Earth's air was behind the rocket. It is now in front of it. 修正：地球の大気の厚さについての説明が、ロケットの後ろに隠れないようにしました。
 - Fixed: the simple shapes shown while a painted model loads leave the graphics memory once the model is in. A page with many painted craft uses less of it. 修正：塗装モデルの読み込み中に表示する簡単な形を、読み込みが終わったらグラフィックスメモリから消すようにしました。塗装モデルが多いページでは、使うメモリが減ります。
 - Fixed: `seek()` with a time that is not a number gave a black picture. 修正：`seek()` に数値でない時刻を渡すと画面が真っ黒になる問題を直しました。
-- The package is about 5 MB smaller to download. The drawings and the ready-made `.glb` files are written in a shorter form and look the same. パッケージのダウンロードサイズが約5 MB小さくなりました。SVG の図と同梱の `.glb` ファイルを、よりコンパクトに書き出すようにしました。見た目は変わりません。
+- Fixed: for a few seconds after a Starship's stages separate, the top of the booster was drawn inside the ship's tail. It now stays clear, on every flight. 修正：スターシップの段が切りはなされてから数秒間、ブースターの先端が宇宙船の尾部にめり込んで見える問題を、すべての飛行で直しました。
+- Fixed: on the Flights page, pressing an event of another craft with the keyboard no longer loses your place in the list. 修正：飛行のページで、別の機体のできごとをキーボードで選んだあとも、一覧の同じ場所から続けて操作できるようにしました。
+- Fixed: a site built with Vite or webpack stopped with an error when only three.js was installed beside this package. It now builds, and nothing more needs to be installed. 修正：このパッケージと three.js だけをインストールしたサイトで、Vite や webpack のビルドがエラーで止まる問題を直しました。今は、ほかに何もインストールしなくてもビルドできます。
 
 ## [0.47.0] - 2026-12-24
 

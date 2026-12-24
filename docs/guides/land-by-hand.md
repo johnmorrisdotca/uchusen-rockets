@@ -2,7 +2,7 @@
 title: Land a rocket by hand
 section: how-to
 order: 7
-description: Put a landing on a page that the reader flies, choose what the computer helps with, and know what counts in the score.
+description: Put a landing on a page that the reader flies, choose the ship and what the computer helps with, and know what counts in the score.
 ---
 
 `<uchusen-land>` lets a reader fly the last part of a real landing and gives a score out of 100.
@@ -19,13 +19,14 @@ The 3D view needs `three`. It loads when the element is on screen. In a browser 
 
 | `landing` | What lands | Where |
 | --- | --- | --- |
-| `falcon-9` | the first stage of a Falcon 9 | on a drone ship |
+| `falcon-9` | the first stage of a Falcon 9 | on a drone ship, one of four |
 | `super-heavy` | Super Heavy, the booster of Starship | in the arms of its launch tower |
 | `starship` | Starship itself, which falls lying flat and flips | in the arms of its launch tower |
 
 | Attribute | Values | Default |
 | --- | --- | --- |
 | `landing` | `falcon-9`, `super-heavy`, `starship` | `falcon-9` |
+| `ship` | `ocisly`, `jrti`, `asog`, `jrti-2015` (with `falcon-9`) | `ocisly` |
 | `assist` | `both`, `upright`, `power`, `none` | `both` |
 | `lang` | `en`, `ja` | the page's language |
 | `assets` | a folder URL | the package's `assets` folder |
@@ -49,6 +50,19 @@ Each control does the same thing at every moment, with every assist and in every
 
 While the rocket falls fast with a weak engine, the air pushes harder than the engine does, and a rocket that leans left moves right. The steering allows for that: left is always left, and the rocket leans whichever way takes it there.
 
+## Choose the ship
+
+`falcon-9` lands on one of four ships. Each has its own deck, with other things at its ends.
+
+| `ship` | Ship | Free deck |
+| --- | --- | --- |
+| `ocisly` | Of Course I Still Love You | 61 m long, 46 m wide, narrower towards its ends |
+| `jrti` | Just Read the Instructions | 64 m long, 46 m wide, with straight sides |
+| `asog` | A Shortfall of Gravitas | 60 m long, 44 m wide, narrower towards its ends |
+| `jrti-2015` | the first Just Read the Instructions, of 2015 | 72 m long, 45 m wide, narrow at its ends |
+
+The real stage of this landing came down on Of Course I Still Love You. The ship of 2015 was used for two tries with an earlier Falcon 9, and neither stage stayed standing.
+
 ## Choose the assist
 
 | `assist` | The computer | The reader |
@@ -62,7 +76,7 @@ While the rocket falls fast with a weak engine, the air pushes harder than the e
 
 Near a tower, `both` and `upright` also take the sideways speed off, so the rocket comes to a stop between the arms. With `power` and `none` that is the reader's.
 
-The computer only adds. With `upright` it pulls the rocket back towards upright. With `power` the engine runs at the lever's power or at the computer's, whichever is higher. The score names the assist, and the best score is kept for each assist.
+The computer only adds. With `upright` it pulls the rocket back towards upright. With `power` the engine runs at the lever's power or at the computer's, whichever is higher. The score names the assist, and the best score is kept for each ship and each assist.
 
 ## What counts
 
@@ -73,7 +87,7 @@ The computer only adds. With `upright` it pulls the rocket back towards upright.
 | Tilt | 20 | 0.5°, 10° | 0.5°, 5° |
 | Propellant left | 15 | 5,000 kg, 0 kg | 16,000 kg (`starship`: 15,000 kg), 0 kg |
 
-The points fall evenly between the two. A rocket is lost if it is faster than 6 m/s (`falcon-9`) or 4 m/s (the other two), or leans more than 10° or 5°, or stands with a foot over the edge of the deck: tilt and propellant then count for nothing. A rocket that misses the deck or the arms, or hits an arm or the tower, gets 0.
+The points fall evenly between the two. A rocket is lost if it is faster than 6 m/s (`falcon-9`) or 4 m/s (the other two), or leans more than 10° or 5°, or stands with a foot over the edge of the deck: tilt and propellant then count for nothing. A rocket that misses the deck or the arms, or hits an arm, the tower or the equipment at the end of a deck, gets 0.
 
 A rocket whose propellant runs out before the end, and that is then lost, is told as "Lost: it ran out of propellant". If the engine goes out just above the deck and the rocket still comes down slowly enough, it has landed.
 
@@ -88,6 +102,7 @@ The picture goes on from the state the rocket came down in: its speed, its lean,
 | Too fast | the legs fold, the hull breaks on the deck, or falls through the arms, and burns |
 | Leaning too far | it falls over the way it leaned, and burns once it lies |
 | A foot over the edge of the deck | it tips off the deck into the sea |
+| On the walls or the equipment at the end of a deck | it topples off them, or breaks there |
 | Beside the deck or the arms | it falls into the sea, or on the ground |
 | Against an arm or the tower | it breaks there |
 
@@ -113,8 +128,10 @@ It starts on the calculated path of the real flight of 11 November 2019, 40 seco
 | Engine: 981 kN in space, 845 kN at sea level, 311 s in space | Wikipedia, SpaceX Merlin |
 | Least power of a burning engine: 40% | Wikipedia, SpaceX Merlin |
 | Mass without propellant: 25,600 kg | Wikipedia, Falcon 9. Another article gives 22,200 kg |
-| The drone ship: a hull 91.4 m long, a deck 46 m wide | McDonough Marine Service (a list read only through a search engine), Space Offshore |
-| The walls at the ends of the deck, 63.7 m apart, and its cut corners | measured from photographs, as this package draws the ship |
+| The drone ships: hulls 91.4 m long, and decks 46 m wide on Of Course I Still Love You and the second Just Read the Instructions | McDonough Marine Service (a list read only through a search engine), Space Offshore |
+| The free deck of each ship, and how high the walls and the equipment at its ends are | measured from photographs, as this package draws the ships |
+| How high the decks are over the sea: 3.9 m, and 3.2 m on the ship of 2015 | no source: this package lays the ships 3 m deep in the water |
+| The ship that the real stage came down on | Wikipedia, List of Falcon 9 and Falcon Heavy launches |
 | Mass at the start: 34,000 kg | no source: the mass the real path was calculated with |
 | How fast the rocket turns, how fast the engine answers, the limits and the points | no source: this package's own choice |
 
@@ -183,13 +200,13 @@ import type { LandState, UchusenLand } from "@johnmorrisdotca/uchusen-rockets/la
 
 const land = document.querySelector("uchusen-land") as UchusenLand;
 land.addEventListener("uchusen-land", (event) => {
-  const { phase, assist, score, best, retried } = (event as CustomEvent<LandState>).detail;
-  if (phase === "over") console.log(assist, score, best, retried);
+  const { phase, ship, assist, score, best, retried } = (event as CustomEvent<LandState>).detail;
+  if (phase === "over") console.log(ship, assist, score, best, retried);
 });
 land.play();
 ```
 
-`retried` is true for a landing that was started again from a look back. `retry()` does what **Try again from here** does.
+`ship` is the ship's id, and null at a tower. `retried` is true for a landing that was started again from a look back. `retry()` does what **Try again from here** does.
 
 The element has no Start button of its own, so put one on the page that calls `play()`.
 
