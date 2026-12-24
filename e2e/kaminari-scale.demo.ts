@@ -39,6 +39,8 @@ test("the size slider: offered to the concepts only, 60 to 100 in steps of 5, in
   const note = (text: string) => {
     // WebKit logs this when a navigation aborts the 3D module, and the next page has already drawn. The rocket and the slider are checked on their own.
     if (text === "TypeError: Importing a module script failed." || text === "Importing a module script failed.") return;
+    // and this for each of this site's own files that it was still loading
+    if (browserName === "webkit" && /\/uchusen-rockets\/assets\/\S+ due to access control checks\.$/.test(text)) return;
     problems.push(text);
   };
   page.on("console", (message) => message.type() === "error" && note(message.text()));
