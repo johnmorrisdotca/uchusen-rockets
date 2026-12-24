@@ -74,10 +74,10 @@ test("each painted model is under 8 MB and to its sourced size", async () => {
     "starship-v1-booster.glb": [71, 9],
     "starship-v1-flight1-booster.glb": [69, 9],
     "starship-v1-flight1-ship.glb": [50.3, 9],
-    "launch-tower-arms-closed.glb": [24.91, 19.35],
-    "launch-tower-arms-open.glb": [24.91, 33.59],
+    "launch-tower-arms-closed.glb": [38.84, 42.69],
+    "launch-tower-arms-open.glb": [38.84, 34.45],
     "launch-tower-mount.glb": [23.71, 64],
-    "launch-tower-tower.glb": [149.35, 26.55],
+    "launch-tower-tower.glb": [149.35, 17.78],
     "starship-2019-ship.glb": [50, Number.NaN],
     "falcon-9-block-5-first-stage.glb": [47.7, 3.7],
     // from the engine's mount to the payload's: the nozzle under it is this package's own

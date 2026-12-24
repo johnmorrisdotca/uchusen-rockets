@@ -26,7 +26,7 @@ const R = 4.5;
 
 const beam = (material: MaterialName, a: Vec3, b: Vec3, width: number, depth = width): Plate => strut(material, a, b, width, depth, { plain: true });
 
-export const lightningRod = (): Lathe => ({ kind: "lathe", material: "engine-metal", segs: 8, profile: [[0.2, TOWER_HEIGHT], [0.06, TOWER_HEIGHT + ROD]] });
+export const lightningRod = (): Lathe => ({ kind: "lathe", material: "fin", segs: 8, profile: [[0.2, TOWER_HEIGHT], [0.06, TOWER_HEIGHT + ROD]] });
 
 /** The concrete, and the steel plate that takes the blast under the ring. */
 export const padGround = (plate = 11): Lathe[] => [
@@ -110,8 +110,8 @@ const painted = (part: string): NonNullable<StackPart["painted"]> => ({ file: `l
 
 const common = (armY: number, armZ: number): StackPart[] => [
   { slot: "mount", kind: "mount", name: "Launch mount and pad", height: MOUNT_TOP, diameter: 64, place: { x: 0, z: 0 }, sourcedDiameter: NONE, painted: painted("mount"), reach: { min: [-32, 0, -32], max: [32, 23.71, 32] }, pieces: mount },
-  { slot: "tower", kind: "tower", name: "Integration tower", height: TOWER_HEIGHT, diameter: HALF * 2, place: { x: TOWER_X, z: 0 }, sourcedDiameter: { value: 13, source: "openstreetmap", note: "The map's footprint of tower 1, 13 by 12 m." }, painted: painted("tower"), reach: { min: [-8.88, 0, -8.89], max: [24.03, 149.35, 17.66] }, pieces: tower },
-  { slot: "arms", kind: "arms", name: armZ === CLOSED_Z ? "The arms, closed" : "The arms, open", height: 4, diameter: ARM_REACH, place: { x: 0, z: 0, y: armY }, sourcedDiameter: NONE, painted: painted(armZ === CLOSED_Z ? "arms-closed" : "arms-open"), reach: armZ === CLOSED_Z ? { min: [-31.33, -17.3, -9.67], max: [19, 7.62, 9.67] } : { min: [-31.33, -17.3, -16.8], max: [16.87, 7.62, 16.8] }, pieces: () => arms(armZ) },
+  { slot: "tower", kind: "tower", name: "Integration tower", height: TOWER_HEIGHT, diameter: HALF * 2, place: { x: TOWER_X, z: 0 }, sourcedDiameter: { value: 13, source: "openstreetmap", note: "The map's footprint of tower 1, 13 by 12 m." }, painted: painted("tower"), reach: { min: [-8.88, 0, -8.89], max: [10.89, 149.35, 8.89] }, pieces: tower },
+  { slot: "arms", kind: "arms", name: armZ === CLOSED_Z ? "The arms, closed" : "The arms, open", height: 4, diameter: ARM_REACH, place: { x: 0, z: 0, y: armY }, sourcedDiameter: NONE, painted: painted(armZ === CLOSED_Z ? "arms-closed" : "arms-open"), reach: armZ === CLOSED_Z ? { min: [-35.84, -31.22, -9.67], max: [19, 7.62, 33.02] } : { min: [-31.33, -31.22, -16.8], max: [16.87, 7.62, 17.65] }, pieces: () => arms(armZ) },
 ];
 const booster = (y: number): StackPart => ({ slot: "booster", kind: "booster", name: "Super Heavy, Block 3 (V3)", height: v3.boosterHeight, diameter: v3.radius * 2, place: { x: 0, z: 0, y }, sourcedDiameter: { value: R * 2, source: "wikipedia-starship" }, pieces: () => facingAway(boosterPieces(v3)) });
 const ship = (y: number): StackPart => ({ slot: "ship", kind: "ship", name: "Ship, Block 3 (V3)", height: v3.shipHeight, diameter: v3.radius * 2, place: { x: 0, z: 0, y }, sourcedDiameter: { value: R * 2, source: "wikipedia-starship" }, pieces: () => facingAway(shipPieces(v3)) });
