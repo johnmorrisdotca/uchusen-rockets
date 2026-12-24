@@ -20,8 +20,8 @@ export function throughAir(height: number, sine: number): [number, number, numbe
   const ground = b * b - (r * r - EARTH_KM * EARTH_KM);
   if (sine < 0 && ground > 0) return [0, 0, 0];
   const top = b * b - (r * r - (EARTH_KM + AIR_KM) ** 2);
-  if (top <= 0) return [1, 1, 1];
-  const far = -b + Math.sqrt(top);
+  const far = top > 0 ? -b + Math.sqrt(top) : 0;
+  if (far <= 0) return [1, 1, 1];
   const near = Math.max(0, -b - Math.sqrt(top));
   let [rayleigh, mie, ozone] = [0, 0, 0];
   const steps = 40;
