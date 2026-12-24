@@ -16,7 +16,7 @@ export const DELTA_IV_HEAVY_VARIANTS: readonly Variant[] = [
     status: "flown",
     firstFlight: said("2004-12-21", H, { note: "The article's first flight. It calls that launch a partial failure." }),
     slots: ["first-stage", "side-left", "side-right", "second-stage", "fairing"],
-    note: "Three common cores side by side, 15.3 m across, and the 5 m second stage. The article gives no fairing length, so the fairing is what the 70.7 m leaves (16.2 m). The side cores stand against the centre, judged from photographs, and no name or mark is drawn. The Medium forms and their GEM-60 boosters are not listed.",
+    note: "Three common cores side by side, 15.3 m across, and the 5 m second stage. The article gives no fairing length, so the fairing is what the 70.7 m leaves (16.2 m). The side cores stand against the centre and end in nose cones, judged from photographs, and no name or mark is drawn. The Medium forms and their GEM-60 boosters are not listed.",
     facts: {
       height: m(70.7, H),
       diameter: m(5.1, H, { note: "The vehicle. The width is 15.3 m, three cores." }),

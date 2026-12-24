@@ -27,6 +27,9 @@ const COLLAR = 1.66;
 /** A wing: half the sourced span, and its width from the sourced area. */
 const WING = (WING_SPAN.value ?? 0) / 2;
 const WING_WIDE = 4;
+/** How far out from the node's collar each laboratory's wing mast crosses it, as the model stands. */
+const WENTIAN_MAST = 16.92;
+const MENGTIAN_MAST = 16.15;
 const HUB_WIDE = blank("The node's width has no figure in a source read here: 3.3 m across its collars as drawn.");
 const TIANHE_WINGS_WIDE = blank("Tianhe's two wings have no size in a source read here: the model's reach 11.6 m each side, at Tianhe's scale.");
 const LAB_WINGS_WIDE = blank("4 m wide: the sourced 110 m² of cells over a 27.8 m wing.");
@@ -93,8 +96,8 @@ const lab = (side: number): Piece[] => [
   pipe("white", [side * 12.8, 0, 0], [side * LAB, 0, 0], 1.5),
 ];
 
-/** A laboratory's two wings, up and down from its resource section, each half the sourced span. */
-const labWings = (): Piece[] => [1, -1].map((up) => panel([0, up * (2.5 + (WING - 2.5) / 2), 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [WING_WIDE / 2, (WING - 2.5) / 2]));
+/** A laboratory's two wings, up and down from its resource section, each half the sourced span, and the one mast through that section that carries both. */
+const labWings = (): Piece[] => [pipe("white", [0, -2.6, 0], [0, 2.6, 0], 0.17), ...[1, -1].map((up) => panel([0, up * (2.5 + (WING - 2.5) / 2), 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [WING_WIDE / 2, (WING - 2.5) / 2]))];
 
 /** Tianhe's two wings, out along ±X, as the model draws them. */
 const tianheWings = (): Piece[] => [1, -1].map((side) => panel([side * 7.5, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [4.1, 2.7]));
@@ -115,8 +118,8 @@ export const TIANGONG_BUILDS: readonly StackBuild[] = [
       { slot: "wentian", kind: "module", name: "Wentian laboratory module, Tiangong", height: LAB_R * 2, diameter: LAB, place: { x: -COLLAR, z: 0, y: HUB_PORT_Y }, sourcedDiameter: LAB_LONG, painted: painted("wentian"), pieces: () => lab(-1) },
       { slot: "mengtian", kind: "module", name: "Mengtian laboratory module, Tiangong", height: LAB_R * 2, diameter: LAB, place: { x: COLLAR, z: 0, y: HUB_PORT_Y }, sourcedDiameter: LAB_LONG, painted: painted("mengtian"), pieces: () => lab(1) },
       { slot: "tianhe-arrays", kind: "array", name: "Tianhe's solar wings, Tiangong", height: 5.4, diameter: 23.2, place: { x: 0, z: 0, y: 8.7 }, sourcedDiameter: TIANHE_WINGS_WIDE, painted: painted("tianhe-arrays"), pieces: tianheWings },
-      { slot: "wentian-arrays", kind: "array", name: "Wentian's solar wings, Tiangong", height: WING * 2, diameter: WING_WIDE, place: { x: -(COLLAR + LAB - 2.5), z: 0, y: HUB_PORT_Y }, sourcedDiameter: LAB_WINGS_WIDE, painted: painted("wentian-arrays"), pieces: labWings },
-      { slot: "mengtian-arrays", kind: "array", name: "Mengtian's solar wings, Tiangong", height: WING * 2, diameter: WING_WIDE, place: { x: COLLAR + LAB - 2.5, z: 0, y: HUB_PORT_Y }, sourcedDiameter: LAB_WINGS_WIDE, painted: painted("mengtian-arrays"), pieces: labWings },
+      { slot: "wentian-arrays", kind: "array", name: "Wentian's solar wings, Tiangong", height: WING * 2, diameter: WING_WIDE, place: { x: -(COLLAR + WENTIAN_MAST), z: 0, y: HUB_PORT_Y }, sourcedDiameter: LAB_WINGS_WIDE, painted: painted("wentian-arrays"), pieces: labWings },
+      { slot: "mengtian-arrays", kind: "array", name: "Mengtian's solar wings, Tiangong", height: WING * 2, diameter: WING_WIDE, place: { x: COLLAR + MENGTIAN_MAST, z: 0, y: HUB_PORT_Y }, sourcedDiameter: LAB_WINGS_WIDE, painted: painted("mengtian-arrays"), pieces: labWings },
       { slot: "shenzhou-nadir", kind: "spacecraft", name: "Shenzhou at the nadir port, Tiangong", height: SHENZHOU_WINGS.value ?? 0, diameter: SHENZHOU, place: { x: 0, z: COLLAR, y: HUB_PORT_Y }, sourcedDiameter: SHENZHOU_LONG, painted: painted("shenzhou-nadir"), pieces: shenzhouOut },
     ],
   },

@@ -16,7 +16,7 @@ export const LONG_MARCH_5_VARIANTS: readonly Variant[] = [
     status: "flown",
     firstFlight: said("2016-11-03", { note: "The CZ-5's first flight." }),
     slots: ["first-stage", "srb-left", "srb-right", "srb-near", "srb-far", "second-stage", "fairing"],
-    note: "The standard height, four boosters and the second stage. The article also gives an extended fairing of 63.2 m, and the CZ-5B with no second stage: neither is listed. The boosters stand against the core, judged from photographs, and no name or mark is drawn.",
+    note: "The standard height, four boosters and the second stage. The article also gives an extended fairing of 63.2 m, and the CZ-5B with no second stage: neither is listed. The boosters stand against the core under slanted noses, judged from photographs, and no name or mark is drawn.",
     facts: {
       height: m(56.97, { note: "The standard height. The extended fairing is 63.2 m." }),
       diameter: m(5),

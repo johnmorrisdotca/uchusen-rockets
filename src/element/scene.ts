@@ -60,6 +60,7 @@ import { pixelRatioFor } from "../pixels.ts";
 import { dress, noiseTexture, placeSkin, skinOf } from "./surface.ts";
 import { surroundings } from "./surround.ts";
 import { MATERIALS, type MaterialName, type MaterialSpec } from "../model/materials.ts";
+import { loadModel } from "./modelFile.ts";
 import { paintGlow } from "./paint.ts";
 import { skyGroupOf, skyQuery, type SkyShown } from "./solarGroups.ts";
 import { assemblyOf, inspectAlong, playFrame } from "../buildPlay.ts";
@@ -1905,8 +1906,7 @@ export class RocketViewer {
     if (!painted || part.modelState !== "none") return;
     part.modelState = "loading";
     const generation = this.generation;
-    new GLTFLoader()
-      .loadAsync(`${this.options.assets}models/${part.modelFile}`)
+    loadModel(`${this.options.assets}models/${part.modelFile}`)
       .then((gltf) => {
         if (this.disposed || generation !== this.generation) {
           this.dropParsed(gltf.scene);
@@ -2448,7 +2448,7 @@ export class RocketViewer {
       const spot = inspectAt(index, this.inspectCount, this.inspectAge, hull, 1);
       return { where: spot.where, part: spot.part, duty: spot.paused ? ("work" as const) : ("transit" as const), skin: spot.paused ? hull : undefined };
     });
-    this.swarm ??= new SwarmRig(this.root, async (file) => (await new GLTFLoader().loadAsync(`${this.options.assets}models/${file}`)).scene, () => this.wake());
+    this.swarm ??= new SwarmRig(this.root, async (file) => (await loadModel(`${this.options.assets}models/${file}`)).scene, () => this.wake());
     this.swarm.setGlow(this.glowOn);
     const longest = Math.max(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2]);
     const mid: [number, number, number] = [(bounds.min[0] + bounds.max[0]) / 2, (bounds.min[1] + bounds.max[1]) / 2, (bounds.min[2] + bounds.max[2]) / 2];
@@ -2594,7 +2594,7 @@ export class RocketViewer {
     const jobs = open.length === 0 ? [] : swarmJobs(workSteps, count, at);
     const ys = shown.map((place) => place.at[1]);
     const poses = carries(jobs, at, workSteps, (slot) => slotAt.get(slot), dock, [Math.min(...ys), Math.max(...ys)]);
-    this.swarm ??= new SwarmRig(this.root, async (file) => (await new GLTFLoader().loadAsync(`${this.options.assets}models/${file}`)).scene, () => this.wake());
+    this.swarm ??= new SwarmRig(this.root, async (file) => (await loadModel(`${this.options.assets}models/${file}`)).scene, () => this.wake());
     this.swarm.setGlow(this.glowOn);
     // a drone is drawn larger than life on a big ship, about a fiftieth of its length across, so it reads at the distance the ship is seen from
     const bounds = built.boundsOf(this.show);

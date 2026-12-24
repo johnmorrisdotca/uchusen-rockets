@@ -1,7 +1,7 @@
 // Turns the licensed models (kept outside this repository) into the small parts in models/. Run by hand, never by the build: `pnpm models`. The results are committed; CI never sees the sources.
 //
 // What it does to a model: every triangle is moved to the one convention of this package (metres, Y up, the part's base on the axis at y = 0, the windward side towards +Z), scaled to the sourced
-// sizes, sorted into parts and into the shared material names, simplified, and written with packed positions (KHR_mesh_quantization, which needs no decoder). Logos never get through: a primitive whose
+// sizes, sorted into parts and into the shared material names, simplified, and written with short numbers (KHR_mesh_quantization), then packed as pack-models.ts does. Logos never get through: a primitive whose
 // material or texture carries one is dropped, and only the images named here are carried over.
 //
 //   UCHUSEN_MODEL_SOURCES=<folder> node scripts/reduce-models.ts [only]
@@ -18,6 +18,7 @@ import { MeshoptSimplifier } from "meshoptimizer";
 import { chromium } from "@playwright/test";
 import { MODEL_RECIPES, ROADSTER_RECIPES, type ModelRecipe, type Patch, type Piece, type RecipePart } from "./model-recipes.ts";
 import { meshOf } from "../src/model/pieces.ts";
+import { packModel } from "./pack-models.ts";
 import { readBinaryStl } from "./read-stl.ts";
 import { acquireBrowserLock } from "@johnmorrisdotca/kazoku-ui/testing";
 
@@ -454,7 +455,7 @@ async function runRecipe(recipe: ModelRecipe): Promise<void> {
     out.getRoot().getAsset().generator = "uchusen-rockets";
     await out.transform(dedup(), prune({ keepAttributes: true }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12, pattern: /^(POSITION|NORMAL|TEXCOORD_0)$/ }));
     const file = join(outDir, `${recipe.id}-${partId}.glb`);
-    writeFileSync(file, await io.writeBinary(out));
+    writeFileSync(file, await packModel(await io.writeBinary(out)));
     const size = hi.map((v, i) => (v - lo[i]).toFixed(2));
     console.log(`${recipe.id}-${partId}.glb  ${(statSync(file).size / 1024).toFixed(0)} KB  ${outTris} triangles  size x y z ${size.join(" ")} m  y ${lo[1].toFixed(2)} to ${hi[1].toFixed(2)}`);
   }

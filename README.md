@@ -276,7 +276,7 @@ Each guide has a Japanese twin in [docs/guides/ja](docs/guides/ja).
 
 ## How to cite / 引用方法
 
-> Morris, J. (2026). *Uchusen Rockets* (version 0.44.1) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
+> Morris, J. (2026). *Uchusen Rockets* (version 0.45.0) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
 
 
 
@@ -299,10 +299,10 @@ Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBU
 ## The family / ファミリー
 
 <!-- family:start (made by kazoku-family-readme from @johnmorrisdotca/kazoku-ui/family-template; change that, not this) -->
-Uchusen Rockets is one of forty-six packages, each made for the same site, each at
-[github.com/johnmorrisdotca](https://github.com/johnmorrisdotca) or [github.com/spxis](https://github.com/spxis). The code of every one is MIT.
+Uchusen Rockets is one of forty-seven packages, each made for the same site, each at
+[github.com/johnmorrisdotca](https://github.com/johnmorrisdotca) or [github.com/spxis](https://github.com/spxis). Each is MIT unless it says otherwise.
 
-Uchusen Rockets は、同じサイトのために作られた 46 個のパッケージの一つです。どのパッケージも上の2か所のいずれかにあり、コードはすべて MIT ライセンスです。
+Uchusen Rockets は、同じサイトのために作られた 47 個のパッケージの一つです。どのパッケージも上の2か所のいずれかにあります。特に書かれていなければ、ライセンスは MIT です。
 
 **Games — board / ボードゲーム**
 
@@ -419,6 +419,8 @@ Uchusen Rockets は、同じサイトのために作られた 46 個のパッケ
 
 **Fonts / フォント**
 
+- [Asanova](https://github.com/johnmorrisdotca/asanova) (アサノヴァ), [demo](https://johnmorrisdotca.github.io/asanova/): a single-case Latin and kana display font.
+  欧文大文字とかなの見出し用書体。
 - [Microma JP](https://github.com/johnmorrisdotca/michroma-jp) (ミクロマ): a wide Latin and kana display font.
   横長の欧文・かな書体。
 
@@ -430,9 +432,9 @@ Uchusen Rockets は、同じサイトのために作られた 46 個のパッケ
   チケットとテレメトリーのクライアント。
 
 
-**This package is Uchusen Rockets.** The demos of all forty-six share one header and footer, so each links the rest.
+**This package is Uchusen Rockets.** The demos of all forty-seven share one header and footer, so each links the rest.
 
-**このパッケージは Uchusen Rockets です。** 46 個のデモはすべて同じヘッダーとフッターを使い、どのデモからもほかのデモに移れます。
+**このパッケージは Uchusen Rockets です。** 47 個のデモはすべて同じヘッダーとフッターを使い、どのデモからもほかのデモに移れます。
 <!-- family:end -->
 
 ## The rest / 関連資料

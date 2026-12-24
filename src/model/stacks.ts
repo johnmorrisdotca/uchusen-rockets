@@ -23,8 +23,8 @@ export interface StackPart {
   place?: { x: number; z: number; y?: number };
   /** Its own diameter's source, when the variant's is not this part's. */
   sourcedDiameter?: Figure;
-  /** The painted look's model, when a licensed one shows it. */
-  painted?: { file: string; credit: CreditId; also?: readonly CreditId[] };
+  /** The painted look's model, when there is one. `credit` is null when this package drew it (scripts/make-detail.ts). */
+  painted?: { file: string; credit: CreditId | null; also?: readonly CreditId[] };
   /** Other variants it is true for. */
   alsoTrueTo?: readonly string[];
   pieces: () => Piece[];

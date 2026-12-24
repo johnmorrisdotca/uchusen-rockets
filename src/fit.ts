@@ -140,7 +140,7 @@ export function check(description: Description): FitReport {
     const ok = !issues.some((issue) => issue.level === "error");
     const used = new Map<CreditId, string[]>();
     for (const { part } of parts)
-      if (part.painted) {
+      if (part.painted?.credit) {
         if (!used.has(part.painted.credit)) used.set(part.painted.credit, []);
         (used.get(part.painted.credit) as string[]).push(part.name);
         for (const other of part.painted.also ?? []) {

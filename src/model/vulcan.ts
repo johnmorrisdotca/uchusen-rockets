@@ -52,18 +52,20 @@ const adapter = (): Piece[] => [tube("white", R, 0, ADAPTER, { rings: [0.02, ADA
 
 const NONE = blank("No source read here gives it.");
 
+const painted = (part: string) => ({ file: `vulcan-${part}.glb`, credit: null });
+
 export const VULCAN_BUILDS: readonly StackBuild[] = [
   {
     rocket: "vulcan-centaur",
     variant: "vc2s",
     drawnFrom: "This package's code, from the sourced whole, stages, boosters and fairing; the adapter is what the whole leaves, and the engines, the boosters' place and the paint are judged from photographs. No licensed model is used, and no name or mark is drawn.",
     parts: [
-      { slot: "first-stage", kind: "first-stage", name: "First stage, Vulcan", height: FIRST, diameter: R * 2, top: [FIRST, R * 2], pieces: firstStage },
-      { slot: "srb-left", kind: "solid-booster", name: "GEM 63XL booster, left", height: SRB, diameter: SRB_R * 2, place: { x: -SRB_X, z: 0 }, sourcedDiameter: VULCAN_SRB_DIAMETER, pieces: booster },
-      { slot: "srb-right", kind: "solid-booster", name: "GEM 63XL booster, right", height: SRB, diameter: SRB_R * 2, place: { x: SRB_X, z: 0 }, sourcedDiameter: VULCAN_SRB_DIAMETER, pieces: booster },
-      { slot: "second-stage", kind: "second-stage", name: "Centaur V", height: CENTAUR, diameter: R * 2, bottom: [0, R * 2], top: [CENTAUR, R * 2], pieces: centaur },
-      { slot: "adapter", kind: "adapter", name: "Adapter, Vulcan", height: ADAPTER, diameter: R * 2, bottom: [0, R * 2], top: [ADAPTER, R * 2], sourcedDiameter: NONE, pieces: adapter },
-      { slot: "fairing", kind: "fairing", name: "Fairing, Vulcan", height: FAIRING, diameter: R * 2, bottom: [0, R * 2], pieces: () => fairingShell("white", R, FAIRING, FAIRING * 0.5, 1.3) },
+      { slot: "first-stage", kind: "first-stage", name: "First stage, Vulcan", height: FIRST, diameter: R * 2, top: [FIRST, R * 2], painted: painted("first-stage"), pieces: firstStage },
+      { slot: "srb-left", kind: "solid-booster", name: "GEM 63XL booster, left", height: SRB, diameter: SRB_R * 2, place: { x: -SRB_X, z: 0 }, sourcedDiameter: VULCAN_SRB_DIAMETER, painted: painted("srb"), pieces: booster },
+      { slot: "srb-right", kind: "solid-booster", name: "GEM 63XL booster, right", height: SRB, diameter: SRB_R * 2, place: { x: SRB_X, z: 0 }, sourcedDiameter: VULCAN_SRB_DIAMETER, painted: painted("srb"), pieces: booster },
+      { slot: "second-stage", kind: "second-stage", name: "Centaur V", height: CENTAUR, diameter: R * 2, bottom: [0, R * 2], top: [CENTAUR, R * 2], painted: painted("second-stage"), pieces: centaur },
+      { slot: "adapter", kind: "adapter", name: "Adapter, Vulcan", height: ADAPTER, diameter: R * 2, bottom: [0, R * 2], top: [ADAPTER, R * 2], sourcedDiameter: NONE, painted: painted("adapter"), pieces: adapter },
+      { slot: "fairing", kind: "fairing", name: "Fairing, Vulcan", height: FAIRING, diameter: R * 2, bottom: [0, R * 2], painted: painted("fairing"), pieces: () => fairingShell("white", R, FAIRING, FAIRING * 0.5, 1.3) },
     ],
   },
 ];

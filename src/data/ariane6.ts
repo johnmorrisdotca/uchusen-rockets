@@ -1,4 +1,4 @@
-// Ariane 6 in the two forms drawn at the article's one height. The user's manual and ArianeGroup's page agree on the 14 m fairing and the 5.4 m width. ArianeGroup gives 56 m and 62 m for the whole, a 22 m equipped booster, and the liquid stages at 32 m and 12 m. Those stay beside the drawn figures.
+// Ariane 6 in the two forms drawn at the article's one height. The user's manual and ArianeGroup's page agree on the 14 m fairing and the 5.4 m width. ArianeGroup gives 56 m and 62 m for the whole, and the liquid stages at 32 m and 12 m. Those stay beside the drawn figures. The boosters are ArianeGroup's 22 m equipped booster.
 import { blank, type Figure, type Variant } from "./types.ts";
 
 const S = "wikipedia-ariane-6" as const;
@@ -9,7 +9,7 @@ const said = (value: string, extra: Partial<Figure<string>> = {}): Figure<string
 
 const CORE = blank("No source read here gives the lower stage and the upper stage as the one part that is drawn. Together they are what the 63 m leaves under the short fairing: 49 m. ArianeGroup gives them apart, the lower stage 32 m and the upper stage 12 m, and those two lengths are not drawn. The Vinci is on the upper stage and is not drawn apart.");
 const FAIRING = m(14, { source: M, note: "The short fairing. The user's manual and ArianeGroup both give a long fairing of 20 m, and ArianeGroup says that length is for the 64. The article also says the long fairing is 11 m, or 18 m with the cone. The short 14 m is drawn. The long fairing is not listed." });
-const BOOSTER = m(13.5, { source: A, note: "The P120C motor. The equipped booster is 22 m on the same page, and that length is not drawn. The P160C motor is one metre longer, and the page says the booster's outside size does not change. The P160C is not listed.", others: [{ value: 22, source: A, note: "The equipped booster, not the motor." }] });
+const BOOSTER = m(22, { source: A, note: "The equipped booster. The P120C motor inside it is 13.5 m on the same page. The P160C motor is one metre longer, and the page says the booster's outside size does not change. The P160C is not listed.", others: [{ value: 13.5, source: A, note: "The P120C motor alone, not the equipped booster." }] });
 export const ARIANE_6_BOOSTER_DIAMETER = m(3.4, { source: A, note: "The equipped booster and the P120C motor." });
 
 const shared = {
