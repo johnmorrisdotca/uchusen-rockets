@@ -7,7 +7,7 @@
 - Look around during a flight: the camera flies along with the craft and turns in any direction, and one button turns it back. 飛行中に、まわりを見回せるようになりました。カメラは機体と一緒に飛びながら、どの方向にも向けられます。ボタン1つで、もとの機体に戻ります。
 - The second stage of the Falcon 9 flight now has a path to orbit. It is calculated from the published times and orbit. ファルコン9の飛行に、第2段が軌道に乗るまでの道すじを加えました。公開された時刻と軌道から計算したものです。
 - Fixed: `seek()` with a time that is not a number gave a black picture. 修正：数でない時刻を `seek()` に渡すと、画面が真っ黒になっていました。
-- Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは寝た形で落ちてくるので、間に合うように起こしてから、アームに降ろします。
+- Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。
 
 ## [0.47.0] - 2026-12-24
 
