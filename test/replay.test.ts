@@ -212,6 +212,10 @@ test("the pictures come at 60 a second, and at 30 once they are late", () => {
   assert.equal(pace.half, false);
   assert.equal(run(26, 1), false);
   assert.equal(pace.half, false, "not on the first late second");
+  run(16.7, 1);
+  for (let i = 0; i < 12; i++) pace.add(i % 3 ? 16.7 : 150);
+  run(16.7, 2);
+  assert.equal(pace.half, false, "not for a few long stops while something loads");
   assert.equal(run(26, 2), false);
   assert.equal(pace.half, true);
   assert.ok(pace.least > 16.7 && pace.least < 33.3);

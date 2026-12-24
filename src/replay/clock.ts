@@ -142,6 +142,7 @@ export class Pace {
   half = false;
   private sum = 0;
   private count = 0;
+  private late = 0;
 
   /** Milliseconds to leave between two pictures. */
   get least(): number {
@@ -154,11 +155,13 @@ export class Pace {
     if (gap > 200) return false;
     this.sum += gap;
     this.count++;
+    if (gap > (this.half ? 42 : 21)) this.late++;
     if (this.sum < 1500) return false;
-    const usual = this.sum / this.count;
-    this.sum = this.count = 0;
-    if (this.half) return usual > 42;
-    this.half = usual > 21;
+    // most of the pictures late, and not a few very late ones: those are something being loaded
+    const slow = this.late > this.count / 2;
+    this.sum = this.count = this.late = 0;
+    if (this.half) return slow;
+    this.half = slow;
     return false;
   }
 }
