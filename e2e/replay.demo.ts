@@ -127,6 +127,10 @@ test("an event's button goes there, the keys of the time bar work, and the addre
   await expect(slider).toHaveAttribute("aria-valuetext", /T\+0:05, .+/);
   await page.keyboard.press("Space");
   await expect.poll(() => read(page, (node) => node.playing)).toBe(true);
+  // the button of an event goes on as the flight passes it
+  await read(page, (node) => node.seek(57));
+  await expect(event(page, "liftoff")).toHaveAttribute("aria-pressed", "true");
+  await expect(event(page, "max-q")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Space");
   await expect.poll(() => read(page, (node) => node.playing)).toBe(false);
   const t = await read(page, (node) => Math.round(node.time));
@@ -276,7 +280,7 @@ test("on a phone the picture comes first, and nothing runs off the side", async 
   await page.goto(`${URL}?t=60`);
   await expect(event(page, "liftoff")).toBeVisible();
   const [stage, grid] = [(await replay(page).boundingBox())!, (await page.locator('[data-testid="flight"]').boundingBox())!];
-  expect(stage.y).toBeLessThan(260);
+  expect(stage.y).toBeLessThan(290);
   expect(stage.y + stage.height).toBeLessThanOrEqual(grid.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

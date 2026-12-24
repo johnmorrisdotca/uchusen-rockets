@@ -53,6 +53,8 @@ export interface ReplayState {
   /** At the end of the followed craft's flight. */
   ended: boolean;
   t: number;
+  /** The id of the followed craft's last event before `t`, or null before liftoff. */
+  passed: string | null;
   follow: "ship" | "booster";
   camera: CameraName;
   /** Whether long coasts are played fast. */
@@ -232,7 +234,7 @@ export class UchusenReplay extends Base {
 
   /** The id of the last event before the current time, or null before liftoff. */
   get passed(): string | null {
-    return this.state.event?.id ?? null;
+    return this.path ? (craftAt(this.path, this.follow, this.t, this.state).event?.id ?? null) : null;
   }
 
   /** The events of the flight, with names in the element's language. */
@@ -518,7 +520,9 @@ export class UchusenReplay extends Base {
     }
     this.last = now;
     const rate = this.running ? this.speed * (this.hurry ? hurryAt(this.line, before) : 1) : this.hurry ? hurryAt(this.line, this.t) : 1;
+    const event = this.state.event?.id;
     this.paint(now, rate);
+    if (this.state.event?.id !== event) this.tell();
     if (this.running) this.frame = requestAnimationFrame(this.tick);
   };
 
@@ -572,7 +576,7 @@ export class UchusenReplay extends Base {
 
   /** Tells the page when something other than the time has changed. */
   private tell(): void {
-    const detail: ReplayState = { flight: this.flight, ready: this.path !== null, playing: this.running, ended: this.line !== null && this.t >= this.line.to, t: this.t, follow: this.follow, camera: this.camera, hurry: this.hurry, speed: this.speed, flat: this.flat };
+    const detail: ReplayState = { flight: this.flight, ready: this.path !== null, playing: this.running, ended: this.line !== null && this.t >= this.line.to, t: this.t, passed: this.passed, follow: this.follow, camera: this.camera, hurry: this.hurry, speed: this.speed, flat: this.flat };
     const { t, ...rest } = detail;
     const key = JSON.stringify(rest) + (this.running ? "" : t.toFixed(1));
     if (key === this.told) return;
