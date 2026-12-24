@@ -1,0 +1,3 @@
+/* What a whole mission changes on the launch's page: it has no cameras to choose, so its clock has a line of its own. */
+.lh.ms #speed { grid-column: 1 / -1; }
+.lh.ms #hints { grid-column: span 3; }

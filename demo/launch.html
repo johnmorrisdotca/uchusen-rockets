@@ -14,17 +14,8 @@
         <uchusen-launch class="ld-stage" id="launch" data-testid="launch" earth-texture="./textures/"></uchusen-launch>
         <div class="ld-side">
           <h1 data-say="lhTitle">Launch it yourself</h1>
-          <div class="chips ld-go" role="group" aria-label="Flight" data-say-label="ldGo">
-            <button type="button" class="chip" id="go" data-testid="go">Start</button>
-            <button type="button" class="chip" id="again" data-testid="again" data-say="ldAgain">Start again</button>
-          </div>
-          <div class="lh-choices">
-            <kazoku-choice-buttons id="assist" data-testid="assist"></kazoku-choice-buttons>
-            <kazoku-choice-buttons id="speed" data-testid="speed"></kazoku-choice-buttons>
-            <kazoku-choice-buttons id="slow" data-testid="slow"></kazoku-choice-buttons>
-            <kazoku-choice-buttons id="hints" data-testid="hints"></kazoku-choice-buttons>
-            <kazoku-choice-buttons id="camera" data-testid="camera"></kazoku-choice-buttons>
-          </div>
+          <div class="chips ld-go" role="group" aria-label="Flight" data-say-label="ldGo" id="hands"></div>
+          <div class="lh-choices" id="choices"></div>
           <p id="helps" data-testid="helps" aria-live="polite"></p>
           <p data-testid="goal" data-say="lhGoal">Fly a Falcon 9 with 60 satellites to orbit. Keep the white needle on the yellow mark, drop the first stage when it is empty, and stop the engine once the lowest point of the path is over 150 km.</p>
           <p class="ld-note" data-say="lhCounts">Points, only in orbit: lowest point 30, how round it is 30, propellant left 25, greatest air load 15.</p>

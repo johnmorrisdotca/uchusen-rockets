@@ -128,7 +128,7 @@ run(process.execPath, ["cjs.cjs"], project);
 console.log("ok   the core imports by require");
 
 // 6. The elements in a reader's own bundle, with three.js and nothing optional installed.
-writeFileSync(join(project, "bundle.js"), ["element", "replay", "land", "launch"].map((entry) => `import ${JSON.stringify(`${pkg.name}/${entry}`)};\n`).join(""));
+writeFileSync(join(project, "bundle.js"), ["element", "replay", "land", "launch", "mission"].map((entry) => `import ${JSON.stringify(`${pkg.name}/${entry}`)};\n`).join(""));
 await vite({ root: project, configFile: false, logLevel: "error", build: { outDir: "out-vite", rolldownOptions: { input: join(project, "bundle.js") } } });
 console.log("ok   Vite bundles the elements with three.js alone");
 await new Promise<void>((done) =>

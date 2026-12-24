@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!--family:head-->
+    <link rel="stylesheet" href="family.css" />
+    <link rel="stylesheet" href="demo.css" />
+    <link rel="stylesheet" href="mission.css" />
+    <link rel="stylesheet" href="land.css" />
+    <link rel="stylesheet" href="launch.css" />
+  </head>
+  <body class="demo land">
+    <main>
+      <!--family:header--><!--frame:header-->
+      <section class="ld lh ms" aria-label="Fly a whole mission" data-say-label="msTitle">
+        <uchusen-mission class="ld-stage" id="mission" data-testid="mission" earth-texture="./textures/"></uchusen-mission>
+        <div class="ld-side">
+          <h1 data-say="msTitle">Fly a whole mission</h1>
+          <div class="chips ld-go" role="group" aria-label="Flight" data-say-label="ldGo" id="hands"></div>
+          <div class="lh-choices" id="choices"></div>
+          <p id="helps" data-testid="helps" aria-live="polite"></p>
+          <p data-testid="goal" data-say="msGoal">Bring the first stage of a Falcon 9 home, from the parting of the stages down onto its drone ship. Turn it round, burn until the yellow mark is on the ship, and steer it down through the air.</p>
+          <p class="ld-note" data-say="ldCounts_falcon-9">Points: speed at touchdown 40, distance from the centre 25, tilt 20, propellant left 15.</p>
+          <p class="ld-note" data-say="msBasis">It starts on the path of the real flight of 11 November 2019, where the stages part, and the ship is at its real place. The drag, how fast the stage turns and the limits at which it breaks are this package's own choice. There is no wind.</p>
+          <p class="ld-links"><a href="replay.html?flight=falcon-9-starlink-2019" data-say="ldWatch">Watch the real flight</a> <a href="launch.html" data-say="lhTitle">Launch it yourself</a> <a href="land.html" data-say="ldTitle">Land it yourself</a> <a id="guide" href="docs/guides/fly-a-mission.html" data-say="ldGuide">How it is flown and judged</a></p>
+        </div>
+      </section>
+      <!--frame:credits-->
+      <!--family:footer-->
+    </main>
+    <!--family:scripts js/mission.js-->
+  </body>
+</html>
