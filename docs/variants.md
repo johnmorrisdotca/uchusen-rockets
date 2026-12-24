@@ -302,7 +302,7 @@ An aircraft carries it up and drops it. It is drawn standing on its nozzle and w
 | --- | --- | --- | --- | --- | --- | --- |
 | `neutron` | 42.8 m | not given alone: 36.1 m is drawn | 11.5 m, 4.9 m across, inside the first stage | not given: 6.7 m is drawn | 7 m | not yet |
 
-Announced and not flown, as read on 2026-12-23: in October 2026 its maker put the first flight off to 2027. The sizes are Wikidata's, which cites the maker's payload guide. The rocket may change before it flies. Everything else, from the hull's outline to the legs, is judged from the maker's picture of July 2023, and no name, flag or mark is drawn.
+Announced and not flown, as read on 2026-12-23: in October 2026 its maker put the first flight off to 2027. The sizes are Wikidata's, which cites the maker's payload guide. The rocket may change before it flies. The design has changed over the years, and this is the shape the maker showed on 27 July 2023. On that picture the hull is 5.95 m across under the fairing and 6.7 m near its foot, so only the foot is opened out to the sourced 7 m. Wikidata's 5 m for the fairing is from papers of 2021 and 2022. The strakes, the wings, the legs and the paint are judged from the same picture, and no name, flag or mark is drawn.
 
 ## Long March 3B
 
