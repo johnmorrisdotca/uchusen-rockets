@@ -20,6 +20,8 @@ const KNOWN: Partial<Record<FlightPathId, { cutoff?: { at: number; high: number;
   "starship-flight-12": { cutoff: { at: 800, high: 194, low: -7, inclination: 28, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.7, longitude: -94, within: 0.3 }, ends: { booster: 375, ship: 3982 } },
   // the ship's place is the target area, the same as flight 10's
   "starship-flight-11": { cutoff: { at: 800, high: 192, low: -1, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.9, within: 0.4 }, ends: { ship: 3985 } },
+  // no source says how far out the booster came down
+  "starship-flight-10": { cutoff: { at: 800, high: 192, low: 2, inclination: 26.5, within: 8 }, ship: { latitude: -19, longitude: 107, within: 0.2 }, booster: { latitude: 25.95, longitude: -96.85, within: 0.2 }, ends: { booster: 410, ship: 3990 } },
   // where the ship came down is only given as the Indian Ocean
   "starship-flight-5": { cutoff: { at: 800, high: 212, low: -15, inclination: 26.2, within: 8 }, ship: { latitude: -22, longitude: 103, within: 10 }, booster: { latitude: 25.9961, longitude: -97.1544, within: 0.001 }, ends: { booster: 416, ship: 3940 } },
   // 650 km from the pad and roughly due east of Charleston

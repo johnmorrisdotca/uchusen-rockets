@@ -63,6 +63,7 @@ export const NAMES: Record<string, string> = {
 const mission = (flight: number) => `https://content.spacex.com/api/spacex-website/missions/starship-flight-${flight}`;
 const webcast = (flight: number) => `https://github.com/egnaro9/flight-replay/blob/master/site/data/ss${flight}.json`;
 const wikipedia = (flight: number) => `https://en.wikipedia.org/wiki/Starship_flight_test_${flight}`;
+const jonathan = (issue: number) => `https://planet4589.org/space/jsr/back/news.${issue}.txt`;
 const FLIGHT_14 = "https://en.wikipedia.org/wiki/Starship_flight_14";
 const STARLINK = "https://spaceflightnow.com/2019/11/11/launch-timeline-for-falcon-9-launch-of-starlink-satellites/";
 const later = (seconds: number) => `The planned time, moved ${seconds} s later with the end of the flight`;
@@ -78,6 +79,8 @@ const V1_V2: { booster: Craft; ship: Craft } = { booster: { length: 71, pivot: 2
 const V1: { booster: Craft; ship: Craft } = { booster: { length: 71, pivot: 25.6 }, ship: { length: 50.3, pivot: 24.1 } };
 /** The heights of the tracked points when the arms hold them: the engines' ends stand 58 m and 86.5 m up. */
 const CAUGHT = { booster: 84, ship: 111.5 };
+/** Where a booster is brought down when no source says how far out: about 30 km from the pad. Flight 6's was given as 32 km, and the readings of flights 11, 13 and 14 lead to 28 to 50 km. */
+const AT_SEA = { latitude: 25.96, longitude: -96.85, within: 5 };
 const V3_BOOSTER = { mass: 340e3, base: 63.6, flank: 650 };
 const V1_BOOSTER = { mass: 310e3, base: 63.6, flank: 640 };
 
@@ -229,7 +232,7 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["hot-staging", 146, "k", "c", later(2), 144],
       ["boostback", 152, "b", "c", later(2), 150],
       ["boostback-end", 169, "b", "r", wikipedia(12), 210],
-      ["booster-lost", 375, "b", "c", "Where the path of its last readings meets the water; Wikipedia gives 380 s"],
+      ["booster-lost", 375, "b", "c", "Worked out: the webcast's last readings lead to the water at this time, at about 1,160 km/h. Wikipedia gives 380 s and 1,450 km/h, which those readings do not reach"],
       ["seco", 557.5, "s", "r", webcast(12), 491],
       ["payload", 1057, "s", "p", mission(12)],
       ["payload-end", 1635, "s", "p", mission(12)],
@@ -271,6 +274,38 @@ export const FLIGHTS: readonly FlightFacts[] = [
       ["splashdown", 3985, "s", "p", mission(11)],
     ],
     engines: { k: [[2, 33], [159, 3]], b: [[161, 3], [171, 13], [220, 0], [380, 13], [390, 3], [408, 0]], s: [[161, 6], [526, 3], [542.5, 0], [2269, 1], [2274, 0], [3958, 3], [3985, 0]] },
+  },
+  {
+    id: "starship-flight-10",
+    liftoffAt: "2025-08-26T23:30:03Z",
+    points: { booster: [[287, null, 70]], ship: [[2270, null, 145], [2820, null, 90]] },
+    like: "starship-flight-11",
+    climb: { pad: PAD_1, ...V1_V2, liftoff: 2, cutoff: 162, staging: 164, shipCutoff: 533, orbit: { apogee: 192, perigee: 2, inclination: 26.5, within: 3 } },
+    shipReadingsTo: 2300,
+    back: { back: { start: 170, most: 207, end: 217 }, landing: { start: 380, few: 391, end: 410 }, goal: { ...AT_SEA, height: V1_V2.booster.pivot }, ...V1_BOOSTER, ending: "splashdown" },
+    descent: {
+      pushes: [{ key: "relight", start: 2270, end: 2275, change: 18.6, spread: 3 }], after: [{ push: "relight", apogee: 220, perigee: 47, within: 3 }],
+      air: 2600, entry: 2849, landing: { flip: 3974, burn: 3980, end: 3990 }, goal: { latitude: -19, longitude: 107, height: V1_V2.ship.pivot, within: 10 }, ending: "splashdown",
+    },
+    events: [
+      ["liftoff", 2, "k", "p", mission(10)],
+      ["max-q", 62, "k", "p", mission(10)],
+      ["meco", 162, "k", "c", later(6), 156],
+      ["hot-staging", 164, "k", "r", jonathan(849), 158],
+      ["boostback", 170, "b", "r", jonathan(849), 168],
+      ["boostback-end", 217, "b", "r", jonathan(849), 218],
+      ["booster-landing", 380, "b", "p", mission(10)],
+      ["booster-splashdown", 410, "b", "r", jonathan(849), 400],
+      ["seco", 533, "s", "r", jonathan(849), 537],
+      ["payload", 1160, "s", "r", jonathan(849), 1107],
+      ["payload-end", 1500, "s", "r", jonathan(849), 1532],
+      ["relight", 2270, "s", "r", jonathan(849), 2268],
+      ["entry", 2849, "s", "p", mission(10)],
+      ["flip", 3974, "s", "p", mission(10)],
+      ["ship-burn", 3980, "s", "p", mission(10)],
+      ["splashdown", 3990, "s", "r", jonathan(849)],
+    ],
+    engines: { k: [[2, 33], [93, 32], [162, 3]], b: [[164, 3], [170, 12], [207, 3], [217, 0], [380, 12], [391, 3], [410, 0]], s: [[164, 6], [533, 0], [2270, 1], [2275, 0], [3980, 3], [3990, 0]] },
   },
   {
     id: "starship-flight-5",
