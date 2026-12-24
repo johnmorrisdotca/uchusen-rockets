@@ -1147,7 +1147,7 @@ export const WORDS: Record<"en" | "ja", Record<string, string>> = {
     rp_camera: "カメラ",
     rp_coast: "エンジンを止めて飛ぶ長い時間",
     rp_turn: "画面をドラッグすると",
-    rpFollow: "追う",
+    rpFollow: "追いかける機体",
     rpDrag: "ドラッグで",
     rpTurn_circle: "機体のまわりを回る",
     rpTurn_look: "まわりを見回す",

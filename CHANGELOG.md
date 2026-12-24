@@ -3,9 +3,9 @@
 ## [Unreleased]
 
 - Land a rocket yourself: a new page and the `<uchusen-land>` element let you fly the last 40 seconds of a real landing and get a score out of 100: a Falcon 9 down onto its drone ship, Super Heavy into the arms of the launch tower, or Starship, which falls lying flat and has to flip in time. 自分でロケットを着陸させられるようになりました。新しいページと `<uchusen-land>` 要素で、実際の着陸の最後の40秒を自分で操縦して、100点満点で何点取れるか挑戦できます。ファルコン9はドローン船に、スーパーヘビーはタワーのアームに降ろします。スターシップは横になったまま落ちてくるので、間に合うように起こしてから、アームに降ろします。
-- In the flight view you can follow every craft. When the craft separate, a small picture shows another one live, and a button swaps the two. Every landing is seen: a coast is played fast only while neither picture has something to show. 飛行の画面で、どの機体も追えるようになりました。機体が切りはなされると、小さい画面に別の機体の今の様子が出ます。ボタンを押すと、大小の画面が入れかわります。どちらかの画面に見せるものがある間は早送りしないので、どの着陸も見られます。
+- In the flight view you can follow every craft. When the craft separate, a small picture shows another one live, and a button swaps the two. Every landing is seen: a coast is played fast only while neither picture has something to show. 飛行の画面で、どの機体も追いかけられるようになりました。機体が切りはなされると、小さい画面に別の機体の今の様子が出ます。ボタンを押すと、大小の画面が入れかわります。どちらかの画面に見せるものがある間は早送りしないので、どの着陸も見られます。
 - Turn, move and zoom the large and the small picture of a flight separately, each with its own camera. The small one can be made larger and moved to the other corner. 飛行の大小の画面を、別々に回したり、ずらしたり、拡大したりできるようになりました。カメラも画面ごとに選べます。小さい画面は、大きくしたり、反対側のすみに移したりできます。
-- Look around during a flight: the camera flies along with the craft and turns in any direction, and one button turns it back. 飛行中に、まわりを見回せるようになりました。カメラは機体と一緒に飛びながら、どの方向にも向けられます。ボタン1つで、もとの機体に戻ります。
+- Look around during a flight: the camera flies along with the craft and turns in any direction, and one button turns it back. 飛行中に、まわりを見回せるようになりました。カメラは機体と一緒に飛びながら、どの方向にも向けられます。ボタン1つで、もとの見え方に戻せます。
 - The second stage of the Falcon 9 flight now has a path to orbit. It is calculated from the published times and orbit. ファルコン9の飛行に、第2段が軌道に乗るまでの道すじを加えました。公開された時刻と軌道から計算したものです。
 - Added Shenzhou and Tianzhou, China's crew and cargo ships, each in line, thick-line and painted looks. 中国の有人宇宙船「神舟」と補給船「天舟」を追加しました。どちらも、線画、太い線、塗装の3つの見た目があります。
 - Added the X-37B spaceplane, in line, thick-line and painted looks. 無人の宇宙往還機 X-37B を追加しました。線画、太い線、塗装の3つの見た目があります。
@@ -17,7 +17,7 @@
 - Fixed: the poster keeps the shape of A1 paper, however many craft are on it. 修正：ポスターは、載せる機体が何機になっても、A1の用紙と同じ縦横比になります。
 - Fixed: the note about the thickness of the painted Earth's air was behind the rocket. It is now in front of it. 修正：地球の大気の厚さについての説明が、ロケットの後ろに隠れないようにしました。
 - Fixed: the simple shapes shown while a painted model loads leave the graphics memory once the model is in. A page with many painted craft uses less of it. 修正：塗装モデルの読み込み中に表示する簡単な形を、読み込みが終わったらグラフィックスメモリから消すようにしました。塗装モデルが多いページでは、使うメモリが減ります。
-- Fixed: `seek()` with a time that is not a number gave a black picture. 修正：数でない時刻を `seek()` に渡すと、画面が真っ黒になっていました。
+- Fixed: `seek()` with a time that is not a number gave a black picture. 修正：`seek()` に数値でない時刻を渡すと画面が真っ黒になる問題を直しました。
 - The package is about 5 MB smaller to download. The drawings and the ready-made `.glb` files are written in a shorter form and look the same. パッケージのダウンロードサイズが約5 MB小さくなりました。SVG の図と同梱の `.glb` ファイルを、よりコンパクトに書き出すようにしました。見た目は変わりません。
 
 ## [0.47.0] - 2026-12-24
