@@ -6,8 +6,9 @@ import { craftAt, emptyState } from "../flightpath/state.ts";
 import type { CraftState, Ending, FlightPath, Vehicle } from "../flightpath/types.ts";
 import type { Vec3 } from "../physics/vector.ts";
 import { pixelRatioFor } from "../pixels.ts";
+import type { RocketPose } from "../pose.ts";
 import { darkness, EARTH_KM, hazeBetween, throughAir } from "./air.ts";
-import { between, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, type Sides, type Spot, type Subject, sideAt, sidesOf, spotsOf, tremble } from "./cameras.ts";
+import { between, broadside, type CameraName, chase, drawnBack, fromTower, ground, map, onBoard, type Reader, type Shot, type Sides, type Spot, type Subject, sideAt, sidesOf, spotsOf, tremble } from "./cameras.ts";
 import { endOf, type Timeline, trackOf } from "./clock.ts";
 import { drawn, drop, type Mover, moves, painted, turnParts, Wardrobe } from "./craft.ts";
 import { Cloud, EntryGlow, Plume, Wisps } from "./effects.ts";
@@ -39,6 +40,21 @@ export interface Looking {
   reader: Reader;
   /** The reader asked for the tower while the craft was already high: the tower's camera is kept, else it is the ground's for as long as the craft is out of the tower's reach. */
   kept?: boolean;
+  /** The followed craft is flown by hand: this is where it is, in place of its path. */
+  hand?: ByHand;
+}
+
+/** A craft that does not follow its path. */
+export interface ByHand {
+  state: CraftState;
+  pose: RocketPose;
+  shot: Shot;
+  /** How far the tower's arms have closed, 0 to 1. */
+  arms: number;
+  /** Seconds since its flame first blew up dust or spray, for how long it does, and where. */
+  dust: { since: number; lasts: number; at: Frame } | null;
+  /** Seconds since it was lost. */
+  lost: number | null;
 }
 
 /** Where a craft is on the picture, for a small mark when it is too small to see: parts of the picture from its top left corner, and how tall the craft is in dots. */
@@ -338,8 +354,7 @@ export class ReplayView {
     if (this.afloat) {
       const last = craftAt(path, "booster", endOf(path, "booster"));
       this.sea = frameAt(last.latitude, last.longitude, 0);
-      // broadside, a little turned, to the camera that follows the stage down
-      this.deckTurn = (90 - (sideAt(this.sides.booster!, last.t) + 65)) * RAD;
+      this.deckTurn = broadside(sideAt(this.sides.booster!, last.t));
       const [c, z] = [Math.cos(this.deckTurn), Math.sin(this.deckTurn)];
       const { at: __, ...level } = this.sea;
       this.towerEye = { at: outOf(this.sea, [ON_DECK[0] * c + ON_DECK[2] * z, ON_DECK[1], ON_DECK[2] * c - ON_DECK[0] * z]), ...level };
@@ -443,10 +458,10 @@ export class ReplayView {
   draw(line: Timeline, t: number, rate: number, looking: Looking, now: number): void {
     const { path } = this;
     if (!path || this.gone) return;
-    const { follow } = looking;
-    const states = this.states;
-    craftAt(path, "ship", t, states.ship);
-    craftAt(path, "booster", t, states.booster);
+    const { follow, hand = null } = looking;
+    craftAt(path, "ship", t, this.states.ship);
+    craftAt(path, "booster", t, this.states.booster);
+    const states = hand ? { ...this.states, [follow]: hand.state } : this.states;
     const state = states[follow];
     const own = this.parts[follow]!;
     const here = frameAt(state.latitude, state.longitude, state.height);
@@ -454,7 +469,7 @@ export class ReplayView {
     const alone = ease(path.parted + 0.4, path.parted + 7, t);
     const stackMiddle = whole / 2 - own.pivot - (follow === "ship" ? this.parts.booster!.draw.height : 0);
     const subject: Subject = { state, length: mix(whole, own.draw.height, alone), middle: mix(stackMiddle, own.draw.height / 2 - own.pivot, alone) };
-    const shot = this.shot(path, line, here, subject, looking, rate);
+    const shot = hand?.shot ?? this.shot(path, line, here, subject, looking, rate);
     const { sun, turn } = sunAt(Date.parse(path.liftoff) + t * 1000);
     const sunHere = turnInto(here, sun);
     const eye = outOf(here, shot.eye);
@@ -560,7 +575,7 @@ export class ReplayView {
     this.wardrobe.haze.uRange.value = Math.max(1, away);
     this.reflect(here, sun, sunHere[1], state.height, now);
 
-    this.stand(path, here, t, states, light, dark);
+    this.stand(path, here, t, states, light, dark, looking);
     this.burn(path, here, t, states, shot.eye, land, dark);
     this.mark(states, here, height);
 
@@ -614,7 +629,7 @@ export class ReplayView {
   }
 
   /** Stands the craft, the tower, the flames and the glow where they are at this moment. */
-  private stand(path: FlightPath, here: Frame, t: number, states: Record<"ship" | "booster", CraftState>, light: readonly [number, number, number], dark: number): void {
+  private stand(path: FlightPath, here: Frame, t: number, states: Record<"ship" | "booster", CraftState>, light: readonly [number, number, number], dark: number, { follow, hand }: Looking): void {
     const joined = t < path.parted;
     this.wardrobe.loss.uLeft.value = 1;
     const seconds = Math.abs(t) % 5_000;
@@ -630,9 +645,11 @@ export class ReplayView {
       const frame = frameAt(state.latitude, state.longitude, state.height);
       const at = into(here, frame.at);
       const away = sizeOf(at);
-      const since = t - endOf(path, craft);
-      const over = state.phase === "ended" && since > (track?.ending === "lost" ? FADE : HELD);
-      if (track?.ending === "lost" && since >= 0 && since < FADE) {
+      const own = craft === follow ? hand : undefined;
+      const since = own ? (own.lost ?? -1) : t - endOf(path, craft);
+      const lost = own ? own.lost !== null : track?.ending === "lost";
+      const over = (own || state.phase === "ended") && since > (lost ? FADE : HELD);
+      if (lost && since >= 0 && since < FADE) {
         const { uGone, uLeft } = this.wardrobe.loss;
         const middle = new Vector3(...at).applyMatrix4(this.camera.matrixWorldInverse);
         uGone.value.set(middle.x, middle.y, middle.z, track === path.tracks.stack ? 200 : part.draw.height * 1.2);
@@ -647,7 +664,7 @@ export class ReplayView {
       // while they are joined the stack is one, and its engines are the booster's
       const pivot = joined && craft === "booster" ? path.tracks.stack.pivot : part.pivot;
       part.body.position.y = -pivot;
-      turnParts(part.movers, poseAt(path, craft, state, part.draw.folding));
+      turnParts(part.movers, own?.pose ?? poseAt(path, craft, state, part.draw.folding));
       const burning = joined && craft === "ship" ? 0 : state.engines;
       const floor = -state.height + (this.afloat && state.base < 3_000 && t > path.parted ? DECK : 0);
       const lit = pickBells(part.draw.bells, burning);
@@ -674,14 +691,14 @@ export class ReplayView {
     if (this.mount) this.mount.rotation.y = this.padTurn;
     if (this.tower) {
       this.tower.group.rotation.y = this.padTurn;
-      this.tower.set(armsAt(path, t), this.rails);
+      this.tower.set(hand?.arms ?? armsAt(path, t), this.rails);
     }
     if (this.afloat) {
       this.afloat.visible = true;
       set(this.afloat, here, this.sea);
       this.afloat.rotateY(this.deckTurn);
     }
-    this.clouds(here, t, dark);
+    this.clouds(here, t, dark, hand);
   }
 
   /** The light that engines burning close to the ground throw on the hull, the tower and the sea. By day the Sun is far brighter. */
@@ -723,10 +740,14 @@ export class ReplayView {
   }
 
   /** The steam of the launch, and what the last engines blow up where a craft comes down. */
-  private clouds(here: Frame, t: number, dark: number): void {
+  private clouds(here: Frame, t: number, dark: number, hand?: ByHand): void {
     const { uniforms } = this.cloud.mesh.material;
     (uniforms.uWind!.value as Vector3).set(-2.4, 0, -1.2);
     const big = this.rocket!.pad === "tower" ? 1 : 0.45;
+    if (hand) {
+      this.dust(here, dark, hand);
+      return;
+    }
     const back = this.lands.find(({ end, ending, wet }) => ending !== "lost" && ending !== undefined && t > Math.min(end - 8, wet) && t < end + 60);
     if (!back) this.cloud.set(t + 1.5, 9, 210 * big, 0.6);
     else if (back.ending === "landed") this.cloud.set(t - back.end + 5.5, 5, 40, 0.3);
@@ -742,6 +763,17 @@ export class ReplayView {
     const fire = back ? mix(0.25, 2.2, dark) * ease(Math.min(back.wet, back.end - 7), Math.min(back.wet, back.end - 7) + 1.5, t) * ease(back.end + 0.5, back.end - 0.5, t) : ease(-1, 1, t) * ease(16, 5, t);
     this.cloud.hearth(6, back ? mix(1e6, 16, dark) : 1e6);
     uniforms.uFire!.value.setRGB(1.6 * fire, 0.62 * fire, 0.2 * fire);
+  }
+
+  /** What a craft flown by hand blows up from the deck or the water under it. */
+  private dust(here: Frame, dark: number, { dust }: ByHand): void {
+    const { mesh } = this.cloud;
+    this.cloud.set(dust ? dust.since : -1, dust?.lasts ?? 5, 40, 0.3);
+    if (!dust) return;
+    set(mesh, here, dust.at);
+    const fire = mix(0.25, 2.2, dark) * ease(0, 1, dust.since) * ease(dust.lasts + 0.5, dust.lasts, dust.since);
+    this.cloud.hearth(6, mix(1e6, 16, dark));
+    mesh.material.uniforms.uFire!.value.setRGB(1.6 * fire, 0.62 * fire, 0.2 * fire);
   }
 
   /** The glow of an entry, from how fast the ship meets how much air. */
