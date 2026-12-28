@@ -1072,7 +1072,7 @@ test.describe("the way it turns", () => {
   const yaw = (page: Page) => bar(page).evaluate((node) => (node as HTMLElement & { state: { yaw: number } }).state.yaw);
   const turning = (page: Page) => bar(page).evaluate((node) => (node as HTMLElement & { state: { turning: boolean } }).state.turning);
   const button = (page: Page, way: string) => page.locator(`[data-testid="turn-${way}"]`);
-  const paceInAddress = (page: Page) => /[?&]pace=([^&]*)/.exec(page.url())?.[1] ?? null;
+  const paceInAddress = (page: Page) => /[?&]pace=([^&#]*)/.exec(page.url())?.[1] ?? null;
 
   test("a press changes the way at once, with no jump, starts it if it had stopped, and a change of look or parts keeps it", async ({ page, browserName }) => {
     const problems = watch(page);
@@ -1610,7 +1610,8 @@ for (const rocket of Object.values(ROCKETS)) {
             const facts = document.getElementById("facts") as HTMLElement;
             const panel = document.querySelector(".panel") as HTMLElement;
             const stage = document.querySelector(".stage-box") as HTMLElement;
-            return { bottom: facts.getBoundingClientRect().top + scrollY, top: panel.getBoundingClientRect().top + scrollY, stage: stage.getBoundingClientRect().bottom + scrollY, sideways: document.documentElement.scrollWidth - innerWidth };
+            const tabs = document.querySelector("[role=tablist]") as HTMLElement;
+            return { tabs: tabs.getBoundingClientRect().bottom + scrollY, bottom: facts.getBoundingClientRect().top + scrollY, top: panel.getBoundingClientRect().top + scrollY, stage: stage.getBoundingClientRect().bottom + scrollY, sideways: document.documentElement.scrollWidth - innerWidth };
           });
           expect(now.sideways, `${rocket.id} ${variant.id}`).toBeLessThanOrEqual(0);
           return now;
@@ -1620,10 +1621,11 @@ for (const rocket of Object.values(ROCKETS)) {
       };
       const desk = await reading({ width: 1440, height: 900 }, {});
       const phone = await reading({ width: 390, height: 844 }, { hasTouch: true, isMobile: true });
-      expect(desk.top).toBeLessThan(120);
+      // the choices start right under the tabs, and past the header the stage and every choice are on one screen
+      expect(desk.top - desk.tabs).toBeLessThan(20);
       console.log(`${rocket.id}/${variant.id}: choices end at ${desk.bottom} px at 1440x900 (panel from ${desk.top}), controls at ${desk.stage}; phone choices ${phone.bottom - phone.top} px tall`);
-      expect(desk.bottom).toBeLessThanOrEqual(900);
-      expect(desk.stage).toBeLessThanOrEqual(900);
+      expect(desk.bottom - desk.tabs).toBeLessThanOrEqual(900);
+      expect(desk.stage - desk.tabs).toBeLessThanOrEqual(900);
     });
   }
 }

@@ -71,6 +71,8 @@ test("a tap or a pinch on a stage does not zoom the page, and the line-up bar si
         return event.defaultPrevented;
       });
       expect(blocked, href).toBe(true);
+      // a showcase is one picture as large as the window: it has no bar
+      if (href.startsWith("showcase")) continue;
       const bar = page.locator(`kazoku-view-controls[for="${id}"]`);
       await expect(bar, href).toBeVisible();
       const button = bar.locator("[data-b='in']");

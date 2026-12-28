@@ -2136,7 +2136,7 @@ test.describe("the six pages that open moving", () => {
   test.use({ reducedMotion: "no-preference" });
 
   const JOURNEY = "/uchusen-rockets/journey.html?date=2026-11-04&look=line";
-  const journeyPlaying = (page: Page) => expect(page.getByTestId("play")).toHaveAttribute("data-on", "");
+  const journeyPlaying = (page: Page) => expect(page.getByTestId("play")).toHaveAttribute("data-lit", "true");
 
   test("journey: the trip plays at most 30 draws a second from its one frame loop, then Pause and play=0 leave nothing drawn, and it is still out of sight and on a hidden tab", async ({ page }) => {
     test.setTimeout(240_000);
@@ -2149,13 +2149,13 @@ test.describe("the six pages that open moving", () => {
     await expectPaced(page, { schedulers: 2 });
     await expectUnseen(page);
     await page.getByTestId("play").click();
-    await expect(page.getByTestId("play")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "false");
     await expectStill(page);
     expectFlat(start, await levelUsage(page));
     // held in the address, it opens still, and nothing is drawn from the first frame
     await page.goto(`${JOURNEY}&play=0`);
     await foldPicker(page);
-    await expect(page.getByTestId("play")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "false");
     await expectStill(page);
   });
 
@@ -2330,7 +2330,7 @@ test.describe("the six pages that open moving", () => {
     // held in the address, it opens still, and nothing is drawn from the first frame
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(`${SWARM}?play=0`);
-    await expect(page.getByTestId("swarm-pause")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("swarm-pause")).toHaveAttribute("data-lit", "false");
     await watching(page, "#swarm-map");
     await expectStill(page);
   });
@@ -2358,7 +2358,7 @@ test.describe("the six pages that open moving", () => {
     // held in the address, it opens still, and nothing is drawn from the first frame
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(`${BEAM}?play=0`);
-    await expect(page.getByTestId("beam-pause")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("beam-pause")).toHaveAttribute("data-lit", "false");
     await watching(page, "#beam-carry");
     await expectStill(page);
   });

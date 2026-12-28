@@ -101,7 +101,8 @@
         </div>
         <p class="earth-credit" id="sky-credit" data-testid="sky-credit" hidden></p>
         <p class="earth-credit" id="earth-credit" data-testid="earth-credit" hidden><span data-say="earthCreditA">The Earth: </span><a href="https://github.com/johnmorrisdotca/chikyu-earth" rel="noopener">Chikyu Earth</a><span data-say="earthCreditB">. Outlines from Natural Earth; the Painted look's pictures from NASA Earth Observatory (Blue Marble Next Generation, Reto Stöckli; Earth at Night, Black Marble 2016).</span></p>
-        <div class="table-wrap"><table id="cw-table" data-testid="cw-table"></table></div>
+        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable table needs to receive keyboard focus. -->
+        <div class="table-wrap" role="group" aria-labelledby="cw-title" tabindex="0"><table id="cw-table" data-testid="cw-table"></table></div>
       </section>
       <section class="cmp" id="lineup-fold" hidden>
         <h2 id="cmp-title" data-say="more_compare">Compare to scale</h2>

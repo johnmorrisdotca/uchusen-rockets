@@ -1,7 +1,7 @@
 /* What the short missions have over the hand landing's page: twelve cards under the picture, and the chosen mission beside it. */
 .sm { grid-template-columns: minmax(0, 1fr) minmax(19rem, 25rem); }
 .sm-play { display: grid; gap: 0.5rem; min-width: 0; }
-.sm .ld-stage { height: calc(100dvh - 22.6rem); }
+.sm .ld-stage { height: calc(100dvh - 29rem); }
 .sm-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
 .sm-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 0 0.4rem; min-height: 54px; padding: 5px 8px; text-align: left; line-height: 1.2; border-radius: 10px; white-space: normal; }
 .sm-number { font-weight: 750; font-variant-numeric: tabular-nums; }

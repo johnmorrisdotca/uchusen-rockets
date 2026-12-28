@@ -10,13 +10,13 @@ body.yard main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
   position: relative;
   grid-column: 1;
   width: 100%;
-  height: calc(100vh - 9.6rem);
+  height: calc(100vh - 16rem);
   min-height: 280px;
   background: #000;
   border-radius: 12px;
   overflow: hidden;
 }
-.yard-page:has(#yard-build:not([hidden])) .yard-stage { height: calc(100vh - 16rem); }
+.yard-page:has(#yard-build:not([hidden])) .yard-stage { height: calc(100vh - 22.4rem); }
 .yard-stage .earth-back { z-index: 0; }
 .yard-stage canvas { position: relative; z-index: 1; width: 100%; height: 100%; display: block; background: transparent; }
 .yard-build { grid-column: 1; }

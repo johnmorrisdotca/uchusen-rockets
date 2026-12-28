@@ -192,7 +192,8 @@
           <uchusen-lineup id="lineup" data-testid="lineup" unit="3.4" ruler labels view="front"></uchusen-lineup>
         </div>
         <kazoku-view-controls id="compare-bar" data-testid="compare-bar" for="compare-view" flat address address-keys="zoom:cz,panX:cx,panY:cy,pace:cp" theme="dark" controls="basic"></kazoku-view-controls>
-        <div class="table-wrap"><table id="compare-table" data-testid="compare-table"></table></div>
+        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable table needs to receive keyboard focus. -->
+        <div class="table-wrap" role="group" aria-labelledby="compare-title" tabindex="0"><table id="compare-table" data-testid="compare-table"></table></div>
       </section>
 
       <section id="builder" aria-labelledby="builder-title">

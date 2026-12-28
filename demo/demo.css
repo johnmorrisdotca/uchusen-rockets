@@ -9,6 +9,11 @@ body:not(.demo), .stage-box, uchusen-lineup, .tile, .code {
   --muted: #9dacc2;
   --accent: #7cc7ff;
   --warm: #ffc47a;
+  --surface: #0e1626;
+  --control: #0e1626;
+  --control-line: #3a4a68;
+  --rule: #27344c;
+  --on: #7cc7ff;
   color: var(--ink);
 }
 body.demo { --ground: var(--page); --raised: var(--surface); --card: var(--surface); --line: var(--rule); --accent: #1d5f9e; --warm: #8a4b00; }
@@ -146,7 +151,7 @@ uchusen-flight { --uchusen-accent: var(--accent); }
   body.demo:not(.code-builder) .hint { display: none; }
   html:not([data-wide="on"]) .stage-row { grid-template-columns: minmax(0, 1fr) minmax(0, 40rem); margin-top: 0.4rem; }
   html:not([data-wide="on"]) body.demo:not(.compare):not(.journey):not(.swarm):not(.poster):not(.beam):not(.code-builder) .stage-row { grid-template-columns: minmax(0, 1fr) minmax(0, 44rem); }
-  .stage-box uchusen-rocket { max-width: min(620px, max(10rem, calc((100vh - 28rem) * 0.75))); }
+  .stage-box uchusen-rocket { max-width: min(620px, max(10rem, calc((100vh - 33rem) * 0.75))); }
   /* the flight's words on the left and its engine charts on the right */
   uchusen-flight::part(flight-body) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-content: start; }
   uchusen-flight::part(flight-charts) { grid-column: 2; grid-row: 2 / span 3; margin: 0; align-content: start; }
@@ -166,7 +171,7 @@ uchusen-flight { --uchusen-accent: var(--accent); }
 /* A ship with its panel grows to fit the picture and the specification under it, so the panel is not painted on the stage. The width is what is left of the window once the choices, the view bar and the specification have their share, so the stage still ends on the first screen. */
 .stage-box uchusen-rocket[data-panel] { max-width: min(620px, calc((100vh - 28rem) * 0.75)); aspect-ratio: auto; height: auto; overflow: visible; }
 @media (min-width: 1100px) {
-  .stage-box uchusen-rocket[data-panel] { max-width: min(620px, max(10rem, calc((100vh - 36rem) * 0.75))); aspect-ratio: auto; height: auto; overflow: visible; }
+  .stage-box uchusen-rocket[data-panel] { max-width: min(620px, max(10rem, calc((100vh - 41rem) * 0.75))); aspect-ratio: auto; height: auto; overflow: visible; }
 }
 @media (max-width: 820px) {
   .stage-row, .builder { grid-template-columns: minmax(0, 1fr); }
@@ -219,6 +224,11 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .code-builder .panel, .code-builder .field-pair { row-gap: 12px; }
 .page-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; margin: 0 0 4px; }
 .page-row > kazoku-wide-toggle { margin-left: auto; flex: none; }
+@media (min-width: 1100px) {
+  body.demo #main-view { margin-top: 0; }
+  body.demo .fam-page:has(> #main-view) { margin-top: 0; padding-top: 12px; }
+  html:not([data-wide="on"]) body.demo .fam-page > .page-row:has(+ #main-view) { position: absolute; z-index: 3; margin: 8px 0 0 8px; }
+}
 .page-row > kazoku-page-header { flex: 0 1 auto; }
 
 /* The ship picker. Browser is three columns. Card stacks the same parts. The window is the Card frame. */

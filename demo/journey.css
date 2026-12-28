@@ -9,6 +9,7 @@ body.journey { --bad: #a1262b; }
 
 .jr-stage, .jr-route {
   --ground: #05080f; --raised: #0e1626; --line: #27344c; --ink: #dfe9f6; --muted: #93a6c0; --accent: #8fc9ff; --warm: #ffb457; --trace: #5f9bd0;
+  --surface: #0e1626; --control: #0e1626; --control-line: #3a4a68; --rule: #27344c; --on: #8fc9ff;
   color: var(--ink);
 }
 .jr-stage { position: relative; isolation: isolate; overflow: hidden; border: 1px solid #27344c; border-radius: 14px; aspect-ratio: 16 / 9; min-height: 20rem; background: radial-gradient(120% 90% at 30% 0%, #0f1b30 0%, #05080f 62%); font-variant-numeric: tabular-nums; }

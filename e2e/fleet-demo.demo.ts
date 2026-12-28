@@ -46,7 +46,7 @@ test("the Rocket list under SPX holds the fleet ships by their registry names, a
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
   await foldPicker(page);
   await page.locator('[data-testid="maker-fleet"]').click();
-  expect(await page.locator("#rocket-choices button").allTextContents()).toEqual(names);
+  expect(await page.locator("#rockets button").allTextContents()).toEqual(names);
   expect(names.join(" ")).toContain("Miyamoto, SPX-452");
 });
 
