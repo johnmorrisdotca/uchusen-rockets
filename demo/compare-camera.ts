@@ -498,7 +498,7 @@ export function mountCamera(opts: {
   });
   const day = document.createElement("button");
   day.type = "button";
-  day.className = "chip";
+  day.className = "chip fam-chip";
   day.dataset.testid = "cmp-day";
   day.textContent = say("cmpDay");
   const stepDay = (): void => {

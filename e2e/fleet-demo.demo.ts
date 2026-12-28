@@ -10,7 +10,7 @@ const SHIPS = ["fleet-ship-01", "fleet-kyotori", "fleet-ship-03", "fleet-ship-ar
 const LISTED = ["fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"] as const;
 const names = LISTED.map((id) => ROCKETS[id].name);
 
-const listed = (page: Page) => page.locator('#rockets button:visible').allTextContents();
+const listed = (page: Page) => page.locator('#rocket-choices button:visible').allTextContents();
 
 /** The Maker row's pressed button, waited for: the row is built after the page's load event, so a read straight after `goto` or a click can come before it holds this ship. */
 const makerIsSpx = (page: Page) => expect(page.locator('#makers button[aria-pressed="true"]')).toHaveText(["SPX"], { timeout: 30_000 });

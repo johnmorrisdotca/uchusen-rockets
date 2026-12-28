@@ -1198,8 +1198,8 @@ function syncPlay(): void {
   const button = byId("play");
   const key = playing ? "jPause" : playhead >= total ? "jAgain" : "jPlay";
   const word = say(key);
-  // the name says what a press does (Pause, Play, Fly it again), so it is not also a toggle: aria-pressed on top would be read twice. `data-on` is only the look of playing
-  button.toggleAttribute("data-on", playing);
+  // the name says what a press does (Pause, Play, Fly it again), so it is not also a toggle: aria-pressed on top would be read twice. `data-lit` is only the look of playing
+  button.dataset.lit = String(playing);
   // the label keeps the word of its state, so that a change of language fills it again with the right one
   const label = byId("play-label");
   label.dataset.say = key;

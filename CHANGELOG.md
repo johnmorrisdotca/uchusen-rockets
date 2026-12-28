@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-28
+
+- The site has the family's new header, tabs, buttons and footer, from Kazoku UI 2.1. The Explore tab lists every page with a picture, and the code builder is now in Japanese too. / サイトのヘッダー、タブ、ボタン、フッターを、Kazoku UI 2.1 の新しいものにしました。「見てまわる」のタブに、すべてのページが絵つきで並びます。コードを作るページは日本語でも使えます。
+- The stage stays on screen while the choices under it are used, and the footer's pictures come with the site. / 下の選択肢を使っているあいだも、ロケットの図が画面に残ります。フッターの絵は、このサイトの中から読み込みます。
+
 ## [0.51.0] - 2026-12-25
 
 - Land on the Moon yourself: `<uchusen-land landing="apollo-11">` lets you fly Apollo 11's Lunar Module over Tranquility Base from 125 m up, past West Crater and its blocks to the place where Eagle stands. The ground has its real shape, measured from orbit, and the real morning light; details too small to be measured are made up. A block, a slope, sideways speed or too little propellant can cost you the landing, and the score shows the real landing beside yours. 自分で月に着陸できるようになりました。`<uchusen-land landing="apollo-11">` で、アポロ11号の月着陸船を、高さ125 mから、ウェスト・クレーターとまわりの岩をこえて、イーグルが立っている場所の近くまで飛ばします。地面の形は軌道から測った実際のもので、光もあの朝のとおりです。測れないほど小さな部分は、このパッケージが作りました。岩、斜面、横の速さ、推進剤の残りに気をつけないと、着陸は失敗します。点数の表には、実際の着陸の値も並びます。

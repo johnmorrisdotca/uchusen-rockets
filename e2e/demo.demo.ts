@@ -468,7 +468,8 @@ test("the page itself is in Japanese when asked, and the language picker switche
   await expect(text("view-below")).toHaveText("下から");
   await expect(text("turn-left")).toHaveText("左へ回す");
   await expect(text("engines-on")).toHaveText("点火");
-  await expect(text("more-embed")).toHaveText("自分のサイトに置く");
+  await expect(page.locator("#tab-use")).toHaveText("導入方法");
+  await expect(page.locator("#embed-title")).toHaveText("このロケットを自分のサイトに置く");
   await expect(page.locator(".hint")).toContainText("ドラッグ");
   await expect(page.locator("#data-note")).toBeVisible();
   await expect(text("facts").locator("th").first()).toHaveText("全体の高さ");
@@ -602,12 +603,17 @@ test("the sections under the rocket are one at a time, in a row of tabs, and the
   const problems = watch(page);
   await page.goto(URL);
   await foldPicker(page);
-  const shown = () => page.locator("main > section:not(#main-view):visible").evaluateAll((nodes) => nodes.map((node) => node.id));
-  expect(await shown()).toEqual(["embed"]);
+  const shown = () => page.locator("#rockets > section:not(#main-view):visible").evaluateAll((nodes) => nodes.map((node) => node.id));
+  expect(await shown()).toEqual(["compare"]);
+  await page.locator("#tab-use").click();
+  await expect(page.locator("#embed")).toBeVisible();
+  expect(await shown()).toEqual([]);
+  await page.locator("#tab-rockets").click();
+  await expect(page.locator("#embed")).toBeHidden();
   await press(page, "more-builder");
   expect(await shown()).toEqual(["builder"]);
   await expect(page.locator('[data-testid="more-builder"]')).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('[data-testid="more-embed"]')).toHaveAttribute("aria-selected", "false");
+  await expect(page.locator('[data-testid="more-compare"]')).toHaveAttribute("aria-selected", "false");
   expect(new globalThis.URL(page.url()).hash).toBe("#builder");
   await page.goto(`${URL}#sources`);
   await foldPicker(page);
@@ -905,7 +911,11 @@ test("the copy panel matches the rocket on screen, in every form, and the embed 
   await page.goto(URL);
   await foldPicker(page);
   // the panel is kept up to date while it is near the screen, and catches up when it comes near
-  const near = () => page.locator("#embed-panel").scrollIntoViewIfNeeded();
+  await paintedIn(hero(page));
+  const near = async () => {
+    await page.locator("#tab-use").click();
+    await page.locator("#embed-panel").scrollIntoViewIfNeeded();
+  };
   await near();
   const code = page.locator('#embed-panel [part="code"]');
   await expect(code).toContainText("uchusen-rocket");
@@ -915,7 +925,6 @@ test("the copy panel matches the rocket on screen, in every form, and the embed 
   await expect(code).toContainText("Clarence365");
   await expect(code).toContainText("creativecommons.org/licenses/by/4.0");
   await expect(page.locator('#embed-panel [part="credits"]')).toContainText("Clarence365");
-  await paintedIn(hero(page));
   await page.locator('#embed-panel button[data-kind="svg"]').click();
   await expect(code).toContainText("<svg");
   // the panel says "Copied" for 2.5 s and a busy page can miss that window, so the test is told when it copies, and what the status was at that moment
@@ -930,6 +939,7 @@ test("the copy panel matches the rocket on screen, in every form, and the embed 
   expect(await page.evaluate(() => (window as unknown as { __copied?: { code: string } }).__copied?.code)).toContain("<svg");
   await page.locator('#embed-panel button[data-kind="iframe"]').click();
   await expect(code).toContainText("embed.html?");
+  await page.locator("#tab-rockets").click();
   await press(page, "look-line");
   await near();
   await page.locator('#embed-panel button[data-kind="link"]').click();
@@ -938,6 +948,7 @@ test("the copy panel matches the rocket on screen, in every form, and the embed 
   const response = await page.request.get(`${URL}assets/starship-v3.svg`);
   expect(response.status()).toBe(200);
   // a phase of the flight goes along
+  await page.locator("#tab-rockets").click();
   await page.locator('[data-testid="flight"]').locator('[data-testid="flight-next"]').click();
   await near();
   await page.locator('#embed-panel button[data-kind="iframe"]').click();
@@ -968,6 +979,7 @@ test("Save SVG and Save PNG give files of what is on the screen", async ({ page,
   const problems = watch(page);
   await page.goto(URL);
   await foldPicker(page);
+  await page.locator("#tab-use").click();
   const save = async (id: string) => {
     const [download] = await Promise.all([page.waitForEvent("download"), press(page, id)]);
     return download;
@@ -1060,7 +1072,7 @@ test.describe("the way it turns", () => {
   const yaw = (page: Page) => bar(page).evaluate((node) => (node as HTMLElement & { state: { yaw: number } }).state.yaw);
   const turning = (page: Page) => bar(page).evaluate((node) => (node as HTMLElement & { state: { turning: boolean } }).state.turning);
   const button = (page: Page, way: string) => page.locator(`[data-testid="turn-${way}"]`);
-  const paceInAddress = (page: Page) => /[?&]pace=([^&]*)/.exec(page.url())?.[1] ?? null;
+  const paceInAddress = (page: Page) => /[?&]pace=([^&#]*)/.exec(page.url())?.[1] ?? null;
 
   test("a press changes the way at once, with no jump, starts it if it had stopped, and a change of look or parts keeps it", async ({ page, browserName }) => {
     const problems = watch(page);
@@ -1125,15 +1137,19 @@ test.describe("the way it turns", () => {
     expect(page.url()).not.toContain("speed=");
     // 72 seconds a turn at 1× (5 degrees a second), 36 at 2×, 144 at 0.5×; the way is kept
     await expect(button(page, "right")).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#tab-use").click();
     await page.locator("#embed-panel").scrollIntoViewIfNeeded();
     await expect(page.locator('#embed-panel [part="code"]')).toContainText('spin="36"');
+    await page.locator("#tab-rockets").click();
     await press(page, "turn-left");
     expect(await speed()).toBe(-10);
     await buttons.nth(0).click();
     expect(await speed()).toBe(-2.5);
     await expect.poll(() => paceInAddress(page)).toBe("0.5");
+    await page.locator("#tab-use").click();
     await page.locator("#embed-panel").scrollIntoViewIfNeeded();
     await expect(page.locator('#embed-panel [part="code"]')).toContainText('spin="144"');
+    await page.locator("#tab-rockets").click();
     await buttons.nth(1).click();
     expect(await speed()).toBe(-5);
     await expect.poll(() => paceInAddress(page)).toBeNull();
@@ -1594,7 +1610,8 @@ for (const rocket of Object.values(ROCKETS)) {
             const facts = document.getElementById("facts") as HTMLElement;
             const panel = document.querySelector(".panel") as HTMLElement;
             const stage = document.querySelector(".stage-box") as HTMLElement;
-            return { bottom: facts.getBoundingClientRect().top + scrollY, top: panel.getBoundingClientRect().top + scrollY, stage: stage.getBoundingClientRect().bottom + scrollY, sideways: document.documentElement.scrollWidth - innerWidth };
+            const tabs = document.querySelector("[role=tablist]") as HTMLElement;
+            return { tabs: tabs.getBoundingClientRect().bottom + scrollY, bottom: facts.getBoundingClientRect().top + scrollY, top: panel.getBoundingClientRect().top + scrollY, stage: stage.getBoundingClientRect().bottom + scrollY, sideways: document.documentElement.scrollWidth - innerWidth };
           });
           expect(now.sideways, `${rocket.id} ${variant.id}`).toBeLessThanOrEqual(0);
           return now;
@@ -1604,10 +1621,11 @@ for (const rocket of Object.values(ROCKETS)) {
       };
       const desk = await reading({ width: 1440, height: 900 }, {});
       const phone = await reading({ width: 390, height: 844 }, { hasTouch: true, isMobile: true });
-      expect(desk.top).toBeLessThan(120);
+      // the choices start right under the tabs, and past the header the stage and every choice are on one screen
+      expect(desk.top - desk.tabs).toBeLessThan(20);
       console.log(`${rocket.id}/${variant.id}: choices end at ${desk.bottom} px at 1440x900 (panel from ${desk.top}), controls at ${desk.stage}; phone choices ${phone.bottom - phone.top} px tall`);
-      expect(desk.bottom).toBeLessThanOrEqual(900);
-      expect(desk.stage).toBeLessThanOrEqual(900);
+      expect(desk.bottom - desk.tabs).toBeLessThanOrEqual(900);
+      expect(desk.stage - desk.tabs).toBeLessThanOrEqual(900);
     });
   }
 }

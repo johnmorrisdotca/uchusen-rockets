@@ -90,8 +90,9 @@ test("a painted rocket fades in once and does not dip", async ({ page }, testInf
         if (rect.width < 20) return null;
         return { x: rect.x + rect.width * 0.3, y: rect.y + rect.height * 0.15, width: rect.width * 0.4, height: rect.height * 0.7 };
       });
-      const clip = box ?? { x: 180, y: 240, width: 140, height: 260 };
-      const shot = await client.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: 1 } });
+      // the rocket's own box is there from the first paint; before it there is only the page
+      if (!box) continue;
+      const shot = await client.send("Page.captureScreenshot", { format: "png", clip: { ...box, scale: 1 } });
       const png = Buffer.from(shot.data, "base64");
       const value = luma(png);
       samples.push(Math.round(value * 10) / 10);

@@ -4,14 +4,18 @@ import { test } from "./base.ts";
 
 const URL = "/uchusen-rockets/";
 
-/** A page in the bar that is not a rocket view. */
-const NOT_A_ROCKET = new Set(["yard.html", "docs/index.html", "replay.html"]);
+/** A page in Explore that is not a rocket view. */
+const NOT_A_ROCKET = new Set([
+  "yard.html", "docs/index.html", "replay.html", "launch.html", "land.html", "mission.html", "short.html",
+  "kids.html", "swarm.html", "beam.html",
+]);
 
-/** The craft a reader sees first. A page in the bar that is missing here fails the test. */
+/** The craft a reader sees first. A page in Explore that is missing here fails the test. */
 const CRAFT: Record<string, string> = {
   "index.html": "#hero",
   "compare.html": "#hero",
   "fleet-db.html": "#hero",
+  "inspect.html": "#hero",
   "builder.html": "#rocket",
   "embed-page.html": "#rocket",
   "embed.html": "#rocket",
@@ -53,17 +57,24 @@ async function painted(page: Page, selector: string): Promise<void> {
 }
 
 test("every page opens painted, and a part stays painted", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await page.goto(URL);
-  const bar = await page.locator('[data-testid="page-links"] a').evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href") ?? ""));
-  for (const href of bar) {
-    if (NOT_A_ROCKET.has(href)) continue;
-    expect(CRAFT[href] ?? (href === "journey.html" ? "journey" : ""), `${href} has no painted check`).not.toBe("");
-  }
-  const pages = [...new Set([...bar, "embed.html", "fleet-compare.html", "poster.html"])];
+  const cards = await page.locator("#explore .page-cards a").evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute("href") ?? ""),
+  );
+  const linked = ["index.html", "builder.html", "docs/index.html", ...cards];
+  const pages = [...new Set([...linked, "embed.html", "fleet-compare.html", "poster.html"])];
   for (const href of pages) {
     if (NOT_A_ROCKET.has(href)) continue;
+    const showcase = href === "showcase.html" || href.startsWith("showcase-");
+    if (!showcase && href !== "poster.html" && href !== "journey.html") {
+      expect(CRAFT[href], `${href} has no painted check`).toBeDefined();
+    }
     await page.goto(href === "index.html" ? URL : `${URL}${href}`);
+    if (showcase) {
+      await expect(page.locator("#ship")).toHaveAttribute("data-look", "painted");
+      continue;
+    }
     if (href === "fleet-compare.html") await page.waitForURL(/layout=lineup/);
     if (href === "poster.html") {
       await expect(page.locator("#look")).toHaveText("Line drawing");

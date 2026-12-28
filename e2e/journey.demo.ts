@@ -154,7 +154,7 @@ test("Play counts down, flies, flips, brakes and ends on a summary; the numbers 
   await expect(page.getByTestId("play")).not.toHaveAttribute("aria-pressed");
   await page.getByTestId("play").click();
   // the name (Pause, Play) says what a press does, so the chip does not also say pressed: that would be read twice
-  await expect(page.getByTestId("play")).toHaveAttribute("data-on", "");
+  await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "true");
   await expect(page.getByTestId("play")).not.toHaveAttribute("aria-pressed");
   await expect(page.getByTestId("phase")).toHaveText("MAIN ENGINE PREHEATING");
   await expect(page.getByTestId("preheat")).toBeVisible();
@@ -549,19 +549,26 @@ test("a trip that cannot start says why on the stage and on Play, and can leave 
   await expect(page.getByTestId("play")).toBeEnabled();
 });
 
-test("the page bar links every page on one row and marks this page", async ({ page }) => {
+test("the header links to Explore on one row, names the journey and offers Help", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, URL);
-  const bar = page.getByTestId("page-links");
-  for (const name of ["Rockets", "Compare", "Journey", "Fleet", "Yard", "Builder", "Docs", "Embed"]) {
-    await expect(bar.getByRole("link", { name })).toBeVisible();
-  }
-  await expect(bar.getByRole("button", { name: "Help" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "Journey" })).toHaveAttribute("aria-current", "page");
-  await expect(bar.getByRole("link", { name: "Compare" })).toHaveAttribute("href", "compare.html");
-  const tops = await bar.locator("a, button").evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
+  const bar = page.locator("header nav");
+  const links = bar.locator(":scope > a");
+  await expect(links).toHaveText(["Rockets", "Explore", "Docs"]);
+  await expect(page.locator('kazoku-page-header [part="line"]')).toContainText("journey mode");
+  const tops = await bar.locator(":scope > a, :scope > kazoku-menu").evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
   expect(new Set(tops).size, tops.join(",")).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await bar.locator("kazoku-menu .opener").click();
+  await expect(bar.getByRole("button", { name: "Help" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await bar.locator('a[href="./#explore"]').first().click();
+  await expect(page.locator("#tab-explore")).toHaveAttribute("aria-selected", "true");
+  for (const file of ["compare", "journey", "fleet-db", "yard", "embed-page"]) {
+    await expect(page.locator(`#explore a[href="${file}.html"]`)).toBeVisible();
+  }
+  await page.locator("#tab-rockets").click();
+  await expect(page.getByTestId("more-builder")).toBeVisible();
 });
 
 test("a fast trip shows a hotter microwave sky ahead", async ({ page }) => {
@@ -676,28 +683,28 @@ test.describe("every view opens moving", () => {
     await open(page, `${URL}&look=line`);
     const route = page.getByTestId("route");
     const first = await route.screenshot();
-    await expect(page.getByTestId("play")).toHaveAttribute("data-on", "");
+    await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "true");
     await expect.poll(async () => !(await route.screenshot()).equals(first), { timeout: 30_000 }).toBe(true);
   });
 
   test("reduced motion keeps the trip still, with Play ready", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, `${URL}&look=line`);
-    await expect(page.getByTestId("play")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "false");
     await expectStillPicture(page, () => page.getByTestId("route").screenshot(), "the trip stays still");
   });
 
   test("a held address stays held: Pause is written to it, and the trip stays still on a reload", async ({ page }) => {
     await open(page, `${URL}&look=line`);
     await page.getByTestId("play").click();
-    await expect(page.getByTestId("play")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "false");
     await expect(page).toHaveURL(/play=0/);
     await page.reload();
-    await expect(page.getByTestId("play")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "false");
     await expectStillPicture(page, () => page.getByTestId("route").screenshot(), "the held trip stays still");
   });
 
-  test("the play label says what a press will do, and data-on says what is on", async ({ page }) => {
+  test("the play label says what a press will do, and data-lit says what is on", async ({ page }) => {
     await open(page, `${URL}&look=line`);
     const play = page.getByTestId("play");
     const label = page.locator("#play-label");
@@ -709,16 +716,16 @@ test.describe("every view opens moving", () => {
         if (text !== undefined) el.textContent = text;
       });
     });
-    await expect(play).toHaveAttribute("data-on", "");
+    await expect(play).toHaveAttribute("data-lit", "true");
     await expect(label).toHaveText("Pause");
     await refill();
-    await expect(play).toHaveAttribute("data-on", "");
+    await expect(play).toHaveAttribute("data-lit", "true");
     await expect(label).toHaveText("Pause");
     await play.click();
-    await expect(play).not.toHaveAttribute("data-on");
+    await expect(play).toHaveAttribute("data-lit", "false");
     await expect(label).toHaveText("Play");
     await refill();
-    await expect(play).not.toHaveAttribute("data-on");
+    await expect(play).toHaveAttribute("data-lit", "false");
     await expect(label).toHaveText("Play");
   });
 });

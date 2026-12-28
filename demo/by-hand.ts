@@ -33,7 +33,7 @@ export function flightPage({ id, words, guide, choices, defaults, follow, only =
   const address = createAddressState({ defaults: { ...defaults } });
   const [go, again] = ["go", "again"].map((name) => {
     const button = document.createElement("button");
-    [button.type, button.className, button.id] = ["button", "chip", name];
+    [button.type, button.className, button.id] = ["button", "chip fam-chip", name];
     button.dataset.testid = name;
     return button;
   }) as [HTMLButtonElement, HTMLButtonElement];

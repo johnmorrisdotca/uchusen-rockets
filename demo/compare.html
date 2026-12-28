@@ -12,7 +12,7 @@
       <!--family:header--><!--frame:header-->
       <section class="cw" id="wide" aria-labelledby="cw-title">
         <h2 id="cw-title" data-say="cmpTitle">Compare craft, side by side</h2>
-        <p><a class="chip" href="compare.html?layout=lineup" data-testid="cw-lineup" data-say="more_compare">Compare to scale</a></p>
+        <p><a class="chip fam-chip" href="compare.html?layout=lineup" data-testid="cw-lineup" data-say="more_compare">Compare to scale</a></p>
         <p data-say="cmpIntro">Choose as many craft as this device can draw. They float at true scale, with the Earth behind them. On a phone, one craft is on the stage and the others stay in the lineup.</p>
         <div class="field">
           <h3 id="cw-craft-title" data-say="cmpCraft">Craft</h3>
@@ -41,7 +41,7 @@
         <div class="field">
           <h3 id="camera-title" data-say="cmpCamera">Camera</h3>
           <div class="chips" id="cw-camera" data-testid="cw-camera" role="group" aria-labelledby="camera-title"></div>
-          <button type="button" class="chip" id="cw-camera-back" data-testid="cw-camera-back" hidden></button>
+          <button type="button" class="chip fam-chip" id="cw-camera-back" data-testid="cw-camera-back" hidden></button>
           <div class="chips" id="cw-marks" data-testid="cw-marks"></div>
           <p id="cw-distance" data-testid="cw-distance"></p>
           <h3 id="groups-title" data-say="cmpGroups">Shown in the sky</h3>
@@ -101,11 +101,12 @@
         </div>
         <p class="earth-credit" id="sky-credit" data-testid="sky-credit" hidden></p>
         <p class="earth-credit" id="earth-credit" data-testid="earth-credit" hidden><span data-say="earthCreditA">The Earth: </span><a href="https://github.com/johnmorrisdotca/chikyu-earth" rel="noopener">Chikyu Earth</a><span data-say="earthCreditB">. Outlines from Natural Earth; the Painted look's pictures from NASA Earth Observatory (Blue Marble Next Generation, Reto Stöckli; Earth at Night, Black Marble 2016).</span></p>
-        <div class="table-wrap"><table id="cw-table" data-testid="cw-table"></table></div>
+        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable table needs to receive keyboard focus. -->
+        <div class="table-wrap" role="group" aria-labelledby="cw-title" tabindex="0"><table id="cw-table" data-testid="cw-table"></table></div>
       </section>
       <section class="cmp" id="lineup-fold" hidden>
         <h2 id="cmp-title" data-say="more_compare">Compare to scale</h2>
-        <p><a class="chip" href="compare.html" data-testid="cw-side" data-say="cmpTitle">Compare craft, side by side</a></p>
+        <p><a class="chip fam-chip" href="compare.html" data-testid="cw-side" data-say="cmpTitle">Compare craft, side by side</a></p>
         <div class="chips" id="cmp-looks" data-testid="cmp-looks" role="group" aria-labelledby="cmp-title"></div>
         <div class="craft-bar">
           <div class="craft-scroll">

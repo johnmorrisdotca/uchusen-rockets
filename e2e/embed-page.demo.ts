@@ -1,19 +1,20 @@
-// The Embed link in the one page bar opens the shell page. That page is the builder's screen with the choice in the address.
+// The Embed card in Explore opens the shell page. That page is the builder's screen with the choice in the address.
 // The bare frame stays embed.html, and opened on its own it offers the shell page.
 import { expect } from "@playwright/test";
 import { test } from "./base.ts";
 
 const BASE = "/uchusen-rockets/";
 
-test("Embed in the bar opens the shell page, and the bare frame points back to it", async ({ page }) => {
+test("Embed in Explore opens the shell page, and the bare frame points back to it", async ({ page }) => {
   await page.goto(BASE);
-  await expect(page.locator('[data-testid="page-links"] a[data-say="pageEmbed"]')).toHaveAttribute("href", "embed-page.html");
+  await page.locator("#tab-explore").click();
+  await expect(page.locator("#explore").getByRole("link", { name: /Put one on your page/ })).toHaveAttribute("href", "embed-page.html");
   await page.goto(`${BASE}embed-page.html?rocket=falcon-9&variant=block-5&look=thick`);
   await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
   const rocket = page.locator("#rocket");
   await expect(rocket).toHaveAttribute("rocket", "falcon-9");
   await expect(rocket).toHaveAttribute("look", "thick");
-  await expect(page.locator('[data-testid="page-links"] a[aria-current="page"]')).toHaveText("Embed");
+  await expect(page.locator('kazoku-page-header [part="line"]')).toContainText("embed");
   await page.locator('[data-testid="look-painted"]').click();
   await expect.poll(() => new URL(page.url()).searchParams.get("look")).toBe("painted");
   await expect(page.locator("#embed-panel")).toBeVisible();
@@ -38,15 +39,20 @@ test("Embed in the bar opens the shell page, and the bare frame points back to i
   await expect(framed.locator('[data-testid="open-in"]')).toBeHidden();
 });
 
-test("the builder's bar comes from the same row and still leaves the address alone", async ({ page }) => {
+test("the builder links to Explore and still leaves the address alone", async ({ page }) => {
   await page.goto(`${BASE}builder.html`);
   await page.waitForFunction(() => document.documentElement.dataset.ready === "true");
-  const bar = page.locator('[data-testid="page-links"]');
-  await expect(bar.locator("a")).toHaveText(["Rockets", "Compare", "Journey", "Flights", "Fleet", "Yard", "Builder", "Docs", "Embed"]);
-  await expect(bar.locator('a[aria-current="page"]')).toHaveText("Builder");
-  await expect(bar.locator('a[data-say="pageEmbed"]')).toHaveAttribute("href", "embed-page.html");
+  const nav = page.locator("header nav");
+  const phone = (await page.viewportSize())!.width < 700;
+  if (phone) await nav.locator("kazoku-menu .opener").click();
+  const bar = phone ? nav.locator(".fam-menu-pages") : nav;
+  await expect(bar.locator(":scope > a")).toHaveText(["Rockets", "Explore", "Docs"]);
+  await expect(page.locator('kazoku-page-header [part="line"]')).toContainText("code builder");
+  await expect(bar.getByRole("link", { name: "Explore" })).toHaveAttribute("href", "./#explore");
   await expect(page.locator("#rocket")).toBeAttached();
   expect(new URL(page.url()).search).toBe("");
+  await bar.getByRole("link", { name: "Explore" }).click();
+  await expect(page.locator('#explore a[href="embed-page.html"]')).toBeVisible();
 });
 
 test("the builder and the Embed page name the view, the parts and the engines as the Rockets page does", async ({ page }) => {
@@ -79,7 +85,8 @@ test("the builder follows the site theme and leaves the address alone", async ({
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect.poll(colour).toBe("rgb(20, 22, 20)");
   await expect(page.locator("#embed-panel")).toHaveAttribute("data-scheme", "dark");
-  const theme = page.locator("kazoku-theme-switch");
+  await page.locator("header kazoku-menu .opener").click();
+  const theme = page.locator("header kazoku-menu kazoku-theme-switch");
   await theme.getByRole("button", { name: "Light" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect.poll(colour).toBe("rgb(244, 239, 228)");

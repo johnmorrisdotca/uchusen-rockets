@@ -1866,12 +1866,14 @@ test("the Earth on the page and the embed page: what is copied carries the lit r
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${URL}?background=earth&look=line#embed`);
   await pause(page);
-  // the address opens at the section, so the view may be out of sight, and then it rightly stays a picture
+  await expect(page.locator("#embed")).toBeVisible();
+  await page.locator("#tab-rockets").click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await reach3d(page);
   await expect(earth(page)).toHaveAttribute("data-form", "line", { timeout: 60_000 });
-  await expect(page.locator("#embed")).toBeVisible();
   await press(page, "engines-on");
+  await page.locator("#tab-use").click();
+  await expect(page.locator("#embed")).toBeVisible();
   await page.locator("#embed-panel").scrollIntoViewIfNeeded();
   await expect(page.locator('#embed-panel [part="note"]')).toContainText("The Earth behind it is only on this page");
   const open = page.locator('#embed-panel [part="open"]');
@@ -2134,7 +2136,7 @@ test.describe("the six pages that open moving", () => {
   test.use({ reducedMotion: "no-preference" });
 
   const JOURNEY = "/uchusen-rockets/journey.html?date=2026-11-04&look=line";
-  const journeyPlaying = (page: Page) => expect(page.getByTestId("play")).toHaveAttribute("data-on", "");
+  const journeyPlaying = (page: Page) => expect(page.getByTestId("play")).toHaveAttribute("data-lit", "true");
 
   test("journey: the trip plays at most 30 draws a second from its one frame loop, then Pause and play=0 leave nothing drawn, and it is still out of sight and on a hidden tab", async ({ page }) => {
     test.setTimeout(240_000);
@@ -2147,13 +2149,13 @@ test.describe("the six pages that open moving", () => {
     await expectPaced(page, { schedulers: 2 });
     await expectUnseen(page);
     await page.getByTestId("play").click();
-    await expect(page.getByTestId("play")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "false");
     await expectStill(page);
     expectFlat(start, await levelUsage(page));
     // held in the address, it opens still, and nothing is drawn from the first frame
     await page.goto(`${JOURNEY}&play=0`);
     await foldPicker(page);
-    await expect(page.getByTestId("play")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "false");
     await expectStill(page);
   });
 
@@ -2195,6 +2197,7 @@ test.describe("the six pages that open moving", () => {
 
   test("yard: nothing is drawn once the autoplay ends (cut to 3 s), at load or after Play, and the graphics card holds no more", async ({ page }) => {
     test.setTimeout(300_000);
+    await page.setViewportSize({ width: 1280, height: 1002 });
     await endsByItself(page, "yard.html", () => yardReady(page));
   });
 
@@ -2328,7 +2331,7 @@ test.describe("the six pages that open moving", () => {
     // held in the address, it opens still, and nothing is drawn from the first frame
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(`${SWARM}?play=0`);
-    await expect(page.getByTestId("swarm-pause")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("swarm-pause")).toHaveAttribute("data-lit", "false");
     await watching(page, "#swarm-map");
     await expectStill(page);
   });
@@ -2356,7 +2359,7 @@ test.describe("the six pages that open moving", () => {
     // held in the address, it opens still, and nothing is drawn from the first frame
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(`${BEAM}?play=0`);
-    await expect(page.getByTestId("beam-pause")).not.toHaveAttribute("data-on");
+    await expect(page.getByTestId("beam-pause")).toHaveAttribute("data-lit", "false");
     await watching(page, "#beam-carry");
     await expectStill(page);
   });

@@ -1,43 +1,56 @@
-// The page bar under the header: every page in it links every page in it, marks only its own and looks pressed there, and stays one row on a desk, beside the page frame's line.
+// The header leads back to Rockets and Explore. The tabs mark the active section and the page frame names each destination.
 import { expect } from "@playwright/test";
 import { test } from "./base.ts";
 
 const BASE = "/uchusen-rockets/";
 
-/** What the bar offers, in order, and the page each link opens. */
-const PAGES: readonly [string, string][] = [
-  ["Rockets", "index.html"],
-  ["Compare", "compare.html"],
-  ["Journey", "journey.html"],
-  ["Flights", "replay.html"],
-  ["Fleet", "fleet-db.html"],
-  ["Yard", "yard.html"],
-  ["Builder", "builder.html"],
-  ["Docs", "docs/index.html"],
-  ["Embed", "embed-page.html"],
-];
+const CARDS = [
+  ["journey.html", "Journey to a planet", "journey mode"],
+  ["replay.html", "Watch a real flight", "watch a real flight"],
+  ["compare.html", "Compare craft", "compare craft"],
+  ["embed-page.html", "Put one on your page", "embed"],
+  ["yard.html", "The yard", "yard"],
+  ["fleet-db.html", "Fleet record", "fleet record"],
+] as const;
 
-test("every page's bar links every page, marks only its own, on one row", async ({ page }) => {
+test("the header and tabs fit on one row and lead to each named page", async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const titles = new Set<string>();
-  for (const [name, file] of PAGES) {
+  const pages = [
+    ["index.html", ""],
+    ...CARDS.map(([file, , what]) => [file, what] as const),
+    ["builder.html", "code builder"],
+    ["docs/index.html", ""],
+  ] as const;
+  for (const [file, what] of pages) {
     await page.goto(`${BASE}${file}`, { waitUntil: "domcontentloaded" });
     titles.add(await page.title());
-    // the docs are their own site, with their own bar
     if (file === "docs/index.html") continue;
-    const bar = page.getByTestId("page-links");
-    const links = await bar.locator("a").evaluateAll((nodes) => nodes.map((node) => ({ text: node.textContent ?? "", href: node.getAttribute("href") ?? "", current: node.getAttribute("aria-current") ?? "" })));
-    expect(links.map((link) => link.text), file).toEqual(PAGES.map(([label]) => label));
-    expect(links.map((link) => link.href), file).toEqual(PAGES.map(([, href]) => href));
-    expect(links.filter((link) => link.current === "page").map((link) => link.text), file).toEqual([name]);
-    const looks = await bar.locator("a").evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
-    const here = PAGES.findIndex(([label]) => label === name);
-    for (const [index, look] of looks.entries()) if (index !== here) expect(look, `${file}: ${PAGES[index]?.[0]} must not look pressed`).not.toBe(looks[here]);
-    const tops = await bar.locator("a, button").evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
+    const home = file === "index.html";
+    const bar = page.locator("header nav");
+    const links = bar.locator(":scope > a");
+    await expect(links).toHaveText(home ? ["Docs"] : ["Rockets", "Explore", "Docs"]);
+    expect(await links.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href"))), file)
+      .toEqual(home ? ["docs/index.html"] : ["./", "./#explore", "docs/index.html"]);
+    const tops = await bar.locator(":scope > *").evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
     expect(new Set(tops).size, `${file}: ${tops.join(",")}`).toBe(1);
+    if (home) {
+      const tabs = page.locator(".fam-tabs > [role=tab]");
+      await expect(tabs).toHaveCount(4);
+      await expect(page.locator("#tab-rockets")).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByTestId("more-builder")).toBeVisible();
+      await page.locator("#tab-explore").click();
+      await expect(page.locator('.fam-tabs [aria-selected="true"]')).toHaveId("tab-explore");
+      const looks = await tabs.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).borderBottomColor));
+      for (const [index, look] of looks.entries()) if (index !== 1) expect(look).not.toBe(looks[1]);
+      const cards = page.locator(CARDS.map(([href]) => `#explore a[href="${href}"] b`).join(", "));
+      await expect(cards).toHaveText(CARDS.map(([, label]) => label));
+      for (const card of await cards.all()) await expect(card).toBeVisible();
+    } else {
+      await expect(page.locator('kazoku-page-header [part="line"]')).toContainText(what);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), file).toBe(true);
   }
-  // each link opens a page of its own
-  expect(titles.size).toBe(PAGES.length);
+  expect(titles.size).toBe(pages.length);
 });

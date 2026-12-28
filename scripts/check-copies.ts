@@ -12,7 +12,7 @@ interface CopyReport {
 }
 
 const CLONES = 22;
-const LINES = 406;
+const LINES = 393;
 
 const dir = mkdtempSync(join(tmpdir(), "jscpd-"));
 let code = 0;

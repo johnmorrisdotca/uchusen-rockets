@@ -31,8 +31,8 @@ test("the Rocket row holds the launchers, and the spacecraft are in a row of the
   await expect(page.getByTestId("craft-field")).toBeVisible();
   await expect(page.locator("#craft-title")).toHaveText("Spacecraft");
   for (const id of SPACECRAFT.filter((one) => ["nasa"].includes(ROCKETS[one].maker))) await expect(page.locator(`#crafts [data-testid="rocket-${id}"]`)).toBeVisible();
-  await expect(page.locator('#rockets [data-testid="rocket-saturn-v"]')).toBeVisible();
-  for (const id of SPACECRAFT) await expect(page.locator(`#rockets [data-testid="rocket-${id}"]`)).toHaveCount(0);
+  await expect(page.locator('#rocket-choices [data-testid="rocket-saturn-v"]')).toBeVisible();
+  for (const id of SPACECRAFT) await expect(page.locator(`#rocket-choices [data-testid="rocket-${id}"]`)).toHaveCount(0);
   // a maker with no spacecraft has no row
   await page.locator('[data-testid="maker-rocket-lab"]').click();
   await expect(page.getByTestId("craft-field")).toBeHidden();

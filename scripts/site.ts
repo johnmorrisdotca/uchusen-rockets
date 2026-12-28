@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { publishThumbnails, thumbnailHead } from "./family-thumbnail.mjs";
-import { frame, pageBar, renderIndex, renderShowcase, type ShowcasePage } from "./page.ts";
+import { renderIndex, renderShowcase, showcasePages } from "./page.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const site = join(root, "site");
@@ -27,19 +27,35 @@ writeFileSync(join(site, "kids.html"), renderIndex("kids.html").replace("__VERSI
 writeFileSync(join(site, "beam.html"), renderIndex("beam.html").replace("</head>", `  ${thumbnailHead(pkg, { alt: ALT })}\n  </head>`));
 writeFileSync(join(site, "swarm.html"), renderIndex("swarm.html").replace("</head>", `  ${thumbnailHead(pkg, { alt: ALT })}\n  </head>`));
 writeFileSync(join(site, "inspect.html"), renderIndex("inspect.html").replace("</head>", `  ${thumbnailHead(pkg, { alt: ALT })}\n  </head>`));
-const showcases = join(root, "demo", "showcase");
-for (const source of readdirSync(showcases)) {
-  if (!/^[a-z][a-z0-9-]*\.json$/.test(source)) continue;
-  const file = source === "hanabusa.json" ? "showcase.html" : `showcase-${source.slice(0, -5)}.html`;
-  const page = JSON.parse(readFileSync(join(showcases, source), "utf8")) as ShowcasePage;
-  writeFileSync(join(site, file), renderShowcase(file, page));
-}
+for (const [file, page] of showcasePages()) writeFileSync(join(site, file), renderShowcase(file, page));
 writeFileSync(join(site, "fleet-db.html"), renderIndex("fleet-db.html").replace("</head>", `  ${thumbnailHead(pkg, { alt: ALT })}\n  </head>`));
 writeFileSync(join(site, "fleet-compare.html"), renderIndex("fleet-compare.html").replace("</head>", `  ${thumbnailHead(pkg, { alt: ALT })}\n  </head>`));
 writeFileSync(join(site, "yard.html"), renderIndex("yard.html").replace("</head>", `  ${thumbnailHead(pkg, { alt: ALT })}\n  </head>`));
 writeFileSync(join(site, "embed-page.html"), renderIndex("embed-page.html").replace("</head>", `  ${thumbnailHead(pkg, { alt: ALT })}\n  </head>`));
-writeFileSync(join(site, "builder.html"), frame(readFileSync(join(root, "demo", "builder.html"), "utf8").replace("<!--page-bar-->", pageBar("builder.html")), "builder.html", "Choose a rocket, how it looks and which parts show, and copy the code that puts exactly that on your own page."));
+// The builder's policy requires local files for the family's scripts, Help stylesheet and Menu styles.
+const styles: string[] = [];
+const scripts: string[] = [];
+const builder = renderIndex("builder.html")
+  .replace("<kazoku-theme-switch address ", "<kazoku-theme-switch ")
+  .replace(/ (data-say-label="[^"]+"|data-say-title="helpTip") style="([^"]+)"/g, (_, attribute, style) => {
+    styles.push('[' + attribute + '] { ' + style + ' }');
+    return " " + attribute;
+  })
+  .replace(/<script>([\s\S]*?)<\/script>/g, (_, script: string) => {
+    scripts.push(script.replace(/var STYLE = "([^"]+)";[\s\S]*?document.head.appendChild\(style\);/, (_, style) => {
+      styles.push(style);
+      return "";
+    }));
+    return "";
+  })
+  .replace("</head>", '  <link rel="stylesheet" href="builder-family.css" />\n  </head>')
+  .replace('<script type="module" src="kazoku-parts.js">', '<script src="builder-family.js"></script>\n    <script type="module" src="kazoku-parts.js">');
+writeFileSync(join(site, "builder-family.css"), styles.join("\n"));
+writeFileSync(join(site, "builder-family.js"), scripts.join("\n"));
+writeFileSync(join(site, "builder.html"), builder);
 publishThumbnails(root, site);
+cpSync(join(root, "demo", "cards"), join(site, "cards"), { recursive: true });
+cpSync(join(root, "demo", "family"), join(site, "family"), { recursive: true });
 for (const file of ["showcase.css", "demo.css", "compare.css", "journey.css", "replay.css", "land.css", "launch.css", "mission.css", "short.css", "poster.css", "kids.css", "beam.css", "swarm.css", "inspect.css", "fleet-db.css", "fleet-compare.css", "yard.css", "react-check.html", "element-check.html", "embed.html"]) cpSync(join(root, "demo", file), join(site, file));
 cpSync(join(root, "dist", "assets"), join(site, "assets"), { recursive: true });
 // the realistic Earth's pictures, from the package: no wider than the demo asks for (`max-texture` in demo/earth.ts)

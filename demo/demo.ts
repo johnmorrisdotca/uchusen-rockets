@@ -124,7 +124,7 @@ const BESIDE_CHOICES: readonly { id: string; rocket: string; variant: string; te
 ];
 const scaleButton = document.createElement("button");
 scaleButton.type = "button";
-scaleButton.className = "chip";
+scaleButton.className = "chip fam-chip";
 scaleButton.dataset.testid = "true-scale";
 scaleButton.dataset.say = "trueScale";
 scaleButton.textContent = say("trueScale");
@@ -165,6 +165,7 @@ function showPanels(): void {
     if (tab instanceof HTMLButtonElement) {
       tab.hidden = !offered;
       tab.setAttribute("aria-selected", String(name === current));
+      tab.dataset.lit = String(name === current);
     }
     if (group instanceof HTMLElement) group.hidden = name !== current && !(name === "lights" && current === "thrusters");
   }
@@ -525,7 +526,7 @@ function renderMain() {
   fillParts(showBox, listed, state.show, (show) => pick({ show }));
   if (shows.length > MANY) {
     const rest = shows.slice(2);
-    const menu = el("select", { className: "chip", ariaLabel: "Show one part alone" }) as HTMLSelectElement;
+    const menu = el("select", { className: "chip fam-chip", ariaLabel: "Show one part alone" }) as HTMLSelectElement;
     menu.dataset.testid = "show-menu";
     menu.append(el("option", { value: "", textContent: "One part alone..." }));
     for (const show of rest) menu.append(el("option", { value: show, textContent: showWord(show) }));
@@ -655,10 +656,10 @@ function renderMain() {
 /** The maker's row, and in the rocket's row only that maker's rockets. */
 function drawMakers() {
   press(byId("makers"), `maker-${state.maker}`);
-  press(byId("rockets"), `rocket-${state.rocket}`);
+  press(byId("rocket-choices"), `rocket-${state.rocket}`);
   press(byId("crafts"), `rocket-${state.rocket}`);
   // the lone spacecraft have their own row under the Rocket row, so a launcher is never mistaken for one
-  for (const group of [byId("rockets"), byId("crafts")]) {
+  for (const group of [byId("rocket-choices"), byId("crafts")]) {
     for (const button of group.querySelectorAll("button")) {
       const id = (button.dataset.testid ?? "").replace("rocket-", "");
       button.hidden = ROCKETS[id]?.maker !== state.maker || !isListed(id);
@@ -736,7 +737,7 @@ let shipPicker: ShipPickerElement | undefined;
 const stageBox = document.querySelector<HTMLElement>(".stage-box .view-space");
 if (stageBox) shipPicker = mountShipPicker(stageBox, { rocket: state.rocket, variant: state.variant }, (choice) => pick(choice));
 byId("makers").append(...(Object.keys(MAKERS) as MakerId[]).map((maker) => chip(MAKERS[maker], `maker-${maker}`, () => pickMaker(maker), `maker_${maker}`)));
-for (const rocket of Object.values(ROCKETS)) byId(isSpacecraft(rocket.id) ? "crafts" : "rockets").append(chip(rocket.name, `rocket-${rocket.id}`, () => pick({ rocket: rocket.id, variant: rocket.defaultVariant })));
+for (const rocket of Object.values(ROCKETS)) byId(isSpacecraft(rocket.id) ? "crafts" : "rocket-choices").append(chip(rocket.name, `rocket-${rocket.id}`, () => pick({ rocket: rocket.id, variant: rocket.defaultVariant })));
 byId("forms").append(chip(WORDS.en.cmpStack, "form-stack", () => pick({ form: "stack" }), "cmpStack"), chip(WORDS.en.cmpSpace, "form-space", () => pick({ form: "space" }), "cmpSpace"));
 fillLooks(byId("looks"), state.look, (look) => pick({ look: look as LookName }));
 fillViews(byId("views"), state.view, (view) => pick({ view: view as ViewName }));
@@ -1279,12 +1280,14 @@ byId("source-list").append(...sourceItems());
 byId("credit-list").append(...(Object.keys(MODEL_CREDITS) as CreditId[]).map((id) => el("li", { textContent: creditLine(id) })));
 
 // ------------------------------------------------------------- one section at a time, chosen in a row, and kept in the address
-const MORE: readonly (readonly [string, string])[] = ["embed", "compare", "builder", "details", "planned", "sources"].map((id) => [id, WORDS.en[`more_${id}`]] as const);
+const MORE: readonly (readonly [string, string])[] = ["compare", "builder", "details", "planned", "sources"].map((id) => [id, WORDS.en[`more_${id}`]] as const);
 const moreTabs = byId("more-tabs");
 function showMore(chosen: string) {
   for (const [id] of MORE) {
     byId(id).hidden = id !== chosen;
-    moreTabs.querySelector(`[data-testid="more-${id}"]`)?.setAttribute("aria-selected", String(id === chosen));
+    const tab = moreTabs.querySelector<HTMLElement>(`[data-testid="more-${id}"]`);
+    tab?.setAttribute("aria-selected", String(id === chosen));
+    if (tab) tab.dataset.lit = String(id === chosen);
   }
 }
 for (const [id, words] of MORE) {
