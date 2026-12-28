@@ -55,6 +55,7 @@ writeFileSync(join(site, "builder-family.js"), scripts.join("\n"));
 writeFileSync(join(site, "builder.html"), builder);
 publishThumbnails(root, site);
 cpSync(join(root, "demo", "cards"), join(site, "cards"), { recursive: true });
+cpSync(join(root, "demo", "family"), join(site, "family"), { recursive: true });
 for (const file of ["showcase.css", "demo.css", "compare.css", "journey.css", "replay.css", "land.css", "launch.css", "mission.css", "short.css", "poster.css", "kids.css", "beam.css", "swarm.css", "inspect.css", "fleet-db.css", "fleet-compare.css", "yard.css", "react-check.html", "element-check.html", "embed.html"]) cpSync(join(root, "demo", file), join(site, file));
 cpSync(join(root, "dist", "assets"), join(site, "assets"), { recursive: true });
 // the realistic Earth's pictures, from the package: no wider than the demo asks for (`max-texture` in demo/earth.ts)

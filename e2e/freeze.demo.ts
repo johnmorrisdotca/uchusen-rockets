@@ -2197,6 +2197,7 @@ test.describe("the six pages that open moving", () => {
 
   test("yard: nothing is drawn once the autoplay ends (cut to 3 s), at load or after Play, and the graphics card holds no more", async ({ page }) => {
     test.setTimeout(300_000);
+    await page.setViewportSize({ width: 1280, height: 1002 });
     await endsByItself(page, "yard.html", () => yardReady(page));
   });
 

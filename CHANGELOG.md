@@ -5,6 +5,7 @@
 ## [0.51.1] - 2026-12-28
 
 - The site has the family's new header, tabs, buttons and footer, from Kazoku UI 2.1. The Explore tab lists every page with a picture, and the code builder is now in Japanese too. / サイトのヘッダー、タブ、ボタン、フッターを、Kazoku UI 2.1 の新しいものにしました。「見てまわる」のタブに、すべてのページが絵つきで並びます。コードを作るページは日本語でも使えます。
+- The stage stays on screen while the choices under it are used, and the footer's pictures come with the site. / 下の選択肢を使っているあいだも、ロケットの図が画面に残ります。フッターの絵は、このサイトの中から読み込みます。
 
 ## [0.51.0] - 2026-12-25
 

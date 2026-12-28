@@ -12,8 +12,8 @@ const id = "uchusen-rockets";
 const NOTICE = "https://github.com/johnmorrisdotca/uchusen-rockets/blob/main/NOTICE.md";
 
 const said = WORDS as { en: Record<string, string>; ja: Record<string, string> };
-/** Where the family's picture cards are, when not on the web: for a look at a build on this computer. */
-const cards = process.env.FAMILY_CARDS;
+/** Where the family's picture cards are: with the site, so a page asks nothing of another address. */
+const cards = "family/";
 
 /** The family's footer, with the page's credits. */
 export const footer = (): string => familyFooter({ id, credits: said.en.creditLine, creditsJa: said.ja.creditLine, creditsHref: NOTICE, cards });
