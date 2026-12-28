@@ -20,6 +20,7 @@ test("the index panel has the old six ways and the family's, a note each, Copy, 
   const found = problems(page);
   await page.goto(URL);
   await foldPicker(page);
+  await page.locator("#tab-use").click();
   const panel = page.locator(PANEL);
   await panel.scrollIntoViewIfNeeded();
   await expect(panel.locator('[role="tab"]')).toHaveText(["HTML", "ES module", "React", "Vue", "Angular", "Svelte", "iframe", "SVG", "Data address", "Image link"]);
@@ -61,8 +62,13 @@ test("the credit shows only for a painted rocket, and goes in the framework tabs
   await page.goto(`${URL}?look=line`);
   await foldPicker(page);
   const panel = page.locator(PANEL);
+  await page.locator("#tab-use").click();
+  await panel.scrollIntoViewIfNeeded();
+  await expect(panel.locator('[part="code"]')).toContainText('look="line"');
   await expect(panel.locator('[part="credits"]')).toBeHidden();
+  await page.locator("#tab-rockets").click();
   await page.locator('[data-testid="look-painted"]').click();
+  await page.locator("#tab-use").click();
   await panel.scrollIntoViewIfNeeded();
   await expect(panel.locator('[part="credits"]')).toContainText("Clarence365");
   for (const kind of ["react", "vue", "angular", "svelte", "iframe"]) {
@@ -74,6 +80,7 @@ test("the credit shows only for a painted rocket, and goes in the framework tabs
 test("a size sets the iframe's width and the picture's, and the picture is the drawing", async ({ page }) => {
   await page.goto(URL);
   await foldPicker(page);
+  await page.locator("#tab-use").click();
   const panel = page.locator(PANEL);
   await panel.scrollIntoViewIfNeeded();
   await panel.locator('button[data-kind="iframe"]').click();
@@ -89,6 +96,7 @@ test("copy puts the code on the clipboard, and Save SVG still saves the picture"
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(URL);
   await foldPicker(page);
+  await page.locator("#tab-use").click();
   await page.locator(`${PANEL} [part="copy"]`).click();
   await expect(page.locator(`${PANEL} .status`)).toContainText("Copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("<uchusen-rocket");

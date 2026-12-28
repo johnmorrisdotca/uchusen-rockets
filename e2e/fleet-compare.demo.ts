@@ -38,7 +38,7 @@ test("the three ships stand at one scale, the view stays in the address, and the
   expect(transport).toBeGreaterThan(command * 2);
   await expect(page.getByTestId("cmp-length-source")).toHaveText("Length comes from the ship's record.");
   await expect(page.getByTestId("look-painted")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("nav a[aria-current='page']")).toHaveText("Compare");
+  await expect(page.locator('kazoku-page-header [part="line"]')).toContainText("compare craft");
   const frame = await page.getByTestId("cmp-view").boundingBox();
   const drawn = await lineup.locator("svg").boundingBox();
   expect(drawn && frame, `drawn ${drawn?.width}x${drawn?.height} in ${frame?.width}x${frame?.height}`).toBeTruthy();

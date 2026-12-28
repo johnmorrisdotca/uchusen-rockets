@@ -26,7 +26,6 @@ body.land main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
   /* the page's title comes after the landing, which needs the first screen */
   body.land main { display: flex; flex-direction: column; }
   body.land .page-row { display: contents; }
-  body.land .page-row > .page-links { flex: none; }
   body.land .page-row > kazoku-page-header { order: 1; }
   .ld ~ * { order: 2; }
   .ld { grid-template-columns: minmax(0, 1fr); }

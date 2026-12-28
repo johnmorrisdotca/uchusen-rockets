@@ -67,7 +67,7 @@ function speak(): void {
     ...(flown.length ? flown : [{ id: "ship", name: "", ending: "lost" }]).map((craft) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "chip";
+      button.className = "chip fam-chip";
       button.dataset.landing = craft.id;
       button.textContent = word(language, `rp${craft.ending === "lost" ? "Last" : craft.ending === "orbit" ? "Orbit" : "Landing"}${craft.name ? "Of" : ""}`).replace("{craft}", craft.name);
       button.addEventListener("click", () => {
@@ -97,7 +97,7 @@ function fly(): void {
     ...FLIGHT_PATHS.map((one) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "chip";
+      button.className = "chip fam-chip";
       button.dataset.flight = one.id;
       const [number, end] = [document.createElement("b"), document.createElement("small")];
       number.textContent = one.rocket === "starship" ? one.id.split("-").pop()! : word(language, `rpFlight_${one.rocket}`);
@@ -129,7 +129,7 @@ function list(): void {
       for (const event of own) {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "chip";
+        button.className = "chip fam-chip";
         button.dataset.event = event.id;
         button.textContent = event.name;
         button.addEventListener("click", () => replay.jump(event.id));

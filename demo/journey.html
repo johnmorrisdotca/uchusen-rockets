@@ -55,7 +55,7 @@
             <div class="jr-blocked" id="blocked" data-testid="blocked" hidden>
               <p class="jr-kicker" id="blocked-title" data-testid="blocked-title"></p>
               <p id="blocked-why" data-testid="blocked-why"></p>
-              <button type="button" class="chip" id="leave-earth" data-testid="leave-earth" data-say="jLeaveEarth">Depart from Earth</button>
+              <button type="button" class="chip fam-chip" id="leave-earth" data-testid="leave-earth" data-say="jLeaveEarth">Depart from Earth</button>
             </div>
             <button type="button" class="chip jr-summary-open" id="summary-open" data-testid="summary-open" data-say="jSummary" hidden>Summary</button>
             <div class="jr-summary" id="summary" data-testid="summary" role="dialog" aria-labelledby="summary-title" hidden>
@@ -64,8 +64,8 @@
               <p class="jr-route-line" id="summary-route"></p>
               <dl class="jr-facts" id="summary-facts"></dl>
               <div class="jr-actions">
-                <button type="button" class="chip" id="again" data-testid="again" data-say="jAgain">Fly it again</button>
-                <button type="button" class="chip" id="copy" data-testid="copy" data-say="jCopy">Copy link</button>
+                <button type="button" class="chip fam-chip" id="again" data-testid="again" data-say="jAgain">Fly it again</button>
+                <button type="button" class="chip fam-chip" id="copy" data-testid="copy" data-say="jCopy">Copy link</button>
                 <span id="copied" role="status" aria-live="polite"></span>
               </div>
             </div>
@@ -74,9 +74,9 @@
           <svg class="jr-route" id="route" data-testid="route" viewBox="0 0 1000 138" role="img" aria-label="The route from start to destination" data-say-label="jRouteLabel" preserveAspectRatio="xMidYMid meet"></svg>
           <div class="jr-controls" id="controls">
             <button type="button" class="chip jr-play" id="play" data-testid="play"><svg class="jr-ico" viewBox="0 0 16 16" aria-hidden="true"><path id="play-icon" d="M4 2.2 13 8 4 13.8z" /></svg><span id="play-label" data-say="jPlay">Play</span></button>
-            <button type="button" class="chip" id="restart" data-testid="restart" data-say-title="jRestart"><svg class="jr-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h2.2v12H2zM14 3 6.2 8 14 13z" /></svg><span data-say="jRestart">Back to start</span></button>
-            <button type="button" class="chip" id="hold" data-testid="hold" aria-pressed="false" data-say="jHold">Hold</button>
-            <button type="button" class="chip" id="no-brake" data-testid="no-brake" aria-pressed="false" data-say="jNoBraking" hidden>No braking</button>
+            <button type="button" class="chip fam-chip" id="restart" data-testid="restart" data-say-title="jRestart"><svg class="jr-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h2.2v12H2zM14 3 6.2 8 14 13z" /></svg><span data-say="jRestart">Back to start</span></button>
+            <button type="button" class="chip fam-chip" id="hold" data-testid="hold" aria-pressed="false" data-say="jHold">Hold</button>
+            <button type="button" class="chip fam-chip" id="no-brake" data-testid="no-brake" aria-pressed="false" data-say="jNoBraking" hidden>No braking</button>
             <label class="jr-scrub" for="scrub"><span class="jr-visually" data-say="jScrub">Trip position</span><input type="range" id="scrub" data-testid="scrub" min="0" max="1000" step="1" value="0" /></label>
             <kazoku-speed-buttons id="speeds" data-testid="speeds" steps="0.5 1 2 4" value="1" no-label></kazoku-speed-buttons>
             <div class="chips" id="sizes" role="group" aria-label="Size" data-say-label="jSizeLabel"></div>

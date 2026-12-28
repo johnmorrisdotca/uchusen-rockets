@@ -18,7 +18,7 @@ function word(key: string): string {
 export function chip(label: string, testid: string, third: (() => void) | boolean, fourth?: (() => void) | string | boolean, disabled = false): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "chip";
+  button.className = "chip fam-chip";
   button.dataset.testid = testid;
   if (typeof third === "boolean") {
     button.textContent = label;

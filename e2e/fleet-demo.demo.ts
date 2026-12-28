@@ -10,7 +10,7 @@ const SHIPS = ["fleet-ship-01", "fleet-kyotori", "fleet-ship-03", "fleet-ship-ar
 const LISTED = ["fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"] as const;
 const names = LISTED.map((id) => ROCKETS[id].name);
 
-const listed = (page: Page) => page.locator('#rockets button:visible').allTextContents();
+const listed = (page: Page) => page.locator('#rocket-choices button:visible').allTextContents();
 
 /** The Maker row's pressed button, waited for: the row is built after the page's load event, so a read straight after `goto` or a click can come before it holds this ship. */
 const makerIsSpx = (page: Page) => expect(page.locator('#makers button[aria-pressed="true"]')).toHaveText(["SPX"], { timeout: 30_000 });
@@ -46,7 +46,7 @@ test("the Rocket list under SPX holds the fleet ships by their registry names, a
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
   await foldPicker(page);
   await page.locator('[data-testid="maker-fleet"]').click();
-  expect(await page.locator("#rockets button").allTextContents()).toEqual(names);
+  expect(await page.locator("#rocket-choices button").allTextContents()).toEqual(names);
   expect(names.join(" ")).toContain("Miyamoto, SPX-452");
 });
 

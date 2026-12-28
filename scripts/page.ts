@@ -1,18 +1,22 @@
 // The demo's page, made from demo/index.html and the family's shared head, header, footer and language chooser (family-template.mjs). The Pages build (site.ts) writes it
 // into site/, and the dev server serves the same files, so the tests play the page that is published. The header's words, in both languages, are demo/words.ts.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { pageCreditsHtml, pageHeaderHtml, type PageTexts } from "@johnmorrisdotca/kazoku-ui/page-frame";
 
 import { WORDS } from "../demo/words.ts";
-import { FAMILY_SCRIPT, familyFooter, familyHead, familyHeader, familyUnreviewed } from "@johnmorrisdotca/kazoku-ui/family-template";
+import { FAMILY_SCRIPT, familyFooter, familyHead, familyHeader, familyUnreviewed, withFamilyTabs } from "@johnmorrisdotca/kazoku-ui/family-template";
 
 const id = "uchusen-rockets";
 /** Where every credit is written in full. */
 const NOTICE = "https://github.com/johnmorrisdotca/uchusen-rockets/blob/main/NOTICE.md";
 
-/** The family's footer. The credits are the page frame's credit line just above it (`frame`). */
-export const footer = (): string => familyFooter({ id });
+const said = WORDS as { en: Record<string, string>; ja: Record<string, string> };
+/** Where the family's picture cards are, when not on the web: for a look at a build on this computer. */
+const cards = process.env.FAMILY_CARDS;
+
+/** The family's footer, with the page's credits. */
+export const footer = (): string => familyFooter({ id, credits: said.en.creditLine, creditsJa: said.ja.creditLine, creditsHref: NOTICE, cards });
 const TITLE = "Uchusen Rockets 宇宙船: rockets drawn from sourced sizes";
 const DESCRIPTION = "Line drawings and painted 3D views of rockets made from sourced sizes. Show each variant assembled, separated or one part at a time, on your own page. Available as a web component, an SVG string and a typed model.";
 
@@ -34,6 +38,7 @@ const TITLES = {
   "yard.html": ["Uchusen Rockets 宇宙船: yard", "Three bays side by side. The name is temporary. Choose a bay, the lounge, the visitor port or the free spine, and play that bay's ship being built."],
   "kids.html": ["Uchusen Rockets 宇宙船: sheets for children", "Printable sheets for children: a rocket to colour, a rocket to cut out and stand up, and rockets beside a person and a building at one scale, on A4 or US Letter, in English and Japanese. Print them or save a PDF."],
   "embed-page.html": ["Uchusen Rockets 宇宙船: embed", "Choose a rocket and copy the code that puts it on your own page. The same choices open the plain embed frame."],
+  "builder.html": ["Uchusen Rockets 宇宙船: code builder", "Choose a rocket, its look and its parts, then copy the code to put it on your own page."],
 } as const;
 /** What each page is, in both languages, for the page frame's header line (and its title and description in the reader's language). The English is the page's title and description above. */
 interface PageName { en: string; ja: string; jaDescription: string }
@@ -59,8 +64,8 @@ const WHAT: Record<string, PageName> = {
   "builder.html": { en: "code builder", ja: "コードを作る", jaDescription: "ロケット、見た目、見せる部品を選び、そのとおりの絵を自分のページに置くコードをコピーします。" },
 };
 
-const CODE_PANEL = `<section aria-label="The code">
-        <h2>The code</h2>
+const CODE_PANEL = `<section data-say-label="code">
+        <h2 data-say="code">The code</h2>
         <kazoku-embed-panel id="embed-panel" data-testid="embed-panel" aspect="1.3333" docs-href="docs/"></kazoku-embed-panel>
       </section>`;
 
@@ -71,35 +76,58 @@ export function frame(html: string, file: string, description: string, what = WH
     en: { name: "Uchusen Rockets 宇宙船", what: what.en, description },
     ja: { name: "宇宙船 Uchusen Rockets", what: what.ja, description: what.jaDescription },
   };
-  const credits = pageCreditsHtml({ en: (WORDS.en as Record<string, string>).creditLine!, ja: (WORDS.ja as Record<string, string>).creditLine! }, { href: NOTICE });
+  // The footer has the credits, so a page with the footer does not say them twice.
+  const credits = html.includes("<!--family:footer-->") ? "" : pageCreditsHtml({ en: said.en.creditLine!, ja: said.ja.creditLine! }, { href: NOTICE });
   return html.replace("<!--code-panel-->", CODE_PANEL).replace("<!--frame:header-->", pageHeaderHtml(texts, { meta: true, sheets: "kids.html" })).replace("<!--frame:credits-->", credits);
 }
 
-const PAGES = [
-  ["index.html", "pageRockets"],
-  ["compare.html", "pageCompare"],
-  ["journey.html", "pageJourney"],
-  ["replay.html", "pageReplay"],
-  ["fleet-db.html", "pageFleet"],
-  ["yard.html", "pageYard"],
-  ["builder.html", "pageBuilder"],
-  ["docs/index.html", "pageDocs"],
-  ["embed-page.html", "pageEmbed"],
-] as const;
+/** The front page's links, and those of every other page. */
+const LINKS = [{ href: "docs/index.html", say: "pageDocs" }];
+const BACK = [{ href: "./", say: "pageRockets" }, { href: "./#explore", say: "pageExplore" }, ...LINKS];
 
-/** The English a page shows before the language script runs. The script replaces it. */
-function said(key: string): string {
-  const table = WORDS.en as Record<string, string>;
-  return table[key] ?? (key === "help" ? "Help" : "");
-}
+/** The Explore tab: every page of the site by kind, each with a picture of itself (demo/cards, made by scripts/page-cards.ts), its name and a line. The SPX ships' own pages join their kind from demo/showcase. */
+type Card = readonly [file: string, en: string, ja: string, line: string, lineJa: string];
+const EXPLORE: readonly { en: string; ja: string; ships?: true; pages: readonly Card[] }[] = [
+  { en: "Fly", ja: "飛ばす", pages: [
+    ["journey", "Journey to a planet", "惑星への旅", "Leave the Earth for the Moon or a planet, in a real rocket or an SPX ship", "本物のロケットや SPX の船で、地球から月や惑星へ飛びます"],
+    ["replay", "Watch a real flight", "実際の飛行を見る", "Real Starship flights, from launch to landing", "実際のスターシップの飛行を、打ち上げから着陸まで見られます"],
+    ["launch", "Launch it yourself", "自分で打ち上げる", "Take a Falcon 9 from its pad to orbit by hand", "ファルコン9を、発射台から軌道まで自分で操縦します"],
+    ["land", "Land it yourself", "自分で着陸させる", "A Falcon 9, a Starship or Apollo 11's lunar module", "ファルコン9、スターシップ、アポロ11号の月着陸船を着陸させます"],
+    ["mission", "Fly a whole mission", "ミッション全体に挑戦する", "Land the first stage and take the second to orbit", "第1段を着陸させ、第2段を軌道に乗せます"],
+    ["short", "Short missions", "短いミッション", "Twelve short parts of real flights, one goal each", "実際の飛行の短い場面が12あり、目標はひとつずつです"],
+  ] },
+  { en: "Compare and print", ja: "くらべる・印刷する", pages: [
+    ["compare", "Compare craft", "機体をくらべる", "Any craft side by side at true size, in 3D", "好きな機体を本当の大きさで横に並べて、3D でくらべます"],
+    ["poster", "Rockets of the World", "世界のロケット", "Every craft at one scale, to zoom or print", "すべての機体を同じ縮尺で並べたポスターです。拡大も印刷もできます"],
+    ["kids", "Sheets for children", "子ども向けのシート", "Rockets to colour, cut out and compare", "ロケットを塗ったり、切り抜いたり、大きさをくらべたりできます"],
+    ["embed-page", "Put one on your page", "自分のページに置く", "Choose a rocket and copy the code", "ロケットを選んで、コードをコピーします"],
+  ] },
+  { en: "The SPX ships", ja: "SPX の船", ships: true, pages: [
+    ["yard", "The yard", "造船所", "Three bays, and the ships being built in them", "3つのベイと、そこで組み立てられる船を見られます"],
+    ["fleet-db", "Fleet record", "艦隊の記録", "Each ship, section by section", "船を1隻ずつ、区画ごとに見られます"],
+    ["fleet-compare", "Three ships at one scale", "3隻を同じ縮尺で", "The explorer, the command ship and the transport", "探査船、指揮船、大型輸送船を並べます"],
+    ["inspect", "Drones on inspection", "ドローンの点検", "Up to a hundred drones look over a finished ship", "最大100機のドローンが、完成した船を見てまわります"],
+    ["swarm", "Drone swarm", "ドローンの群れ", "How the drones fly round a ship being built", "組み立て中の船のまわりを、ドローンが飛ぶ様子です"],
+    ["beam", "Tractor beam", "トラクタービーム", "The light between a drone and the part it carries", "ドローンと、運んでいる部品をつなぐ光です"],
+  ] },
+];
 
-/** One row of links to every demo page, the open one marked, with Help beside them. */
-export function pageBar(file: string): string {
-  const links = PAGES.map(([href, say]) => `<a href="${href}" data-say="${say}"${href === file ? ` aria-current="page"` : ""}>${said(say)}</a>`).join("");
-  const help = `<button type="button" class="fam-button" data-help-switch aria-pressed="false" data-say="help" data-say-title="helpTip">${said("help")}</button>`;
-  const wide = WIDE_PAGES.includes(file) ? WIDE_TOGGLE : "";
-  return `<nav class="page-links" data-testid="page-links" aria-label="Pages">${links}${help}${wide}</nav>`;
-}
+const both = (en: string, ja: string): string => ` data-text-en="${escapeMarkup(en)}" data-text-ja="${escapeMarkup(ja)}">${escapeMarkup(en)}`;
+
+const card = ([file, en, ja, line, lineJa]: Card): string =>
+  `<li><a href="${file}.html"><img src="cards/${file}.webp" alt="" width="480" height="300" loading="lazy" decoding="async"><b${both(en, ja)}</b><span${both(line, lineJa)}</span></a></li>`;
+
+const SHOWCASES = new URL("../demo/showcase/", import.meta.url);
+
+/** The SPX ships' own pages: the file each is written to, and what is on it. */
+export const showcasePages = (): [file: string, page: ShowcasePage][] =>
+  readdirSync(SHOWCASES).filter((name) => /^[a-z][a-z0-9-]*\.json$/.test(name)).map((name) => [name === "hanabusa.json" ? "showcase.html" : `showcase-${name.slice(0, -5)}.html`, JSON.parse(readFileSync(new URL(name, SHOWCASES), "utf8")) as ShowcasePage]);
+
+const explore = (): string =>
+  EXPLORE.map(({ en, ja, ships, pages }) => {
+    const own = ships ? showcasePages().map(([file, { name, japanese, role }]): Card => [file.slice(0, -5), name, japanese, role.en, role.ja]) : [];
+    return `<section class="page-cards"><h2${both(en, ja)}</h2><ul>${[...own, ...pages].map(card).join("")}</ul></section>`;
+  }).join("\n");
 
 /** The pages with a side panel, which get the Wide toggle at the end of the page bar. The choice is kept in the address and on the device. */
 const WIDE_PAGES: readonly string[] = ["index.html", "fleet-db.html", "yard.html", "journey.html", "replay.html", "land.html", "launch.html", "mission.html", "short.html", "builder.html", "embed-page.html"];
@@ -109,7 +137,13 @@ const WIDE_TOGGLE = `<kazoku-wide-toggle address storage="johnmorrisdotca.wide" 
 export function renderIndex(file: keyof typeof TITLES = "index.html"): string {
   const html = readFileSync(new URL(`../demo/${file}`, import.meta.url), "utf8");
   const [title, description] = TITLES[file];
-  return renderPage(html, file, title, description);
+  const page = renderPage(html, file, title, description);
+  if (file !== "index.html") return page;
+  return withFamilyTabs(page.replace("<!--explore-->", explore), {
+    id,
+    own: [{ id: "rockets", en: said.en.pageRockets!, ja: said.ja.pageRockets! }, { id: "explore", en: said.en.pageExplore!, ja: said.ja.pageExplore! }],
+    cards,
+  });
 }
 
 export interface ShowcasePage {
@@ -156,12 +190,13 @@ export function renderShowcase(file: string, page: ShowcasePage): string {
 }
 
 function renderPage(html: string, file: string, title: string, description: string, what = WHAT[file], words = WORDS): string {
-  // The page links and the frame's header line share one row, so on a desk the line takes no height of its own and the choices stay on the first screen; a narrower screen wraps it under them.
-  const rowed = html.replace("<!--family:header--><!--frame:header-->", '<!--family:header-->\n      <div class="page-row"><!--page-bar--><!--frame:header--></div>');
+  // The frame's line and the Wide toggle share one row, so the choices stay on the first screen.
+  const wide = WIDE_PAGES.includes(file) ? WIDE_TOGGLE : "";
+  const rowed = html.replace("<!--family:header--><!--frame:header-->", `<!--family:header-->
+      <div class="page-row"><!--frame:header-->${wide}</div>`).replace("<!--wide-->", wide);
   return frame(rowed, file, description, what)
     .replace("<!--family:head-->", `${familyHead({ id, title, description })}\n    <link rel="icon" href="icon.png" />`)
-    .replace("<!--family:header-->", familyHeader({ id, links: [{ href: "index.html", say: "pageMap" }], current: file }))
-    .replace("<!--page-bar-->", pageBar(file))
+    .replace("<!--family:header-->", familyHeader({ id, links: file === "index.html" ? LINKS : BACK }))
     .replace("<!--family:unreviewed-->", familyUnreviewed({ id }))
     .replace("<!--family:footer-->", footer())
     .replace(

@@ -13,7 +13,7 @@ const noWebGL = () => {
 
 /** The first maker or rocket whose top is at or below the window. */
 const belowFold = (page: import("@playwright/test").Page) => page.evaluate(() => {
-  const chips = [...document.querySelectorAll<HTMLElement>("#makers .chip, #rockets .chip")];
+  const chips = [...document.querySelectorAll<HTMLElement>("#makers .chip, #rocket-choices .chip")];
   return chips.find((chip) => chip.getBoundingClientRect().top >= innerHeight)?.dataset.testid ?? null;
 });
 

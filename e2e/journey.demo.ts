@@ -549,19 +549,26 @@ test("a trip that cannot start says why on the stage and on Play, and can leave 
   await expect(page.getByTestId("play")).toBeEnabled();
 });
 
-test("the page bar links every page on one row and marks this page", async ({ page }) => {
+test("the header links to Explore on one row, names the journey and offers Help", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, URL);
-  const bar = page.getByTestId("page-links");
-  for (const name of ["Rockets", "Compare", "Journey", "Fleet", "Yard", "Builder", "Docs", "Embed"]) {
-    await expect(bar.getByRole("link", { name })).toBeVisible();
-  }
-  await expect(bar.getByRole("button", { name: "Help" })).toBeVisible();
-  await expect(bar.getByRole("link", { name: "Journey" })).toHaveAttribute("aria-current", "page");
-  await expect(bar.getByRole("link", { name: "Compare" })).toHaveAttribute("href", "compare.html");
-  const tops = await bar.locator("a, button").evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
+  const bar = page.locator("header nav");
+  const links = bar.locator(":scope > a");
+  await expect(links).toHaveText(["Rockets", "Explore", "Docs"]);
+  await expect(page.locator('kazoku-page-header [part="line"]')).toContainText("journey mode");
+  const tops = await bar.locator(":scope > a, :scope > kazoku-menu").evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
   expect(new Set(tops).size, tops.join(",")).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await bar.locator("kazoku-menu .opener").click();
+  await expect(bar.getByRole("button", { name: "Help" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await bar.locator('a[href="./#explore"]').first().click();
+  await expect(page.locator("#tab-explore")).toHaveAttribute("aria-selected", "true");
+  for (const file of ["compare", "journey", "fleet-db", "yard", "embed-page"]) {
+    await expect(page.locator(`#explore a[href="${file}.html"]`)).toBeVisible();
+  }
+  await page.locator("#tab-rockets").click();
+  await expect(page.getByTestId("more-builder")).toBeVisible();
 });
 
 test("a fast trip shows a hotter microwave sky ahead", async ({ page }) => {

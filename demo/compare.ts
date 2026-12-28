@@ -254,7 +254,7 @@ function renderCraft() {
     group.append(frame);
     const label = document.createElement("button");
     label.type = "button";
-    label.className = "chip";
+    label.className = "chip fam-chip";
     label.textContent = `${index + 1}. ${name}`;
     label.hidden = !state.chipNames;
     label.setAttribute("aria-pressed", String(index === state.editing));

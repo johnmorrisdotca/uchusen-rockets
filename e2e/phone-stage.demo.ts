@@ -42,8 +42,8 @@ const pinch = (stage: Locator) => stage.evaluate((node) => {
 test("a tap or a pinch on a stage does not zoom the page, and the line-up bar sits on the stage", async ({ page }) => {
   test.setTimeout(300_000);
   await page.goto(`${BASE}index.html`, { waitUntil: "load" });
-  const listed = await page.locator('[data-testid="page-links"] a').evaluateAll((nodes) => nodes.map((node) => (node as HTMLAnchorElement).getAttribute("href") ?? "").filter((href) => href !== ""));
-  const pending = [...listed];
+  const listed = await page.locator("#explore .page-cards a, header nav > a").evaluateAll((nodes) => nodes.map((node) => (node as HTMLAnchorElement).getAttribute("href") ?? "").filter((href) => href !== ""));
+  const pending = ["index.html", "builder.html", ...listed];
   const seen = new Set<string>();
   while (pending.length > 0) {
     const href = pending.shift();

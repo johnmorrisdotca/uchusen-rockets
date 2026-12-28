@@ -20,10 +20,6 @@ body.demo { --ground: var(--page); --raised: var(--surface); --card: var(--surfa
 body:not(.demo) { margin: 0; background: radial-gradient(1200px 700px at 30% -10%, #16263f 0%, transparent 70%), var(--ground); color: var(--ink); line-height: 1.5; }
 a { color: var(--accent); }
 body.demo main > header a:not([aria-current="page"]), body.demo footer a { color: inherit; }
-body:not(.demo) .top { max-width: 1240px; margin: 0 auto; padding: 2rem 1rem 0.5rem; }
-body:not(.demo) h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.6rem); font-weight: 650; letter-spacing: -0.01em; }
-.jp { color: var(--muted); font-weight: 400; font-size: 0.7em; margin-left: 0.3em; }
-body:not(.demo) .lede { margin: 0.4rem 0 0; color: var(--muted); max-width: 62ch; }
 main { max-width: 1240px; margin: 0 auto; padding: 0 1rem 3rem; }
 section { margin-top: 2.5rem; }
 section > h2 { font-size: 1.35rem; margin: 0 0 0.4rem; font-weight: 600; }
@@ -67,7 +63,6 @@ body:not(.embed) uchusen-rocket[data-panel] { display: flex; flex-direction: col
 .hint { margin: 0.3rem 0.5rem 0.2rem; color: var(--muted); font-size: 0.82rem; text-align: center; }
 .panel { display: flex; flex-direction: column; gap: 0.9rem; }
 .panel-tabs { margin: 0; }
-.panel-tabs .chip[aria-selected="true"] { background: #1c3556; border-color: var(--accent); color: #fff; }
 .panel-group { display: flex; flex-direction: column; gap: 0.9rem; }
 .panel-group[hidden] { display: none; }
 .field h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 0.35rem; font-weight: 600; }
@@ -77,10 +72,8 @@ body:not(.embed) uchusen-rocket[data-panel] { display: flex; flex-direction: col
 .swap-name { font-size: 0.82rem; color: var(--muted); }
 .swap-mount[data-picked="on"] .swap-name { color: var(--ink); font-weight: 700; }
 .docked-port { align-self: center; min-width: 9rem; color: var(--muted); font-size: 0.85rem; }
-.chip { min-height: 44px; padding: 0.35rem 0.8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: inherit; font-size: 0.92rem; cursor: pointer; }
-.chip[aria-pressed="true"], .chip[data-on] { background: #1c3556; border-color: var(--accent); color: #fff; }
-.chip:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (hover: hover) { .chip:hover { border-color: var(--accent); } }
+.chip { min-height: 44px; padding: 0.35rem 0.8rem; font-weight: 500; font-size: 0.92rem; }
+select:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .field-pair { display: flex; flex-wrap: wrap; gap: 0.9rem 1.5rem; }
 .field-pair > p { flex-basis: 100%; margin: 0; }
 .swap-leave:not(:has(> :not([hidden]))) { display: none; }
@@ -142,23 +135,14 @@ body.embed .embed-open { flex: none; margin: 0.55rem 0.75rem; font-size: 0.9rem;
 body.embed .embed-open a { color: var(--ink, #e4ebf5); }
 uchusen-flight { --uchusen-accent: var(--accent); }
 .more-tabs { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
-.more-tabs .chip[aria-selected="true"] { background: #1c3556; border-color: var(--accent); color: #fff; }
 .more-tabs ~ section { margin-top: 1.2rem; }
 .foot { max-width: 1240px; margin: 0 auto; padding: 1rem 1rem 3rem; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); }
 .legal { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
 .legal p { margin: 0; max-width: 90ch; }
 /* At a desk the view is limited by the window's height, so the choices have the width, and a mouse needs no finger's room: the choices stay on one screen. */
 @media (min-width: 1100px) {
-  body:not(.demo) .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.2rem; padding-top: 0.6rem; padding-bottom: 0.2rem; }
-  body:not(.demo) h1 { font-size: 1.6rem; }
-  body:not(.demo) .lede { flex: 1 1 24rem; margin: 0; font-size: 0.85rem; max-width: none; }
-  /* the family's header on one row, so the choices stay on one screen */
-  body.demo main > header { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
-  body.demo main > header .intro p { display: none; }
-  body.demo main > header .intro { min-height: 0; }
   body.demo main { padding-top: 8px; }
   body.demo:not(.compare):not(.journey):not(.swarm):not(.poster):not(.beam) main { max-width: none; }
-  body.demo main > header { margin-bottom: 6px; }
   body.demo:not(.code-builder) .hint { display: none; }
   html:not([data-wide="on"]) .stage-row { grid-template-columns: minmax(0, 1fr) minmax(0, 40rem); margin-top: 0.4rem; }
   html:not([data-wide="on"]) body.demo:not(.compare):not(.journey):not(.swarm):not(.poster):not(.beam):not(.code-builder) .stage-row { grid-template-columns: minmax(0, 1fr) minmax(0, 44rem); }
@@ -232,24 +216,10 @@ uchusen-flight { --uchusen-accent: var(--accent); }
 }
 a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 
-/* The builder has its own title, and the same theme switch as the other pages. Its caption stays; a desk hides the other pages' hint. */
-body.code-builder > header.top { max-width: 1240px; margin: 0 auto; padding: 1.25rem 1rem 0.25rem; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
-body.code-builder > header.top h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.6rem); font-weight: 650; letter-spacing: -0.01em; }
-body.code-builder > header.top .lede { margin: 0.4rem 0 0; max-width: 62ch; }
-body.code-builder > .page-links { box-sizing: border-box; max-width: 1240px; margin-right: auto; margin-left: auto; padding-right: 1rem; padding-left: 1rem; }
-
-/* One row of page links under the family's header. Help in this row is the only Help switch. */
-.page-links { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 6px; margin: 0 0 4px; overflow-x: auto; }
-.page-row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; margin: 0 0 4px; }
-.page-row > .page-links { flex: 1 1 auto; min-width: 0; margin: 0; }
+.code-builder .panel, .code-builder .field-pair { row-gap: 12px; }
+.page-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; margin: 0 0 4px; }
+.page-row > kazoku-wide-toggle { margin-left: auto; flex: none; }
 .page-row > kazoku-page-header { flex: 0 1 auto; }
-.page-links a, .page-links button { text-decoration: none; color: inherit; border: 1px solid transparent; border-radius: 999px; padding: 0 12px; min-height: 44px; display: inline-flex; align-items: center; font-size: 0.82rem; font-weight: 600; white-space: nowrap; background: transparent; }
-.page-links a:hover, .page-links a:focus { border-color: transparent; }
-.page-links a[aria-current="page"] { background: var(--ink, #e4ebf5); color: var(--page, #070c17); border-color: var(--ink, #e4ebf5); }
-body.demo main > header [data-help-switch] { display: none; }
-@media (min-width: 1440px) { .page-links { overflow: visible; } }
-/* The links and the page's title share one row at a desk. */
-@media (min-width: 1440px) { .page-row > .page-links { gap: 2px; } .page-row > .page-links a, .page-row > .page-links button { padding: 0 8px; } }
 
 /* The ship picker. Browser is three columns. Card stacks the same parts. The window is the Card frame. */
 .picker-host { position: relative; }
@@ -284,7 +254,6 @@ body.demo main > header [data-help-switch] { display: none; }
 .pk-empty { margin: 0; }
 
 /* Wide: the kazoku-ui wide-layout rule (wideCss) for this demo's own stage and panel classes. The view takes the whole width, 16:9 and no taller than 80vh, and the panel moves below it as a row of boxes. A phone is one column already and the toggle hides itself. */
-.page-links kazoku-wide-toggle { margin-left: auto; flex: none; }
 @media (min-width: 641px) {
   html[data-wide="on"] main { max-width: none; }
   html[data-wide="on"] .stage-row, html[data-wide="on"] .yard-page { grid-template-columns: minmax(0, 1fr); }
@@ -306,3 +275,11 @@ uchusen-rocket#hero::part(flag) { top: auto; bottom: 0.5rem; }
 .earth-back:has(chikyu-earth-realistic):not([hidden]) ~ .air-line { display: block; }
 .earth-back:has(chikyu-earth-realistic):not([hidden]) ~ uchusen-rocket#hero::part(flag) { bottom: 2.1rem; }
 @media (max-width: 480px) { .earth-back:has(chikyu-earth-realistic):not([hidden]) ~ uchusen-rocket#hero::part(flag) { bottom: 2.9rem; } }
+
+/* The Explore tab: a card for every page. */
+.page-cards ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; list-style: none; margin: 12px 0 0; padding: 0; }
+.page-cards a { display: grid; gap: 2px; align-content: start; height: 100%; overflow: hidden; padding-bottom: 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); color: inherit; text-decoration: none; }
+.page-cards a:hover { border-color: var(--ink); }
+.page-cards img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; margin-bottom: 8px; background: #070c17; }
+.page-cards :is(b, span) { padding: 0 14px; }
+.page-cards span { color: var(--muted); font-size: 0.85rem; }

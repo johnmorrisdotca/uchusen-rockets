@@ -1,5 +1,5 @@
 // The credits and the page frame: every page of the demo says what it is, has a way home, and shows where its models and pictures come from with a link to every credit, without opening a menu
-// (kazoku-ui's <kazoku-page-header> and <kazoku-page-credits>). The bare frame made for an iframe has the small credit line in a corner.
+// The shared footer carries the full credits. The standalone builder uses the page frame. The bare frame made for an iframe has the small credit line in a corner.
 // On a phone the credits must not run off the side of the page or sit on top of anything else.
 import { expect, type Locator } from "@playwright/test";
 import { test } from "./base.ts";
@@ -35,19 +35,27 @@ async function insideAndClear(credit: Locator, others: Locator): Promise<void> {
 for (const lang of ["en", "ja"] as const) {
   for (const path of PAGES) {
     test(`${path || "the home page"} in ${lang} says what it is, links home, and shows its credits`, async ({ page }) => {
-      test.skip(lang === "ja" && path === "builder.html", "the code builder is in English only");
       await page.goto(`${BASE}${path}${path.includes("?") ? "&" : "?"}lang=${lang}`, { waitUntil: "domcontentloaded" });
       const header = page.locator("kazoku-page-header");
-      await expect(header.locator('[part="line"]')).toContainText(lang === "ja" ? "宇宙船 Uchusen Rockets" : "Uchusen Rockets 宇宙船");
-      await expect(header.locator('[part="link"]').first()).toHaveAttribute("href", "index.html");
-      const credits = page.locator("kazoku-page-credits");
-      await expect(credits.locator('[part="text"]')).toContainText(lang === "ja" ? "制作者" : "credited to their makers");
-      const all = credits.locator('[part="link"]');
+      if (path) {
+        await expect(header.locator('[part="line"]')).toContainText(lang === "ja" ? "宇宙船 Uchusen Rockets" : "Uchusen Rockets 宇宙船");
+        await expect(header.locator('[part="link"]').first()).toHaveAttribute("href", "index.html");
+      } else {
+        await expect(page.locator("header .intro h1")).toHaveText("Uchusen Rockets 宇宙船");
+        await expect(page.locator("header .slogan")).toBeVisible();
+        await expect(page.locator("header [data-say=pitch]")).toBeVisible();
+        await expect(page.locator("header .slogan")).toHaveText(lang === "ja" ? "回して、分解できるロケット。" : "Rockets you can turn and take apart.");
+        await expect(page.locator("header [data-say=pitch]")).toContainText(lang === "ja" ? "ロケット" : "rockets");
+        await expect(page.locator('footer a[aria-current="page"]')).toHaveAttribute("href", /uchusen-rockets\/$/);
+      }
+      const credits = page.locator('footer.fam-foot p[data-text-en^="Painted models"]');
+      await expect(credits).toContainText(lang === "ja" ? "制作者" : "credited to their makers");
+      const all = page.locator(`footer.fam-foot a[href="${NOTICE}"]`);
       await all.scrollIntoViewIfNeeded();
       await expect(all).toBeVisible();
       await expect(all).toHaveAttribute("href", NOTICE);
-      await expect(all).toHaveText(lang === "ja" ? "データと出典" : "Data and credits");
-      await insideAndClear(all, page.locator("footer a, footer code"));
+      await expect(all).toHaveText(lang === "ja" ? "データとクレジット" : "Data and credits");
+      await insideAndClear(all, page.locator(`footer a:not([href="${NOTICE}"]), footer code`));
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "the page does not run off the side").toBe(true);
     });
   }
@@ -65,11 +73,11 @@ for (const lang of ["en", "ja"] as const) {
 }
 
 
-// MODULES-1827: a quick double tap on a button zooms an iPhone's page unless the page asks for presses only; the page frame (kazoku-ui 0.54.5) sets `touch-action: manipulation` on the document.
+// A quick double tap on a button should register two presses without zooming the page.
 for (const path of PAGES) {
   test(`${path || "the home page"} asks for presses, not zooms, on a double tap`, async ({ page }) => {
     await page.goto(`${BASE}${path}`);
-    await expect(page.locator("kazoku-page-credits, kazoku-page-header").first()).toBeVisible();
+    await expect(page.locator(path ? "kazoku-page-header" : "header .intro h1")).toBeVisible();
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe("manipulation");
   });
 }

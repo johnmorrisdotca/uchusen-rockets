@@ -27,7 +27,7 @@ for (const shape of SHAPES) {
     test.skip(test.info().project.name !== "chromium-desk", "A desk; the phone has its own test");
     await page.goto(`${BASE}${shape.page}`);
     await foldPicker(page);
-    const toggle = page.getByTestId("wide");
+    const toggle = page.getByTestId("wide").getByRole("button");
     await expect(toggle).toBeVisible();
 
     const view = await box(page, shape.view);
@@ -64,10 +64,10 @@ test("an address with wide=on opens Wide, and the choice follows to another page
   test.skip(test.info().project.name !== "chromium-desk", "A desk");
   await page.goto(`${BASE}index.html?wide=on&picker=off`);
   await expect.poll(() => dataWide(page)).toBe("on");
-  await expect(page.getByTestId("wide")).toContainText(/Normal/);
+  await expect(page.getByTestId("wide").getByRole("button")).toContainText(/Normal/);
   await page.goto(`${BASE}index.html?picker=off`);
   await expect.poll(() => dataWide(page)).toBeNull();
-  await page.getByTestId("wide").click();
+  await page.getByTestId("wide").getByRole("button").click();
   await expect.poll(() => dataWide(page)).toBe("on");
   await page.goto(`${BASE}yard.html`);
   await expect.poll(() => dataWide(page)).toBe("on");
@@ -80,7 +80,7 @@ test("Wide draws the rocket again at the new size", async ({ page }) => {
   await page.goto(`${BASE}index.html?picker=off`);
   const hero = page.getByTestId("hero");
   const before = await hero.evaluate((node) => node.getBoundingClientRect().height);
-  await page.getByTestId("wide").click();
+  await page.getByTestId("wide").getByRole("button").click();
   await expect.poll(() => hero.evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(before + 50);
   const side = await hero.evaluate((node) => {
     const canvas = node.shadowRoot?.querySelector("canvas");
@@ -98,6 +98,7 @@ test("on a phone the toggle is hidden and Wide changes nothing: one column, no s
   for (const shape of SHAPES) {
     await page.goto(`${BASE}${shape.page}?wide=on&picker=off`);
     await expect(page.getByTestId("wide")).toBeHidden();
+    await expect(page.getByTestId("wide").getByRole("button")).toBeHidden();
     const view = await box(page, shape.view);
     const panel = await box(page, shape.panel);
     expect(panel.top, `${shape.page}: the panel is below the view`).toBeGreaterThanOrEqual(view.bottom - 1);

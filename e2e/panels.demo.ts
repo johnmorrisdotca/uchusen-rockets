@@ -10,7 +10,10 @@ test("one group shows at a time, and the tab is kept in the address", async ({ p
   await expect(page.locator('[data-testid="rocket-fleet-ship-01"]')).toBeVisible();
   await expect(page.locator('[data-testid="variant-hanabusa"]')).toBeVisible();
   await expect(page.locator('[data-testid="panel-look"]')).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('[data-testid="panel-look"]')).toHaveCSS("background-color", "rgb(28, 53, 86)");
+  const look = page.getByTestId("panel-look");
+  await expect(look).toHaveAttribute("data-lit", "true");
+  const selected = await look.evaluate((node) => getComputedStyle(node).backgroundColor);
+  await expect(page.getByTestId("panel-background")).not.toHaveCSS("background-color", selected);
   await expect(page.locator('[data-testid="look-line"]')).toBeVisible();
   await expect(page.locator('[data-testid="background-none"]')).toBeHidden();
   await expect(page.locator('[data-testid="panel-lights"]')).toBeVisible();
@@ -32,8 +35,10 @@ test("one group shows at a time, and the tab is kept in the address", async ({ p
   await expect.poll(() => new globalThis.URL(page.url()).searchParams.get("panel")).toBe("background");
   await page.reload();
   await expect(page.locator('[data-testid="panel-background"]')).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('[data-testid="panel-background"]')).toHaveCSS("background-color", "rgb(28, 53, 86)");
-  await expect(page.locator('[data-testid="panel-look"]')).not.toHaveCSS("background-color", "rgb(28, 53, 86)");
+  await expect(page.getByTestId("panel-background")).toHaveAttribute("data-lit", "true");
+  await expect(page.getByTestId("panel-background")).toHaveCSS("background-color", selected);
+  await expect(look).toHaveAttribute("data-lit", "false");
+  await expect(look).not.toHaveCSS("background-color", selected);
   await expect(page.locator('[data-testid="background-earth"]')).toBeVisible();
 
   await page.locator('[data-testid="panel-look"]').click();
