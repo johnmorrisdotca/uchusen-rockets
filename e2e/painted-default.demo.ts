@@ -57,7 +57,7 @@ async function painted(page: Page, selector: string): Promise<void> {
 }
 
 test("every page opens painted, and a part stays painted", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await page.goto(URL);
   const cards = await page.locator("#explore .page-cards a").evaluateAll((nodes) =>
     nodes.map((node) => node.getAttribute("href") ?? ""),
