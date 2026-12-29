@@ -114,8 +114,9 @@ async function shots() {
   await page.locator('[data-testid="lineup"]').scrollIntoViewIfNeeded();
   await page.locator('[data-testid="lineup"] g[data-compare="tower"]').waitFor();
   await page.waitForTimeout(300);
-  await page.locator("#compare-view").screenshot({ path: join(out, "compare.jpg"), type: "jpeg", quality: 84 });
+  await page.locator('[data-testid="lineup"]').screenshot({ path: join(out, "compare.jpg"), type: "jpeg", quality: 84 });
   // every rocket at one scale
+  await page.addStyleTag({ content: ".lineup-top { display: block }" });
   for (const key of ["starship:v1-flight1", "starship:v1", "starship:v2", "starship:v4", "falcon-9:block-5", "falcon-9:block-5-dragon-2", "falcon-heavy:falcon-heavy", "grasshopper:grasshopper", "dragon:dragon-2"]) await press(page, `compare-${key}`);
   await page.waitForTimeout(300);
   await page.locator('[data-testid="lineup"]').screenshot({ path: join(out, "family.jpg"), type: "jpeg", quality: 84 });
