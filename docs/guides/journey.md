@@ -7,6 +7,14 @@ description: Fly a real rocket or an SPX fleet ship from the Earth to the Moon o
 
 Journey mode plans a trip between two places in the solar system and plays it. The demo page is `journey.html`. The calculations are in this package's `journey` entry, with no DOM and no dependencies, so you can use it on a server, in a test or in your own page.
 
+## Plan a flight
+
+Choose **Plan a flight** to pause on the map. Pick a date in UTC and choose a departure from the dates offered. For a rocket leaving Earth, choose Direct or select the planets to pass on the way to your destination. The page tries the next 18 launch windows for the first planet. If it finds no route, change the date or the planets.
+
+The craft coasts between planets on ellipses in the plane of the orbits. At each pass it turns without a burn. Its speed relative to the planet stays the same. The map shows how much its speed relative to the Sun changes. The closest distance is an estimate of at least five planet radii. The trip figures give the flight time and the fuel for braking where the craft's data allows it. Press **Play** to follow the selected route.
+
+**Real** uses the planets' positions on each date. You may see no other planet close by. **Demo** lines up the other planets along the route and shortens their distances for viewing. It only changes the view. The address keeps your choice.
+
 ## Two kinds of craft
 
 A **ballistic** craft is a real rocket. It flies a Hohmann transfer: a burn from a parking orbit, a long coast along half an ellipse, and a braking burn at the destination. It can only leave on certain dates, the launch windows, which the page calculates from the planets' real positions.
