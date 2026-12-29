@@ -470,6 +470,7 @@ test("a ship that burns all the way can be asked for 1 g, and a rocket is not of
   await open(page, page.url());
   await expect(page.getByTestId("pull-1")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-kind-rocket").click();
   await page.getByTestId("pick-falcon-heavy").click();
   await expect(page.getByTestId("pull-field")).toBeHidden();
   await expect(page.getByTestId("pull-longer")).toBeHidden();

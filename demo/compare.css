@@ -45,6 +45,9 @@ body.compare main { max-width: 1560px; }
 #cw-table { border-collapse: collapse; min-width: 30rem; font-size: 0.9rem; }
 #cw-table th, #cw-table td { border-bottom: 1px solid var(--line); padding: 0.4rem 0.8rem 0.4rem 0; text-align: left; font-variant-numeric: tabular-nums; vertical-align: top; }
 #cw-table thead th { color: var(--muted); font-weight: 500; }
+@media (min-width: 821px) {
+  .cw .table-wrap { height: 8rem; overflow: auto; }
+}
 @media (hover: none), (pointer: coarse) {
   .cw-pic .cw-magnify { opacity: 1; }
 }

@@ -110,12 +110,11 @@ const others = (askedWith === null ? "saturn-v:saturn-v" : askedWith).split(",")
 const askedForm = (address.get("form") ?? "").split(",");
 const lines = new Set(asked.get("line")?.split(","));
 let budget = drawingBudget([], 8192, 0);
-const room = () => Math.min(MOST, budget.limit);
 const state = {
-  craft: asked.get("craft") === "0" ? [] : [first, ...others].slice(0, room()).map((craft, index) => ({ ...craft, line: lines.has(String(index)), form: askedForm[index] === "space" ? "space" as const : "stack" as const })),
+  craft: asked.get("craft") === "0" ? [] : [first, ...others].slice(0, Math.min(MOST, budget.limit)).map((craft, index) => ({ ...craft, line: lines.has(String(index)), form: askedForm[index] === "space" ? "space" as const : "stack" as const })),
   editing: 0,
   asking: null as number | null,
-  refused: "",
+  refused: false,
   chipNames: true,
   glass: null as number | null,
   look: ((LOOK_NAMES as readonly string[]).includes(address.get("look") ?? "") ? address.get("look") : PAGE_LOOK) as LookName,
@@ -126,6 +125,8 @@ const state = {
 };
 // one craft on a phone
 const phone = matchMedia("(max-width: 820px)");
+const room = () => Math.min(MOST, phone.matches ? budget.memory : Math.max(state.craft.length, budget.limit));
+const additions = new Set<Craft>();
 const shown = (): Craft[] => (phone.matches ? state.craft.slice(state.editing, state.editing + 1) : state.craft);
 const variantFor = (craft: Craft) => variantOf(craft.rocket, craft.variant) as Variant;
 
@@ -292,12 +293,13 @@ function renderCraft() {
   tools.replaceChildren(...extras);
   const note = byId("cw-budget");
   note.hidden = !state.refused;
-  note.textContent = state.refused;
-  if (state.refused && budget.heaviest >= 0 && state.look !== "line") {
+  const full = state.craft.length >= budget.memory;
+  note.textContent = state.refused ? say(full ? "cmpMemory" : "cmpBudget", { limit }) : "";
+  if (state.refused && !full && !phone.matches && budget.heaviest >= 0 && state.look !== "line") {
     const heavy = state.craft[budget.heaviest];
     if (heavy) note.append(chip(say("cmpLighten", { name: shortName(heavy) }), "cw-lighten", () => {
       heavy.line = true;
-      state.refused = "";
+      state.refused = false;
       renderAll();
     }));
   }
@@ -532,10 +534,11 @@ function cancelRemove() {
 function confirmRemove() {
   const index = state.asking;
   if (index === null) return;
+  additions.delete(state.craft[index]);
   state.craft.splice(index, 1);
   state.editing = Math.max(0, Math.min(state.editing - Number(index < state.editing), state.craft.length - 1));
   state.glass = null;
-  state.refused = "";
+  state.refused = false;
   renderAll();
   hero.dispatchEvent(new CustomEvent("compare-remove", { detail: index }));
 }
@@ -575,17 +578,21 @@ function pickMoon(moon: string) {
 }
 
 function chooseFromPicker(choice: ShipChoice, toggle: boolean): void {
-  const at = state.craft.findIndex((craft) => craft.rocket === choice.rocket);
+  const at = toggle ? state.craft.findIndex((craft) => craft.rocket === choice.rocket) : state.editing;
   if (at >= 0 && toggle) return askRemove(at);
   if (at < 0 && state.craft.length >= room()) {
-    state.refused = say("cmpBudget", { limit: room() });
+    state.refused = true;
     renderCraft();
     byId("cw-budget").scrollIntoView({ block: "nearest" });
     return;
   }
-  state.refused = "";
+  state.refused = false;
   if (at >= 0) state.craft[at].variant = choice.variant;
-  else state.craft.push({ ...choice, line: false, form: "stack" });
+  else {
+    const craft = { ...choice, line: false, form: "stack" as const };
+    state.craft.push(craft);
+    if (!phone.matches) additions.add(craft);
+  }
   edit(at >= 0 ? at : state.craft.length - 1);
 }
 
@@ -612,24 +619,54 @@ hero.addEventListener("uchusen-draw", () => {
   if (timings.length > 7) timings.shift();
   const measured = timings.length < 5 ? 0 : [...timings].sort((a, b) => a - b)[Math.floor(timings.length / 2)];
   const before = room();
-  budget = drawingBudget(costs, Number(canvas.dataset.maxTexture), measured);
+  const textureSize = Number(canvas.dataset.maxTexture);
+  budget = drawingBudget(costs, textureSize, measured);
+  // Only a draw of the new list can tell us how much the added craft cost.
+  const count = state.craft.length;
+  while (budget.limit < state.craft.length && additions.has(state.craft[state.craft.length - 1])) {
+    state.craft.pop();
+    costs.pop();
+    budget = drawingBudget(costs, textureSize, measured);
+  }
+  additions.clear();
+  if (state.craft.length < count) {
+    state.editing = state.craft.length - 1;
+    state.glass = null;
+    state.refused = true;
+    renderAll();
+    for (let index = count - 1; index >= state.craft.length; index--) {
+      hero.dispatchEvent(new CustomEvent("compare-remove", { detail: index }));
+    }
+    return;
+  }
   if (before !== room() && state.asking === null) {
     renderCraft();
     shipPicker.refresh();
   }
 });
 
-mountCamera({
+const refreshCamera = mountCamera({
   hero,
   bar,
   address,
   say,
-  names: () => shown().map(shortName),
-  picture: (index) => craftPicture(shown()[index].rocket, shown()[index].variant),
-  editing: () => phone.matches ? 0 : state.editing,
+  names: () => state.craft.map(shortName),
+  picture: (index) => craftPicture(state.craft[index].rocket, state.craft[index].variant),
+  editing: () => state.editing,
+  phone: () => phone.matches,
+  show: (index) => {
+    if (index !== state.editing && state.craft[index]) {
+      state.editing = index;
+      renderAll();
+    }
+  },
   earth: () => { if (state.background !== "earth") pickBackground("earth"); },
 });
-phone.addEventListener("change", renderAll);
+phone.addEventListener("change", () => {
+  additions.clear();
+  renderAll();
+  refreshCamera();
+});
 document.addEventListener("kazoku-languagechange", () => queueMicrotask(renderAll));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && state.asking !== null) cancelRemove();

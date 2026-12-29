@@ -205,13 +205,26 @@ test("any craft on the main page can be taken to the wide one", async ({ page },
   await expect(page.locator('[data-testid="cw-craft-0"]')).toContainText("Saturn V");
 });
 
+test("a variant changes only the active copy of a craft", async ({ page }) => {
+  await page.goto(`${URL}?rocket=starship&variant=v2&with=starship:v3&picker=off`);
+  await page.getByTestId("cw-craft-1").locator(".cw-picture").click();
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-variant-v4").click();
+  expect(param(page, "variant")).toBe("v2");
+  expect(param(page, "with")).toBe("starship:v4");
+});
+
 test("six craft stay on the page at a desk's width", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desk", "A desk's width");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: 8 }));
-  await page.goto(`${URL}?spin=still`);
+  await page.goto(`${URL}?spin=still&look=line`);
   await foldPicker(page);
   const row = page.getByTestId("cw-craft");
+  await expect(row).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const initialPageHeight = await height();
   const initialHeight = (await row.boundingBox())!.height;
   await page.locator('[data-testid="cw-add"]').click();
   await page.locator('[data-testid="cw-add"]').click();
@@ -220,8 +233,10 @@ test("six craft stay on the page at a desk's width", async ({ page }, info) => {
   await page.getByTestId("pick-kind-rocket").click();
   await page.getByTestId("pick-sls").click();
   await expect(craftChips(page)).toHaveCount(6);
+  await page.getByTestId("picker-inline").click();
   await expect(page.locator('[data-testid="cw-count"]')).toContainText("6 of ");
   expect((await row.boundingBox())!.height).toBeLessThanOrEqual(initialHeight + 1);
+  expect(await height()).toBeLessThanOrEqual(initialPageHeight + 1);
   expect(param(page, "with")?.split(",")).toHaveLength(5);
   await expect(page.locator('[data-testid="cw-craft-0"] .craft-pic svg')).toHaveCount(1);
   const frame = await page.locator('[data-testid="cw-craft"]').evaluate((node) => {
@@ -299,8 +314,34 @@ test("past the device's budget, adding says why", async ({ page }, info) => {
   await page.getByTestId("pick-kind-rocket").click();
   await page.getByTestId("pick-family-nasa").click();
   await page.getByTestId("pick-sls").click();
-  await expect(page.locator('[data-testid="cw-budget"]')).toContainText("4");
+  await expect(page.getByTestId("cw-budget")).toContainText("4");
+  await expect(page.getByTestId("cw-budget")).toContainText("Remove one");
+  await expect(page.getByTestId("cw-lighten")).toHaveCount(0);
   await expect(craftChips(page)).toHaveCount(4);
+});
+
+test("the first draw can turn back an addition that costs too much", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "The drawing budget");
+  await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: 4 }));
+  await page.goto(`${URL}?spin=still&picker=off&look=painted`);
+  await reach3d(page);
+  const result = await hero(page).evaluate((node) => {
+    const canvas = node.shadowRoot!.querySelector("canvas")!;
+    canvas.dataset.maxTexture = "8192";
+    canvas.dataset.frameMs = "40";
+    canvas.dataset.craftCost = "550000:10,550000:10";
+    node.dispatchEvent(new Event("uchusen-draw"));
+    document.querySelector<HTMLButtonElement>('[data-testid="cw-add"]')!.click();
+    canvas.dataset.craftCost += ",550000:10";
+    node.dispatchEvent(new Event("uchusen-draw"));
+    return {
+      count: document.querySelector('[data-testid="cw-count"]')?.textContent,
+      lighten: !!document.querySelector('[data-testid="cw-lighten"]'),
+      chips: document.querySelectorAll(".cw-craft-chip").length,
+      with: new URLSearchParams(location.search).get("with"),
+    };
+  });
+  expect(result).toEqual({ count: "2 of up to 3", lighten: true, chips: 2, with: null });
 });
 
 test("a craft under about 12 px is marked with its name and size, and its chip opens a magnifier", async ({ page, browserName }, info) => {

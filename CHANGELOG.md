@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- The journey, fleet, compare, builder and embed pages share a ship picker with pictures, search and facts. On the compare page you can choose several craft, follow one or keep them all in view, and orbit them with the camera. / 旅、船団、比較、組み立て、埋め込みのページで、絵や検索、機体の情報がある同じ機体選びを使えるようになりました。比較のページでは、複数の機体を選び、1機を追いかけたり、全部を画面に収めたり、カメラで機体のまわりを回ったりできます。
+- The journey, fleet, compare, builder and embed pages share a ship picker with pictures, search and facts. On the compare page you can choose several craft, follow one or keep them all in view, and orbit them with the camera. A link to a followed craft opens on that craft on a phone. The page explains when the device has room for no more craft. / 旅、船団、比較、組み立て、埋め込みのページで、絵や検索、機体の情報がある同じ機体選びを使えるようになりました。比較のページでは、複数の機体を選び、1機を追いかけたり、全部を画面に収めたり、カメラで機体のまわりを回ったりできます。追いかけている機体のリンクをスマートフォンで開くと、その機体が表示されます。端末の上限に達して機体を追加できないときは、その理由が表示されます。
 
 ## [0.51.1] - 2026-12-28
 

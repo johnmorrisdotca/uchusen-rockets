@@ -53,9 +53,11 @@ export function mountCamera(opts: {
   say(key: string, values?: Record<string, string | number>): string;
   names(): string[];
   editing(): number;
+  phone(): boolean;
+  show(index: number): void;
   picture(index: number): HTMLElement;
   earth(): void;
-}): void {
+}): () => void {
   const { hero, bar, address, say } = opts;
   const stage = hero.parentElement ?? hero;
   let mode: Mode = readMode(address.get("camera"));
@@ -113,7 +115,8 @@ export function mountCamera(opts: {
 
   function selectedIndexes(): number[] {
     const raw = stage.dataset.selected ?? "";
-    const indexes = raw.split(",").filter(Boolean).map((part) => Number(part)).filter((n) => Number.isInteger(n) && n >= 0 && n < opts.names().length);
+    const count = opts.names().length;
+    const indexes = raw.split(",").filter(Boolean).map((part) => Number(part)).filter((n) => Number.isInteger(n) && n >= 0 && n < count);
     return indexes;
   }
 
@@ -156,7 +159,10 @@ export function mountCamera(opts: {
       ["planet", "cmpCamPlanet", "cam-planet"],
     ];
     byId("cw-camera").replaceChildren(...modes.map(([id, key, testid]) => chip(say(key), testid, mode === id, () => choose(id))));
-    const waiting = mode === "selected" && selectedIndexes().length === 0;
+    if (following && opts.phone() && mode !== "free") opts.show(follow);
+    const selected = selectedIndexes();
+    const picks = opts.phone() ? (selected.includes(opts.editing()) ? [0] : []) : selected;
+    const waiting = mode === "selected" && picks.length === 0;
     stage.dataset.cameraHook = waiting ? "waiting" : "ready";
     back.hidden = held === null;
     back.textContent = held ? say("cmpCamBack", { mode: say(labelKey(held)) }) : "";
@@ -164,8 +170,8 @@ export function mountCamera(opts: {
     address.set("camera", camera);
     address.set("follow", mode === "planet" && following ? String(follow) : null);
     hero.dataset.camera = mode;
-    hero.dataset.follow = following ? String(follow) : "";
-    hero.dataset.picks = selectedIndexes().join(",");
+    hero.dataset.follow = following ? String(opts.phone() ? 0 : follow) : "";
+    hero.dataset.picks = picks.join(",");
     if (mode === "planet") opts.earth();
     applyEdges();
     applyTurn();
@@ -207,7 +213,8 @@ export function mountCamera(opts: {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     names.forEach((name, index) => {
-      const box = boxes.find((one) => one.craft === index - 1);
+      if (opts.phone() && index !== opts.editing()) return;
+      const box = boxes.find((one) => one.craft === (opts.phone() ? -1 : index - 1));
       const off = Boolean(box && box.on && (box.x + box.w < 0 || box.y + box.h < 0 || box.x > width || box.y > height));
       if (shown.craft && edges === "open" && off && box) {
         visible.add(index);
@@ -475,8 +482,8 @@ export function mountCamera(opts: {
     if (mode === "follow" || mode === "planet") {
       follow = opts.editing();
       following = true;
-      paintModes();
     }
+    if (mode === "follow" || mode === "planet" || opts.phone()) paintModes();
   });
   hero.addEventListener("compare-remove", (event) => {
     const removed = (event as CustomEvent<number>).detail;
@@ -551,6 +558,7 @@ export function mountCamera(opts: {
   if (follow >= opts.names().length || !Number.isInteger(follow) || follow < 0) follow = opts.editing();
   paintModes();
   paintOverlay();
+  return paintModes;
 }
 
 function readMode(value: string | null): Mode {

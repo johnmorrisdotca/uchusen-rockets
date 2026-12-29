@@ -2018,6 +2018,10 @@ export class RocketViewer {
       })
       .catch(() => {
         part.modelState = "failed";
+        if (this.options.compare && generation === this.generation && !this.disposed) {
+          this.costDirty = true;
+          this.wake();
+        }
         this.reportPainted();
       });
   }
@@ -3166,6 +3170,7 @@ export class RocketViewer {
   private lineCraft = "";
   private costDirty = true;
   private compareKey = "";
+  private compareZoom = 1;
   private freeFit = 0;
   private freePivot = new Vector3();
   private freeAngle = "";
@@ -3182,6 +3187,12 @@ export class RocketViewer {
   };
 
   private countCraft(): void {
+    // A stand-in can be much cheaper than the painted model it will give way to.
+    if (this.look === "painted" && this.parts.some((part) => part.modelState === "loading" && !this.isLine(part))) {
+      delete this.canvas.dataset.craftCost;
+      this.costDirty = false;
+      return;
+    }
     const costs: { triangles: number; pictures: Set<Texture> }[] = [];
     for (const part of this.parts) {
       const cost = costs[part.craft + 1] ??= { triangles: 0, pictures: new Set() };
@@ -3211,7 +3222,8 @@ export class RocketViewer {
     const selected = new Set((picks ?? "").split(",").filter(Boolean).map(Number));
     const picked = boxes.filter((box) => selected.has(box.craft + 1));
     const followed = boxes.find((box) => String(box.craft + 1) === follow);
-    const wanted = mode === "all" ? boxes : mode !== "follow" && picked.length ? picked : followed ? [followed] : boxes;
+    const useSelection = mode === "free" || mode === "selected";
+    const wanted = mode === "all" ? boxes : useSelection && picked.length ? picked : followed ? [followed] : boxes;
     if (!wanted.length) return false;
 
     const bounds = new Box3();
@@ -3225,7 +3237,7 @@ export class RocketViewer {
     if (key !== this.compareKey) {
       if (mode === "free") {
         this.freePivot.copy(target);
-        this.freeFit = this.compareKey ? Number(this.canvas.dataset.reach ?? 0) * zoom : 0;
+        this.freeFit = this.compareKey ? Number(this.canvas.dataset.reach ?? 0) * this.compareZoom : 0;
       }
       if (this.compareKey && !this.options.reducedMotion && !(mode === "free" && page.dataset.hand)) {
         this.compareMove = {
@@ -3313,9 +3325,8 @@ export class RocketViewer {
     this.clip(Math.max(0.01, reach / 1000), reach * 8);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+    this.compareZoom = zoom;
     this.canvas.dataset.reach = String(reach);
-    const centre = target.clone().project(this.camera);
-    this.canvas.dataset.pivotScreen = `${centre.x * this.canvas.clientWidth / 2},${-centre.y * this.canvas.clientHeight / 2}`;
     if (globe instanceof Mesh && globe.geometry instanceof SphereGeometry) {
       const toEarth = globe.position.clone().sub(this.camera.position);
       const limb = Math.asin(Math.min(1, globe.geometry.parameters.radius / toEarth.length()));

@@ -108,12 +108,50 @@ test("a marked craft is what Follow selected keeps, and the Moon mark is a dista
   }
 });
 
+test("a phone keeps the followed craft's place in the full list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/uchusen-rockets/compare.html?camera=follow:1&picker=off");
+  const hero = page.locator("#hero");
+  await expect(hero).toHaveAttribute("rocket", "saturn-v");
+  await expect(hero).toHaveAttribute("data-follow", "0");
+  await expect(page).toHaveURL(/camera=follow(?:%3A|:)1/);
+  await page.getByTestId("cw-craft-0").locator(".cw-picture").click();
+  await expect(page).toHaveURL(/camera=follow(?:%3A|:)0/);
+  await page.getByTestId("cw-craft-1").locator(".cw-picture").click();
+  await expect(page).toHaveURL(/camera=follow(?:%3A|:)1/);
+  await page.getByTestId("cam-planet").click();
+  await expect(page).toHaveURL(/follow=1/);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  await expect(hero).toHaveAttribute("rocket", "saturn-v");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(hero).toHaveAttribute("data-follow", "1");
+  await expect(hero).toHaveAttribute("rocket", "starship");
+});
+
+test("the first wheel step out of Follow changes the distance", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/uchusen-rockets/compare.html?spin=still&picker=off&camera=follow:1");
+  const canvas = page.locator("#hero canvas").first();
+  await expect(canvas).toHaveAttribute("data-reach", /\d/, { timeout: 90_000 });
+  await expect(canvas).toHaveAttribute("data-zoom", "1.00");
+  const before = Number(await canvas.getAttribute("data-reach"));
+  await page.locator("#view-bar").evaluate((node) => {
+    node.dispatchEvent(new CustomEvent("kazoku-viewchange", { detail: { zoom: 2, reason: "wheel" } }));
+  });
+  await expect(page.locator("#hero")).toHaveAttribute("data-camera", "free");
+  await expect(canvas).toHaveAttribute("data-zoom", "2.00");
+  expect(Number(await canvas.getAttribute("data-reach")) / before).toBeCloseTo(0.5);
+});
+
 test("turning the camera keeps the craft near the middle and moves the Earth", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");
-  await page.goto(`${URL}&spin=still&picker=off`);
+  await page.goto("/uchusen-rockets/compare.html?spin=still&picker=off&place=ground");
   await expect(page.locator("#hero")).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
   const canvas = page.locator("#hero canvas").first();
   await expect(canvas).toHaveAttribute("data-earth", "painted", { timeout: 90_000 });
+  await expect(canvas).toHaveAttribute("data-reach", /\d/);
   const seen = new Set<string | null>();
   const rotation = () => page.locator("#hero").evaluate((node) => {
     const viewer = (node as unknown as { viewer: { root: { quaternion: { toArray(): number[] } } } }).viewer;
@@ -126,8 +164,24 @@ test("turning the camera keeps the craft near the middle and moves the Earth", a
       (node as unknown as { set(value: { yaw: number }): void }).set({ yaw: value });
     }, yaw);
     if (yaw !== 0) await expect(canvas).not.toHaveAttribute("data-frames", frame!);
-    const [x, y] = (await canvas.getAttribute("data-pivot-screen") ?? "").split(",").map(Number);
-    expect(Math.hypot(x, y)).toBeLessThan(2);
+    const offset = await page.locator("#hero").evaluate((node) => {
+      type Point = [number, number, number];
+      const viewer = (node as unknown as { viewer: {
+        craftBoxes(): { min: Point; max: Point }[];
+        screenPoint(point: Point): { x: number; y: number };
+      } }).viewer;
+      const boxes = viewer.craftBoxes();
+      if (boxes.length !== 2) throw new Error("Expected both craft");
+      const middle = (axis: number) => {
+        const low = Math.min(...boxes.map((box) => box.min[axis]));
+        const high = Math.max(...boxes.map((box) => box.max[axis]));
+        return (low + high) / 2;
+      };
+      const point = viewer.screenPoint([middle(0), middle(1), middle(2)]);
+      const frame = node.shadowRoot!.querySelector("canvas")!.getBoundingClientRect();
+      return Math.hypot(point.x - frame.width / 2, point.y - frame.height / 2);
+    });
+    expect(offset).toBeLessThan(2);
     expect(await rotation()).toEqual(before);
     seen.add(await canvas.getAttribute("data-limb"));
   }
@@ -178,7 +232,11 @@ test("three drifting craft can be framed together, separately or with the planet
   await expect(page).toHaveURL(/camera=follow/);
   await expect.poll(inside).toEqual([2]);
   await expect(arrow).toHaveCount(0);
-  await hero.evaluate((node) => { delete node.parentElement!.dataset.selected; });
+  const frame = await canvas.getAttribute("data-frames");
+  await page.getByTestId("cam-planet").click();
+  await expect(page).toHaveURL(/follow=2/);
+  await expect(canvas).not.toHaveAttribute("data-frames", frame!);
+  await expect.poll(inside).toEqual([2]);
   await page.getByTestId("cam-all").click();
   await page.getByTestId("cam-planet").click();
   await expect.poll(inside).toEqual([0, 1, 2]);
@@ -189,15 +247,30 @@ test("three drifting craft can be framed together, separately or with the planet
   await expect(page.getByTestId("cam-planet")).toHaveAttribute("aria-pressed", "true");
 });
 
-test("a new camera pivot eases for less than a second", async ({ page }, info) => {
+test("a new camera pivot eases for about 600 ms", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/uchusen-rockets/compare.html?spin=still&picker=off");
   const canvas = page.locator("#hero canvas").first();
-  await expect(canvas).toHaveAttribute("data-pivot-screen", /,/, { timeout: 90_000 });
+  await expect(canvas).toHaveAttribute("data-reach", /\d/, { timeout: 90_000 });
+  await expect(canvas).toHaveAttribute("data-moving", "false");
+  await page.locator("#hero").evaluate((node) => {
+    const canvas = node.shadowRoot!.querySelector("canvas")!;
+    let started: number | undefined;
+    const draw = () => {
+      if (canvas.dataset.moving === "true") started ??= performance.now();
+      else if (started !== undefined) {
+        canvas.dataset.elapsed = String(performance.now() - started);
+        node.removeEventListener("uchusen-draw", draw);
+      }
+    };
+    node.addEventListener("uchusen-draw", draw);
+  });
   await page.getByTestId("cam-follow").click();
-  await expect(canvas).toHaveAttribute("data-moving", "true");
-  await expect(canvas).toHaveAttribute("data-moving", "false", { timeout: 1000 });
+  await expect(canvas).toHaveAttribute("data-elapsed", /\d/);
+  const elapsed = Number(await canvas.getAttribute("data-elapsed"));
+  expect(elapsed).toBeGreaterThan(450);
+  expect(elapsed).toBeLessThan(1000);
 });
 
 test("Miyamoto with the radiators out is painted when it fills the frame, and every variant chip has a name", async ({ page }, info) => {
