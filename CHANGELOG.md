@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Launch it yourself: go back. Buttons take a launch back 10 or 30 seconds, a slider takes it to any moment, and you fly on from there. "Play back" shows the flight so far again. / 打ち上げを途中まで巻き戻せるようになりました。「−10秒」「−30秒」のボタンかスライダーで戻り、そこから飛ばし直せます。それまでの飛行は、「再生」でもう一度見ることもできます。
+- When a rocket breaks up in the air, you now watch its pieces until they fall to the sea or the ground, in a launch and in a whole mission. / 機体が空中で壊れたときは、破片が海や地面に落ちるまで表示するようになりました。打ち上げでも、ミッションでも見られます。
+- A launch has a fuel gauge for the stage that is burning, and the result of a launch, a landing or a mission can be closed with its X. / 打ち上げに、燃焼中の段の燃料計が付きました。打ち上げ、着陸、ミッションの結果の表示は、「×」ボタンで閉じられます。
+- Choose the colour behind a craft: dark, grey, sky blue or light. / 機体の背景の色を選べるようになりました。暗い色、灰色、空色、明るい色の4つです。
 - Every page is now the same width, and a Full screen button at the bottom right gives the picture and its choices the whole window. It takes the place of the Wide button. / すべてのページを同じ幅にそろえました。右下の「全画面表示」ボタンを押すと、絵と選択肢が画面いっぱいに広がります。これまでのワイドボタンの代わりです。
 - The rocket page now fits the family layout. Choose a craft, change its look or check its measurements and sources beside the drawing. / ロケットのページをほかのサイトと同じ幅にそろえました。図の横で機体を選び、見た目を変え、寸法と出典を確認できます。
 
