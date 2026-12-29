@@ -3,6 +3,7 @@
 import type { PartKind } from "../../../parts.ts";
 import { annulus, collar, foilBand, hoop, KIT, type Piece, place, porthole, revolve, rod, stamp, tileShield, type Vec3 } from "./adapter.ts";
 import { cub, deg } from "./adapter.ts";
+export { PROPELLANT_T_PER_M3, tankVolumeM3 } from "./dims.ts";
 
 /** One module of a concept: its slot, where its base stands (metres: x across, y from the tail, z dorsal), its size and how to build its pieces in its own frame. */
 export interface ConceptSlot {
@@ -18,12 +19,6 @@ export interface ConceptSlot {
   note: string;
   pieces: () => Piece[];
 }
-
-/** The standard conceptual density of a propellant mix in the tanks, tonnes a cubic metre (a dense solid-hydrogen and deuterium slush with a metal-hydride carrier: 0.85, as the shipped design's tanks hold). */
-export const PROPELLANT_T_PER_M3 = 0.85;
-
-/** How many tonnes a cylindrical tank with domed ends holds: the straight part plus two 2:1 domes. */
-export const tankVolumeM3 = (r: number, length: number): number => Math.PI * r * r * (length - r) + (2 * Math.PI * r * r * r) / 3;
 
 /** The truss: a square lattice `half` metres from the axis to the chords, a `bay` long; chords, frames, diagonals that turn each bay, joint nodes, and four service lines the whole length. Standing from y0 to y1; each chord is one piece the line drawings carry. */
 export function truss(half: number, bay: number, y0: number, y1: number): Piece[] {

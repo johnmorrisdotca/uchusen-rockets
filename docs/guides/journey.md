@@ -11,7 +11,7 @@ Journey mode plans a trip between two places in the solar system and plays it. T
 
 A **ballistic** craft is a real rocket. It flies a Hohmann transfer: a burn from a parking orbit, a long coast along half an ellipse, and a braking burn at the destination. It can only leave on certain dates, the launch windows, which the page calculates from the planets' real positions.
 
-A **continuous-thrust** craft is an SPX fleet ship. It accelerates to the halfway point, turns around and decelerates at the same rate (flip and burn). The formulas are relativistic, so they also work for the interstellar trips planned for a later phase. Within the solar system they reduce to `2 sqrt(d / a)`.
+A **continuous-thrust** craft is an SPX fleet ship. It accelerates to the halfway point, turns around and decelerates at the same rate (flip and burn). The formulas are relativistic, so they also work for the interstellar trips planned for a later phase. Within the solar system they reduce to `2 sqrt(d / a)`. All seven SPX ships can be chosen, on the figures their specifications print ([the fleet's figures](../fleet/figures.md)), and so can the first Kaminari design.
 
 ## The calculations
 

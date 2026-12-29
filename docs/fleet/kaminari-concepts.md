@@ -14,6 +14,8 @@ A thruster is `mnThruster(s)` (`drive.ts`): a ceramic plasma chamber with a heli
 
 One rule works out the thrust of all three: a reactor cell gives 6 PW of heat, half of it reaches the exhaust, the exhaust leaves at 0.4 c, so thrust = 2 x jet power / exhaust speed. The numbers below are design targets from `specs.ts`, tested in `test/kaminari-concepts.test.ts`.
 
+The figures every SPX ship has (jet power, delta-v, top speed and the trips to Mars and Proxima) are in each ship's specification and in [figures.md](figures.md). None of the three has the propellant to burn all the way to Proxima: they coast.
+
 ## A. Quiver: thinner cylinders
 
 One 24 m square truss, 1.5 km long, carries everything, and everything on it is slim. Six rings of eight slim propellant tanks (18 m across, 80 m long) round the truss like the barrels of a revolver; eight rings of eight 22 by 22 by 40 m cargo containers; twelve reactor cells and a stack of twelve fusion coil rings behind a shadow shield; four flat radiator fins on boom trusses; two counter-rotating carousels of six slim habitat drums on spokes (1 g at the rim at one turn in 22 s); and a bow stack of the kit's crew modules (docking node, crew drum, common area, solarium, laboratory, survey pod, navigation deck, observation dome) behind a dust shield.

@@ -3,12 +3,12 @@
 // the roof at the top) from plates only, then turned to lie along the arm. A cutaway leaves a sector of the shell off. V2 concepts. Pure: no three.js and no DOM.
 import { antenna, box, horn, moving, place, prism, quad, rod, room, rng, type MaterialName, type Piece, type Vec3 } from "./adapter.ts";
 import { moved } from "../../moves.ts";
+import { TOWER, TOWER_H } from "./dims.ts";
 
 const deg = (a: number): number => (a * Math.PI) / 180;
 export type QuarterKind = "control" | "lab" | "observatory" | "engineering";
 
-export const TOWER = { r: 9.5, floors: 8, fh: 3.1, sides: 16 } as const;
-export const TOWER_H = TOWER.floors * TOWER.fh;
+export { TOWER, TOWER_H };
 
 type Room = Parameters<typeof room>[0];
 /** The rooms of each floor, bottom (the rim) to top (the hub): four to a floor, two each side of a corridor. */

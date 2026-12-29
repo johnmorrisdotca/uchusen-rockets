@@ -55,7 +55,7 @@ test("the three ships stand at one scale, the view stays in the address, and the
   await expect(page.getByTestId("cmp-full-mass-fleet-ship-01")).not.toHaveText("");
   await expect(page.getByTestId("cmp-crew-fleet-kaminari")).not.toHaveText("");
   await expect(page.getByTestId("cmp-cargo-fleet-ship-03")).not.toHaveText("");
-  await expect(page.getByTestId("cmp-cargo-fleet-ship-01")).toHaveText("— not given");
+  await expect(page.getByTestId("cmp-cargo-fleet-ship-01")).toHaveText("none listed (a habitat, not a carrier)");
   await expect(page.getByTestId("cmp-main-drive-fleet-kaminari")).not.toHaveText("");
   await expect(page.getByTestId("cmp-peak-speed-fleet-ship-03")).not.toHaveText("");
   await expect(page.getByTestId("cmp-peak-speed-fleet-kaminari")).toHaveText("— not given");

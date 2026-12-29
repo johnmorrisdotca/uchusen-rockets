@@ -3,13 +3,14 @@
 // umbilicals and lights. V2 concepts. Pure: no three.js and no DOM.
 import { box, collar, hoop, ibeam, lamps, moving, place, quad, rod, ringOf, stamp, type Lathe, type MaterialName, type Piece, type Pose, type Vec3 } from "./adapter.ts";
 import { figuredMirror } from "./hardware.ts";
+import { STATION } from "./dims.ts";
 import { mod, truss } from "./parts.ts";
-import { type QuarterKind, quarter, TOWER, TOWER_H } from "./quarters.ts";
+import { quarter, TOWER, TOWER_H } from "./quarters.ts";
 
 const deg = (a: number): number => (a * Math.PI) / 180;
 const lathe = (material: MaterialName, profile: [number, number][], at: [number, number] = [0, 0], extra: Partial<Lathe> = {}): Lathe => ({ kind: "lathe", material, segs: 48, only: "mesh", at, profile, ...extra });
 
-export const STATION = { y: 362, hubR: 19, hubHalf: 15, base: 62, rim: 60, kinds: ["control", "lab", "observatory", "engineering"] as readonly QuarterKind[] } as const;
+export { STATION };
 
 /** The hub: a drum with banded skin, rows of windows lit one by one, four airlocks and four lift houses between and on the arms, four small-craft ports on the forward shoulder, and the stem's collar ahead. */
 export function hub(seed = "hub"): Piece[] {

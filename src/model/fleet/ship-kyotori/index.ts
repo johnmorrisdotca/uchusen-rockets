@@ -14,6 +14,7 @@ import { insulatedTank } from "./hardware.ts";
 import { lampHalo } from "../lights.ts";
 import { KIT, ibeam } from "./adapter.ts";
 import { TOWER } from "./quarters.ts";
+import { BOW, TANKS, TRUSS } from "./dims.ts";
 
 export const LEVELS = [0.25, 0.6, 1] as const;
 export interface BuildOptions {
@@ -65,7 +66,7 @@ export const SHIPS: readonly ShipSpec[] = [
 function tanks(wedge: readonly [number, number]): Piece[] {
   const out: Piece[] = [];
   const [w0, w1] = wedge;
-  const rings: [number, number[], number, number, number][] = [[90, [w0 + 15, w0 + 45, w0 + 75], 14, 4.5, 60], [98, [w0, w0 + 30, w0 + 60, w1], 25, 3.6, 44]];
+  const rings: [number, number[], number, number, number][] = [[90, [w0 + 15, w0 + 45, w0 + 75], 14, TANKS[0].r, TANKS[0].length], [98, [w0, w0 + 30, w0 + 60, w1], 25, TANKS[1].r, TANKS[1].length]];
   for (const [y0, angles, R, r, len] of rings) {
     const tank = insulatedTank(r, len);
     for (const d of angles) {
@@ -112,18 +113,18 @@ const ROLE_G = (role: Role): Group => ({ id: "role", name: ROLE_NOTE[role][0], k
 const SHIP_GROUPS: Record<"long" | "runner", Group[]> = {
   long: [
     DRIVE_G,
-    { id: "shaft", name: "Truss shaft", kind: "module", y0: 74, height: 192, diameter: 14, note: "An open truss of L-class segments with the cable runs along it.", build: () => truss(74, 188) },
+    { id: "shaft", name: "Truss shaft", kind: "module", y0: 74, height: 192, diameter: 14, note: "An open truss of L-class segments with the cable runs along it.", build: () => truss(74, TRUSS.long) },
     TANKS_G,
     { id: "bay", name: "Payload bay and crew port", kind: "module", y0: 240, height: 62, diameter: 40, note: "A Shuttle-style bay of sectioned doors with radiators, latch gangs and drive units, an M dock inside, and an S-class crew-vehicle arm.", build: () => [...bay(262, 100), ...crewPort(240)] },
     { id: "elevator", name: "Glass elevator", kind: "module", y0: 150, height: 150, diameter: 6, note: "A lit glass tube on the shaft with cars at six stops.", build: () => elevator(150, 300) },
-    { id: "bow", name: "Bow and docking snout", kind: "module", y0: 305, height: 36, diameter: 16, note: "An armoured prow with a lit window band and thruster quads, ending in an L collar and probe for the station's housing.", build: () => bowLong(305) },
+    { id: "bow", name: "Bow and docking snout", kind: "module", y0: 305, ...BOW, note: "An armoured prow with a lit window band and thruster quads, ending in an L collar and probe for the station's housing.", build: () => bowLong(305) },
   ],
   runner: [
     DRIVE_G,
-    { id: "shaft", name: "Truss shaft", kind: "module", y0: 74, height: 144, diameter: 14, note: "An open truss of L-class segments.", build: () => truss(74, 144) },
+    { id: "shaft", name: "Truss shaft", kind: "module", y0: 74, height: 144, diameter: 14, note: "An open truss of L-class segments.", build: () => truss(74, TRUSS.runner) },
     TANKS_G,
     { id: "crew", name: "Crew space and laboratory", kind: "module", y0: 212, height: 95, diameter: 20, note: "Two habitat drums, a common area, a laboratory, a navigation deck and a comms array on an adapter, and an S-class crew-vehicle arm.", build: () => [...stack(["adapter-l-m", "habitat-drum-crew", "common-area-m", "habitat-drum-crew", "lab-m", "deck-nav-m", "comms-array-m"], 218), ...crewPort(212)] },
-    { id: "bow", name: "Bow and docking snout", kind: "module", y0: 305, height: 36, diameter: 16, note: "A rounded bridge with a glazed canopy, a sensor chin and two folded arms, ending in an L collar and probe.", build: () => bowRunner(305) },
+    { id: "bow", name: "Bow and docking snout", kind: "module", y0: 305, ...BOW, note: "A rounded bridge with a glazed canopy, a sensor chin and two folded arms, ending in an L collar and probe.", build: () => bowRunner(305) },
   ],
 };
 
