@@ -51,6 +51,12 @@ function speak(): void {
   }
   bar.lang = language;
   const one = entry();
+  const mission = find<HTMLAnchorElement>("mission");
+  const orbit = one.id === "starship-flight-16";
+  const separation = one.rocket === "falcon-9";
+  mission.href = orbit ? "land.html?landing=starship&start=orbit" : separation ? "mission.html?start=separation" : "mission.html";
+  mission.dataset.say = orbit ? "ldFromOrbit" : separation ? "ldFromSeparation" : "msTitle";
+  mission.textContent = word(language, mission.dataset.say);
   const crafts = (["stack", "booster", "ship"] as const).filter((craft) => one.ends[craft]);
   const heavy = one.rocket === "falcon-heavy";
   const name = (craft: "stack" | "booster" | "ship"): string => (one.rocket === "starship" || craft === "stack" ? craft : craft === "booster" ? "stage" : "second");

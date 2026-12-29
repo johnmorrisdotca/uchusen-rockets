@@ -178,6 +178,8 @@ test("a landing starts in space for Starship and at separation for the returning
       return first;
     });
   const deorbit = await read(page, (node) => node.events.find((one) => one.id === "deorbit")!.t - 2);
+  const mission = page.getByTestId("mission");
+  await expect(mission).toHaveAttribute("href", "land.html?landing=starship&start=orbit");
   expect(await opening()).toEqual(["ship", deorbit, false]);
   const parted = await read(page, (node) => node.crafts.find((one) => one.id === "booster")!.parted);
   expect(await watch('[data-landing="booster"]')).toEqual(["booster", parted - 2, true]);
@@ -185,11 +187,13 @@ test("a landing starts in space for Starship and at separation for the returning
 
   await page.locator('[data-flight="starship-flight-5"]').click();
   await expect(event(page, "splashdown")).toBeVisible();
+  await expect(mission).toHaveAttribute("href", "mission.html");
   const cutoff = await read(page, (node) => node.events.find((one) => one.id === "seco")!.t);
   expect(await opening()).toEqual(["ship", cutoff - 2, false]);
 
   await page.locator('[data-flight="falcon-9-starlink-2019"]').click();
   await expect(event(page, "entry-burn")).toBeVisible();
+  await expect(mission).toHaveAttribute("href", "mission.html?start=separation");
   const separation = await read(page, (node) => node.events.find((one) => one.id === "separation")!.t);
   expect(await opening()).toEqual(["booster", separation - 2, false]);
   const orbit = await read(page, (node) => node.crafts.find((one) => one.id === "ship")!.end);

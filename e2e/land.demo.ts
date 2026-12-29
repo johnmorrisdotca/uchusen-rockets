@@ -239,6 +239,57 @@ test("Apollo 11 lands on the Moon: no choice of ships, its own words, and points
   expect(await read(page, (node) => node.score)).toBeGreaterThan(80);
 });
 
+test("from orbit the ship waits for the burn, answers the arrows and can start over", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.clock.install();
+  await page.goto(`${URL}?landing=starship&start=orbit&assist=none`);
+  await ready(page);
+  await expect(button(page, "route")).toHaveText("Fly the last 40 seconds");
+  await expect(part(page, ".advice")).toHaveText("Fire in 2 s");
+  await button(page, "go").click();
+  await page.clock.runFor(4_500);
+  await expect(part(page, ".advice")).toHaveText("Press W or raise the lever");
+  expect(await read(page, (node) => node.playing)).toBe(false);
+  const still = await frames(page);
+  await page.clock.runFor(1_000);
+  expect(await frames(page)).toBe(still);
+  await page.keyboard.press("w");
+  await page.clock.runFor(500);
+  await expect(part(page, ".advice")).toHaveText("Leaving orbit");
+  await page.clock.runFor(26_000);
+  await expect(part(page, ".stick")).toBeVisible();
+  await expect(part(page, ".flip")).toBeHidden();
+  const course = () => read(page, (node) => (node as unknown as { approach: { offset: [number, number] } }).approach.offset);
+  const before = await course();
+  await page.keyboard.down("ArrowRight");
+  await page.clock.runFor(1_000);
+  await page.keyboard.up("ArrowRight");
+  expect(await course()).not.toEqual(before);
+  await button(page, "again").click();
+  await expect(part(page, ".advice")).toHaveText(/^Fire in/);
+  await button(page, "landing").getByText("Super Heavy", { exact: true }).click();
+  await expect(button(page, "route")).toBeHidden();
+  await expect(page).not.toHaveURL(/start=orbit/);
+  await expect(part(page, ".read")).toContainText("Propellant");
+});
+
+test("the assisted return reaches the flip and keeps its own score", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(NO_WEBGL);
+  await page.clock.install();
+  await page.goto(`${URL}?landing=starship&start=orbit`);
+  await ready(page);
+  await button(page, "go").click();
+  await page.clock.runFor(106_000);
+  await expect(part(page, ".flip")).toBeVisible();
+  await expect(part(page, ".read")).toContainText("Propellant");
+  await steered(page);
+  const score = await read(page, (node) => node.score);
+  expect(score).not.toBeNull();
+  await expect(part(page, ".score")).toContainText(`${score} of 100`);
+  expect(await page.evaluate(() => localStorage.getItem("uchusen-land.best"))).toBe(JSON.stringify({ "starship-return:both": score }));
+});
+
 test("a ship lies flat until the reader stands it up with F, and only a ship has that button", async ({ page }) => {
   await page.addInitScript(NO_WEBGL);
   await page.clock.install();
