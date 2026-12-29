@@ -16,7 +16,7 @@ import { stationLandings, stationRooms } from "../src/model/fleet/ship-kyotori/c
 import { PORTS as stationPorts } from "../src/model/fleet/ship-kyotori/docking.ts";
 import { PEOPLE } from "../src/model/fleet/kaminari-concepts/specs.ts";
 
-const required = ["bridge", "cabin", "quarters", "mess", "medical", "quarantine", "engineering", "workshop", "lifesupport", "stores", "gym", "recreation", "garden", "airlock", "suit", "shelter"];
+const required = ["bridge", "cabin", "quarters", "mess", "medical", "quarantine", "engineering", "workshop", "lifesupport", "stores", "gym", "recreation", "garden", "airlock", "suit", "shelter"] as const;
 
 test("every shipped ship has each room a crew needs, on a real deck, for its own crew", () => {
   assert.deepEqual([...COMPANY_KINDS], required);

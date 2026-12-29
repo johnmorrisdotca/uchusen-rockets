@@ -66,7 +66,7 @@ test("two unpowered turns meet the moving planets and preserve speed relative to
     if (phase.id === "coast" && phase.screenS === 4) {
       passes += 1;
       const state = stateAt(trip, aligned, screen + 2);
-      const encounter = route.encounters.find((one) => Math.abs(state.dateMs - NOW - one.seconds * 1000) < 1);
+      const encounter: (typeof route.encounters)[number] | undefined = route.encounters.find((one) => Math.abs(state.dateMs - NOW - one.seconds * 1000) < 1);
       assert.ok(encounter);
       assert.ok(gap({ x: state.positionKm[0], y: state.positionKm[1] }, positionKm(aligned, encounter.id, state.dateMs, "sun")) < 0.00001 * 19 * AU_KM);
       const planet = passingPlanets(aligned, trip).find((one) => one.stop.id === encounter.id)!;
