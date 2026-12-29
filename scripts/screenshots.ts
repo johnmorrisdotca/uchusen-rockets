@@ -111,8 +111,14 @@ async function shots() {
   await hero("ship-back-line.jpg");
   await press(page, "more-compare");
   await page.locator("#compare").scrollIntoViewIfNeeded();
+  // the lineup's person and buildings are loaded once it is in sight
+  await page.locator('[data-testid="lineup"]').scrollIntoViewIfNeeded();
+  await page.locator('[data-testid="lineup"] g[data-compare="tower"]').waitFor();
   await page.waitForTimeout(300);
-  await page.locator("#compare").screenshot({ path: join(out, "compare.jpg"), type: "jpeg", quality: 84 });
+  // the lineup and its table: the whole section, with a chip for every craft, is many screens tall
+  const [top, end] = [(await page.locator("#compare-view").boundingBox())!, (await page.locator("#compare-table").boundingBox())!];
+  const scrolled = await page.evaluate(() => scrollY);
+  await page.screenshot({ path: join(out, "compare.jpg"), type: "jpeg", quality: 84, fullPage: true, clip: { x: top.x, y: top.y + scrolled, width: top.width, height: end.y + end.height - top.y } });
   // every rocket at one scale
   for (const key of ["starship:v1-flight1", "starship:v1", "starship:v2", "starship:v4", "falcon-9:block-5", "falcon-9:block-5-dragon-2", "falcon-heavy:falcon-heavy", "grasshopper:grasshopper", "dragon:dragon-2"]) await press(page, `compare-${key}`);
   await page.waitForTimeout(300);

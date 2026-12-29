@@ -7,7 +7,7 @@ description: ロケットを同じ基準線の上に同じ縮尺で、定規・�
 
 `<uchusen-lineup>` は、ロケットを同じ縮尺で横に並べます。ブロック4がブロック3より高いことや、ファルコン9がスターシップのブースターの中に2本入ることが、一目でわかります。
 
-![ブロック1、2、3、4を同じ縮尺で並べた図。140メートルまでの定規、10階建てのビル、人が添えられている。](../../images/compare.jpg)
+![ブロック1、2、3、4を同じ縮尺で並べた図。定規、エッフェル塔、自由の女神像、747、10階建てのビル、人が添えられている。](../../images/compare.jpg)
 
 ## 要素
 
@@ -53,13 +53,26 @@ console.log(picture.real.map((craft) => `${craft.label}: ${craft.height} m`));
 人（1.8 m）と10階建てのビル（30 m）は、縮尺の目安として切りのよい高さを使います。ほかの三つの図には、公表された高さを使います。
 
 - `liberty` は自由の女神像で、地面からたいまつの先までの 92.99 m を 93 m に丸めています。[米国国立公園局の寸法表](https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm)
-- `jet` は 747-200B で、尾翼の先までの 19.58 m を 19.6 m に丸めています。[ボーイングの機体寸法表](https://www.boeing.com/content/dam/boeing/v2/airports/faq/arcandapproachspeeds.pdf#page=2)
+- `jet` の表示の 19.6 m は、747-200B の尾翼の先までの 19.58 m を丸めた値です。[ボーイングの機体寸法表](https://www.boeing.com/content/dam/boeing/v2/airports/faq/arcandapproachspeeds.pdf#page=2)図は 747-400 で、尾翼の高さは 19.4 m です。
 - `tower` はエッフェル塔で、2022年に設置されたアンテナの先まで 330 m です。[エッフェル塔の公式解説](https://www.toureiffel.paris/en/news/history-and-culture/300-330-meters-story-towers-height)
 
-```ts
-import { COMPARES } from "@johnmorrisdotca/uchusen-rockets/build";
+### 図のもと
 
-console.log(COMPARES);
+747 は、このパッケージで描いた 747-400 です。白い機体に無地の線が1本あり、航空会社の名前はありません。4基のエンジンが見えるように、少し斜めから描いています。寸法は[ボーイングの空港計画用の資料](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/747-400_Rev_F.pdf)によります。
+
+人、ビル、自由の女神像、エッフェル塔は、任意の peer 依存の `@johnmorrisdotca/tatemono-towers` が描きます。
+
+```sh
+npm install @johnmorrisdotca/tatemono-towers
+```
+
+要素は、そのどれかが画面に出るときに読み込みます。`lineupSvg` には `landmarks` としてパッケージを渡します。パッケージがないときは、高さを示す印だけになります。
+
+```ts
+import { COMPARES, lineupSvg } from "@johnmorrisdotca/uchusen-rockets/build";
+
+const picture = lineupSvg({ items: ["saturn-v:saturn-v", "tower", "liberty"], unit: 2, landmarks: await import("@johnmorrisdotca/tatemono-towers") });
+console.log(picture.width, COMPARES.liberty.width);
 ```
 
 ## すべてのロケットを同じ縮尺で

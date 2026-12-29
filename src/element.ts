@@ -15,7 +15,7 @@ import { motionsOf, motionSpeed, motionWanted } from "./model/fleet/motion.ts";
 import { engineChart } from "./draw/plume.ts";
 import { burnsOf, FlightClock, flightOf, frameAt, phaseAt, phasePosition, type Flight } from "./flight.ts";
 import { defineUchusenFlight, UchusenFlight } from "./flightbar.ts";
-import { lineupSvg } from "./build/lineup.ts";
+import { type LandmarkDrawings, lineupSvg } from "./build/lineup.ts";
 import { CROSSFADE_MS, REDUCED_FADE_MS, revealDelay } from "./crossfade.ts";
 import type { Description, FitReport } from "./fit.ts";
 import { type Angle, cleanView, turnedBy, type ViewChoice, VIEWS } from "./framing.ts";
@@ -1335,6 +1335,20 @@ export class UchusenRocket extends HTMLBase {
   }
 }
 
+// The person, the building and the landmarks of a lineup are drawn by @johnmorrisdotca/tatemono-towers, an optional peer loaded only when a lineup that holds one comes on screen. Without it, each is a mark at its height.
+let towers: LandmarkDrawings | undefined;
+let towersAsked: Promise<void> | undefined;
+// Inside `try`, webpack takes a package that is not installed for an optional one, and the build goes on.
+const loadTowers = (): Promise<void> =>
+  (towersAsked ??= (async () => {
+    try {
+      towers = await import("@johnmorrisdotca/tatemono-towers");
+    } catch {
+      // not installed
+    }
+  })());
+const FROM_TOWERS = /^(person|building|liberty|tower)$/;
+
 const LINEUP_CSS = `
 :host { display: block; overflow-x: auto; color: inherit; }
 svg { display: block; }
@@ -1357,9 +1371,32 @@ svg { display: block; }
 export class UchusenLineup extends HTMLBase {
   static readonly observedAttributes = ["items", "unit", "look", "view", "show", "ruler", "labels", "filter", "fit", "real", "pose", "turn", "wide", "contain"];
 
+  private watch: IntersectionObserver | null = null;
+
   connectedCallback(): void {
     if (!this.shadowRoot) adopt(this.attachShadow({ mode: "open" }), LINEUP_CSS, lineupSheet);
     this.render();
+  }
+
+  disconnectedCallback(): void {
+    this.watch?.disconnect();
+    this.watch = null;
+  }
+
+  /** Fetches the drawings when this lineup is first seen, and draws it again with them. */
+  private wantTowers(): void {
+    const draw = () => void loadTowers().then(() => towers && this.render());
+    if (typeof IntersectionObserver === "undefined") {
+      draw();
+      return;
+    }
+    if (this.watch) return;
+    this.watch = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      this.watch?.disconnect();
+      draw();
+    }, { rootMargin: "200px" });
+    this.watch.observe(this);
   }
 
   attributeChangedCallback(name: string, before: string | null, after: string | null): void {
@@ -1374,6 +1411,7 @@ export class UchusenLineup extends HTMLBase {
     const items = (this.getAttribute("items") ?? "").split(",").map((item) => item.trim()).filter(Boolean);
     const { svg, items: shown, real: shownReal, unit: drawnUnit } = lineupSvg({
       real: this.getAttribute("real") === "on",
+      landmarks: towers,
       items,
       unit,
       look: cleanLook(this.getAttribute("look")),
@@ -1408,6 +1446,7 @@ export class UchusenLineup extends HTMLBase {
     root.appendChild(node);
     this.dataset.count = String(shown.length);
     this.dataset.real = String(shownReal.length);
+    if (!towers && items.some((item) => FROM_TOWERS.test(item))) this.wantTowers();
   }
 }
 

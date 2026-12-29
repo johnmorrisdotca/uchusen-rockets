@@ -7,7 +7,7 @@ description: Draw rockets on one baseline at one scale beside a ruler, a person 
 
 `<uchusen-lineup>` draws rockets side by side at one scale. You can see that Block 4 is taller than Block 3, or that a Falcon 9 would fit inside Starship's booster twice over.
 
-![Block 1, 2, 3 and 4 side by side at one scale, with a ruler to 140 metres, a ten-storey building and a person.](../images/compare.jpg)
+![Block 1, 2, 3 and 4 side by side at one scale, with a ruler, the Eiffel Tower, the Statue of Liberty, a 747, a ten-storey building and a person.](../images/compare.jpg)
 
 ## The element
 
@@ -53,13 +53,26 @@ console.log(picture.real.map((craft) => `${craft.label}: ${craft.height} m`));
 The person (1.8 m) and the ten-storey building (30 m) use round sizes for scale. Three silhouettes use published heights.
 
 - `liberty` is 93 m from the ground to the torch, rounded from 92.99 m. [National Park Service, Statue Statistics](https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm)
-- `jet` is 19.6 m to the tail of a 747-200B, rounded from 19.58 m. [Boeing, FAA Reference Code and Approach Speeds](https://www.boeing.com/content/dam/boeing/v2/airports/faq/arcandapproachspeeds.pdf#page=2)
+- `jet` is listed at 19.6 m, the tail height of a 747-200B, rounded from 19.58 m. [Boeing, FAA Reference Code and Approach Speeds](https://www.boeing.com/content/dam/boeing/v2/airports/faq/arcandapproachspeeds.pdf#page=2) The drawing is of a 747-400, whose tail stands 19.4 m high.
 - `tower` is 330 m to the top of the Eiffel Tower's antenna installed in 2022. [The Eiffel Tower, The Story of the Tower’s Height](https://www.toureiffel.paris/en/news/history-and-culture/300-330-meters-story-towers-height)
 
-```ts
-import { COMPARES } from "@johnmorrisdotca/uchusen-rockets/build";
+### What they are drawn from
 
-console.log(COMPARES);
+The 747 is this package's own drawing of a 747-400, white with a plain stripe and no airline's name. It is turned a little so all four engines show. Its sizes are from [Boeing's airport planning document](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/747-400_Rev_F.pdf).
+
+The person, building, statue and tower are drawn by `@johnmorrisdotca/tatemono-towers`, an optional peer:
+
+```sh
+npm install @johnmorrisdotca/tatemono-towers
+```
+
+The element loads it when one of them is on screen. Give `lineupSvg` the package as `landmarks`. Without it, each is only a mark at its height.
+
+```ts
+import { COMPARES, lineupSvg } from "@johnmorrisdotca/uchusen-rockets/build";
+
+const picture = lineupSvg({ items: ["saturn-v:saturn-v", "tower", "liberty"], unit: 2, landmarks: await import("@johnmorrisdotca/tatemono-towers") });
+console.log(picture.width, COMPARES.liberty.width);
 ```
 
 ## Every rocket at one scale

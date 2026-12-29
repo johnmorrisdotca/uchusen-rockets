@@ -8,9 +8,10 @@ import { type Camera, defsOf, drawPart, orthographic } from "../draw/svg.ts";
 import { MATERIALS } from "../model/materials.ts";
 import type { Bounds } from "../model/pieces.ts";
 import { variantOf } from "../rockets.ts";
+import { jetDrawing } from "./jet.ts";
 
 /**
- * Comparison shapes for scale. The person and building use round sizes. The three landmarks use published heights.
+ * Comparison shapes for scale. The person and building use round sizes. The three landmarks use published heights. The 747 is this package's own drawing; the others are drawn by the optional peer `@johnmorrisdotca/tatemono-towers` (see `LandmarkDrawings`).
  *
  * @example
  * ```ts
@@ -23,11 +24,11 @@ export const COMPARES = {
   person: { name: "A person, 1.8 m", height: 1.8, width: 0.5 },
   building: { name: "A ten-storey building, 30 m", height: 30, width: 18 },
   // National Park Service, Statue Statistics: 92.99 m from the ground to the tip of the torch. The silhouette uses 93 m.
-  liberty: { name: "Statue of Liberty, 93 m", height: 93, width: 16 },
-  // Boeing, FAA Reference Code and Approach Speeds: 747-200B tail height 19.58 m. The silhouette uses 19.6 m.
+  liberty: { name: "Statue of Liberty, 93 m", height: 93, width: 111 },
+  // Boeing, FAA Reference Code and Approach Speeds: 747-200B tail height 19.58 m, listed as 19.6 m. The drawing is a 747-400 (`jet.ts`).
   jet: { name: "A 747, 19.6 m", height: 19.6, width: 68.6 },
   // The Eiffel Tower's operator records 330 m to the tip after the antenna installation of March 2022.
-  tower: { name: "The Eiffel Tower, 330 m", height: 330, width: 80 },
+  tower: { name: "The Eiffel Tower, 330 m", height: 330, width: 125 },
 } as const;
 /**
  * The name of a comparison shape that can stand in a lineup: `person`, `building`, `liberty`, `jet` or `tower`.
@@ -89,6 +90,21 @@ const edgeOf = (built: Built, look: LookName): string | undefined => {
 };
 
 /**
+ * What draws the person, the building, the Statue of Liberty and the Eiffel Tower: the `@johnmorrisdotca/tatemono-towers` package itself, or anything with its `svgGroupOf`. Written out here, so no type of this package reaches the optional peer.
+ *
+ * @example
+ * ```ts
+ * import { lineupSvg, type LandmarkDrawings } from "@johnmorrisdotca/uchusen-rockets/build";
+ *
+ * const box: LandmarkDrawings = { svgGroupOf: (id, { unit }) => ({ svg: `<rect data-id="${id}" y="${-unit}" width="${unit}" height="${unit}"/>`, left: 0, right: unit }) };
+ * console.log(lineupSvg({ items: ["person"], unit: 3, landmarks: box }).svg.includes('data-id="person"'));
+ * ```
+ */
+export interface LandmarkDrawings {
+  svgGroupOf(id: string, options: { x: number; y: number; unit: number; detail: "light" }): { svg: string; left: number; right: number };
+}
+
+/**
  * What a lineup is asked for: the items by key, how many pixels make a metre, and optionally the look, the view, what to show, a ruler and labels.
  *
  * @example
@@ -119,6 +135,8 @@ export interface LineupOptions {
   pose?: "stand";
   /** Degrees added to the view's turn about the ship's own upright axis, so a standing ship can be drawn at any angle and not only the named views. 0 (the default) is the view as named. A nonsense value is 0. */
   turn?: number;
+  /** Draws the person, the building, the statue and the tower: pass `await import("@johnmorrisdotca/tatemono-towers")`. Left out, each of them is only a mark at its height. The element loads it by itself. */
+  landmarks?: LandmarkDrawings;
 }
 
 const isFleet = (key: string): boolean => key.startsWith("fleet-");
@@ -135,33 +153,37 @@ function wrapWords(label: string, room: number): string[] {
   return out.length ? out : [label];
 }
 
-function comparison(id: CompareId, x: number, base: number, unit: number, line: string, fill: string): string {
-  const { height, width } = COMPARES[id];
-  const h = height * unit;
-  const w = width * unit;
-  if (id === "person") {
-    const head = Math.max(0.6, h * 0.11);
-    return `<circle cx="${n(x + w / 2)}" cy="${n(base - h + head)}" r="${n(head)}" fill="${fill}" stroke="${line}" stroke-width=".6"/><path d="M${n(x + w * 0.12)} ${n(base)}L${n(x + w * 0.2)} ${n(base - h * 0.76)}H${n(x + w * 0.8)}L${n(x + w * 0.88)} ${n(base)}Z" fill="${fill}" stroke="${line}" stroke-width=".6"/>`;
-  }
-  if (id === "liberty") {
-    const ped = h * 0.5;
-    const bw = w * 0.34;
-    const bx = x + (w - bw) / 2;
-    const top = base - h;
-    return `<rect x="${n(x)}" y="${n(base - ped)}" width="${n(w)}" height="${n(ped)}" fill="${fill}" stroke="${line}" stroke-width=".6"/><rect x="${n(bx)}" y="${n(top + h * 0.1)}" width="${n(bw)}" height="${n(h * 0.4)}" fill="${fill}" stroke="${line}" stroke-width=".6"/><path d="M${n(bx + bw)} ${n(top + h * 0.28)}L${n(x + w)} ${n(top + h * 0.05)}L${n(x + w * 0.92)} ${n(top)}L${n(bx + bw * 0.55)} ${n(top + h * 0.1)}Z" fill="${fill}" stroke="${line}" stroke-width=".6"/>`;
-  }
+/** Each comparison's id in Tatemono Towers. The 747 is drawn here. */
+const TOWERS = { person: "person", building: "ten-storey-building", liberty: "statue-of-liberty", tower: "eiffel-tower" } as const;
+/** Pixels a metre a comparison is drawn at once, to be scaled to the lineup's: about the largest a lineup is shown at. */
+const DRAWN_AT = 3;
+interface Comparison {
+  svg: string;
+  /** Pixels for a metre in `svg`, with the ground at y 0 and the point it stands on at x 0. */
+  unit: number;
+  /** How far it reaches from that point, in metres. */
+  left: number;
+  right: number;
+}
+let jet: Comparison | undefined;
+const fromTowers = new WeakMap<LandmarkDrawings, Map<CompareId, Comparison>>();
+
+/** A comparison's drawing, made once: a fitted lineup is laid out many times over, and a landmark is a large one. */
+function comparison(id: CompareId, towers: LandmarkDrawings | undefined): Comparison | undefined {
   if (id === "jet") {
-    const thick = h * 0.28;
-    const belly = base - h * 0.18;
-    return `<rect x="${n(x + w * 0.08)}" y="${n(belly - thick)}" width="${n(w * 0.8)}" height="${n(thick)}" rx="${n(thick / 2)}" fill="${fill}" stroke="${line}" stroke-width=".6"/><path d="M${n(x + w * 0.84)} ${n(belly)}L${n(x + w)} ${n(base - h)}L${n(x + w * 0.94)} ${n(belly)}Z" fill="${fill}" stroke="${line}" stroke-width=".6"/><path d="M${n(x + w * 0.4)} ${n(belly)}L${n(x + w * 0.68)} ${n(base)}L${n(x + w * 0.52)} ${n(belly)}Z" fill="${fill}" stroke="${line}" stroke-width=".6"/>`;
+    jet ??= { ...jetDrawing(), unit: 1 };
+    return jet;
   }
-  if (id === "tower") {
-    const mid = x + w / 2;
-    return `<path d="M${n(x)} ${n(base)}L${n(mid)} ${n(base - h)}L${n(x + w)} ${n(base)}Z" fill="${fill}" stroke="${line}" stroke-width=".6"/><path d="M${n(x + w * 0.22)} ${n(base - h * 0.28)}H${n(x + w * 0.78)}M${n(x + w * 0.36)} ${n(base - h * 0.55)}H${n(x + w * 0.64)}" stroke="${line}" stroke-width=".45"/>`;
+  if (!towers) return undefined;
+  const made = fromTowers.get(towers) ?? new Map<CompareId, Comparison>();
+  fromTowers.set(towers, made);
+  let one = made.get(id);
+  if (!one) {
+    const { svg, left, right } = towers.svgGroupOf(TOWERS[id], { x: 0, y: 0, unit: DRAWN_AT, detail: "light" });
+    one = { svg, unit: DRAWN_AT, left: left / DRAWN_AT, right: right / DRAWN_AT };
+    made.set(id, one);
   }
-  let floors = "";
-  for (let i = 1; i < 10; i++) floors += `M${n(x)} ${n(base - (h * i) / 10)}h${n(w)}`;
-  return `<rect x="${n(x)}" y="${n(base - h)}" width="${n(w)}" height="${n(h)}" fill="${fill}" stroke="${line}" stroke-width=".9"/><path d="${floors}" stroke="${line}" stroke-width=".35" opacity=".6"/>`;
+  return one;
 }
 
 /**
@@ -188,17 +210,21 @@ export function lineupSvg(options: LineupOptions): { svg: string; items: LineupI
   let unit = options.unit;
   let drawn = draw({ ...options, items: standing }, fleetKeys, unit);
   const room = options.fit;
-  if (room)
+  if (room) {
+    // A row with the comparisons, on a phone, is wider than its frame even with every cell at its narrowest, so it scrolls. Shrinking the landmarks' wide cells further would only make everything unreadable: the tallest keeps half the frame.
+    const scrolls = !stand && !fleetKeys.length && drawn.items.some((item) => Object.hasOwn(COMPARES, item.key)) && room.width !== undefined && room.width < drawn.items.length * 96 * 0.75;
+    const least = scrolls ? (room.height ?? 0) / 2 / Math.max(...drawn.items.map((item) => item.height)) : 0;
     for (let i = 0; i < 40; i++) {
       const tooWide = room.width !== undefined && drawn.width > room.width;
       const tooTall = room.height !== undefined && drawn.height > room.height;
-      if (!tooWide && !tooTall) break;
+      if (!tooTall && (!tooWide || unit * 0.88 < least)) break;
       const next = draw({ ...options, items: standing }, fleetKeys, unit * 0.88, Math.max(0.75, (unit * 0.88) / options.unit));
       // a frame narrower than the cells themselves: shrinking the craft further would only make them unreadable, and the page's frame scrolls
       if (!tooTall && next.width >= drawn.width - 0.5) break;
       unit *= 0.88;
       drawn = next;
     }
+  }
   return { ...drawn, unit };
 }
 
@@ -227,12 +253,13 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
   const turn = Number.isFinite(options.turn) ? (options.turn as number) : 0;
   const turned = (named: Angle): Angle => (turn === 0 ? named : { az: named.az + turn, el: named.el });
   const angle = turned(VIEWS[cleanView(view)]);
-  const known: { key: string; built?: Built; compare?: CompareId; height: number; width: number; label: string }[] = [];
+  const known: { key: string; built?: Built; compare?: CompareId; drawing?: Comparison; height: number; width: number; label: string }[] = [];
   for (const raw of items) {
     const key = raw.trim();
     if (Object.hasOwn(COMPARES, key)) {
       const c = COMPARES[key as CompareId];
-      known.push({ key, compare: key as CompareId, height: c.height, width: c.width, label: c.name });
+      const drawing = comparison(key as CompareId, options.landmarks);
+      known.push({ key, compare: key as CompareId, drawing, height: c.height, width: drawing ? drawing.left + drawing.right : c.width, label: c.name });
       continue;
     }
     const [rocket, variant] = key.split(":");
@@ -260,11 +287,12 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
   const base = top + tallest * unit;
   let x = rulerRoom;
   const body: string[] = [];
-  const { line } = LOOKS[look];
   for (const [index, item] of known.entries()) {
     const cell = cells[index];
     const cx = x + cell / 2;
-    if (item.compare) body.push(comparison(item.compare, cx - (COMPARES[item.compare].width * unit) / 2, base, unit, line, "url(#metal)"));
+    if (item.drawing) body.push(`<g data-compare="${item.compare}" transform="translate(${n(cx + ((item.drawing.left - item.drawing.right) * unit) / 2)} ${n(base)}) scale(${Number((unit / item.drawing.unit).toFixed(5))})">${item.drawing.svg}</g>`);
+    // without the drawings, only a mark as high as the thing: no shape that might be taken for it
+    else if (item.compare) body.push(`<path data-compare="${item.compare}" d="M${n(cx)} ${n(base)}v${n(-item.height * unit)}m-5 0h10" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>`);
     else if (item.built) {
       const show = options.show && item.built.shows.includes(options.show) ? options.show : item.built.shows[0];
       const faced = cleanView(view) === "front" ? variantOf(item.key.split(":")[0], item.key.split(":")[1])?.lineupView : undefined;
