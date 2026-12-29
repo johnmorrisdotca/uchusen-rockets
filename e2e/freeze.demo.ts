@@ -2201,6 +2201,34 @@ test.describe("the six pages that open moving", () => {
     await endsByItself(page, "yard.html", () => yardReady(page));
   });
 
+  test("yard: the build shares the turn's draw budget, rests out of sight and stops when Builder closes", async ({ page }) => {
+    test.setTimeout(300_000);
+    await counted(page, { cheap: true });
+    await yardReady(page);
+    await turning(page);
+    await page.getByTestId("yard-spine").click();
+    await page.getByTestId("yard-build").click();
+    await page.getByTestId("build-play").click();
+    const stage = page.getByTestId("yard-stage");
+    await expect(stage).toHaveAttribute("data-playing", "yes");
+    await expect.poll(async () => Number(await stage.getAttribute("data-frames"))).toBeGreaterThan(0);
+    await forget(page, 2);
+    await page.getByTestId("yard-loose").click();
+    await expect(stage).toHaveAttribute("data-playing", "yes");
+    await expect(stage).toHaveAttribute("data-loose", "out", { timeout: 60_000 });
+    expect((await paceOf(page)).crowded, "frames with more than two callbacks during the slide").toBeLessThanOrEqual(3);
+    await expectPaced(page, { schedulers: 2 });
+    await expect(stage).toHaveAttribute("data-playing", "yes");
+    await pause(page);
+    await turned(page);
+    await expectUnseen(page);
+    await page.getByTestId("yard-build").click();
+    await expect(stage).toHaveAttribute("data-playing", "no");
+    await expect(page.getByTestId("build-bar")).toBeHidden();
+    await expect(page.getByTestId("yard-drone")).toBeHidden();
+    await expectStill(page);
+  });
+
   const COMPARE = "/uchusen-rockets/compare.html?rocket=space-shuttle&variant=stack&with=none&background=none&picker=off";
   const compareReady = async (page: Page) => {
     await page.goto(COMPARE);
