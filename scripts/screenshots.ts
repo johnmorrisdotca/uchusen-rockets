@@ -119,6 +119,7 @@ async function shots() {
   for (const key of ["starship:v1-flight1", "starship:v1", "starship:v2", "starship:v4", "falcon-9:block-5", "falcon-9:block-5-dragon-2", "falcon-heavy:falcon-heavy", "grasshopper:grasshopper", "dragon:dragon-2"]) await press(page, `compare-${key}`);
   await page.waitForTimeout(300);
   await page.locator('[data-testid="lineup"]').screenshot({ path: join(out, "family.jpg"), type: "jpeg", quality: 84 });
+  await page.locator("#tab-rockets").click();
   await page.locator("#main-view").scrollIntoViewIfNeeded();
   await press(page, "rocket-falcon-heavy");
   await press(page, "look-painted");
