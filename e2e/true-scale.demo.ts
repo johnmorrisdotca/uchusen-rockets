@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "./base.ts";
+import { selectMaker } from "./picker.ts";
 
 const url = "/uchusen-rockets/?rocket=saturn-v&variant=saturn-v&view=front&scale=true";
 const data = (page: import("@playwright/test").Page, key: string) => page.locator("#hero").evaluate((node, name) => node.shadowRoot?.querySelector("canvas")?.dataset[name], key);
@@ -24,7 +25,7 @@ test("true scale shows the previous craft, then fits and returns to Fit", async 
     });
     observer.observe(canvas, { attributes: true, attributeFilter: ["data-ghost"] });
   });
-  await page.getByTestId("maker-fleet").click();
+  await selectMaker(page, "fleet");
   // The first hull (fleet-02, 1820 m) is opened by address and is not in the list. The listed Kaminari is fleet-kaminari, 1818 m.
   await page.getByTestId("rocket-fleet-kaminari").click();
   // on a phone the buttons are below the stage, so the click scrolled the stage out of sight, where nothing is drawn and the canvas is let go: bring it back, and the switch can be seen to happen
@@ -75,7 +76,7 @@ test("ghost buffers are released after repeated craft changes", async ({ page })
   });
   let cycle = 0;
   const switchTo = async (maker: string, rocket: string) => {
-    await page.getByTestId(`maker-${maker}`).click();
+    await selectMaker(page, maker);
     await page.getByTestId(`rocket-${rocket}`).click();
     cycle += 1;
     await expect.poll(async () => Number(await data(page, "ghostCycles")), { timeout: 30000 }).toBe(cycle);

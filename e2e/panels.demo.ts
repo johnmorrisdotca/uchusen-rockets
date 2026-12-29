@@ -1,16 +1,57 @@
 // The choices under Maker, Rocket and Variant are one group at a time. The tab is kept in the address.
 import { expect } from "@playwright/test";
 import { test } from "./base.ts";
+import { openPanel } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
 
+test("a link to the facts opens the panel that contains them", async ({ page }) => {
+  await page.goto(`${URL}?picker=off&look=line#facts`);
+  await expect(page.getByTestId("panel-facts")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("facts")).toBeVisible();
+});
+
+test("the rocket tabs work from the keyboard and the long list can be searched", async ({ page }) => {
+  await page.goto(`${URL}?picker=off&look=line`);
+  const look = page.getByTestId("panel-look");
+  const choose = page.getByTestId("panel-choose");
+  const facts = page.getByTestId("panel-facts");
+  await expect(look).toHaveAttribute("aria-controls", "group-look");
+  await look.press("Home");
+  await expect(choose).toBeFocused();
+  await expect(choose).toHaveAttribute("aria-selected", "true");
+  await expect(look).toHaveAttribute("tabindex", "-1");
+  await page.getByTestId("makers").selectOption("fleet");
+  const search = page.locator('[data-panel="choose"] input[type="search"]').first();
+  await search.fill("Miyamoto");
+  await expect(page.getByTestId("rocket-fleet-ship-03")).toBeVisible();
+  await expect(page.getByTestId("rocket-fleet-ship-01")).toBeHidden();
+  await search.clear();
+  await expect(page.getByTestId("rocket-fleet-ship-01")).toBeVisible();
+  await choose.press("ArrowLeft");
+  await expect(facts).toBeFocused();
+  await expect(page.getByTestId("facts")).toBeVisible();
+  await expect(page.getByTestId("makers")).toBeHidden();
+  await page.reload();
+  await expect(facts).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("makers")).toHaveValue("fleet");
+  await facts.press("ArrowRight");
+  await expect(choose).toBeFocused();
+  await choose.press("End");
+  await expect(facts).toBeFocused();
+});
+
 test("one group shows at a time, and the tab is kept in the address", async ({ page }) => {
   await page.goto(`${URL}?rocket=fleet-ship-01&variant=hanabusa`);
-  await expect(page.locator('[data-testid="maker-fleet"]')).toBeVisible();
+  await openPanel(page, "choose");
+  await expect(page.getByTestId("makers")).toBeVisible();
+  await expect(page.getByTestId("makers")).toHaveValue("fleet");
   await expect(page.locator('[data-testid="rocket-fleet-ship-01"]')).toBeVisible();
   await expect(page.locator('[data-testid="variant-hanabusa"]')).toBeVisible();
+  await openPanel(page, "look");
+  await expect(page.getByTestId("makers")).toBeHidden();
   await expect(page.locator('[data-testid="panel-look"]')).toHaveAttribute("aria-selected", "true");
-  const look = page.getByTestId("panel-look");
+  const look = page.getByTestId("panel-parts");
   await expect(look).toHaveAttribute("data-lit", "true");
   const selected = await look.evaluate((node) => getComputedStyle(node).backgroundColor);
   await expect(page.getByTestId("panel-background")).not.toHaveCSS("background-color", selected);

@@ -1,7 +1,7 @@
 // The shared Wide layout: the toggle is on every demo page with a side panel, the choice stays in the address and on the device, the T key switches it, the panel moves below the view, and a phone stays one column.
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
-import { foldPicker } from "./picker.ts";
+import { foldPicker, openPanel } from "./picker.ts";
 
 const BASE = "/uchusen-rockets/";
 
@@ -48,6 +48,7 @@ for (const shape of SHAPES) {
     expect(wide.height, "no taller than 80vh").toBeLessThanOrEqual(viewport.height * 0.8 + 1);
 
     // a choice made in Wide keeps Wide in the address
+    if (shape.page === "index.html") await openPanel(page, "choose");
     await page.locator(shape.choose).first().click();
     await expect.poll(() => wideParam(page)).toBe("on");
     expect(await dataWide(page)).toBe("on");

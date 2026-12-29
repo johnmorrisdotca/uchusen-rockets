@@ -1,7 +1,7 @@
 // The Roadster: one kind, three cars chosen in a row. Each car's model is fetched only when it is chosen, and changing car frees the one before. Given the Sun's direction, the lit side faces it.
 import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "./base.ts";
-import { foldPicker } from "./picker.ts";
+import { foldPicker, openPanel } from "./picker.ts";
 
 const CARS = ["first-generation", "second-generation", "second-generation-2"] as const;
 
@@ -59,6 +59,7 @@ test("each car's model loads only when it is chosen, and the one before is freed
   await expect(canvas).toHaveAttribute("data-painted", "mixed", { timeout: 60_000 });
   expect(fetched).toEqual([`roadster-${CARS[0]}-car.glb`]);
   const first = await settled(page);
+  await openPanel(page, "choose");
   // the three choices sit in one row
   for (const car of CARS) await expect(page.getByTestId(`variant-${car}`)).toBeVisible();
   for (const car of [CARS[1], CARS[2]]) {
@@ -187,6 +188,7 @@ test("Falcon Heavy takes any of the three cars: a second-generation car is fetch
   await expect(canvas).toHaveAttribute("data-painted", "mixed", { timeout: 60_000 });
   expect(fetched).toEqual(["roadster-first-generation-car.glb"]);
   const first = await settled(page);
+  await openPanel(page, "choose");
   // the payload slot's three cars sit in the one row of variants, with the plain Falcon Heavy
   for (const id of ["falcon-heavy", "test-flight", "test-flight-second-generation", "test-flight-second-generation-2"]) await expect(page.getByTestId(`variant-${id}`)).toBeVisible();
   for (const car of ["second-generation", "second-generation-2"]) {

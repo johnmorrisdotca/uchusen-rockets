@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The rocket page now fits the family layout. Choose a craft, change its look or check its measurements and sources beside the drawing. / ロケットのページをほかのサイトと同じ幅にそろえました。図の横で機体を選び、見た目を変え、寸法と出典を確認できます。
+
 ## [0.52.0] - 2026-12-28
 
 - On the mission page, fly a Falcon 9 to orbit, release Dragon 2 and bring the capsule back yourself. Brake after one lap, steer the heat shield and open the parachutes for a safe splashdown. / ミッションのページで、ファルコン9を軌道に乗せ、ドラゴン2を切りはなして、カプセルを自分の操縦で地球に帰せるようになりました。地球を1周したら減速し、耐熱シールドの向きを合わせて、パラシュートを開き、海に着水します。

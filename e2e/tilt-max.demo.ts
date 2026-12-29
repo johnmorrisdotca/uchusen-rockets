@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
 import { build } from "../src/build/index.ts";
 import { ROCKETS } from "../src/rockets.ts";
+import { selectMaker } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
 const is3d = (browserName: string) => browserName === "chromium";
@@ -14,7 +15,7 @@ const stopTurn = (page: Page) => bar(page).evaluate((node) => (node as Bar).paus
 const angle = (page: Page) => hero(page).evaluate((node) => (node as HTMLElement & { angle: { az: number; el: number } }).angle);
 const tiltNow = (page: Page) => bar(page).evaluate((node) => (node as Bar).state.tilt);
 const press = async (page: Page, rocket: string) => {
-  await page.locator(`[data-testid="maker-${ROCKETS[rocket].maker}"]`).click();
+  await selectMaker(page, ROCKETS[rocket].maker);
   await page.locator(`[data-testid="rocket-${rocket}"]`).dispatchEvent("click");
 };
 

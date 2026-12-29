@@ -1,7 +1,7 @@
 // "Beside it": Starship with Super Heavy stands beside the craft on screen at true scale. The toggle is in the address and survives a reload, Fit holds both craft, and Starship itself is not offered it.
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
-import { foldPicker } from "./picker.ts";
+import { foldPicker, openControl, openPanel, selectMaker } from "./picker.ts";
 import { build } from "../src/build/index.ts";
 import { ROCKETS } from "../src/rockets.ts";
 
@@ -12,8 +12,11 @@ const toggle = (page: Page) => page.locator('[data-testid="beside-on"]');
 const param = (page: Page, name: string) => new globalThis.URL(page.url()).searchParams.get(name);
 const press = async (page: Page, id: string) => {
   const rocket = /^rocket-(.+)$/.exec(id)?.[1];
-  if (rocket) await page.locator(`[data-testid="maker-${ROCKETS[rocket].maker}"]`).click();
+  if (id.startsWith("maker-")) return selectMaker(page, id.slice(6));
+  if (rocket) await selectMaker(page, ROCKETS[rocket].maker);
+  else await openControl(page, id);
   await page.locator(`[data-testid="${id}"]`).click();
+  if (rocket) await openPanel(page, "look");
 };
 const stopTurn = (page: Page) => page.locator('[data-testid="view-bar"]').evaluate((node) => (node as HTMLElement & { pause(): void }).pause());
 const reach3d = async (page: Page) => {

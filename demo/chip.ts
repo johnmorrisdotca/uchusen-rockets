@@ -39,6 +39,7 @@ export function chip(label: string, testid: string, third: (() => void) | boolea
 export function fillChoices(group: HTMLElement, choices: readonly { id: string; label: string; say?: string }[], chosen: string, prefix: string, on: (id: string) => void): void {
   group.replaceChildren(...choices.map((choice) => {
     const button = chip(choice.label, `${prefix}-${choice.id}`, () => on(choice.id), choice.say);
+    if (group.classList.contains("fam-seg")) button.classList.remove("chip", "fam-chip");
     button.setAttribute("aria-pressed", String(choice.id === chosen));
     return button;
   }));
