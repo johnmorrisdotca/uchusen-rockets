@@ -3297,7 +3297,7 @@ export class RocketViewer {
     }
 
     const direction = new Vector3(...this.drivenDirection(angle));
-    const up = new Vector3(...rolledUp(asVec(direction), this.driven.roll));
+    const up = new Vector3(...rolledUp(asVec(direction), this.driven.roll ?? 0));
     const world = this.scene.getObjectByName("orbit-world");
     const globe = world?.getObjectByName("earth");
     if (mode === "planet" && globe instanceof Mesh && globe.geometry instanceof SphereGeometry) {
