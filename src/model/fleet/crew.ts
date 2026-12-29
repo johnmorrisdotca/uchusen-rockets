@@ -27,7 +27,7 @@ export function landing(crew: number, port: { name: string; at: CrewSpace["at"] 
   return portRooms(port, inward).map(({ deck, kind, at }) => space(crew, deck, kind, at));
 }
 
-type RoomPosition = Pick<CrewSpace, "deck" | "kind" | "at"> & { serves?: number };
+type RoomPosition = Pick<CrewSpace, "deck" | "kind" | "at"> & { serves?: number | string };
 
 export function furnishings(spaces: readonly RoomPosition[], origin: Vec3, seed: string, yaw = 0, plain = false): Piece[] {
   return spaces.flatMap((s) => {
@@ -35,7 +35,7 @@ export function furnishings(spaces: readonly RoomPosition[], origin: Vec3, seed:
     const pieces = room(s.kind, key);
     const [w, d, h] = ROOMS[s.kind].size;
     const random = rng(key);
-    const panes = s.serves ? Math.min(12, Math.ceil(s.serves / 100)) : 4;
+    const panes = typeof s.serves === "number" && s.serves > 0 ? Math.min(12, Math.ceil(s.serves / 100)) : 4;
     for (let i = 0; i < panes; i++) {
       const roll = random();
       const light = roll < 0.35 ? "window" : roll < 0.6 ? "lamp-blue" : "lamp-amber";

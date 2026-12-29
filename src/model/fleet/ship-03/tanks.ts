@@ -1,9 +1,9 @@
-import { furnishings } from "../crew.ts";
-import { classLandings } from "./company.ts";
 // Fuel and water shielding, station 90 to 250 m: the narrow spine with four propellant barrels under it, two to a side, each 22 m across and 72 m long, in a water jacket, on cradles, with its own isolation valves and a
 // feed line to the spine so the four draw down symmetrically. The aft pair stands in the aft module, the fore pair in the fore module with the keyed dorsal collar's base and the ventral keel. A cutaway opens the
 // starboard barrel to show its baffles, its pumps and the propellant. Pure: no three.js and no DOM.
 import { collar, cub, discZ, HULL_STACKS, ibeam, layerShells, type Piece, pipeRun, place, rod, roundStrut } from "./adapter.ts";
+import { furnishings } from "../crew.ts";
+import { classLandings } from "./company.ts";
 import { lampHalo } from "../lights.ts";
 import { BARREL, COLLAR, SPINE as S, STATION } from "./dims.ts";
 import { catwalk, pipe } from "./hulls.ts";

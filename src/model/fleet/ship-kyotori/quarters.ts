@@ -28,7 +28,6 @@ export function roomAt(kind: Room, floor: number, i: number): Vec3 {
   return [side * (1.2 + w / 2), floor * TOWER.fh + 0.02, row * (d / 2 + 0.25)];
 }
 
-
 /** A Cupola: six trapezoid windows on a low frustum, a round window on top, six shutters folded out. Standing on y at `at`. */
 function cupola(at: Vec3, r: number): Piece[] {
   const R0 = r;

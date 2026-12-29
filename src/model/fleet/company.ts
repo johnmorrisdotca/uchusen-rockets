@@ -2,7 +2,7 @@ import { decks, landing, space } from "./crew.ts";
 import type { RoomKind } from "./detail.ts";
 import { A, BOW as quiverBow } from "./kaminari-concepts/a.ts";
 import { B, BOW as galleryBow, BOW_Y, BOW_Z } from "./kaminari-concepts/b.ts";
-import { BERTHS } from "./kaminari-concepts/berth.ts";
+import { BERTHS, SADDLE_REACH } from "./kaminari-concepts/berth.ts";
 import { BOW, C } from "./kaminari-concepts/c.ts";
 import { PEOPLE, type ConceptKey } from "./kaminari-concepts/specs.ts";
 import { KIT } from "./modules.ts";
@@ -100,7 +100,10 @@ export const hanabusaDecks = {
   "drum-habitat-2": decks(MASS.crew, "Habitat drum, fore", [0, SPINE_Y["drum-habitat-2"] + 3, 0], ["medical", "quarantine", "quarters", "mess", "gym", "recreation"]),
   "drum-farm-1": decks(MASS.crew, "Farm drum, aft", [0, SPINE_Y["drum-farm-1"] + 3, 0], ["garden"]),
 };
-export const hanabusaLandings = PORTS.flatMap((port) => landing(MASS.crew, port));
+export const hanabusaLandings = PORTS.flatMap((port) => {
+  if (port.mount === "node") return landing(MASS.crew, port);
+  return landing(MASS.crew, port, port.id === "starship" ? [0, 0, -1] : [0, 1, 0]);
+});
 
 const hanabusa = (): Company => ({
   ship: "hanabusa",
@@ -114,7 +117,12 @@ const hanabusa = (): Company => ({
 });
 
 const crew = PEOPLE.crew;
-const visiting = (key: ConceptKey) => BERTHS[key].flatMap((port) => landing(crew, port, [-port.direction[0], -port.direction[1], -port.direction[2]]));
+const visiting = (key: ConceptKey) => BERTHS[key].flatMap((port) => {
+  const [x, y, z] = port.at;
+  const [dx, dy, dz] = port.direction;
+  const at = [x - dx * SADDLE_REACH, y, z] as const;
+  return landing(crew, { name: port.name, at }, [-dx, -dy, -dz]);
+});
 const node = (id: string, x: number, y: number, z: number) => KIT[id].ports.flatMap((p, i) => landing(crew, {
   name: `Bow node ${i + 1}`,
   at: [x + p.at[0], y + p.at[1], z + p.at[2]],
