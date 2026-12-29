@@ -10,34 +10,38 @@ test.beforeEach(({ browserName }) => {
 const hero = (page: Page) => page.locator('[data-testid="hero"]');
 const canvas = (page: Page) => hero(page).locator("canvas");
 
-const open = async (page: Page, drones: number, speed = 3) => {
-  await page.goto(`/uchusen-rockets/inspect.html?drones=${drones}&play=0&speed=${speed}`);
+const ready = async (page: Page, drones: number) => {
   await expect(hero(page)).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
   await expect(canvas(page)).toHaveAttribute("data-drones", "ready", { timeout: 60_000 });
-  await expect(hero(page)).toHaveAttribute("data-painted", /code|model|mixed/, { timeout: 90_000 });
+  await expect(hero(page)).toHaveAttribute("data-painted", /^(code|model|mixed)$/, { timeout: 90_000 });
   await expect(canvas(page)).toHaveAttribute("data-swarm", String(drones));
   await expect(canvas(page)).toHaveAttribute("data-moving", "false");
+  await expect(canvas(page)).toHaveCSS("opacity", "1", { timeout: 30_000 });
 };
 
-// Read the picture during the draw, before the drawing buffer is cleared. The projected position
-// only narrows the search. Both ends of the measured distance must contain the drone's amber lamp.
-const watchFlight = async (page: Page) => {
+const open = async (page: Page, drones: number, speed = 3) => {
+  await page.goto(`/uchusen-rockets/inspect.html?drones=${drones}&play=0&speed=${speed}`);
+  await ready(page, drones);
+};
+
+// Read during the draw, before the buffer is cleared. Compare the same pixels at both
+// ends of the flight so a moving projection over fixed lights cannot count as motion.
+const watchLamp = async (page: Page) => {
   await hero(page).evaluate((node) => {
     const view = node.shadowRoot!.querySelector("canvas")!;
     const sample = document.createElement("canvas");
     sample.width = sample.height = 12;
     const pen = sample.getContext("2d", { willReadFrequently: true })!;
-    let first: { x: number; y: number } | undefined;
-    let frames = 0;
-    let start = 0;
-    const read = () => {
-      if (frames++ === 0) start = performance.now();
-      const [x, y] = (view.dataset.inspect ?? "").split(",").map(Number);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      const sx = view.width / view.clientWidth;
-      const sy = view.height / view.clientHeight;
-      pen.drawImage(view, (x - 6) * sx, (y - 6) * sy, 12 * sx, 12 * sy, 0, 0, 12, 12);
-      const pixels = pen.getImageData(0, 0, 12, 12).data;
+    const reference = document.createElement("canvas");
+    const saved = reference.getContext("2d", { willReadFrequently: true })!;
+    const patch = (source: HTMLCanvasElement, x: number, y: number) => {
+      const sx = source.width / view.clientWidth;
+      const sy = source.height / view.clientHeight;
+      pen.clearRect(0, 0, 12, 12);
+      pen.drawImage(source, (x - 6) * sx, (y - 6) * sy, 12 * sx, 12 * sy, 0, 0, 12, 12);
+      return pen.getImageData(0, 0, 12, 12).data;
+    };
+    const lamp = (pixels: Uint8ClampedArray, background?: Uint8ClampedArray) => {
       let sumX = 0;
       let sumY = 0;
       let found = 0;
@@ -46,17 +50,45 @@ const watchFlight = async (page: Page) => {
         const green = pixels[i + 1];
         const blue = pixels[i + 2];
         if (red < 140 || red - blue < 70 || green - blue < 20) continue;
+        if (background && (red - background[i] < 30 || green - background[i + 1] < 15)) continue;
         sumX += (i / 4) % 12;
         sumY += Math.floor(i / 48);
         found++;
       }
-      if (found < 3) return;
-      const lamp = { x: x - 6 + sumX / found, y: y - 6 + sumY / found };
-      first ??= lamp;
-      const distance = Math.hypot(lamp.x - first.x, lamp.y - first.y);
+      return found < 3 ? null : { x: sumX / found - 6, y: sumY / found - 6 };
+    };
+    let first: { x: number; y: number } | undefined;
+    let last: { x: number; y: number } | undefined;
+    let frames = 0;
+    let start = 0;
+    const read = () => {
+      if (frames++ === 0) start = performance.now();
+      const [x, y] = (view.dataset.inspect ?? "").split(",").map(Number);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || view.dataset.moving === "true") return;
+      const pixels = patch(view, x, y);
+      const light = lamp(pixels);
+      if (!light) {
+        first = last = undefined;
+        return;
+      }
+      const centre = { x: x + light.x, y: y + light.y };
+      if (last && Math.hypot(centre.x - last.x, centre.y - last.y) > 10) first = undefined;
+      last = centre;
+      if (!first) {
+        first = centre;
+        reference.width = view.width;
+        reference.height = view.height;
+        saved.drawImage(view, 0, 0);
+        return;
+      }
+      const distance = Math.hypot(centre.x - first.x, centre.y - first.y);
       node.setAttribute("data-inspect-sample", `${frames} frames, ${distance.toFixed(1)} px`);
       const seconds = (performance.now() - start) / 1000;
       if (distance > 16 && seconds >= 1) {
+        if (!lamp(pixels, patch(reference, x, y))) return;
+        const old = patch(reference, first.x, first.y);
+        const now = patch(view, first.x, first.y);
+        if (!lamp(old, now) || lamp(now)) return;
         node.removeEventListener("uchusen-draw", read);
         node.setAttribute("data-rate", String((frames - 1) / seconds));
         node.setAttribute("data-moved", "yes");
@@ -64,17 +96,49 @@ const watchFlight = async (page: Page) => {
     };
     node.addEventListener("uchusen-draw", read);
   });
-  await page.getByTestId("inspect-play").click();
+};
+
+const watchFlight = async (page: Page, play: () => Promise<void>) => {
+  await watchLamp(page);
+  await play();
   await expect(hero(page)).toHaveAttribute("data-moved", "yes", { timeout: 60_000 });
   const rate = Number(await hero(page).getAttribute("data-rate"));
   expect(rate).toBeGreaterThan(0);
   expect(rate).toBeLessThanOrEqual(32);
 };
 
+test("a moving projection over fixed lights is still a stationary picture", async ({ page }) => {
+  await page.setContent('<div data-testid="hero"></div>');
+  await hero(page).evaluate((node) => {
+    const view = document.createElement("canvas");
+    view.width = 48;
+    view.height = 24;
+    node.attachShadow({ mode: "open" }).append(view);
+    const pen = view.getContext("2d")!;
+    pen.fillStyle = "rgb(200, 120, 50)";
+    pen.fillRect(10, 10, 3, 1);
+    pen.fillRect(20, 10, 3, 1);
+    pen.fillRect(30, 10, 3, 1);
+    view.dataset.inspect = "11,10";
+  });
+  await watchLamp(page);
+  await hero(page).evaluate(async (node) => {
+    node.dispatchEvent(new Event("uchusen-draw"));
+    await new Promise((resolve) => setTimeout(resolve, 1050));
+    const view = node.shadowRoot!.querySelector("canvas")!;
+    for (const x of [21, 31]) {
+      view.dataset.inspect = `${x},10`;
+      node.dispatchEvent(new Event("uchusen-draw"));
+    }
+  });
+  await expect(hero(page)).toHaveAttribute("data-inspect-sample", "3 frames, 20.0 px");
+  expect(await hero(page).getAttribute("data-moved")).toBeNull();
+});
+
 for (const drones of [1, 10, 100]) {
   test(`${drones} drones move on the screen`, async ({ page }) => {
     await open(page, drones);
-    await watchFlight(page);
+    await watchFlight(page, () => page.getByTestId("inspect-play").click());
     const calls = Number(await canvas(page).getAttribute("data-draw-calls"));
     expect(calls).toBeGreaterThan(0);
     expect(calls).toBeLessThan(200);
@@ -82,15 +146,25 @@ for (const drones of [1, 10, 100]) {
 }
 
 test("pause holds the drone, and the keys change the count", async ({ page }) => {
-  await open(page, 8);
+  await open(page, 8, 1.2);
+  await expect(page.getByTestId("inspect-speed")).toHaveValue("1");
+  await expect(page.locator("#inspect-rate")).toHaveText("1×");
+  await expect(page).toHaveURL(/[?&]speed=1(&|$)/);
   const play = page.getByTestId("inspect-play");
   await play.click();
   await expect(play).toHaveText("Pause");
   const before = await canvas(page).getAttribute("data-inspect");
   await expect(canvas(page)).not.toHaveAttribute("data-inspect", before!, { timeout: 30_000 });
+  await play.evaluate((button) => {
+    button.addEventListener("click", () => {
+      const node = document.querySelector('[data-testid="hero"]')!;
+      node.addEventListener("uchusen-draw", () => node.setAttribute("data-pause-drawn", "yes"), { once: true });
+    }, { once: true });
+  });
   await play.click();
   await expect(play).toHaveText("Play");
   await expect(page).toHaveURL(/play=0/);
+  await expect(hero(page)).toHaveAttribute("data-pause-drawn", "yes", { timeout: 30_000 });
   await expect(canvas(page)).toHaveAttribute("data-inspect", /\d+,\d+/);
   const first = await canvas(page).getAttribute("data-inspect");
   await page.waitForTimeout(500);
@@ -120,21 +194,25 @@ test("choose a ship and fly around it with the same controls", async ({ page }, 
   const picker = page.getByTestId("ship-picker-window");
   await press(picker.locator('[data-act="title"]'));
   await page.getByTestId("ship-picker-search").fill("Saturn V");
+  await hero(page).evaluate((node) => {
+    node.addEventListener("uchusen-change", () => {
+      node.addEventListener("uchusen-draw", () => node.setAttribute("data-ship-drawn", "yes"), { once: true });
+    }, { once: true });
+  });
   await press(page.getByTestId("pick-saturn-v"));
   await expect(picker).not.toHaveAttribute("open", "");
   await expect(page).toHaveURL(/ship=saturn-v/);
   await expect(hero(page)).toHaveAttribute("rocket", "saturn-v");
   await expect(page.getByTestId("inspect-ship")).toContainText("Saturn V");
   await expect(canvas(page)).not.toHaveAttribute("data-parts", parts!, { timeout: 90_000 });
-  await expect(hero(page)).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
+  await expect(hero(page)).toHaveAttribute("data-ship-drawn", "yes", { timeout: 90_000 });
+  await ready(page, 10);
   await press(page.getByTestId("inspect-range"));
   const count = await page.getByTestId("inspect-count").inputValue();
   expect(Number(count)).toBeGreaterThan(10);
   await expect(canvas(page)).toHaveAttribute("data-swarm", count);
-  await press(page.getByTestId("inspect-play"));
+  await watchFlight(page, () => press(page.getByTestId("inspect-play")));
   await expect(page).toHaveURL(/play=1/);
-  const first = await canvas(page).getAttribute("data-inspect");
-  await expect(canvas(page)).not.toHaveAttribute("data-inspect", first!, { timeout: 30_000 });
   await expect(canvas(page)).toHaveAttribute("data-drones", "ready");
 });
 

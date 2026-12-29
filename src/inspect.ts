@@ -1,4 +1,5 @@
 // Where the drones fly while they look over a finished ship. Nothing is built. The path stays outside the hull, the drones keep apart, and each one holds still for a moment with its light on one spot. Pure.
+import { DRONE_SIZE } from "./model/fleet/drone/size.ts";
 import type { HullBox } from "./swarm.ts";
 
 /**
@@ -20,6 +21,7 @@ export interface InspectPlace {
 
 const LOOP = 14;
 const HOLD = 3;
+const radius = Math.hypot(...DRONE_SIZE.max.map((value, axis) => value - DRONE_SIZE.min[axis])) / 2;
 
 export function inspectionLayout(hull: HullBox, count: number) {
   const tall = hull.max[1] - hull.min[1];
@@ -59,7 +61,7 @@ export function inspectAt(index: number, count: number, age: number, hull: HullB
   const cz = (hull.min[2] + hull.max[2]) / 2;
   const hx = (hull.max[0] - hull.min[0]) / 2;
   const hz = (hull.max[2] - hull.min[2]) / 2;
-  const { tall, size, rows, seats } = inspectionLayout(hull, n);
+  const { tall, size, rows, seats, scale } = inspectionLayout(hull, n);
   const slot = (Math.PI * 2) / seats;
   const swing = Math.sin(progress * Math.PI * 2 + i);
   // The clocks differ by at most three seconds. Even at full speed the drift and sway together take less than half a slot.
@@ -72,5 +74,14 @@ export function inspectAt(index: number, count: number, age: number, hull: HullB
   const part: [number, number, number] = [cx + dx * face, y, cz + dz * face];
   const out = face + gap;
   const where: [number, number, number] = [cx + dx * out, y, cz + dz * out];
+  // A shallow pass can leave the lamp far from its target but the body close to a side.
+  const nearX = Math.max(hull.min[0], Math.min(hull.max[0], where[0]));
+  const nearZ = Math.max(hull.min[2], Math.min(hull.max[2], where[2]));
+  const distance = Math.hypot(where[0] - nearX, where[2] - nearZ);
+  const clearance = radius * scale;
+  if (distance < clearance) {
+    where[0] = nearX + ((where[0] - nearX) * clearance) / distance;
+    where[2] = nearZ + ((where[2] - nearZ) * clearance) / distance;
+  }
   return { where, part, paused };
 }

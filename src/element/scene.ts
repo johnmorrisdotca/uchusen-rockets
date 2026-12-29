@@ -1473,6 +1473,7 @@ export class RocketViewer {
 
   /** The page reads reduced motion again at each change, so a view opened earlier follows the reader now. */
   setReduced(reduced: boolean): void {
+    if (reduced !== this.options.reducedMotion) this.inspectPlaying = false;
     if (reduced && !this.options.reducedMotion && this.showcaseExhaust) {
       this.showcaseAt = 0;
       this.showcaseTime = SHOWCASE_STILL;
@@ -2484,7 +2485,7 @@ export class RocketViewer {
   }
 
   /** Drones fly around the finished ship. A count of 0 clears them. The ship stays as it is. */
-  setInspect(count: number, playing = true, speed = 1): void {
+  setInspect(count: number, playing = !this.options.reducedMotion, speed = 1): void {
     const next = Math.max(0, Math.min(100, Math.round(count) || 0));
     if (next !== this.inspectCount) this.inspectTargets.clear();
     this.inspectCount = next;
@@ -3380,7 +3381,6 @@ export class RocketViewer {
     }
     const motioning = this.motionOn && !this.clockNow;
     if (motioning || this.arraysTracking) this.stepMotion(now);
-    // The page starts paused under reduced motion. Play is an explicit request to fly.
     const inspecting = this.inspectCount > 0 && this.progressAt === null && this.built !== null && this.inspectPlaying;
     if (inspecting) {
       this.inspectAge += dt * this.inspectSpeed;

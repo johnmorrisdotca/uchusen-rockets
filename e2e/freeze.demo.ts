@@ -2316,6 +2316,28 @@ test.describe("the pages that open moving", () => {
     await expectStill(page);
   });
 
+  test("inspection: reduced motion holds the drones until Play and a change of preference ends that flight", async ({ page }) => {
+    test.setTimeout(240_000);
+    await counted(page, { cheap: true });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/uchusen-rockets/inspect.html?drones=10&play=1");
+    const play = page.getByTestId("inspect-play");
+    await expect(play).toHaveText("Play");
+    await expect(hero(page).locator("canvas")).toHaveAttribute("data-drones", "ready", { timeout: 90_000 });
+    await hero(page).evaluate((node) => (node as HTMLElement & { setInspect(count: number): void }).setInspect(10));
+    await expectStill(page);
+    await play.click();
+    await expectPaced(page, { schedulers: 1, frames: 30 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(play).toHaveText("Play");
+    await play.click();
+    await expectPaced(page, { schedulers: 1, frames: 30 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(play).toHaveText("Play");
+    await expect(page).toHaveURL(/play=0/);
+    await expectStill(page);
+  });
+
   const SWARM = "/uchusen-rockets/swarm.html";
   const BEAM = "/uchusen-rockets/beam.html";
 

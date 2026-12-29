@@ -24,9 +24,9 @@ const rate = document.querySelector<HTMLOutputElement>("#inspect-rate");
 if (!hero || !stage || !ship || !rate || !countInput || !rangeInput || !play || !speedInput) throw new Error("inspect page is missing a control");
 bindStage(hero, (detail) => hero.drive(detail));
 
-const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motion = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 const query = new URLSearchParams(location.search);
-let playing = query.get("play") === "0" ? false : !reduced;
+let playing = query.get("play") !== "0" && !motion?.matches;
 
 const rocket = query.get("ship") ?? "starship";
 const variant = query.get("variant") ?? "v3";
@@ -39,8 +39,8 @@ const clamp = (value: number): number => Math.max(1, Math.min(100, Math.round(va
 let count = clamp(Number(query.get("drones") ?? "10"));
 countInput.value = String(count);
 rangeInput.value = String(count);
-let speed = Math.max(0.5, Math.min(3, Number(query.get("speed") ?? "1") || 1));
-speedInput.value = String(speed);
+speedInput.value = String(Math.max(0.5, Math.min(3, Number(query.get("speed") ?? "1") || 1)));
+let speed = speedInput.valueAsNumber;
 
 const paintPlay = (): void => {
   const key = playing ? "inspectPause" : "inspectPlay";
@@ -92,11 +92,15 @@ rangeInput.addEventListener("input", () => {
   apply();
 });
 speedInput.addEventListener("input", () => {
-  speed = Math.max(0.5, Math.min(3, Number(speedInput.value) || 1));
+  speed = speedInput.valueAsNumber;
   apply();
 });
 play.addEventListener("click", () => {
   playing = !playing;
+  apply();
+});
+motion?.addEventListener("change", () => {
+  playing = false;
   apply();
 });
 
