@@ -69,6 +69,7 @@ export function showPainted(host: HTMLElement, barHost: HTMLElement, credit: HTM
     made.dataset.testid = "painted-rocket";
     made.setAttribute("look", "painted");
     made.setAttribute("spin", "off");
+    made.setAttribute("inspector", "off");
     host.replaceChildren(made);
     barHost.replaceChildren();
     bindStage(made, (detail) => made.drive(detail), { where: barHost, theme: "dark", controls: "basic", testid: "painted-controls" });

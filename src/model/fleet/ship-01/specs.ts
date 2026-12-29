@@ -6,6 +6,8 @@ import { rings, RING_ORDER_DEFAULT } from "./rings.ts";
 import { SPINE, SPINE_Y } from "./hull.ts";
 import { DOCK } from "./docking.ts";
 import { gAt, rpmFor, SPIN, SPIN4 } from "./spin.ts";
+import { DRIVE, FIGURES, MASS } from "./performance.ts";
+import { withFigures } from "../figures.ts";
 
 /** Speed of light, standard gravity, a light year and a Julian year, in SI units. */
 export const C = 299_792_458;
@@ -45,11 +47,7 @@ export const IDENTITY = {
   role: "interstellar exploration vessel",
 } as const;
 
-/** The approved performance: 0.060 g sustained, 0.70 c effective exhaust, 0.55 c shield limit. */
-export const DRIVE = { acceleration: 0.06, exhaustOfC: 0.7, shieldLimitOfC: 0.55, thrusters: 19, trimPods: 6 } as const;
-
-/** Departure mass in tonnes: the ship empty, its propellant and the protected reserve of it kept for the brake. */
-export const MASS = { inert: 60_000, propellant: 265_000, reserve: 12_000, full: 325_000, crew: 1_200 } as const;
+export { DRIVE, MASS };
 
 /** What the ship measures: its length from the thruster flares to the dome, and the beam and height of its largest wheel. */
 export const ENVELOPE = { length: 611, beam: 225, height: 225 } as const;
@@ -130,7 +128,7 @@ export function wheelLines(): Line[] {
 export function specification(): Line[] {
   const j = journey(ROUTES.benchmark);
   const p = journey(ROUTES.proxima);
-  return [
+  return withFigures([
     { name: "Designation", value: `${IDENTITY.prefix} ${IDENTITY.romaji}, ${IDENTITY.designation}`, note: `${IDENTITY.class} class, ${IDENTITY.type} type (${IDENTITY.typeMeans}); interstellar explorer, the fleet's wheel ship` },
     { name: "Name", value: `${IDENTITY.japanese} ${IDENTITY.romaji}`, note: IDENTITY.meaning },
     { name: "Length", value: `${ENVELOPE.length} m` },
@@ -154,7 +152,7 @@ export function specification(): Line[] {
     { name: `Proxima Centauri, ${ROUTES.proxima} light years`, value: `${p.onboardYears.toFixed(2)} years aboard, ${p.endpointYears.toFixed(2)} years in Earth's frame` },
     { name: "Range", value: `${longestBurnLy().toFixed(2)} light years`, note: `the longest start-to-stop burn within the shield limit at ${DRIVE.acceleration.toFixed(3)} g` },
     { name: "Endurance", value: "40 years aboard at the normal complement" },
-  ];
+  ], FIGURES);
 }
 
 /** The engine cards of the ship: the main thrusters, the trim pods. The main thrust is the ship's mass times its acceleration, shared by the thrusters, and the numbers on each card agree with the journey. */

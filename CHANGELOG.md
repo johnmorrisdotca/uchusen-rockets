@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- All seven SPX ships now have the same figures in their specification: mass, propellant, thrust, exhaust speed, acceleration, delta-v, range and two example trips, to Mars and to Proxima Centauri. Journey mode flies all seven on those figures. The six small craft now have mass, thrust, specific impulse and delta-v too. They are design figures of a fictional programme. In the `journey` entry, `ContinuousCraft.payloadT` is now optional and `reserveT` is new. / SPX艦隊の7隻すべての仕様に、同じ項目の数値をそろえました。質量、推進剤、推力、噴射の速さ、加速度、速度を変えられる量（デルタv）、航続距離と、火星とプロキシマ・ケンタウリへの旅の例です。ジャーニーモードでは、7隻すべてをこの数値で飛ばせます。6種類の小型機にも、質量、推力、比推力、デルタvが付きました。数値は、架空の計画の設計値です。`journey` の `ContinuousCraft` では、`payloadT` が省略できるようになり、`reserveT` が加わりました。
 - Every page is now the same width, and a Full screen button at the bottom right gives the picture and its choices the whole window. It takes the place of the Wide button. / すべてのページを同じ幅にそろえました。右下の「全画面表示」ボタンを押すと、絵と選択肢が画面いっぱいに広がります。これまでのワイドボタンの代わりです。
 - The rocket page now fits the family layout. Choose a craft, change its look or check its measurements and sources beside the drawing. / ロケットのページをほかのサイトと同じ幅にそろえました。図の横で機体を選び、見た目を変え、寸法と出典を確認できます。
 

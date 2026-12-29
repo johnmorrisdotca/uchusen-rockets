@@ -35,11 +35,31 @@ The tug's L collar is the size of a container's end frame; a container does not 
 
 ## The review-gate parts
 
-Each craft has, from one table (`craft/cards.ts`): labelled sections nose to tail (six to ten, each on a slot), a propulsion card drawn on its own (`craft/extras.ts`: bell, throat, chamber, feed manifolds, injector and gimbal, or a cold-gas quad), with its thrust and specific impulse blank because no source gives them, a hull stack (`CRAFT_STACKS`: `craft` for the crewed three, `probe` for the others; shown at ten times its thickness, and the card says so) cut open to show a shell for each layer, and an inset for each of cabin, collar, engine and layers. `node scripts/craft-render.ts <folder>` draws, from the real model, the side, top, front, rear, three-quarter and cutaway views, a 10 m close-up, a frame beside Starship Block 3, the cards, a sheet for each craft and the family at true scale. Not done: a line-look render of each craft.
+Each craft has, from one table (`craft/cards.ts`): labelled sections nose to tail (six to ten, each on a slot), a propulsion card drawn on its own (`craft/extras.ts`: bell, throat, chamber, feed manifolds, injector and gimbal, or a cold-gas quad), which names no propellant because no source gives one; the craft's thrust and specific impulse are design figures, below, a hull stack (`CRAFT_STACKS`: `craft` for the crewed three, `probe` for the others; shown at ten times its thickness, and the card says so) cut open to show a shell for each layer, and an inset for each of cabin, collar, engine and layers. `node scripts/craft-render.ts <folder>` draws, from the real model, the side, top, front, rear, three-quarter and cutaway views, a 10 m close-up, a frame beside Starship Block 3, the cards, a sheet for each craft and the family at true scale. Not done: a line-look render of each craft.
 
 ## The docking scene
 
 `src/model/fleet/scene.ts`: two Miyamoto ships moored 50 m off the tips of the first-design Kaminari's dock arms, one each side, and the six craft each on a lane between a hangar door of one ship and a door of the other: straight out 25 m, up above everything the lane crosses (measured from the real parts, `sceneBounds.ts`), across, down, in. `tripAt(trip, top, t)` is a pure function of time. The scene is read from the ships' tables; `test/fleet-scene.test.ts` holds it. `SCENE_T=20 node scripts/craft-render.ts <folder> docking_scene` draws a moment of it. Not done: the viewer's own scene mode and its motion (this is the model and the picture); Kaminari's drydock towers hold craft only up to 90 m, so no Miyamoto sits in them (a decision for the owner), and neither ship's table records a collar class for the mooring itself.
+
+## Design figures
+
+Figures of this package's fictional programme, with no source, worked out in `craft/performance.ts` and printed on each craft's panel. The physics is real; the inputs are choices.
+
+| Craft | Full mass | Propellant | Thrust | Specific impulse | Acceleration | Delta-v |
+|---|---|---|---|---|---|---|
+| ATC crew shuttle | 38 t | 14 t | 100 kN | 360 s | 0.27 g | 1.7 km/s |
+| ATC cargo tug | 269 t | 244 t | 400 kN | 360 s | 0.15 g | 8.4 km/s |
+| ATC rescue cutter | 75 t | 37 t | 300 kN | 360 s | 0.41 g | 2.4 km/s |
+| ATC survey lander | 14 t | 8.2 t | 45 kN | 360 s | 0.33 g | 3.2 km/s |
+| ATC survey drone | 0.35 t | 0.046 t | 20 N | 70 s | 0.0058 g | 96 m/s |
+| ATC EVA work pod | 1.4 t | 0.13 t | 100 N | 70 s | 0.0074 g | 65 m/s |
+
+- **Dry mass** is the space the craft takes up (its measured length, width and depth, as an elliptical drum) times 0.04 t/m3 for a cabin, 0.01 for an open frame and 0.15 for the drone's packed drum.
+- **Engines:** a chemical engine of 360 seconds, so a craft can refuel at any port; cold gas of 70 seconds on the work pod and the drone, which is safe beside a hull.
+- **Propellant:** the tug's two drawn tanks at 0.85 t/m3; on the others a multiple of the dry mass (shuttle 0.6, cutter 1, lander 1.5, drone 0.15, pod 0.1).
+- **Thrust** is chosen for the job: the lander's is of the Lunar Module's order, so it can lift off a moon.
+
+A small craft works near its ship, so it has no trip to Mars or Proxima of its own.
 
 ## Lineage
 

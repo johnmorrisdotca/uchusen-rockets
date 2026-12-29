@@ -1,8 +1,9 @@
-// The Auxiliary Transfer Craft (ATC): the small craft the fleet's ships share. This package's own designs, so every figure is blank and says it is a design. Names come from one map (`ATC_NAMES`); the labelled
+// The Auxiliary Transfer Craft (ATC): the small craft the fleet's ships share. This package's own designs, so every sourced figure is blank and says it is a design; the panel's mass and propulsion rows are design figures from `craft/performance.ts`. Names come from one map (`ATC_NAMES`); the labelled
 // sections, the propulsion cards, the hull stacks and where the extra parts stand come from `craft/cards.ts`.
 import { ATC, ATC_NAMES, BUILT, specRows, type AtcId } from "../model/fleet/craft/index.ts";
 import { CRAFT_STACKS, gapOf, placeOf, PROPULSION, SECTIONS, STACK_OF } from "../model/fleet/craft/cards.ts";
 import { ENGINE_CARD, LAYER_SCALE } from "../model/fleet/craft/extras.ts";
+import { craftFigures } from "../model/fleet/craft/performance.ts";
 import { COLLARS } from "../model/fleet/collars.ts";
 import { blank, type Inspector, type InspectorInset, type Variant } from "./types.ts";
 
@@ -68,7 +69,24 @@ function inspector(id: AtcId, notes: Inspector["notes"]): Inspector {
 
 function propulsionRows(id: AtcId): [string, string][] {
   const card = PROPULSION[id];
-  return [["Propulsion", `${card.count} x ${card.name.toLowerCase()}: ${card.operation}`], ["Thrust, specific impulse", "Not given: a design of this package, with no source"]];
+  const f = craftFigures(id, ATC[id]!.envelope);
+  const t = (value: number) => `${value < 10 ? value.toPrecision(2) : Math.round(value)} t`;
+  const power = f.jetPowerW < 1e6 ? `${(f.jetPowerW / 1e3).toPrecision(2)} kW` : `${Math.round(f.jetPowerW / 1e6)} MW`;
+  return [
+    ["Propulsion", `${card.count} x ${card.name.toLowerCase()}: ${card.operation}`],
+    ["Figures", "design figures of this package, with no source"],
+    ["Dry mass", t(f.dryT)],
+    ["Propellant", t(f.propellantT)],
+    ["Full mass", t(f.fullT)],
+    ["Main thrust", f.thrustN < 1000 ? `${f.thrustN} N` : `${f.thrustN / 1000} kN`],
+    ["Exhaust speed", `${(f.exhaustMs / 1000).toFixed(2)} km/s`],
+    ["Specific impulse", `${f.ispS} seconds`],
+    ["Jet power", power],
+    ["Propellant flow", `${f.flowKgS.toPrecision(2)} kg/s`],
+    ["Acceleration", `${f.accelerationG.toPrecision(2)} g`],
+    ["Acceleration, tanks empty", `${f.emptyAccelerationG.toPrecision(2)} g`],
+    ["Delta-v, all propellant", f.deltaVMs < 1000 ? `${Math.round(f.deltaVMs)} m/s` : `${(f.deltaVMs / 1000).toFixed(1)} km/s`],
+  ];
 }
 
 const variant = (id: AtcId, note: string, notes: Inspector["notes"]): Variant => {

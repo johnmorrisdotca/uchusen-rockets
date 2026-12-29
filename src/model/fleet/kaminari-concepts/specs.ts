@@ -1,10 +1,8 @@
 // The numbers of the three concepts, worked out in one place from what the models hold: counts of tanks, containers, thrusters and reactor cells, times a unit mass or a unit of power. All of them are design targets of this
 // package, written up in docs/fleet/kaminari-concepts.md; none is a measurement. The drive follows one rule for the three: a reactor cell gives 6 PW of heat, half of it reaches the exhaust, and the exhaust leaves at
 // 0.4 c (the shipped ISV Kaminari's own figure), so thrust = 2 x jet power / exhaust speed. Pure: no three.js and no DOM.
-import { C } from "./c.ts";
-import { A, THRUSTERS } from "./a.ts";
-import { B, containersAcross, tanksAcross } from "./b.ts";
-import { PROPELLANT_T_PER_M3, tankVolumeM3 } from "./common.ts";
+import type { Figures } from "../figures.ts";
+import { A, B, C, containersAcross, PROPELLANT_T_PER_M3, tankVolumeM3, tanksAcross, THRUSTERS } from "./dims.ts";
 
 export const LIGHT_MS = 299_792_458;
 export const EXHAUST_C = 0.4;
@@ -129,6 +127,9 @@ export const SPECS: Readonly<Record<"a" | "b" | "c", ConceptSpec>> = {
     ancestors: ["Space Shuttle on its carrier aircraft", "ISS visiting-vehicle ports", "Saturn V outboard engines on outriggers", "Nautilus-X docked modules", "ISV Miyamoto, the Romurusu class"],
   }),
 };
+
+/** A concept's figures: the containers and the people are the payload, and the jet power is the design's own, the share of its reactor cells' heat that reaches the exhaust. */
+export const figuresOf = (s: ConceptSpec): Figures => ({ dryT: s.dryT, payloadT: s.fullT - s.dryT - s.propellantT, propellantT: s.propellantT, reserveT: 0, thrustN: s.thrustN, exhaustOfC: EXHAUST_C, jetPowerW: s.reactorCells * CELL_W * JET_SHARE });
 
 export const CONCEPT_KEYS = ["a", "b", "c"] as const;
 export type ConceptKey = (typeof CONCEPT_KEYS)[number];

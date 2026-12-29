@@ -13,20 +13,9 @@ import { berthSlot } from "./berth.ts";
 import { bundle, type ConceptSlot, reactorCells, ringFrame, shieldDisc, stackOf, truss } from "./common.ts";
 import { coilStack, mnThruster, thrusterRings, thrusterSize } from "./drive.ts";
 import { scalePieces } from "./scale.ts";
+import { C } from "./dims.ts";
 
-export const C = {
-  centre: { s: 3.2, plane: 40 },
-  pod: { r: 62, plane: 22, s: 1.5, hex: 11.5 },
-  coil: { y: [46, 150] as const, r: 14, rings: 10 },
-  reactors: { y: 152, rows: 2, count: 4, r: 25 },
-  shield: { y: [186, 214] as const, rBack: 34, rFront: 14 },
-  truss: { half: 18, bay: 36, y: [214, 1510] as const },
-  barrels: { y: [250, 392], count: 6, ringR: 40, R: 15, L: 110 },
-  craft: { rKeel: 34, slots: [{ az: 0, y: 560, ship: "miyamoto" }, { az: 180, y: 560, ship: "ariake" }, { az: 90, y: 980, ship: "miyamoto" }, { az: 270, y: 980, ship: "ariake" }] as const },
-  ring: { scale: 0.62, y: [1380, 1430] as const },
-  bow: { y: 1510 },
-  length: 1790,
-} as const;
+export { C };
 
 const local = (pieces: Piece[], y0: number, x = 0, z = 0): Piece[] => place(pieces, { at: [-x, -y0, -z] });
 
