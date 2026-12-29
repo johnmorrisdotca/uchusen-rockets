@@ -7,7 +7,9 @@
   html:not([data-full]) .rp { grid-template-columns: minmax(0, 1fr) 21rem; }
   html:not([data-full]) .rp-stage { height: clamp(342px, 100dvh - 33.4rem, 560px); }
   html:not([data-full]) .yard-page { grid-template-columns: minmax(0, 1fr) 20rem; }
-  html:not([data-full]) .yard-stage { height: clamp(320px, 100dvh - 16rem, 640px); }
+  /* the picture leaves room under it: the whole yard, or the build player, is on the first screen */
+  html:not([data-full]) .yard-stage { height: clamp(320px, 100dvh - 24rem, 640px); }
+  html:not([data-full]) .yard-page:has(#yard-build:not([hidden])) .yard-stage { height: clamp(280px, 100dvh - 36rem, 480px); }
   html:not([data-full]) .jr { grid-template-columns: minmax(0, 1fr) 21rem; }
 }
 

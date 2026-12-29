@@ -527,15 +527,40 @@ test("on a phone the picture comes first, and nothing runs off the side", async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+const DESK = ["en", "ja"].flatMap((lang) => ["starship-flight-16", "falcon-heavy-arabsat-6a"].map((flight) => ({ lang, flight })));
+
 test("on a desk the picture, every flight and every control fit one screen", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(NO_WEBGL);
   // and the one with four craft
-  for (const lang of ["en", "ja"])
-    for (const flight of ["starship-flight-16", "falcon-heavy-arabsat-6a"]) {
-      await page.goto(`${URL}?lang=${lang}&t=60&flight=${flight}`);
-      await expect(event(page, "liftoff")).toBeVisible();
-      const all = (await page.locator(".rp").boundingBox())!;
-      expect(all.y + all.height, `${lang} ${flight}`).toBeLessThanOrEqual(900);
+  for (const { lang, flight } of DESK) {
+    await page.goto(`${URL}?lang=${lang}&t=60&flight=${flight}`);
+    await expect(event(page, "liftoff")).toBeVisible();
+    await page.getByTestId("full-switch").click();
+    await expect(page.locator("html")).toHaveAttribute("data-full", "");
+    // nothing ends below the screen, and no part of the page has to be scrolled to be reached
+    const beyond = await page.locator(".rp").evaluate((part) =>
+      [part, ...part.querySelectorAll("*")]
+        .filter((node) => {
+          const box = node.getBoundingClientRect();
+          const scrolls = node === part || /auto|scroll/.test(getComputedStyle(node).overflowY);
+          return box.height > 0 && (box.bottom > 901 || box.right > 1441 || (scrolls && node.scrollHeight > node.clientHeight + 1));
+        })
+        .map((node) => `${node.tagName.toLowerCase()}#${node.id}.${node.getAttribute("class") ?? ""}`),
+    );
+    expect(beyond, `${lang} ${flight}`).toEqual([]);
+  }
+});
+
+test("on a desk the picture, the play controls and the time line are on the first screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(NO_WEBGL);
+  for (const { lang, flight } of DESK) {
+    await page.goto(`${URL}?lang=${lang}&t=60&flight=${flight}`);
+    await expect(event(page, "liftoff")).toBeVisible();
+    for (const id of ["replay", "replay-bar"]) {
+      const box = (await page.getByTestId(id).boundingBox())!;
+      expect(box.y >= 0 && box.y + box.height <= 900, `${id} ${lang} ${flight} ${JSON.stringify(box)}`).toBe(true);
     }
+  }
 });

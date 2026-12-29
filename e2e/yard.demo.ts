@@ -14,6 +14,8 @@ test("the yard and its build controls fit at 1440 by 900", async ({ page }, info
   await page.goto(`${URL}?wide=off`);
   const stage = page.getByTestId("yard-stage");
   await expect(stage).toHaveAttribute("data-ready", "yes", { timeout: 60_000 });
+  await page.getByTestId("full-switch").click();
+  await expect(page.locator("html")).toHaveAttribute("data-full", "");
   await page.getByTestId("yard-dock").click();
   await page.getByTestId("yard-build").click();
   const bar = page.getByTestId("build-bar");
@@ -31,6 +33,26 @@ test("the yard and its build controls fit at 1440 by 900", async ({ page }, info
     expect(box!.x + box!.width).toBeLessThanOrEqual(1441);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1441);
+});
+
+test("the yard's picture and build player are on the first screen of a desk", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "A desk");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const lang of ["en", "ja"]) {
+    await page.goto(`${URL}?lang=${lang}`);
+    const stage = page.getByTestId("yard-stage");
+    await expect(stage).toHaveAttribute("data-ready", "yes", { timeout: 60_000 });
+    const first = async (name: string) => {
+      await page.evaluate(() => scrollTo(0, 0));
+      const boxes = [(await stage.boundingBox())!];
+      if (name === "building") boxes.push((await page.getByTestId("build-bar").boundingBox())!);
+      for (const box of boxes) expect(box.y >= 0 && box.y + box.height <= 900, `${name} ${lang} ${JSON.stringify(box)}`).toBe(true);
+    };
+    await first("yard");
+    await page.getByTestId("yard-build").click();
+    await expect(page.getByTestId("build-bar").getByTestId("build-repeat")).toBeVisible();
+    await first("building");
+  }
 });
 
 test("the yard page jumps to a bay, lights the night, slides the free spine and plays that bay", async ({ page }) => {
