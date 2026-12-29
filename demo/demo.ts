@@ -1,5 +1,5 @@
 // The demo page: a rocket large with its controls, a comparison to scale, the part builder, the parts alone and every source. Everything comes from the package's own entries.
-import { builderState, check, flightOf, MAKERS, type MakerId, embedCode, embedNote, paintedCredit, rocketToParams, type RocketOptions, type Figure, figureWords, LOOK_NAMES, type LookName, MODEL_CREDITS, PART_ENTRIES, PLANNED_ROCKETS, ROCKETS, SLOT_NAMES, SOURCES, type SourceId, type Variant, VIEW_NAMES, type ViewName, showsOf, variantOf, creditLine, type CreditId, buildOf, playFrom } from "../src/index.ts";
+import { builderState, check, flightOf, MAKERS, type MakerId, embedCode, embedNote, paintedCredit, rocketToParams, type RocketOptions, type Figure, figureWords, LOOK_NAMES, type LookName, MODEL_CREDITS, PART_ENTRIES, PLANNED_ROCKETS, ROCKETS, SLOT_NAMES, SOURCES, type SourceId, type Variant, VIEW_NAMES, type ViewName, showsOf, variantOf, creditLine, type CreditId, buildOf, playFrom, LAUNCHABLE } from "../src/index.ts";
 import { besideBounds, besideLayout, craftName } from "../src/beside.ts";
 import { canScale, SCALE_PERCENT, scalePercent } from "../src/concepts.ts";
 import { dockMenu, dockPlan } from "../src/model/fleet/docked.ts";
@@ -27,7 +27,7 @@ import { EARTH_ORBIT, groupKm, nearestOrbit, orbitOpen, orbitQuery, parseOrbitKm
 import { defineUchusenBuild, type UchusenBuild } from "../src/buildbar.ts";
 import { WORDS } from "./words.ts";
 import { byId, rocketPanels, tabs } from "./rocket-panels.ts";
-import { chip, fillEngines, fillLooks, fillParts, fillViews, PAGE_LOOK, partLabel } from "./chip.ts";
+import { chip, fillEngines, fillLooks, fillParts, fillViews, launchMark, PAGE_LOOK, partLabel } from "./chip.ts";
 import { mountShipPicker, type ShipPickerElement } from "./pickerView.ts";
 import { hasThrusters } from "../src/thrusters.ts";
 import { chosenSwap, mountsOf, swapParts, swapQuery } from "../src/swap.ts";
@@ -496,6 +496,9 @@ function renderMain() {
   drawSkyButtons();
   limitTilt(variant.view?.tiltMax ?? 45);
   (byId("turn").querySelector('[data-testid="compare-open"]') as HTMLAnchorElement).href = `compare.html?${new URLSearchParams({ rocket: state.rocket, variant: state.variant })}`;
+  const launchLink = byId("turn").querySelector('[data-testid="launch-it"]') as HTMLAnchorElement;
+  launchLink.hidden = !LAUNCHABLE[state.rocket]?.includes(state.variant);
+  launchLink.href = `launch.html?${new URLSearchParams({ build: JSON.stringify({ rocket: state.rocket, variant: state.variant }) })}`;
   hero.setAttribute("rocket", state.rocket);
   hero.setAttribute("variant", state.variant);
   showRoadsterSun();
@@ -627,7 +630,7 @@ function drawMakers() {
     const search = el("input", { type: "search", placeholder: say("pickerSearch"), ariaLabel: say("pickerSearch") });
     search.addEventListener("input", () => {
       const query = search.value.trim().toLowerCase();
-      for (const button of choices) button.hidden = !button.textContent?.toLowerCase().includes(query);
+      for (const button of choices) button.hidden = !button.firstChild?.textContent?.toLowerCase().includes(query);
     });
     row.before(search);
   }
@@ -709,7 +712,11 @@ for (const maker of Object.keys(MAKERS) as MakerId[]) {
   makers.append(option);
 }
 makers.addEventListener("change", () => pickMaker(makers.value as MakerId));
-for (const rocket of Object.values(ROCKETS)) byId(isSpacecraft(rocket.id) ? "crafts" : "rocket-choices").append(chip(rocket.name, `rocket-${rocket.id}`, () => pick({ rocket: rocket.id, variant: rocket.defaultVariant })));
+for (const rocket of Object.values(ROCKETS)) {
+  const button = chip(rocket.name, `rocket-${rocket.id}`, () => pick({ rocket: rocket.id, variant: rocket.defaultVariant }));
+  if (LAUNCHABLE[rocket.id]) button.append(launchMark());
+  byId(isSpacecraft(rocket.id) ? "crafts" : "rocket-choices").append(button);
+}
 byId("forms").append(chip(WORDS.en.cmpStack, "form-stack", () => pick({ form: "stack" }), "cmpStack"), chip(WORDS.en.cmpSpace, "form-space", () => pick({ form: "space" }), "cmpSpace"));
 for (const button of byId("forms").querySelectorAll("button")) button.classList.remove("chip", "fam-chip");
 fillLooks(byId("looks"), state.look, (look) => pick({ look: look as LookName }));
@@ -829,6 +836,11 @@ const compareLink = el("a", { className: "chip compare-open", href: "compare.htm
 compareLink.dataset.testid = "compare-open";
 compareLink.dataset.say = "cmpOpen";
 turnBox.append(compareLink);
+// and the version on screen to the pad, where it can be flown
+const launchLink = el("a", { className: "chip launch-it", textContent: say("launchIt") });
+launchLink.dataset.testid = "launch-it";
+launchLink.dataset.say = "launchIt";
+turnBox.append(launchLink);
 // the speed buttons write the speed to the bar's `pace`
 new MutationObserver(() => drawEmbed()).observe(bar, { attributes: true, attributeFilter: ["pace"] });
 

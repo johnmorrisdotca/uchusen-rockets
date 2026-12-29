@@ -55,13 +55,14 @@ test("a first visit has a rocket that reaches orbit, and one of the others fails
   await page.goto(`${SITE}launch.html`);
   await ready(page);
   await expect(button(page, "says")).toHaveText("It can reach orbit.");
+  await button(page, "maker").getByText("Northrop Grumman", { exact: true }).click();
   await button(page, "rocket").getByText("Pegasus", { exact: true }).click();
   await expect(page).toHaveURL(/pegasus/);
   await expect(button(page, "says")).toContainText("cannot reduce its thrust");
   await flown(page);
   await expect(part(page, ".score h2")).toHaveText("Lost: it broke up in the air");
   await expect(part(page, ".score .why")).toContainText("a first stage whose engines can be throttled down");
-  await button(page, "rocket").getByText("Falcon 9", { exact: true }).click();
+  await button(page, "maker").getByText("SpaceX", { exact: true }).click();
   await ready(page);
   await expect(page).not.toHaveURL(/build=/);
   expect(errors).toEqual([]);
@@ -97,15 +98,16 @@ test("one without published figures is not flown, and the builder and the page s
   await expect(button(page, "go")).toBeDisabled();
 });
 
-test("on a phone the picture, the buttons, the rocket, its load and its numbers are on one screen, in both languages", async ({ page }, info) => {
+test("on a phone the picture, the buttons, the rocket, its version and its load are on one screen and its numbers begin on it, in both languages", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-phone", "a phone's own test");
   for (const lang of ["en", "ja"]) {
     await page.goto(SITE + query("ariane-5", "eca", { lang }));
     await ready(page);
-    for (const id of ["launch", "go", "again", "show", "rocket", "load", "plan"]) {
+    for (const id of ["launch", "go", "again", "show", "maker", "rocket", "version", "load"]) {
       const box = (await button(page, id).boundingBox())!;
       expect(box.y >= 0 && box.y + box.height <= 844, `${id} ${lang} ${JSON.stringify(box)}`).toBe(true);
     }
+    expect((await button(page, "plan").boundingBox())!.y, `plan ${lang}`).toBeLessThan(844);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (lang === "ja") for (const id of ["show", "rocket", "says"]) expect(await button(page, id).innerText(), id).not.toMatch(/[A-Za-z]{3}/);
   }

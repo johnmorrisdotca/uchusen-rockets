@@ -1,6 +1,7 @@
 // The ship picker, drawn two ways from one model. layout=browser uses three columns. layout=card is the Card stack. The window around it is the Card frame.
 import "@johnmorrisdotca/kazoku-ui/options-window/define";
-import { MAKERS, ROCKETS, variantOf, type MakerId } from "../src/index.ts";
+import { LAUNCHABLE, MAKERS, ROCKETS, variantOf, type MakerId } from "../src/index.ts";
+import { launchMark } from "./chip.ts";
 import { WORDS } from "./words.ts";
 import { craftPicture } from "./shipPicker.ts";
 import { familiesOf, filterCraft, parseLayout, pickerCatalogue, pickerKind, pickerKinds, type PickerCraft, type PickerKind, type PickerLayout } from "./pickerModel.ts";
@@ -171,6 +172,7 @@ export class ShipPickerElement extends HTMLElement {
       button.setAttribute("aria-selected", String(row.rocket === this.#rocket));
       button.append(craftPicture(row.rocket, row.variant), document.createElement("span"));
       button.lastElementChild!.textContent = row.name;
+      if (LAUNCHABLE[row.rocket]) button.append(launchMark());
       button.addEventListener("click", () => this.#choose(row.rocket, ROCKETS[row.rocket]?.defaultVariant ?? row.variant));
       grid.append(button);
     }
