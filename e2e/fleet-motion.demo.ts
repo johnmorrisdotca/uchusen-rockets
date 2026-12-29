@@ -92,26 +92,29 @@ test.describe("motion on", () => {
     await expect(page.locator("#motion-field")).toBeHidden();
   });
 
-  test("a chute keeps turning while the Sun changes on every draw", async ({ page }) => {
-    await page.goto(`${ROOT}?rocket=fleet-kaminari&variant=fleet-kaminari-ring-open&show=chute&look=line&spin=still&motion=off&lights=off&sun-track=off`);
-    await expect(hero(page)).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
-    const angle = () => canvasData(page, "arrayAngle");
-    await expect.poll(angle).toBe("0.00,0.00");
-    await quiet(page);
-    const during = await hero(page).evaluate(async (node) => {
-      node.setAttribute("sun", "1,0,0");
-      node.setAttribute("sun-track", "on");
-      for (let i = 1; i <= 12; i++) {
-        await new Promise<void>((resolve) => node.addEventListener("uchusen-draw", () => resolve(), { once: true }));
-        node.setAttribute("sun", `1,0,${i / 100}`);
-      }
-      return Number(node.shadowRoot?.querySelector("canvas")?.dataset.arrayAngle?.split(",")[0]);
+  for (const alternating of [false, true]) {
+    test(`a chute keeps turning while the Sun ${alternating ? "disappears and returns" : "changes direction"} on successive draws`, async ({ page }) => {
+      await page.goto(`${ROOT}?rocket=fleet-kaminari&variant=fleet-kaminari-ring-open&show=chute&look=line&spin=still&motion=off&lights=off&sun-track=off`);
+      await expect(hero(page)).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
+      const angle = () => canvasData(page, "arrayAngle");
+      await expect.poll(angle).toBe("0.00,0.00");
+      await quiet(page);
+      const during = await hero(page).evaluate(async (node, alternate) => {
+        node.setAttribute("sun", "1,0,0");
+        node.setAttribute("sun-track", "on");
+        for (let i = 1; i <= 12; i++) {
+          await new Promise<void>((resolve) => node.addEventListener("uchusen-draw", () => resolve(), { once: true }));
+          if (alternate && i % 2 === 1) node.removeAttribute("sun");
+          else node.setAttribute("sun", alternate ? "1,0,0" : `1,0,${i / 100}`);
+        }
+        return Number(node.shadowRoot?.querySelector("canvas")?.dataset.arrayAngle?.split(",")[0]);
+      }, alternating);
+      expect(during).toBeGreaterThan(0);
+      await hero(page).evaluate((node) => node.setAttribute("sun", "1,0,0"));
+      await expect.poll(angle).toBe("90.00,0.00");
+      await expectFlatCount(page, () => drawn(page), "the chute rests once it faces the Sun");
     });
-    expect(during).toBeGreaterThan(0);
-    await hero(page).evaluate((node) => node.setAttribute("sun", "1,0,0"));
-    await expect.poll(angle).toBe("90.00,0.00");
-    await expectFlatCount(page, () => drawn(page), "the chute rests once it faces the Sun");
-  });
+  }
 
   test("a solar kit tracks the light, holds its angle on request, and keeps the choice in the address", async ({ page }) => {
     await page.goto(`${ROOT}?rocket=fleet-ship-03&variant=miyamoto-rollout&show=kit&look=line&motion=off&lights=off&sun-track=off`);

@@ -677,7 +677,7 @@ export class RocketViewer {
     this.nightSide();
     this.aimKey();
     // A new direction on every draw would keep resetting the drive's clock.
-    if (!this.arraysTracking || !this.sunFrom) this.stepMotion(performance.now(), true);
+    if (!this.arraysTracking || (!this.sunFrom && !this.showcaseLook && this.arrayTrack !== "on")) this.stepMotion(performance.now(), true);
     this.wake();
   }
 

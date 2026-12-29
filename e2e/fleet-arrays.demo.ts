@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { ROCKETS } from "../src/rockets.ts";
 import { test } from "./base.ts";
+import { expectFlatCount } from "./still.ts";
 
 test.use({ reducedMotion: "no-preference" });
 
@@ -33,6 +34,8 @@ for (const rocket of ["fleet-ship-03", "fleet-kaminari"]) {
         });
         await expect(canvas).toHaveAttribute("data-array-angle", fan ? "-45.00,35.26" : "45.00,35.26", { timeout: 60_000 });
       }
+      // The first joint can reach its target while the petals are still turning.
+      await expectFlatCount(page, async () => Number(await canvas.getAttribute("data-frames")));
       const name = `${variant}-${info.project.name}.png`;
       await hero.screenshot({ path: process.env.SHOTS ? `${process.env.SHOTS}/${name}` : info.outputPath(name) });
     });
