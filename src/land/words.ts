@@ -145,7 +145,7 @@ export const WORDS = {
     course: "進路のずれ",
     "to-landing": "着陸操作まで",
     "burn-soon": "点火まで{s}秒",
-    ignite: "あと{s}秒で点火",
+    ignite: "{s}秒後に点火して",
     "fire-now": "Wキーかレバーで点火",
     deorbit: "軌道を離れています",
     coast: "大気圏に向かっています",

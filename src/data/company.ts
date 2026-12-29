@@ -2,10 +2,10 @@ import type { CrewSpace } from "../model/fleet/company.ts";
 import { ROOMS, type RoomKind } from "../model/fleet/detail.ts";
 
 const ja: Record<RoomKind, string> = {
-  bridge: "艦橋", cabin: "船室", quarters: "居住区", mess: "食堂・調理室", medical: "医務室", quarantine: "隔離室",
-  engineering: "原子炉・推進制御室", workshop: "工作室", lifesupport: "生命維持装置", stores: "倉庫",
-  gym: "運動室", recreation: "娯楽室", garden: "水耕栽培室", lounge: "展望室", school: "学校", plaza: "広場",
-  airlock: "気密室", suit: "宇宙服室", shelter: "放射線避難室",
+  bridge: "艦橋", cabin: "船室", quarters: "住民の居室", mess: "食堂・調理室", medical: "医務室", quarantine: "隔離室",
+  engineering: "原子炉・推進制御室", workshop: "工作室", lifesupport: "生命維持装置室", stores: "倉庫",
+  gym: "運動室", recreation: "娯楽室", garden: "水耕栽培室", lounge: "展望ラウンジ", school: "教室", plaza: "広場",
+  airlock: "エアロック", suit: "宇宙服室", shelter: "放射線避難室",
 };
 
 export function roomName(kind: RoomKind, name = ROOMS[kind].name): string {
