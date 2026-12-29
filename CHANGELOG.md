@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- On the launch page, choose a maker, a rocket and a version and fly any rocket that can be launched, not only four. The rocket page marks each of these "Can launch" and has a Launch it link for the version on screen. The list is in the package as `LAUNCHABLE`. / 打ち上げのページで、メーカー、ロケット、型を選び、打ち上げできるすべてのロケットを飛ばせるようになりました。これまでは4機だけでした。ロケットのページでは、打ち上げできるロケットに「打ち上げできる」の印が付き、表示している型には「打ち上げる」のリンクが出ます。この一覧は、パッケージの `LAUNCHABLE` です。
 - Every page is now the same width, and a Full screen button at the bottom right gives the picture and its choices the whole window. It takes the place of the Wide button. / すべてのページを同じ幅にそろえました。右下の「全画面表示」ボタンを押すと、絵と選択肢が画面いっぱいに広がります。これまでのワイドボタンの代わりです。
 - The rocket page now fits the family layout. Choose a craft, change its look or check its measurements and sources beside the drawing. / ロケットのページをほかのサイトと同じ幅にそろえました。図の横で機体を選び、見た目を変え、寸法と出典を確認できます。
 

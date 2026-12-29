@@ -2,20 +2,29 @@
 import "@johnmorrisdotca/kazoku-ui/choice-buttons/define";
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
 import type { ChoiceButtonsElement } from "@johnmorrisdotca/kazoku-ui/choice-buttons/element";
+import { MADE_BY } from "../src/data/makers.ts";
 import { CAMERAS, SPEEDS, type UchusenLaunch } from "../src/launch/element.ts";
 import { setReplayAssets } from "../src/launch/index.ts";
 import { kiloText } from "../src/launch/words.ts";
+import { LAUNCHABLE } from "../src/launchable.ts";
 import { flightPage } from "./by-hand.ts";
 import { WORDS } from "./words.ts";
 
 type Language = "en" | "ja";
-/** What a first visit can try. The Falcon 9 is the element's own, and the Pegasus is made to be let go by an aircraft: from the ground the air breaks it. */
-const ROCKETS: Readonly<Record<string, string | null>> = {
-  falcon: null,
-  saturn: JSON.stringify({ rocket: "saturn-v", variant: "saturn-v" }),
-  soyuz: JSON.stringify({ rocket: "soyuz", variant: "soyuz-2" }),
-  pegasus: JSON.stringify({ rocket: "pegasus", variant: "pegasus-xl" }),
-};
+/** The description that flies a version, or null for the element's own rocket, which is a Falcon 9 Block 5. */
+const buildOf = (rocket: string, variant: string): string | null => (rocket === "falcon-9" && variant === "block-5" ? null : JSON.stringify({ rocket, variant }));
+/** The offered rocket and version that the attribute describes, or nothing for a rocket of the reader's own. */
+const choiceOf = (build: string | null): readonly [rocket: string, variant: string] | undefined =>
+  build === null
+    ? ["falcon-9", "block-5"]
+    : Object.entries(LAUNCHABLE)
+        .flatMap(([rocket, variants]) => variants.map((variant) => [rocket, variant] as const))
+        .find(([rocket, variant]) => JSON.stringify({ rocket, variant }) === build);
+/** What a rocket's own button flies where that is not its first version: the element's own Falcon 9, and the newest Starship. */
+const FIRST: Readonly<Record<string, string>> = { "falcon-9": "block-5", starship: "v2" };
+const firstOf = (rocket: string): string => FIRST[rocket] ?? LAUNCHABLE[rocket]![0]!;
+const makerOf = (rocket: string): string => MADE_BY[rocket]!.maker;
+const rocketsOf = (maker: string): string[] => Object.keys(LAUNCHABLE).filter((rocket) => makerOf(rocket) === maker);
 const node = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const flight = node<UchusenLaunch>("launch");
 const address = createAddressState();
@@ -35,7 +44,7 @@ function row(id: string, into: string, choose: (value: string) => void): ChoiceB
 let shown = address.get("show") === "settings" ? "settings" : "rocket";
 /** What came with the address, for the button that brings it back. */
 let yours = address.get("build");
-if (yours !== null && Object.values(ROCKETS).includes(yours)) yours = null;
+if (yours !== null && choiceOf(yours)) yours = null;
 
 const show = (tab: string): void => {
   shown = tab;
@@ -48,14 +57,18 @@ const tabs = row("show", "tabs", (value) => {
   address.setMany({ show: value === "rocket" ? null : value });
 });
 tabs.setAttribute("no-label", "");
-const rockets = row("rocket", "rockets", (value) => {
-  const build = value === "yours" ? yours : ROCKETS[value]!;
+/** Another rocket takes its own load. */
+function take(build: string | null): void {
   flight.removeAttribute("payload");
   if (build === null) flight.removeAttribute("build");
   else flight.setAttribute("build", build);
   address.setMany({ build, payload: null });
-});
-rockets.setAttribute("no-label", "");
+}
+const flyRocket = (rocket: string, variant = firstOf(rocket)): void => take(buildOf(rocket, variant));
+const makers = row("maker", "rockets", (value) => (value === "yours" ? take(yours) : flyRocket(rocketsOf(value)[0]!)));
+const rockets = row("rocket", "rockets", (value) => flyRocket(value));
+const versions = row("version", "rockets", (value) => flyRocket(choiceOf(flight.getAttribute("build"))![0], value));
+for (const buttons of [makers, rockets, versions]) buttons.setAttribute("no-label", "");
 const loads = row("load", "rockets", (value) => {
   flight.setAttribute("payload", value);
   address.setMany({ payload: value });
@@ -72,14 +85,21 @@ const fast = (speed: number): string => (speed / 1000).toFixed(1);
 function speak(language: Language): void {
   const build = flight.getAttribute("build");
   const { plan } = flight;
-  const chosen = Object.keys(ROCKETS).find((name) => ROCKETS[name] === build) ?? "yours";
-  const options = (group: string, values: readonly string[]) => values.map((value) => ({ value, label: say("en", `lh_${group}_${value}`), labelJa: say("ja", `lh_${group}_${value}`) }));
-  tabs.options = options("show", ["rocket", "settings"]);
-  rockets.options = options("rocket", [...Object.keys(ROCKETS), ...(yours ? ["yours"] : [])]);
-  for (const [buttons, value, name] of [[tabs, shown, "show"], [rockets, chosen, "rocket"]] as const) {
+  const [rocket, variant] = choiceOf(build) ?? [];
+  const options = (values: readonly string[], key: (value: string) => string) => values.map((value) => ({ value, label: say("en", key(value)), labelJa: say("ja", key(value)) }));
+  const offered = [...new Set(Object.keys(LAUNCHABLE).map(makerOf)), ...(yours ? ["yours"] : [])];
+  const several = rocket !== undefined && LAUNCHABLE[rocket]!.length > 1;
+  tabs.options = options(["rocket", "settings"], (value) => `lh_show_${value}`);
+  makers.options = options(offered, (value) => (value === "yours" ? "lh_rocket_yours" : value === "ula" ? "lh_maker_ula" : `maker_${value}`));
+  // a rocket of the reader's own has no maker's row of rockets under it
+  rockets.hidden = rocket === undefined;
+  if (rocket) rockets.options = options(rocketsOf(makerOf(rocket)), (value) => `lh_rocket_${value}`);
+  versions.hidden = !several;
+  if (several) versions.options = options(LAUNCHABLE[rocket]!, (value) => `lh_version_${rocket}_${value}`);
+  for (const [buttons, value, name] of [[tabs, shown, "lh_show"], [makers, rocket ? makerOf(rocket) : "yours", "maker"], [rockets, rocket, "lh_rocket"], [versions, variant, "variant"]] as const) {
     buttons.lang = language;
-    buttons.words = { group: say(language, `lh_${name}`) };
-    buttons.value = value;
+    buttons.words = { group: say(language, name) };
+    if (value !== undefined) buttons.value = value;
   }
   node<HTMLAnchorElement>("parts").href = `index.html${build ? `?${new URLSearchParams({ build })}` : ""}#builder`;
   const own = build !== null;
@@ -125,7 +145,7 @@ function speak(language: Language): void {
   speed.append(bar);
   node("plan").replaceChildren(...line("lhLift", say(language, "lhLiftIs", { n: about(lift.toFixed(2)) }), has("heavy", "barely", "wild")), speedName, speed, ...line("lhCarries", about(kiloText(carries, language), guessed.load), false));
   const between = language === "ja" ? "" : " ";
-  node("says").textContent = [...(warnings.length ? warnings.map((one) => say(language, `lhWarn_${one}`)) : [say(language, "lhFine")]), ...(chosen === "pegasus" ? [say(language, "lhWarnPegasus")] : []), ...(boosters ? [say(language, "lhBoosters", { n: boosters })] : []), ...(guessed.flight || guessed.load ? [say(language, "lhEstimates")] : [])].join(between);
+  node("says").textContent = [...(warnings.length ? warnings.map((one) => say(language, `lhWarn_${one}`)) : [say(language, "lhFine")]), ...(rocket === "pegasus" ? [say(language, "lhWarnPegasus")] : []), ...(boosters ? [say(language, "lhBoosters", { n: boosters })] : []), ...(guessed.flight || guessed.load ? [say(language, "lhEstimates")] : [])].join(between);
   node("says").classList.toggle("bad", warnings.length > 0);
 }
 
