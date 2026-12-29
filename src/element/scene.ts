@@ -3640,7 +3640,9 @@ export class RocketViewer {
       this.canvas.dataset.puff = String(this.thrusters?.puffCount() ?? 0);
       this.needsDraw = true;
     }
-    const changed = this.controls.update(dt);
+    // The comparison places its own camera, and an update here would move it and ask for another frame.
+    const framed = this.driven !== null && this.canvas.dataset.pivot === "craft" && this.options.compare?.dataset.camera !== undefined;
+    const changed = !framed && this.controls.update(dt);
     if (this.needsDraw || changed || this.pose || exhaustFrame) {
       this.syncSizes();
       if (this.swarm) {
