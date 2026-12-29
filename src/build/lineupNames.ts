@@ -64,7 +64,7 @@ const ROCKETS_JA: Readonly<Record<string, string>> = {
   "falcon-heavy:test-flight-second-generation": "ファルコン\u200bヘビー試験飛行\u200b（2代目ロードスター搭載、未飛行）",
   "falcon-heavy:test-flight-second-generation-2": "ファルコン\u200bヘビー試験飛行\u200b（2代目ロードスターの別モデル搭載、未飛行）",
   "dragon:crew-dragon-inside": "クルー\u200bドラゴン内部\u200b（断面図）",
-  "space-shuttle:discovery": "スペース\u200bシャトル \u200bディスカバリー OV-103\u200b（展示状態のスキャン）",
+  "space-shuttle:discovery": "スペース\u200bシャトル \u200bディスカバリー OV-103\u200b（展示中の機体をスキャン）",
   "lunar-module:lunar-module": "アポロ\u200b月着陸船",
   "apollo-soyuz:apollo-soyuz": "アポロとソユーズ\u200b（ドッキング）",
   "gemini:gemini": "ジェミニ\u200b宇宙船",
@@ -105,7 +105,7 @@ const ROCKETS_JA: Readonly<Record<string, string>> = {
   "atv:atv": "欧州補給機\u200bATV",
   "cygnus:cygnus": "シグナス\u200b（拡張型）",
   "dream-chaser:dream-chaser": "ドリーム\u200bチェイサー",
-  "x-37b:x-37b": "無人往還機\u200bX-37B",
+  "x-37b:x-37b": "無人宇宙往還機\u200bX-37B",
   "buran:buran": "ブラン",
   "surveyor:surveyor": "サーベイヤー",
   "luna-9:luna-9": "ルナ9号\u200b（月面で開いた状態）",
@@ -141,14 +141,14 @@ const ROCKETS_JA: Readonly<Record<string, string>> = {
   "landing-zone:lz-4": "着陸場 LZ-4\u200b（ヴァンデンバーグ）",
   "landing-zone:lz-40": "着陸場 LZ-40\u200b（ケープ\u200bカナベラル）",
   "launch-tower:tower": "発射塔と\u200b発射台",
-  "launch-tower:stack": "発射塔\u200b（ブロック3を台に搭載）",
-  "launch-tower:catch": "発射塔\u200b（スーパーヘビーを捕まえる）",
+  "launch-tower:stack": "発射塔\u200b（発射台にブロック3を搭載）",
+  "launch-tower:catch": "発射塔\u200b（スーパーヘビーをキャッチ）",
   "starbase:launch-site": "スターベースの\u200b発射場",
   "starbase:build-site": "スターベースの\u200b製造拠点",
   "starbase:city": "スターベース\u200b（発射場から製造拠点まで）",
-  "fleet-atc:crew-shuttle": "ATC \u200b乗員シャトル",
-  "fleet-atc:cargo-tug": "ATC \u200b貨物タグ",
-  "fleet-atc:rescue-cutter": "ATC \u200b救助艇",
+  "fleet-atc:crew-shuttle": "ATC \u200b乗組員シャトル",
+  "fleet-atc:cargo-tug": "ATC \u200b貨物タグボート",
+  "fleet-atc:rescue-cutter": "ATC \u200b救難艇",
   "fleet-atc:survey-lander": "ATC \u200b探査着陸機",
   "fleet-atc:survey-drone": "ATC \u200b探査ドローン",
   "fleet-atc:eva-pod": "ATC \u200b船外作業ポッド",
@@ -159,7 +159,7 @@ const ROCKETS_JA: Readonly<Record<string, string>> = {
 const SHIPS_JA: Readonly<Record<string, string>> = { 花房: "はなぶさ", 鏡鳥: "Kyotori", 宮本: "みやもと", 有明: "ありあけ", 加美鳴: "かみなり", 笑明: "えみあけ", 羅馬龍: "ローマりゅう" };
 
 /** What an SPX ship's name says after its registry. */
-const FORMS_JA: Readonly<Record<string, string>> = { "rings reversed": "リングの\u200b順番が逆", "wings flared": "翼を\u200b半分広げた状態", "wings stowed": "翼を\u200b畳んだ状態", "ships apart": "2隻を\u200b切り離した状態", "four ships": "4隻を\u200b束ねた状態", "quarters cut open": "4区画の\u200b断面図", "radiators out": "放熱板を\u200b展開", "solar array out": "太陽電池を\u200b展開", "relief pod": "救難ポッド\u200b搭載", "no collar": "遮蔽環なし", "bird wing folded": "鳥の翼型の\u200b太陽電池\u200b（畳んだ状態）", "bird wing half open": "鳥の翼型の\u200b太陽電池\u200b（半分開いた状態）", "bird wing open": "鳥の翼型の\u200b太陽電池\u200b（開いた状態）", "umbrella stowed": "傘型シュート\u200b（収納）", "umbrella half open": "傘型シュート\u200b（半分開いた状態）", "umbrella open": "傘型シュート\u200b（開いた状態）", "ring array": "環型\u200bアレイ", "ring array stowed": "環型\u200bアレイ\u200b（収納）", "ring array open": "環型\u200bアレイ\u200b（開いた状態）", "fan array": "扇型\u200bアレイ", "fan array open": "扇型\u200bアレイ\u200b（開いた状態）", "umbrella array open": "傘型\u200bアレイ\u200b（開いた状態）", "blanket mast": "太陽電池の\u200b幕を張る\u200bマスト", "roll-out array": "巻き出し式の\u200b太陽電池", "square sail": "四角い帆", "folding arrays open": "折りたたみ式の\u200b太陽電池を展開", "empty mounts": "外の機器を\u200b外した状態", "ventral berth": "船の下側に\u200b係留", "port berth": "左舷側に\u200b係留", "section view": "断面図", "cutaway": "断面図", "cutaway / 断面図": "断面図", "first design": "初期設計", "ship A": "A船", "ship B": "B船", "ship C": "C船", "ship D": "D船" };
+const FORMS_JA: Readonly<Record<string, string>> = { "rings reversed": "リングの\u200b順番が逆", "wings flared": "翼を\u200b半分広げた状態", "wings stowed": "翼を\u200b畳んだ状態", "ships apart": "2隻を\u200b切り離した状態", "four ships": "4隻を\u200b束ねた状態", "quarters cut open": "4区画の\u200b断面図", "radiators out": "放熱板を\u200b展開", "solar array out": "太陽電池を\u200b展開", "relief pod": "救援ポッド\u200b搭載", "no collar": "遮蔽環なし", "bird wing folded": "鳥の翼型の\u200b太陽電池\u200b（畳んだ状態）", "bird wing half open": "鳥の翼型の\u200b太陽電池\u200b（半分開いた状態）", "bird wing open": "鳥の翼型の\u200b太陽電池\u200b（開いた状態）", "umbrella stowed": "傘型\u200bアレイ\u200b（収納）", "umbrella half open": "傘型\u200bアレイ\u200b（半分開いた状態）", "umbrella open": "傘型\u200bアレイ\u200b（開いた状態）", "ring array": "リング型\u200bアレイ", "ring array stowed": "リング型\u200bアレイ\u200b（収納）", "ring array open": "リング型\u200bアレイ\u200b（開いた状態）", "fan array": "扇型\u200bアレイ", "fan array open": "扇型\u200bアレイ\u200b（開いた状態）", "umbrella array open": "傘型\u200bアレイ\u200b（開いた状態）", "blanket mast": "太陽電池シートを\u200b張る\u200bマスト", "roll-out array": "ロール式の\u200b太陽電池", "square sail": "四角い帆", "folding arrays open": "折りたたみ式の\u200b太陽電池を展開", "empty mounts": "受け台が\u200b空の状態", "ventral berth": "船の下側に\u200b係留", "port berth": "左舷側に\u200b係留", "section view": "断面図", "cutaway": "断面図", "cutaway / 断面図": "断面図", "first design": "初期設計", "ship A": "A船", "ship B": "B船", "ship C": "C船", "ship D": "D船" };
 
 /** The real craft lying beside the fleet, which the lineup names itself. */
 export const REAL_JA: Readonly<Record<string, string>> = { "starship:v3": "スターシップとスーパーヘビー", "saturn-v:saturn-v": "サターンV", "sls:block-1": "SLS ブロック1", "iss:iss": "国際宇宙ステーション" };

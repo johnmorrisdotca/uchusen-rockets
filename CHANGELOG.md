@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 - Compare is a tab of its own with the chart first. A search field, the groups (All, Rockets, SPX fleet and the new Starbase), the chosen craft and a scrolling list of names are beside the chart, or under it on a phone, and Full screen works there too. / 「比べる」が独立したタブになり、最初に図が表示されます。検索欄、種類（すべて、ロケット、SPX 艦隊、新しく追加したスターベース）、選んだ機体、スクロールできる名前の一覧は、図の横（スマートフォンでは下）にあります。全画面表示も使えます。
-- Names in the lineup now say what the craft is ("Starship Block 2", "Drone ship Jacklyn"), and on a Japanese page the SPX ships' forms, the spacecraft and the sites have Japanese names. / 同じ縮尺の図の名前が、何の機体かわかる形になりました（例：スターシップ V2、ドローン船 Jacklyn）。日本語のページでは、SPX の船の各形態、宇宙船、地上の施設も日本語で表示します。
+- Names in the lineup now say what the craft is ("Starship Block 2", "Drone ship Jacklyn"), and on a Japanese page the SPX ships' forms, the spacecraft and the sites have Japanese names. / 同じ縮尺の図の各項目の名前が、何の機体かわかる形になりました（例：スターシップ V2、ドローン船 Jacklyn）。日本語のページでは、SPX の船の各形態、宇宙船、地上の施設も日本語で表示します。
 - The lineup to scale now shows a real Statue of Liberty, Eiffel Tower, ten-storey building, person and 747. The first four need the optional `@johnmorrisdotca/tatemono-towers`. / 同じ縮尺の図の自由の女神像、エッフェル塔、10階建てのビル、人、747 を、実物らしい姿にしました。このうち747以外の4つを表示するには、任意の `@johnmorrisdotca/tatemono-towers` が必要です。
 - On a Japanese page the lineup's labels are in Japanese, and black parts have a thin light edge so they show on the dark ground. / 日本語のページでは、同じ縮尺の図の各項目の名前を日本語で表示します。機体の黒い部分には、暗い背景でも見えるように細い明るいふちを付けました。
 - Launch it yourself: go back. Buttons take a launch back 10 or 30 seconds, a slider takes it to any moment, and you fly on from there. "Play back" shows the flight so far again. / 打ち上げを途中まで巻き戻せるようになりました。「−10秒」「−30秒」のボタンかスライダーで戻り、そこから飛ばし直せます。それまでの飛行は、「再生」でもう一度見ることもできます。
