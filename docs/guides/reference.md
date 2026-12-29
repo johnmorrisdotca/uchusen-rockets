@@ -47,7 +47,7 @@ variantOf("starship", "2019")?.facts.diameter.value; // null
 - The element's accessible name comes from its `label` attribute, or from the fit report's label (such as "Block 3 (V3)") if there is none. The 3D view's canvas explains how to turn it.
 - With reduced motion there is no spin, no flames and no flight playback, and parts switch at once instead of animating. The slider and charts still work.
 - Turn it by dragging, by touch or with the arrow keys. Zoom with the mouse wheel over the view, a pinch, or `+` and `-`; Home resets the view. The wheel scrolls the page when the pointer is elsewhere or the zoom is at its limit.
-- The demo's controls are at least 44 pixels tall and work with a keyboard. The view bar shows the zoom (1×, 2.4×) and announces it once it settles. The Wide button or the T key (`?wide=on`) widens the view to the full page and moves the panel below it.
+- The demo's controls are at least 44 pixels tall and work with a keyboard. The view bar shows the zoom (1×, 2.4×) and announces it once it settles. The Full screen button gives the view and its choices the whole window.
 
 ```html
 <uchusen-rocket rocket="starship" variant="v3" label="Starship Block 3, taken apart" show="apart"></uchusen-rocket>

@@ -40,7 +40,6 @@ import { paintEarthDisc, type EarthShow } from "./earth.ts";
 import { loadBody } from "./sky.ts";
 import { bindStage, placeZoom } from "./viewBinder.ts";
 import { WORDS } from "./words.ts";
-import "@johnmorrisdotca/kazoku-ui/wide-layout/define";
 import "@johnmorrisdotca/kazoku-ui/speed-buttons/define";
 import { bodySpan, forwardStar, perceivedSpan } from "../src/journey/forward.ts";
 import { chip, PAGE_LOOK } from "./chip.ts";

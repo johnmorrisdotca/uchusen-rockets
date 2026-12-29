@@ -129,9 +129,12 @@ const explore = (): string =>
     return `<section class="page-cards"><h2${both(en, ja)}</h2><ul>${[...own, ...pages].map(card).join("")}</ul></section>`;
   }).join("\n");
 
-/** The pages with a side panel, which get the Wide toggle at the end of the page bar. The choice is kept in the address and on the device. */
-const WIDE_PAGES: readonly string[] = ["index.html", "fleet-db.html", "yard.html", "journey.html", "replay.html", "land.html", "launch.html", "mission.html", "short.html", "builder.html", "embed-page.html"];
-const WIDE_TOGGLE = `<kazoku-wide-toggle address storage="johnmorrisdotca.wide" data-testid="wide"></kazoku-wide-toggle>`;
+/** The floating button that gives a page's own part the whole window (demo/full-screen.ts). A ship's portrait fills its page already. */
+const FULL_SWITCH = `<button type="button" class="full-switch" id="full-switch" data-testid="full-switch" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="full-open" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><path class="full-close" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+      <span class="full-open" data-say="fullOpen">Full screen</span><span class="full-close" data-say="fullClose">Exit full screen</span>
+    </button>`;
+const hasFull = (file: string): boolean => !file.startsWith("showcase");
 
 /** The page's text with the family's blocks put in where its comments say. */
 export function renderIndex(file: keyof typeof TITLES = "index.html"): string {
@@ -190,11 +193,12 @@ export function renderShowcase(file: string, page: ShowcasePage): string {
 }
 
 function renderPage(html: string, file: string, title: string, description: string, what = WHAT[file], words = WORDS): string {
-  // The frame's line and the Wide toggle share one row, so the choices stay on the first screen.
-  const wide = WIDE_PAGES.includes(file) ? WIDE_TOGGLE : "";
   const rowed = html.replace("<!--family:header--><!--frame:header-->", `<!--family:header-->
-      <div class="page-row"><!--frame:header-->${wide}</div>`).replace("<!--wide-->", wide);
-  return frame(rowed, file, description, what)
+      <div class="page-row"><!--frame:header--></div>`);
+  const full = hasFull(file)
+    ? rowed.replace("</head>", '  <link rel="stylesheet" href="full-screen.css" />\n  </head>').replace("</main>", `</main>\n    ${FULL_SWITCH}`)
+    : rowed;
+  return frame(full, file, description, what)
     .replace("<!--family:head-->", `${familyHead({ id, title, description })}\n    <link rel="icon" href="icon.png" />`)
     .replace("<!--family:header-->", familyHeader({ id, links: file === "index.html" ? LINKS : BACK }))
     .replace("<!--family:unreviewed-->", familyUnreviewed({ id }))
@@ -202,6 +206,6 @@ function renderPage(html: string, file: string, title: string, description: stri
     .replace(
       /<!--family:scripts ([\w./-]+)-->/,
       (_, script: string) =>
-        `<script>${FAMILY_SCRIPT}</script>\n<script>window.uchusenLanguage = familyLanguage({ id: ${JSON.stringify(id)}, words: ${JSON.stringify(words)} });</script>\n<script type="module" src="kazoku-parts.js"></script>\n<script type="module" src="${script}"></script>`,
+        `<script>${FAMILY_SCRIPT}</script>\n<script>window.uchusenLanguage = familyLanguage({ id: ${JSON.stringify(id)}, words: ${JSON.stringify(words)} });</script>\n<script type="module" src="kazoku-parts.js"></script>\n<script type="module" src="${script}"></script>${hasFull(file) ? '\n<script type="module" src="js/full-screen.js"></script>' : ""}`,
     );
 }
