@@ -85,7 +85,7 @@ Uchusen Rockets は、パソコンだけでなく、スマートフォンやタ�
 
 
 
-<p align="center"><img alt="Block 1, 2, 3 and 4 side by side at one scale, with a ruler, the Eiffel Tower, the Statue of Liberty, a 747, a ten-storey building and a person, and a table of their sizes." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/compare.jpg" width="820"></p>
+<p align="center"><img alt="Block 1, 2, 3 and 4 side by side at one scale, with a ruler, the Eiffel Tower, the Statue of Liberty, a 747-400, a ten-storey building and a person, and a table of their sizes." src="https://raw.githubusercontent.com/johnmorrisdotca/uchusen-rockets/main/docs/images/compare.jpg" width="820"></p>
 
 
 

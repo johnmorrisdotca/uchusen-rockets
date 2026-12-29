@@ -1116,6 +1116,7 @@ function renderCompare() {
   byId("compare-real").hidden = compareFilter === "rockets";
   press(byId("compare-real"), compareReal ? "compare-real" : "");
   lineup.setAttribute("real", compareReal ? "on" : "off");
+  lineup.setAttribute("lang", japanese() ? "ja" : "en");
   const chosen = every.filter((variant) => compared.has(keyOf(variant)) && (compareFilter === "all" || (compareFilter === "fleet") === isFleetVariant(variant)));
   lineup.setAttribute("items", [...chosen.map(keyOf), ...(compareFilter === "fleet" ? [] : ["tower", "liberty", "jet", "building", "person"])].join(","));
   lineup.setAttribute("filter", compareFilter);

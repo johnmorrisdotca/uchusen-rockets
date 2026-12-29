@@ -7,7 +7,7 @@ description: Draw rockets on one baseline at one scale beside a ruler, a person 
 
 `<uchusen-lineup>` draws rockets side by side at one scale. You can see that Block 4 is taller than Block 3, or that a Falcon 9 would fit inside Starship's booster twice over.
 
-![Block 1, 2, 3 and 4 side by side at one scale, with a ruler, the Eiffel Tower, the Statue of Liberty, a 747, a ten-storey building and a person.](../images/compare.jpg)
+![Block 1, 2, 3 and 4 side by side at one scale, with a ruler, the Eiffel Tower, the Statue of Liberty, a 747-400, a ten-storey building and a person.](../images/compare.jpg)
 
 ## The element
 
@@ -21,9 +21,10 @@ description: Draw rockets on one baseline at one scale beside a ruler, a person 
 | `unit` | Pixels per metre. |
 | `look`, `view`, `show` | As on `<uchusen-rocket>`. |
 | `ruler`, `labels` | Boolean attributes: a scale ruler, and a name under each item. |
+| `lang` | `ja` puts the labels in Japanese, for the comparisons and each craft the package has a Japanese name for. Left out, the page's own `lang` is used. |
 | `real` | `on` adds Starship with Super Heavy, Saturn V, SLS and the ISS, lying sideways in the fleet band at the same scale as the ships, each labelled with its name and length. Without it, or with `off`, they are not drawn. They appear only when the lineup includes a fleet ship. |
 
-It shows the front unless `view` says otherwise. The stacked Space Shuttle is turned to show its orbiter, and an all-black rocket gets a thin light outline in the painted look so that it stays visible on a dark background.
+It shows the front unless `view` says otherwise. The stacked Space Shuttle is turned to show its orbiter, and in the painted look black parts get a thin light edge so that they stay visible on a dark background.
 
 ## As SVG text
 
@@ -53,7 +54,7 @@ console.log(picture.real.map((craft) => `${craft.label}: ${craft.height} m`));
 The person (1.8 m) and the ten-storey building (30 m) use round sizes for scale. Three silhouettes use published heights.
 
 - `liberty` is 93 m from the ground to the torch, rounded from 92.99 m. [National Park Service, Statue Statistics](https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm)
-- `jet` is listed at 19.6 m, the tail height of a 747-200B, rounded from 19.58 m. [Boeing, FAA Reference Code and Approach Speeds](https://www.boeing.com/content/dam/boeing/v2/airports/faq/arcandapproachspeeds.pdf#page=2) The drawing is of a 747-400, whose tail stands 19.4 m high.
+- `jet` is 19.4 m to the tail of a 747-400. [Boeing, 747-400 Airplane Characteristics for Airport Planning](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/747-400_Rev_F.pdf)
 - `tower` is 330 m to the top of the Eiffel Tower's antenna installed in 2022. [The Eiffel Tower, The Story of the Tower’s Height](https://www.toureiffel.paris/en/news/history-and-culture/300-330-meters-story-towers-height)
 
 ### What they are drawn from

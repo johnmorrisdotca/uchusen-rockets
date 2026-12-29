@@ -9,6 +9,7 @@ import { MATERIALS } from "../model/materials.ts";
 import type { Bounds } from "../model/pieces.ts";
 import { variantOf } from "../rockets.ts";
 import { jetDrawing } from "./jet.ts";
+import { japaneseName, REAL_JA } from "./lineupNames.ts";
 
 /**
  * Comparison shapes for scale. The person and building use round sizes. The three landmarks use published heights. The 747 is this package's own drawing; the others are drawn by the optional peer `@johnmorrisdotca/tatemono-towers` (see `LandmarkDrawings`).
@@ -21,14 +22,14 @@ import { jetDrawing } from "./jet.ts";
  * ```
  */
 export const COMPARES = {
-  person: { name: "A person, 1.8 m", height: 1.8, width: 0.5 },
-  building: { name: "A ten-storey building, 30 m", height: 30, width: 18 },
+  person: { name: "A person, 1.8 m", ja: "人、\u200b1.8 m", height: 1.8, width: 0.5 },
+  building: { name: "A ten-storey building, 30 m", ja: "10階建ての\u200bビル、\u200b30 m", height: 30, width: 18 },
   // National Park Service, Statue Statistics: 92.99 m from the ground to the tip of the torch. The silhouette uses 93 m.
-  liberty: { name: "Statue of Liberty, 93 m", height: 93, width: 111 },
-  // Boeing, FAA Reference Code and Approach Speeds: 747-200B tail height 19.58 m, listed as 19.6 m. The drawing is a 747-400 (`jet.ts`).
-  jet: { name: "A 747, 19.6 m", height: 19.6, width: 68.6 },
+  liberty: { name: "Statue of Liberty, 93 m", ja: "自由の\u200b女神像、\u200b93 m", height: 93, width: 111 },
+  // Boeing, 747-400 Airplane Characteristics for Airport Planning: the tail stands at 19.4 m (`jet.ts`).
+  jet: { name: "A 747-400, 19.4 m", ja: "747-400、\u200b19.4 m", height: 19.4, width: 68.6 },
   // The Eiffel Tower's operator records 330 m to the tip after the antenna installation of March 2022.
-  tower: { name: "The Eiffel Tower, 330 m", height: 330, width: 125 },
+  tower: { name: "The Eiffel Tower, 330 m", ja: "エッフェル塔、\u200b330 m", height: 330, width: 125 },
 } as const;
 /**
  * The name of a comparison shape that can stand in a lineup: `person`, `building`, `liberty`, `jet` or `tower`.
@@ -89,6 +90,13 @@ const edgeOf = (built: Built, look: LookName): string | undefined => {
   return hulls.length && hulls.every((piece) => piece.kind === "lathe" && MATERIALS[piece.material].fill === "dark") ? LOOKS.line.line : undefined;
 };
 
+/** The painted look's black parts would be lost against a dark ground: a light line is laid under them, so that only the craft's outline shows it and its own colours stay. */
+const rimOf = (drawn: string, look: LookName): string => {
+  if (look !== "painted") return "";
+  const d = [...drawn.matchAll(/<path d="([^"]+)" fill="url\(#(?:dark|tile|bell)\)"/g)].map((found) => found[1]).join("");
+  return d && `<path data-rim="" d="${d}" fill="none" stroke="#9aa4b0" stroke-width="1.4" stroke-linejoin="round"/>`;
+};
+
 /**
  * What draws the person, the building, the Statue of Liberty and the Eiffel Tower: the `@johnmorrisdotca/tatemono-towers` package itself, or anything with its `svgGroupOf`. Written out here, so no type of this package reaches the optional peer.
  *
@@ -135,23 +143,32 @@ export interface LineupOptions {
   pose?: "stand";
   /** Degrees added to the view's turn about the ship's own upright axis, so a standing ship can be drawn at any angle and not only the named views. 0 (the default) is the view as named. A nonsense value is 0. */
   turn?: number;
+  /** `ja` labels in Japanese: the comparisons, and each craft this package has a Japanese name for. Anything else, and left out, is English. */
+  lang?: string;
   /** Draws the person, the building, the statue and the tower: pass `await import("@johnmorrisdotca/tatemono-towers")`. Left out, each of them is only a mark at its height. The element loads it by itself. */
   landmarks?: LandmarkDrawings;
 }
 
 const isFleet = (key: string): boolean => key.startsWith("fleet-");
 
-/** A label broken at its spaces into lines of about `room` characters, one word at least to a line. A number keeps its unit: "30 m" is not broken. */
+/** How much room a label takes, in Latin letters: a Japanese character takes two. */
+const widthOf = (text: string): number => [...text].reduce((sum, letter) => sum + (letter >= "\u2e80" ? 2 : 1), 0);
+
+/** A label broken at its spaces (in Japanese, at its zero-width spaces too) into lines of about `room` letters, one word at least to a line. A number keeps its unit: "30 m" is not broken. */
 function wrapWords(label: string, room: number): string[] {
   const out: string[] = [];
-  for (const word of label.replace(/(\d) (m)\b/g, "$1\u0000$2").split(" ")) {
+  for (const [, space, word] of label.replace(/(\d) (m)\b/g, "$1\u0000$2").matchAll(/([ \u200b]?)([^ \u200b]+)/g)) {
     const text = word.replace("\u0000", " ");
+    const glue = space === " " ? " " : "";
     const last = out[out.length - 1];
-    if (last !== undefined && last.length + 1 + text.length <= room) out[out.length - 1] = `${last} ${text}`;
+    if (last !== undefined && widthOf(last) + glue.length + widthOf(text) <= room) out[out.length - 1] = `${last}${glue}${text}`;
     else out.push(text);
   }
   return out.length ? out : [label];
 }
+
+/** A label as it is read aloud or listed, without its marks for breaking. */
+const plain = (label: string): string => label.replace(/\u200b/g, "");
 
 /** Each comparison's id in Tatemono Towers. The 747 is drawn here. */
 const TOWERS = { person: "person", building: "ten-storey-building", liberty: "statue-of-liberty", tower: "eiffel-tower" } as const;
@@ -250,6 +267,7 @@ export function lyingCamera(axis: "x" | "y", b: Bounds, x0: number, baseY: numbe
 
 function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number, squeeze = 1): { svg: string; items: LineupItem[]; real: LineupItem[]; width: number; height: number } {
   const { items, look = DEFAULT_LOOK, view = "front", ruler = true, labels = true } = options;
+  const ja = options.lang?.startsWith("ja") ?? false;
   const turn = Number.isFinite(options.turn) ? (options.turn as number) : 0;
   const turned = (named: Angle): Angle => (turn === 0 ? named : { az: named.az + turn, el: named.el });
   const angle = turned(VIEWS[cleanView(view)]);
@@ -259,7 +277,7 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     if (Object.hasOwn(COMPARES, key)) {
       const c = COMPARES[key as CompareId];
       const drawing = comparison(key as CompareId, options.landmarks);
-      known.push({ key, compare: key as CompareId, drawing, height: c.height, width: drawing ? drawing.left + drawing.right : c.width, label: c.name });
+      known.push({ key, compare: key as CompareId, drawing, height: c.height, width: drawing ? drawing.left + drawing.right : c.width, label: ja ? c.ja : c.name });
       continue;
     }
     const [rocket, variant] = key.split(":");
@@ -270,7 +288,7 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     const built = build({ rocket, variant: named.id });
     const show = options.show && built.shows.includes(options.show) ? options.show : built.shows[0];
     const b = built.boundsOf(show);
-    known.push({ key, built, height: b.max[1], width: Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[2]), Math.abs(b.max[2])) * 2, label: named.name });
+    known.push({ key, built, height: b.max[1], width: Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[2]), Math.abs(b.max[2])) * 2, label: ja ? japaneseName(`${rocket}:${named.id}`, named.name) : named.name });
   }
   // a narrow frame shrinks the room between the craft along with the craft
   const gap = 28 * squeeze;
@@ -301,10 +319,12 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
       const places = item.built.placesOf(show).filter((place) => place.shown);
       const { forward } = axesOf(directionOf(facing));
       const edge = edgeOf(item.built, look);
+      let drawn = "";
       for (const place of places.sort((a, b) => b.at[0] * forward[0] + b.at[2] * forward[2] - a.at[0] * forward[0] - a.at[2] * forward[2])) {
         const part = item.built.parts.find((p) => p.slot === place.slot);
-        if (part) body.push(drawPart(drawnPieces(part, show === "together"), place.at, cam, look, 0.7, edge));
+        if (part) drawn += drawPart(drawnPieces(part, show === "together"), place.at, cam, look, 0.7, edge);
       }
+      body.push(edge ? "" : rimOf(drawn, look), drawn);
     }
     if (labels) body.push(`<text x="${n(cx)}" y="${n(base + 16)}" text-anchor="middle" font-size="11" fill="currentColor">${lines[index].map((word, i) => `<tspan x="${n(cx)}" dy="${i ? 13 : 0}">${xmlText(word)}</tspan>`).join("")}</text>`);
     x += cell;
@@ -317,7 +337,7 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     const named = variantOf(rocket, variant);
     if (!named || !check({ rocket, variant: named.id }).ok) continue;
     const built = build({ rocket, variant: named.id });
-    ships.push({ key, label: named.name, built, size: lying(built) });
+    ships.push({ key, label: ja ? japaneseName(`${rocket}:${named.id}`, named.name) : named.name, built, size: lying(built) });
   }
   let fleetY = bandHeight + (known.length && ships.length ? 12 : 0);
   const fleetBody: string[] = [];
@@ -331,12 +351,14 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     const show = options.show && ship.built.shows.includes(options.show) ? options.show : ship.built.shows[0];
     const places = ship.built.placesOf(show).filter((place) => place.shown).sort((a, b) => a.at[0] - b.at[0]);
     const edge = edgeOf(ship.built, look);
+    let drawn = "";
     for (const place of places) {
       const part = ship.built.parts.find((p) => p.slot === place.slot);
-      if (part) fleetBody.push(drawPart(drawnPieces(part, show === "together"), place.at, cam, look, 0.7, edge));
+      if (part) drawn += drawPart(drawnPieces(part, show === "together"), place.at, cam, look, 0.7, edge);
     }
+    fleetBody.push(edge ? "" : rimOf(drawn, look), drawn);
     fleetBody.push(`<path d="M${n(x0)} ${n(baseY)}H${n(x0 + length * unit)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>`);
-    if (labels) fleetBody.push(`<text x="${n(x0)}" y="${n(baseY + 15)}" font-size="11" fill="currentColor">${xmlText(ship.label)}</text>`);
+    if (labels) fleetBody.push(`<text x="${n(x0)}" y="${n(baseY + 15)}" font-size="11" fill="currentColor">${xmlText(plain(ship.label))}</text>`);
     fleetBase.push(baseY);
     longest = Math.max(longest, length);
     fleetY = baseY + (labels ? 26 : 12);
@@ -360,18 +382,21 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
       const cam = lyingCamera(craft.axis, b, x0, baseY, unit);
       const show = built.shows[0];
       const edge = edgeOf(built, look);
+      let drawn = "";
       for (const place of built.placesOf(show).filter((one) => one.shown).sort((a, c) => a.at[2] - c.at[2])) {
         const part = built.parts.find((p) => p.slot === place.slot);
-        if (part) fleetBody.push(drawPart(drawnPieces(part, show === "together"), place.at, cam, look, 0.7, edge));
+        if (part) drawn += drawPart(drawnPieces(part, show === "together"), place.at, cam, look, 0.7, edge);
       }
+      fleetBody.push(edge ? "" : rimOf(drawn, look), drawn);
       fleetBody.push(`<path d="M${n(x0)} ${n(baseY)}H${n(x0 + length * unit)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>`);
       // the length is the sourced one: a rocket's height, the station's overall length
       const sourced = craft.axis === "y" ? named.facts.height.value : named.facts.diameter.value;
       const metres = typeof sourced === "number" ? sourced : Math.round(length * 10) / 10;
-      const text = `${craft.name}, ${metres.toLocaleString("en-US")} m`;
+      const name = ja ? REAL_JA[craft.key] : craft.name;
+      const text = `${name}${ja ? "、" : ", "}${metres.toLocaleString("en-US")} m`;
       if (labels) fleetBody.push(`<text x="${n(x0 + length * unit + 8)}" y="${n(baseY - 2)}" font-size="11" fill="currentColor">${xmlText(text)}</text>`);
-      real.push({ key: craft.key, label: craft.name, height: metres });
-      realEnd = Math.max(realEnd, x0 + length * unit + (labels ? 8 + text.length * 6.2 : 0));
+      real.push({ key: craft.key, label: name, height: metres });
+      realEnd = Math.max(realEnd, x0 + length * unit + (labels ? 8 + widthOf(text) * 6.2 : 0));
       fleetY = baseY + 10;
     }
   if (ships.length) {
@@ -397,6 +422,6 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     for (let m = 0; m <= tallest + 0.001; m += step) rule += `<path d="M${rulerRoom - 8} ${n(base - m * unit)}h-5" stroke="currentColor" stroke-width="1" opacity=".7"/><text x="${rulerRoom - 16}" y="${n(base - m * unit + 3.5)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".85">${m}</text>`;
     rule += `<text x="${rulerRoom - 16}" y="${n(base - tallest * unit - 10)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".85">m</text><path d="M${rulerRoom - 8} ${n(base)}H${n(width)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" role="img" aria-label="${xmlText(`To scale: ${[...known.map((item) => item.label), ...ships.map((ship) => ship.label)].join(", ")}`)}">${defsOf(look)}${rule}${body.join("")}${fleetBody.join("")}</svg>`;
-  return { svg, width, height, real, items: [...known.map(({ key, label, height: h }) => ({ key, label, height: h })), ...ships.map((ship) => ({ key: ship.key, label: ship.label, height: ship.size.length }))] };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" role="img" aria-label="${xmlText(plain(`${ja ? "同じ縮尺：" : "To scale: "}${[...known.map((item) => item.label), ...ships.map((ship) => ship.label)].join(ja ? "、" : ", ")}`))}">${defsOf(look)}${rule}${body.join("")}${fleetBody.join("")}</svg>`;
+  return { svg, width, height, real, items: [...known.map(({ key, label, height: h }) => ({ key, label: plain(label), height: h })), ...ships.map((ship) => ({ key: ship.key, label: plain(ship.label), height: ship.size.length }))] };
 }

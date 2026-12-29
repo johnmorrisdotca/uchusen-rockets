@@ -95,9 +95,9 @@ Anything the pose does not set stays as drawn, or as the flight sets it. Parts t
 <uchusen-lineup items="starship:v1,starship:v2,starship:v3,starship:v4,building,person" unit="3" look="line" ruler labels></uchusen-lineup>
 ```
 
-It shows the front unless `view` says otherwise. The stacked Space Shuttle is turned to show its orbiter, and an all-black rocket gets a thin light outline in the painted look so that it stays visible on a dark background.
+It shows the front unless `view` says otherwise. The stacked Space Shuttle is turned to show its orbiter, and in the painted look black parts get a thin light edge so that they stay visible on a dark background.
 
-`unit` is the number of pixels per metre. The person (1.8 m) and the ten-storey building (30 m) are round numbers, there for scale. The Statue of Liberty is 93 m from the ground to the torch, a 747 is 19.6 m to the tail, and the Eiffel Tower is 330 m to the tip.
+`unit` is the number of pixels per metre. The person (1.8 m) and the ten-storey building (30 m) are round numbers, there for scale. The Statue of Liberty is 93 m from the ground to the torch, a 747-400 is 19.4 m to the tail, and the Eiffel Tower is 330 m to the tip.
 
 ## React
 

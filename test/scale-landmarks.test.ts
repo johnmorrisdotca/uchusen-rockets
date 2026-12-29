@@ -6,12 +6,12 @@ import { COMPARES, lineupSvg } from "../src/build/index.ts";
 
 test("the Statue of Liberty, a 747 and the Eiffel Tower stand at sourced heights", () => {
   assert.equal(COMPARES.liberty.height, 93);
-  assert.equal(COMPARES.jet.height, 19.6);
+  assert.equal(COMPARES.jet.height, 19.4);
   assert.equal(COMPARES.tower.height, 330);
   const picture = lineupSvg({ items: ["person", "jet", "liberty", "tower"], unit: 1, labels: true });
-  assert.deepEqual(picture.items.map((item) => item.height), [1.8, 19.6, 93, 330]);
+  assert.deepEqual(picture.items.map((item) => item.height), [1.8, 19.4, 93, 330]);
   assert.ok(picture.svg.includes("Statue of Liberty, 93 m"));
-  assert.ok(picture.svg.includes("A 747, 19.6 m"));
+  assert.ok(picture.svg.includes("A 747-400, 19.4 m"));
   assert.ok(picture.svg.includes("The Eiffel Tower, 330 m"));
 });
 
@@ -51,4 +51,18 @@ test("in a frame too narrow for the row, the tallest thing keeps half the frame'
   const picture = lineupSvg({ items: ["saturn-v:saturn-v", "tower", "liberty", "jet", "building", "person"], unit: 3.4, fit: { width: 310, height: 526 }, ruler: true, labels: true, landmarks });
   assert.ok(picture.unit * 330 >= 526 / 2, `the tower is ${picture.unit * 330} pixels`);
   assert.ok(picture.height <= 526 && picture.width > 310);
+});
+
+test("in Japanese the comparisons and the named craft are labelled in Japanese, and a craft with no Japanese name keeps its own", () => {
+  const items = ["starship:v3", "fleet-ship-03:miyamoto", "iss:iss", "vostok-k:vostok-k", "tower", "jet"];
+  const picture = lineupSvg({ items, unit: 1, labels: true, pose: "stand", lang: "ja" });
+  assert.deepEqual(picture.items.map((item) => item.label), ["スターシップ V3", "ISV 宮本（みやもと）、SPX-452", "国際宇宙ステーション", "Vostok-K", "エッフェル塔、330 m", "747-400、19.4 m"]);
+  assert.ok(!picture.svg.includes("\u200b"));
+  assert.match(picture.svg, /aria-label="同じ縮尺：/);
+});
+
+test("in the painted look a black part has a light edge under it, and no other look adds one", () => {
+  const painted = lineupSvg({ items: ["starship:v3"], unit: 2, look: "painted" }).svg;
+  assert.ok(painted.indexOf('<path data-rim=""') > 0 && painted.indexOf('<path data-rim=""') < painted.indexOf('fill="url(#tile)"'));
+  assert.ok(!lineupSvg({ items: ["starship:v3"], unit: 2 }).svg.includes("data-rim"));
 });

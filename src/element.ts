@@ -1369,7 +1369,7 @@ svg { display: block; }
  * ```
  */
 export class UchusenLineup extends HTMLBase {
-  static readonly observedAttributes = ["items", "unit", "look", "view", "show", "ruler", "labels", "filter", "fit", "real", "pose", "turn", "wide", "contain"];
+  static readonly observedAttributes = ["items", "unit", "look", "view", "show", "ruler", "labels", "filter", "fit", "real", "pose", "turn", "wide", "contain", "lang"];
 
   private watch: IntersectionObserver | null = null;
 
@@ -1412,6 +1412,8 @@ export class UchusenLineup extends HTMLBase {
     const { svg, items: shown, real: shownReal, unit: drawnUnit } = lineupSvg({
       real: this.getAttribute("real") === "on",
       landmarks: towers,
+      // Japanese labels on a Japanese page: the element's own `lang`, or the nearest one above it
+      lang: this.closest("[lang]")?.getAttribute("lang") ?? undefined,
       items,
       unit,
       look: cleanLook(this.getAttribute("look")),
