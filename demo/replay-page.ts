@@ -51,12 +51,15 @@ function speak(): void {
   }
   bar.lang = language;
   const one = entry();
-  const mission = find<HTMLAnchorElement>("mission");
+  const route = find<HTMLAnchorElement>("route");
   const orbit = one.id === "starship-flight-16";
   const separation = one.rocket === "falcon-9";
-  mission.href = orbit ? "land.html?landing=starship&start=orbit" : separation ? "mission.html?start=separation" : "mission.html";
-  mission.dataset.say = orbit ? "ldFromOrbit" : separation ? "ldFromSeparation" : "msTitle";
-  mission.textContent = word(language, mission.dataset.say);
+  route.hidden = !orbit && !separation;
+  if (!route.hidden) {
+    route.href = orbit ? "land.html?landing=starship&start=orbit" : "mission.html?start=separation";
+    route.dataset.say = orbit ? "ldFromOrbit" : "ldFromSeparation";
+    route.textContent = word(language, route.dataset.say);
+  }
   const crafts = (["stack", "booster", "ship"] as const).filter((craft) => one.ends[craft]);
   const heavy = one.rocket === "falcon-heavy";
   const name = (craft: "stack" | "booster" | "ship"): string => (one.rocket === "starship" || craft === "stack" ? craft : craft === "booster" ? "stage" : "second");
@@ -251,10 +254,12 @@ let aboard = "";
 replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => {
   const state = event.detail;
   if (!state.ready) return;
+  const crafts = replay.crafts;
+  const landingFollow = entry().rocket === "falcon-9" ? "booster" : crafts[0]?.id;
   if (ask !== null) {
     const [from, moving] = [ask, address.get("play") !== "0" && !reduced.matches];
     ask = null;
-    if (from === "landing" && entry().rocket === "falcon-9" && !replay.hasAttribute("follow")) replay.setAttribute("follow", "booster");
+    if (from === "landing" && landingFollow && state.follow !== landingFollow && !replay.hasAttribute("follow")) replay.setAttribute("follow", landingFollow);
     start(from);
     if (moving) replay.play();
     return;
@@ -280,7 +285,7 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
   choices.hull.hidden = find("hull-key").hidden = !state.hullCamera;
   if (state.hullCamera) choices.hull.value = state.hullCamera;
   choices.coast.value = state.hurry ? "fast" : "flown";
-  address.setMany({ flight: state.flight, follow: state.follow === replay.crafts[0]?.id || !replay.crafts.length ? null : state.follow, second: replay.crafts.length > 2 ? replay.getAttribute("second") : null, camera: state.hullCamera ? `board:${state.hullCamera}` : state.camera, "second-camera": state.secondHullCamera ? `board:${state.secondHullCamera}` : (replay.getAttribute("second-camera") ?? state.secondCamera), inset: state.inset ? null : "off", "inset-size": state.insetSize, "inset-side": state.insetSide, speed: state.speed, coast: state.hurry ? "fast" : "flown", play: state.playing || state.ended ? null : "0", t: state.playing || state.ended ? null : Math.round(state.t) });
+  address.setMany({ flight: state.flight, follow: state.follow === landingFollow || !crafts.length ? null : state.follow, second: crafts.length > 2 ? replay.getAttribute("second") : null, camera: state.hullCamera ? `board:${state.hullCamera}` : state.camera, "second-camera": state.secondHullCamera ? `board:${state.secondHullCamera}` : (replay.getAttribute("second-camera") ?? state.secondCamera), inset: state.inset ? null : "off", "inset-size": state.insetSize, "inset-side": state.insetSide, speed: state.speed, coast: state.hurry ? "fast" : "flown", play: state.playing || state.ended ? null : "0", t: state.playing || state.ended ? null : Math.round(state.t) });
 }) as EventListener);
 
 for (const [name, value] of [["flight", address.get("flight")], ["follow", address.get("follow")], ["second", address.get("second")], ["camera", address.get("camera")], ["second-camera", address.get("second-camera")], ["inset", address.get("inset")], ["inset-size", address.get("inset-size")], ["inset-side", address.get("inset-side")], ["speed", address.get("speed")], ["coast", address.get("coast")]] as const) if (value) replay.setAttribute(name, value);

@@ -280,8 +280,19 @@ test("the assisted return reaches the flip and keeps its own score", async ({ pa
   await page.goto(`${URL}?landing=starship&start=orbit`);
   await ready(page);
   await button(page, "go").click();
-  await page.clock.runFor(106_000);
+  await page.clock.runFor(102_000);
+  await expect(part(page, ".flip")).toBeHidden();
+  await page.keyboard.down("ArrowRight");
+  await page.keyboard.down("w");
+  await page.clock.runFor(4_000);
+  await page.keyboard.up("w");
+  await page.keyboard.up("ArrowRight");
   await expect(part(page, ".flip")).toBeVisible();
+  const first = await read(page, (node) => {
+    const { log, sides } = node as unknown as { log: { inputs: { steer: number[]; power: number }[] }; sides: { right: number[] } };
+    return { input: log.inputs[0], right: sides.right };
+  });
+  expect(first.input).toMatchObject({ steer: first.right, power: 0 });
   await expect(part(page, ".read")).toContainText("Propellant");
   await steered(page);
   const score = await read(page, (node) => node.score);

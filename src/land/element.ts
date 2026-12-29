@@ -28,7 +28,7 @@ import type { Plain } from "./plain.ts";
 import { type Approach, approachOf, flyHome, handover, RETURN } from "./return.ts";
 import { CSS } from "./styles.ts";
 import { loadWay } from "./way.ts";
-import { adviceText, degreesText, kiloText, type Language, measureText, metresText, paceText, powerText, say, sayAt, secondsText, type WordKey } from "./words.ts";
+import { adviceText, burnText, degreesText, kiloText, type Language, measureText, metresText, paceText, powerText, say, sayAt, secondsText, type WordKey } from "./words.ts";
 
 /**
  * What the computer helps with in a landing flown by hand: it holds the craft upright, it gives the power to stop in time, both or neither.
@@ -660,8 +660,8 @@ export class UchusenLand extends Base {
         if (way.state.t >= way.end) {
           this.approach = null;
           this.take({ flies: [handover(way, this.first!)], inputs: [], help: HELP[this.assist] }, []);
-          this.lever = 0;
-          this.letGo();
+          this.keys.delete("KeyW");
+          this.keys.delete("KeyS");
           this.think();
         }
         continue;
@@ -777,11 +777,8 @@ export class UchusenLand extends Base {
     const [right, away] = [aim(sides.right), aim(sides.away)];
     const steer = [right && `${right < 0 ? "←" : "→"} ${metresText(Math.abs(right), language)}`, away && `${away < 0 ? "↓" : "↑"} ${metresText(Math.abs(away), language)}`].filter(Boolean).join("  ");
     let line = steer || say(language, "say-good");
-    if (fired === null) {
-      const auto = HELP[this.assist].power;
-      const s = secondsText(Math.max(0, way.burn - t), language);
-      line = !auto && t >= way.burn ? say(language, "fire-now") : say(language, auto ? "burn-soon" : "ignite", { s });
-    } else if (engines) line = say(language, "deorbit");
+    if (fired === null) line = burnText(way.burn - t, HELP[this.assist].power, language);
+    else if (engines) line = say(language, "deorbit");
     else if (!steering) line = say(language, "coast");
     set(nodes.advice, line);
     nodes.advice.classList.toggle("good", steering && !steer);

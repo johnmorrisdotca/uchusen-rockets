@@ -292,6 +292,12 @@ export const metresText = (m: number, language: Language): string => (Math.abs(m
 /** A speed given in metres a second, in kilometres an hour. */
 export const paceText = (speed: number, language: Language): string => `${count(speed * 3.6, speed * 3.6 < 20 ? 1 : 0, language)} km/h`;
 export const secondsText = (seconds: number, language: Language): string => count(seconds, seconds < 10 ? 1 : 0, language);
+export function burnText(left: number, auto: boolean, language: Language): string {
+  if (left <= 0 && !auto) return say(language, "fire-now");
+  const s = secondsText(left > 0 ? Math.max(0.1, left) : 0, language);
+  return say(language, auto ? "burn-soon" : "ignite", { s });
+}
+
 export const degreesText = (degrees: number, language: Language): string => `${count(degrees, degrees < 10 ? 1 : 0, language)}°`;
 export const kiloText = (kilos: number, language: Language): string => `${count(Math.round(kilos / 10) * 10, 0, language)} kg`;
 export const powerText = (power: number, language: Language): string => (power > 0 ? `${Math.round(power * 100)}%` : say(language, "off"));
