@@ -35,7 +35,8 @@ test("the page opens with Earth to Mars chosen, a verdict, a route, a map and th
   await expect(page.getByTestId("verdict")).toContainText("no braking engine");
   await expect(page.getByTestId("from-earth")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("to-mars")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("craft-falcon-heavy")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("picker-inline").click();
+  await expect(page.getByTestId("pick-falcon-heavy")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("when-0")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("when-0")).toContainText("2026");
   await expect(page.getByTestId("phase")).toHaveText("READY");
@@ -68,7 +69,7 @@ test("the page opens with Earth to Mars chosen, a verdict, a route, a map and th
       .filter((node) => {
         let current: Element | null = node;
         while (current) {
-          if (["KAZOKU-VIEW-CONTROLS", "KAZOKU-MENU", "KAZOKU-LANGUAGE-PICKER"].includes(current.tagName)) return false;
+          if (["KAZOKU-VIEW-CONTROLS", "KAZOKU-MENU", "KAZOKU-LANGUAGE-PICKER", "UCHUSEN-SHIP-PICKER", "KAZOKU-OPTIONS-WINDOW"].includes(current.tagName)) return false;
           const root = current.getRootNode();
           current = current.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
         }
@@ -85,7 +86,8 @@ test("choosing a place, a craft, a date and a view changes the trip and the addr
   await open(page, URL);
   await page.getByTestId("to-moon").click();
   await expect(page.getByTestId("verdict")).toContainText("no braking engine");
-  await page.getByTestId("craft-saturn-v").click();
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-saturn-v").click();
   await expect(page.getByTestId("verdict")).toContainText("Rated: 43.5 t to the Moon");
   await page.getByTestId("view-map").click();
   await expect(page.getByTestId("stage")).toHaveAttribute("data-view", "map");
@@ -95,7 +97,8 @@ test("choosing a place, a craft, a date and a view changes the trip and the addr
   expect(page.url()).toContain("craft=saturn-v");
   expect(page.url()).toContain("view=map");
   await open(page, page.url());
-  await expect(page.getByTestId("craft-saturn-v")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("picker-inline").click();
+  await expect(page.getByTestId("pick-saturn-v")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("view-map")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("to-mars").click();
   await page.getByTestId("when-1").click();
@@ -273,7 +276,8 @@ test("the Japanese page says its words in Japanese and keeps the trip", async ({
   await expect(page.getByTestId("play")).toHaveText("再生");
   await expect(page.getByTestId("to-mars")).toHaveText("火星");
   await expect(page.getByTestId("verdict")).toHaveAttribute("data-level", "flyby");
-  await page.getByTestId("craft-saturn-v").click();
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-saturn-v").click();
   await page.getByTestId("to-moon").click();
   await expect(page.getByTestId("trip-fuel")).toContainText("、");
 });
@@ -465,7 +469,8 @@ test("a ship that burns all the way can be asked for 1 g, and a rocket is not of
   await expect(note).toHaveText(compared);
   await open(page, page.url());
   await expect(page.getByTestId("pull-1")).toHaveAttribute("aria-pressed", "true");
-  await page.getByTestId("craft-falcon-heavy").click();
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-falcon-heavy").click();
   await expect(page.getByTestId("pull-field")).toBeHidden();
   await expect(page.getByTestId("pull-longer")).toBeHidden();
   expect(page.url()).not.toContain("pull=");
@@ -573,7 +578,8 @@ test("the header links to Explore on one row, names the journey and offers Help"
 
 test("a fast trip shows a hotter microwave sky ahead", async ({ page }) => {
   await open(page, `${URL}&craft=kaminari&to=neptune&pull=1`);
-  await expect(page.getByTestId("craft-kaminari")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("picker-inline").click();
+  await expect(page.getByTestId("pick-fleet-02")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("trip-radiation")).toContainText("No source");
   await expect(page.getByTestId("trip-cmb")).toContainText("straight ahead");
   const text = await page.getByTestId("trip-cmb").innerText();

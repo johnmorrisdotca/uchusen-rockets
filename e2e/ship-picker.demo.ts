@@ -49,3 +49,21 @@ test("choosing a craft in the picker puts it on the stage and in the address, an
   await expect(picker.getByTestId("pick-saturn-v")).toHaveAttribute("aria-selected", "true");
   await expect(picker.locator(".pk-craft .craft-pic svg").first()).toBeVisible();
 });
+
+for (const name of ["builder", "embed-page"]) {
+  test(`${name} shares its search and choice between the panel and window`, async ({ page }) => {
+    await page.goto(`${URL}${name}.html?picker=off`);
+    await page.getByTestId("picker-inline").click();
+    const search = page.getByTestId("ship-picker-search");
+    await search.fill("saturn");
+    const frame = page.getByTestId("ship-picker-window");
+    await frame.locator('[data-act="title"]').click();
+    await expect(frame.locator(".pk-browser")).toBeVisible();
+    await expect(search).toHaveValue("saturn");
+    await frame.getByTestId("pick-saturn-v").click();
+    await expect(page).toHaveURL(/rocket=saturn-v/);
+    await expect(page.getByTestId("picker-inline")).toContainText("Saturn V");
+    await page.reload();
+    await expect(page.getByTestId("picker-inline")).toContainText("Saturn V");
+  });
+}

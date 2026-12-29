@@ -8,11 +8,11 @@ const BASE = "/uchusen-rockets/";
 type Shape = { page: string; view: string; panel: string; choose: string };
 const SHAPES: readonly Shape[] = [
   { page: "index.html", view: ".stage-box .view-space", panel: ".stage-row > .panel", choose: '[data-testid="variant-v2"]' },
-  { page: "fleet-db.html", view: ".stage-box .view-space", panel: ".stage-row > .panel", choose: "#db-ships .chip:nth-child(2)" },
+  { page: "fleet-db.html", view: ".stage-box .view-space", panel: ".stage-row > .panel", choose: "#db-ships .pk-craft:nth-child(2)" },
   { page: "yard.html", view: ".yard-stage", panel: ".yard-side", choose: '[data-testid="yard-night"]' },
   { page: "journey.html", view: ".jr-stage", panel: ".jr-side", choose: "#to .chip:nth-child(2)" },
-  { page: "builder.html", view: ".stage-box .view-space", panel: ".stage-row > .panel", choose: "#rockets .chip:nth-child(2)" },
-  { page: "embed-page.html", view: ".stage-box .view-space", panel: ".stage-row > .panel", choose: "#rockets .chip:nth-child(2)" },
+  { page: "builder.html", view: ".stage-box .view-space", panel: ".stage-row > .panel", choose: "#ship-choice .pk-craft:nth-child(2)" },
+  { page: "embed-page.html", view: ".stage-box .view-space", panel: ".stage-row > .panel", choose: "#ship-choice .pk-craft:nth-child(2)" },
 ];
 
 const box = (page: Page, selector: string) => page.locator(selector).first().evaluate((node) => {
@@ -48,6 +48,7 @@ for (const shape of SHAPES) {
     expect(wide.height, "no taller than 80vh").toBeLessThanOrEqual(viewport.height * 0.8 + 1);
 
     // a choice made in Wide keeps Wide in the address
+    if (shape.choose.includes(".pk-craft")) await page.getByTestId("picker-inline").click();
     await page.locator(shape.choose).first().click();
     await expect.poll(() => wideParam(page)).toBe("on");
     expect(await dataWide(page)).toBe("on");

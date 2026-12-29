@@ -55,10 +55,12 @@ test("a craft with no launch stack has no Launch stack / In space row, and a sta
 
 test("the compare page hides Shown for a craft with no stack too", async ({ page }) => {
   await page.goto(`${URL}compare.html?rocket=jwst&variant=jwst`);
-  await expect(page.getByTestId("cw-facts")).toContainText("James Webb Space Telescope");
+  await page.getByTestId("picker-inline").click();
+  await expect(page.getByTestId("ship-picker-facts")).toContainText("James Webb Space Telescope");
   await expect(page.getByTestId("cw-form")).toBeHidden();
   await page.goto(`${URL}compare.html?rocket=saturn-v&variant=saturn-v`);
-  await expect(page.getByTestId("cw-facts")).toContainText("Saturn V");
+  await page.getByTestId("picker-inline").click();
+  await expect(page.getByTestId("ship-picker-facts")).toContainText("Saturn V");
   await expect(page.getByTestId("cw-form")).toBeVisible();
 });
 

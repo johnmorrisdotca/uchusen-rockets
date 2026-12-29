@@ -1222,6 +1222,7 @@ export class UchusenRocket extends HTMLBase {
           this.picked = slot;
         },
         orbit: this.hasAttribute("world"),
+        compare: this.hasAttribute("data-compare") ? this : undefined,
         showcase,
       });
       this.viewer = made;
