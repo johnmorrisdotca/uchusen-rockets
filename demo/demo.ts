@@ -84,7 +84,7 @@ bindStage(hero, (detail) => {
   drawTurn();
 });
 // The auto-turn is an introduction: the controls stop it after a minute (`autoplay-for`) and keep it idle while the view is out of sight, and the Play button starts it again.
-const address = createAddressState({ defaults: { background: "none", moon: "", beside: "off", motion: "on", scale: "false", kscale: String(SCALE_PERCENT.default), rocket: "starship", variant: "v3", show: "together", look: PAGE_LOOK, view: "three-quarter", panel: "look", spin: "slow" } });
+const address = createAddressState({ defaults: { ground: "dark", background: "none", moon: "", beside: "off", motion: "on", scale: "false", kscale: String(SCALE_PERCENT.default), rocket: "starship", variant: "v3", show: "together", look: PAGE_LOOK, view: "three-quarter", panel: "look", spin: "slow" } });
 setTurnPace(paceNamed(address.get("spin")));
 const turnButtons = byId<HTMLElement & { value: number }>("turn-pace");
 turnButtons.value = paceStep(paceNamed(address.get("spin")));
@@ -714,6 +714,17 @@ byId("forms").append(chip(WORDS.en.cmpStack, "form-stack", () => pick({ form: "s
 for (const button of byId("forms").querySelectorAll("button")) button.classList.remove("chip", "fam-chip");
 fillLooks(byId("looks"), state.look, (look) => pick({ look: look as LookName }));
 fillViews(byId("views"), state.view, (view) => pick({ view: view as ViewName }));
+/** The colour behind the craft: a dark one hides a dark hull. */
+const GROUNDS = ["dark", "grey", "sky", "light"] as const;
+function drawGrounds(ground: string): void {
+  byId("grounds").replaceChildren(...GROUNDS.map((id) => chip(say(`ground_${id}`), `ground-${id}`, () => {
+    address.set("ground", id);
+    drawGrounds(id);
+  })));
+  press(byId("grounds"), `ground-${ground}`);
+  document.querySelector<HTMLElement>(".stage-box .view-space")!.dataset.ground = ground;
+}
+drawGrounds(GROUNDS.find((id) => id === address.get("ground")) ?? "dark");
 const skyButton = (id: string, testid: string, on: () => void): HTMLButtonElement => {
   const button = el("button", { type: "button", className: id === "none" ? "thumb thumb-none" : "thumb" });
   button.dataset.testid = testid;
