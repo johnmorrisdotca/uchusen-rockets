@@ -8,6 +8,7 @@ import { fleetSize } from "./sizes.ts";
 import { WORDS } from "./words.ts";
 import { chip, fillLooks, PAGE_LOOK } from "./chip.ts";
 import { everyFrame } from "./loop.ts";
+import { mountSelection } from "./selection.ts";
 import { bindStage, placeZoom } from "./viewBinder.ts";
 
 defineUchusenRocket();
@@ -72,7 +73,11 @@ const fitOf = (): string => {
   return `${Math.max(200, Math.floor(frame.clientWidth) - 16)},${Math.max(200, Math.floor(frame.clientHeight) - 12)}`;
 };
 
-const specOf = (id: string): readonly (readonly [string, string])[] => variantOf(id, ROCKETS[id].defaultVariant)?.inspector?.spec ?? [];
+const variant = (id: string) => {
+  const asked = address.get("variants")?.split(",")[picked().indexOf(id)];
+  return variantOf(id, asked || ROCKETS[id].defaultVariant) ?? variantOf(id, ROCKETS[id].defaultVariant);
+};
+const specOf = (id: string): readonly (readonly [string, string])[] => variant(id)?.inspector?.spec ?? [];
 
 const recorded = (id: string, names: readonly string[]): string => {
   const spec = specOf(id);
@@ -91,7 +96,8 @@ const cell = (text: string, testid: string): HTMLTableCellElement => {
 };
 
 /** The row opens turning, unless the address says `turn=0` or the reader asked for less motion. */
-const turning = (): boolean => address.get("turn") !== "0" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let held = false;
+const turning = (): boolean => !held && address.get("turn") !== "0" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Wakes the turn's loop when Turn is pressed on: the loop rests, asking for no frame, while the row stands still. */
 let wakeTurn: (() => void) | null = null;
@@ -106,6 +112,8 @@ const draw = (): void => {
   });
   byId("cmp-picks").replaceChildren(...listed().map((id) => chip(ROCKETS[id].name, `cmp-ship-${id}`, ships.includes(id), () => {
     if (ships.includes(id)) return;
+    selection.remove(0);
+    address.set("variants", address.get("variants")?.split(",").slice(1).join(",") || null);
     address.set("ships", [...ships.slice(1), id].join(","));
     draw();
   })));
@@ -119,8 +127,8 @@ const draw = (): void => {
   })));
   const lineup = byId("lineup");
   const items = ships.flatMap((id) => {
-    const variant = variantOf(id, ROCKETS[id].defaultVariant);
-    return variant ? [`${id}:${variant.id}`] : [];
+    const one = variant(id);
+    return one ? [`${id}:${one.id}`] : [];
   });
   lineup.setAttribute("items", items.join(","));
   lineup.setAttribute("view", view);
@@ -143,7 +151,7 @@ const draw = (): void => {
     row.append(th, ...ships.map((id) => cell(value(id), `cmp-${key}-${id}`)));
     return row;
   };
-  const variant = (id: string) => variantOf(id, ROCKETS[id].defaultVariant);
+  selection.sync();
   byId("cmp-rows").replaceChildren(
     sizeRow(say("length"), "length", (id) => {
       const fromRecord = recorded(id, ["Length"]);
@@ -163,6 +171,34 @@ const draw = (): void => {
 const lineup = byId("lineup");
 bindStage(byId("cmp-view"), (detail) => placeZoom(lineup, detail), { flat: true, theme: "dark", controls: "basic", zoomMin: "0.25", zoomMax: "4", testid: "view-bar" });
 
+const selection = mountSelection({
+  picture: lineup,
+  address,
+  fleet: true,
+  craft: () => picked().map((rocket) => ({ rocket, variant: variant(rocket)?.id ?? ROCKETS[rocket].defaultVariant })),
+  pageLook: (look) => {
+    address.set("look", look === PAGE_LOOK ? null : look);
+    draw();
+  },
+  pause: (paused) => {
+    held = paused;
+    if (!held) wakeTurn?.();
+  },
+  choose: (index, choice) => {
+    const ships = picked();
+    const variants = ships.map((id) => variant(id)?.id ?? "");
+    const other = ships.indexOf(choice.rocket);
+    if (other >= 0 && other !== index) {
+      ships[other] = ships[index];
+      variants[other] = variants[index];
+    }
+    ships[index] = choice.rocket;
+    variants[index] = choice.variant;
+    address.set("ships", ships.join(","));
+    address.set("variants", variants.join(","));
+    draw();
+  },
+});
 draw();
 window.addEventListener("resize", () => byId("lineup").setAttribute("fit", fitOf()));
 

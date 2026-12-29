@@ -84,11 +84,10 @@ test("the camera row keeps the choice, and open space is the start", async ({ pa
 test("a marked craft is what Follow selected keeps, and the Moon mark is a distance chip", async ({ page }) => {
   await page.goto(`${URL}&camera=selected`);
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
-  await page.locator("#hero").evaluate((node) => {
-    const stage = node.parentElement;
-    if (stage) stage.dataset.selected = "0";
-  });
-  await page.getByTestId("cam-selected").click();
+  await page.locator("#hero").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".cw-stage .view-space")).toHaveAttribute("data-selected", "0");
+  await expect(page.locator(".cw-stage .view-space")).toHaveAttribute("data-camera-hook", "ready");
   await expect(page.locator("#hero")).toHaveAttribute("edges", "open");
   await expect(page.getByTestId("mark-cmpMarkMoon")).toBeVisible();
   if (test.info().project.name === "chromium-desk") {

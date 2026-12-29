@@ -11,6 +11,7 @@ import { mountCamera } from "./compare-camera.ts";
 import "@johnmorrisdotca/kazoku-ui/speed-buttons/define";
 import { WORDS } from "./words.ts";
 import { chip, fillLooks, PAGE_LOOK } from "./chip.ts";
+import { mountSelection } from "./selection.ts";
 import { bindStage } from "./viewBinder.ts";
 import { craftBudget, craftPicture, kindOf, type PickerKind } from "./shipPicker.ts";
 import { mountShipPicker, type ShipChoice, type ShipPickerElement } from "./pickerView.ts";
@@ -480,6 +481,9 @@ function renderStage() {
   hero.setAttribute("variant", one.variant);
   hero.setAttribute("show", "together");
   hero.setAttribute("look", state.look);
+  const lights = address.get("lights");
+  if (lights) hero.setAttribute("lights", lights);
+  else hero.removeAttribute("lights");
   hero.setAttribute("beside", rest.length ? rest.map((craft) => `${craft.rocket}:${craft.variant}${craft.form === "space" ? ":space" : ""}`).join(",") : "off");
   if (one.form === "space") hero.setAttribute("form", "space");
   else hero.removeAttribute("form");
@@ -493,7 +497,7 @@ function renderStage() {
   const now = list.map((craft) => `${craft.rocket}:${craft.variant}:${craft.form}`).join(",");
   if (now !== framed) {
     framed = now;
-    bar.fit();
+    if (!hero.parentElement?.dataset.selected) bar.fit();
   }
   syncEarth();
   const open = state.craft[state.editing];
@@ -507,6 +511,7 @@ function renderAll() {
   renderTable();
   renderStage();
   keep();
+  selection.sync();
 }
 
 // ------------------------------------------------------------- the choices
@@ -530,6 +535,7 @@ function confirmRemove() {
   const index = state.asking;
   if (index === null) return;
   state.asking = null;
+  selection.remove(index);
   state.craft.splice(index, 1);
   state.editing = Math.max(0, Math.min(state.editing, state.craft.length - 1));
   state.glass = null;
@@ -641,6 +647,23 @@ function chooseFromPicker(choice: ShipChoice): void {
 }
 const compareStage = document.querySelector<HTMLElement>(".stage-box .view-space");
 if (compareStage) shipPicker = mountShipPicker(compareStage, state.craft[0] ?? { rocket: "starship", variant: "v3" }, chooseFromPicker);
+
+const selection = mountSelection({
+  picture: hero,
+  address,
+  craft: () => state.craft,
+  visible: () => shown().length,
+  pageLook: pickLook,
+  pageLights: (lights) => {
+    address.set("lights", lights === "all" ? null : lights);
+    hero.setAttribute("lights", lights);
+  },
+  choose: (index, choice) => {
+    state.craft[index] = { ...state.craft[index], ...choice };
+    state.editing = index;
+    renderAll();
+  },
+});
 
 mountCamera({
   hero,

@@ -50,6 +50,7 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { advanceSpin, spinAxis, stages, type Stage } from "./placement.ts";
 import type { Built } from "../build/index.ts";
 import { bellsOf, FLAME_GAP_MS, FLAME_SETTLE_MS, pickBells } from "../engines.ts";
 import { dutyOf, lampFactor } from "../model/fleet/lights.ts";
@@ -363,6 +364,8 @@ export class RocketViewer {
   readonly canvas: HTMLCanvasElement;
   frames = 0;
   private holder: HTMLElement;
+  private stage?: Stage;
+  private craftGroups = new Map<number, Group>();
   private options: ViewerOptions;
   private renderer: WebGLRenderer;
   private environment: Texture;
@@ -429,7 +432,7 @@ export class RocketViewer {
   private hasPulse = false;
   private lampDrawn = 0;
   /** Screen-space lamp points. Cleared with each rocket, because they are not in the material cache. */
-  private lampPoints: { material: PointsMaterial; geometry: BufferGeometry; duty: ReturnType<typeof dutyOf> }[] = [];
+  private lampPoints: { craft: number; material: PointsMaterial; geometry: BufferGeometry; duty: ReturnType<typeof dutyOf> }[] = [];
   /** Lamp beads gathered while a ship is loaded, then drawn as one point cloud per part. */
   private lampPending: { carrier: Group; name: string; centers: Vector3[] }[] = [];
   /** Whether the fleet ship's fittings are hidden because it is small on screen. `null` means the next draw decides. */
@@ -546,6 +549,30 @@ export class RocketViewer {
 
   constructor(holder: HTMLElement, options: ViewerOptions) {
     this.holder = holder;
+    const host = holder.getRootNode();
+    this.stage = host instanceof ShadowRoot && host.host instanceof HTMLElement ? stages.get(host.host) : undefined;
+    if (this.stage) {
+      this.stage.move = (index, dx, dy, seconds) => {
+        const craft = index - 1;
+        const toss = this.tossOf(craft);
+        if (seconds !== undefined) {
+          this.throwCraft(craft, dx, dy, seconds, true);
+          return;
+        }
+        const pose = this.stage?.poses[index];
+        if (!pose) return;
+        toss.offset.set(...pose.at);
+        this.shiftCraft(craft, dx, dy);
+        pose.at.splice(0, 3, ...asVec(toss.offset));
+        this.canvas.dataset.hit = String(craft);
+        this.canvas.dataset.moves = String(Number(this.canvas.dataset.moves ?? "0") + 1);
+        this.canvas.dataset.thrown = toss.offset.length().toFixed(2);
+      };
+      this.stage.stop = (index) => {
+        this.toss.get(index - 1)?.velocity.set(0, 0, 0);
+        this.canvas.dataset.drift = "0";
+      };
+    }
     this.options = options;
     this.orbitOn = options.orbit === true;
     this.renderer = new WebGLRenderer({ antialias: smoothEdges(), alpha: true, powerPreference: "low-power", logarithmicDepthBuffer: this.orbitOn });
@@ -612,7 +639,7 @@ export class RocketViewer {
       (event) => {
         this.canvas.focus(Object.assign({ preventScroll: true }, { focusVisible: false }));
         this.press = { x: event.clientX, y: event.clientY };
-        this.grabCraft(event);
+        if (!this.stage) this.grabCraft(event);
       },
       true,
     );
@@ -622,7 +649,7 @@ export class RocketViewer {
     });
     this.canvas.addEventListener("pointerup", (event) => {
       this.releaseCraft(event);
-      this.pickSlot(event);
+      if (!this.stage) this.pickSlot(event);
     });
     this.canvas.addEventListener("pointercancel", (event) => this.releaseCraft(event));
     this.canvas.addEventListener("dblclick", () => {
@@ -904,6 +931,7 @@ export class RocketViewer {
     this.paintFades = [];
     this.disposeParts();
     this.root.clear();
+    this.craftGroups.clear();
     this.parts = [];
     for (const lamp of this.lampPoints) {
       lamp.material.dispose();
@@ -998,7 +1026,15 @@ export class RocketViewer {
       holder.position.set(...(place?.at ?? [0, 0, 0]));
       holder.quaternion.copy(standTurn(place?.turn));
       holder.visible = place?.shown ?? false;
-      this.root.add(holder);
+      if (this.stage) {
+        let group = this.craftGroups.get(view.craft);
+        if (!group) {
+          group = new Group();
+          this.craftGroups.set(view.craft, group);
+          this.root.add(group);
+        }
+        group.add(holder);
+      } else this.root.add(holder);
       this.parts.push(view);
     }
     if (this.shipPose) this.noteTurned();
@@ -1109,6 +1145,7 @@ export class RocketViewer {
     const box = source.children[0];
     if (!box) return;
     const carrier = new Group();
+    carrier.userData.craft = view.craft;
     carrier.position.copy(box.position);
     carrier.scale.copy(box.scale);
     into.add(carrier);
@@ -1192,8 +1229,9 @@ export class RocketViewer {
   }
 
   /** True materials: a stainless hull with its panels, black tiles, dark bells. */
-  private paintedMaterial(name: string, hasUv: boolean): Material {
-    const key = `painted/${name}/${hasUv}`;
+  private paintedMaterial(name: string, hasUv: boolean, craft = -1): Material {
+    const lights = this.stage?.poses[craft + 1]?.lights;
+    const key = `painted/${name}/${hasUv}${lights ? `/${lights}` : ""}`;
     const known = this.materialCache.get(key);
     if (known) {
       if (this.pulseMaterials.has(known)) this.hasPulse = true;
@@ -1201,6 +1239,7 @@ export class RocketViewer {
     }
     if (name === "light-pool") {
       const sheet = new MeshBasicMaterial({ name, map: this.poolWash(), color: "#fff4dc", transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
+      sheet.userData.lights = lights;
       this.poolSheets.push(sheet);
       this.materialCache.set(key, sheet);
       return sheet;
@@ -1217,6 +1256,7 @@ export class RocketViewer {
       const duty = dutyOf(name);
       made.emissive.set(spec.glowColor ?? spec.color);
       made.emissiveIntensity = this.lampStrength(duty, spec.glow, 0);
+      made.userData.lights = lights;
       this.glowing.set(made, spec.glow);
       this.lampDuty.set(made, duty);
       if (name.startsWith("light-pool") || name.startsWith("halo-")) {
@@ -1262,9 +1302,19 @@ export class RocketViewer {
     (this.outlineMaterial.uniforms.color.value as Color).set(spec.line);
     this.outlineMaterial.uniforms.width.value = spec.outlinePx * this.renderer.getPixelRatio();
     for (const part of this.parts) {
+      const finish = this.stage?.poses[part.craft + 1]?.look ?? look;
+      const spec = LOOKS[finish];
+      const painted = finish === "painted";
       if (painted) for (const { mesh, name, hasUv } of part.faces) if (skinOf(name, hasUv)) this.placeFace(mesh, part.holder);
-      for (const { mesh, name, hasUv } of part.faces) mesh.material = painted ? this.paintedMaterial(name, hasUv) : this.lineMaterial(name, look, hasUv);
-      for (const outline of part.outlines) outline.visible = !painted;
+      for (const { mesh, name, hasUv } of part.faces) mesh.material = painted ? this.paintedMaterial(name, hasUv, part.craft) : this.lineMaterial(name, finish, hasUv);
+      for (const outline of part.outlines) {
+        outline.visible = !painted;
+        if (this.stage) outline.onBeforeRender = () => {
+          (this.outlineMaterial.uniforms.color.value as Color).set(spec.line);
+          this.outlineMaterial.uniforms.width.value = spec.outlinePx * this.renderer.getPixelRatio();
+          this.outlineMaterial.uniformsNeedUpdate = true;
+        };
+      }
       for (const lines of part.feature) {
         const material = lines.material as LineMaterial;
         material.color.set(painted ? "#2b2e33" : spec.line);
@@ -1477,6 +1527,10 @@ export class RocketViewer {
       this.plumes.setTime(this.showcaseTime);
     }
     this.options.reducedMotion = reduced;
+    if (reduced && this.stage) {
+      this.toss.clear();
+      this.canvas.dataset.drift = "0";
+    }
     this.applyLamps(performance.now() / 1000);
     this.mountThrusters();
     this.wake();
@@ -1611,22 +1665,21 @@ export class RocketViewer {
   }
 
   /** How bright one glowing material is. Engine glow follows the engines. Lamps follow the Lights choice. */
-  private lampStrength(duty: ReturnType<typeof dutyOf>, strength: number, seconds: number): number {
+  private lampStrength(duty: ReturnType<typeof dutyOf>, strength: number, seconds: number, mode = this.lightsMode): number {
     if (duty === "engine") return this.glowOn ? strength : 0;
-    return strength * lampFactor(duty, this.lightsMode, Boolean(this.options.reducedMotion), seconds);
+    return strength * lampFactor(duty, mode, Boolean(this.options.reducedMotion), seconds);
   }
 
   /** Writes every lamp's brightness for this moment. A pool disappears when its light is off. */
   private applyLamps(seconds: number): void {
     for (const [material, strength] of this.glowing) {
       const duty = this.lampDuty.get(material) ?? "engine";
-      const level = this.lampStrength(duty, strength, seconds);
+      const level = this.lampStrength(duty, strength, seconds, material.userData.lights);
       material.emissiveIntensity = level;
       if (material.userData.pool) material.opacity = (material.userData.poolOpacity ?? 0.42) * level;
     }
-    const flood = this.lampStrength("work", 0.95, seconds);
-    for (const sheet of this.poolSheets) sheet.opacity = flood;
-    for (const lamp of this.lampPoints) lamp.material.opacity = this.lampStrength(lamp.duty, 1, seconds);
+    for (const sheet of this.poolSheets) sheet.opacity = this.lampStrength("work", 0.95, seconds, sheet.userData.lights);
+    for (const lamp of this.lampPoints) lamp.material.opacity = this.lampStrength(lamp.duty, 1, seconds, this.stage?.poses[lamp.craft + 1]?.lights);
   }
 
   /** Remember one lamp's place. The beads of a part are drawn together once the ship is in. */
@@ -1678,7 +1731,7 @@ export class RocketViewer {
             mvPosition.xyz *= 1.0 - 0.10 / max(-mvPosition.z, 0.20);
             gl_Position = projectionMatrix * mvPosition;`);
         };
-        this.lampPoints.push({ material, geometry, duty: bucket.duty });
+        this.lampPoints.push({ craft: carrier.userData.craft, material, geometry, duty: bucket.duty });
         const points = new Points(geometry, material);
         points.renderOrder = 2;
         carrier.add(points);
@@ -1802,7 +1855,7 @@ export class RocketViewer {
       if (!before) return;
       this.flightKey = "";
       if (this.ground) this.ground.group.visible = false;
-      for (const part of this.parts) if (part.model) this.showCode(part, this.look === "painted");
+      for (const part of this.parts) if (part.model) this.showCode(part, this.paintedPart(part));
       const places = this.built.placesOf(this.show);
       for (const part of this.parts) {
         const place = places.find((one) => one.slot === part.slot);
@@ -1831,7 +1884,7 @@ export class RocketViewer {
       const { min, max } = this.boundsNow();
       this.ground.fit(this.built.boundsOf("together").max[0] * 2.4 + 4, Math.max(Math.abs(min[0]), Math.abs(max[0])));
       this.ground.group.visible = true;
-      for (const part of this.parts) if (part.model) this.showCode(part, this.look === "painted");
+      for (const part of this.parts) if (part.model) this.showCode(part, this.paintedPart(part));
       this.reframe();
     }
     this.applyFlight();
@@ -1944,6 +1997,10 @@ export class RocketViewer {
   }
 
   /** The licensed model of a part, fetched the first time the painted look asks for it. Until it is in, and if it fails, this package's own paint shows. */
+  private paintedPart(part: PartView): boolean {
+    return (this.stage?.poses[part.craft + 1]?.look ?? this.look) === "painted";
+  }
+
   private useModel(part: PartView, painted: boolean): void {
     if (!part.modelFile) return;
     if (part.model) {
@@ -1999,7 +2056,7 @@ export class RocketViewer {
         else this.turnMoves(part);
         part.modelState = "ready";
         // The model is fully there before the canvas fades in, so the fade shows the painted rocket and not a brighter stand-in that then dips.
-        this.useModel(part, this.look === "painted");
+        this.useModel(part, this.paintedPart(part));
         // the stand-in was drawn while the model was on its way: its shapes leave the graphics memory until something asks for them again
         part.code.traverse((node) => (node as Mesh).geometry?.dispose());
         void this.prepare(true).then(() => this.reportPainted());
@@ -2070,7 +2127,7 @@ export class RocketViewer {
       }
     });
     if (mats.length === 0) {
-      this.showCode(part, this.look === "painted");
+      this.showCode(part, this.paintedPart(part));
       return;
     }
     this.paintFades.push({ part, mats, start: performance.now() });
@@ -2092,7 +2149,7 @@ export class RocketViewer {
           row.material.transparent = row.transparent;
           row.material.depthWrite = row.depthWrite;
         }
-        this.showCode(fade.part, this.look === "painted");
+        this.showCode(fade.part, this.paintedPart(fade.part));
       }
     }
     this.paintFades = left;
@@ -2142,7 +2199,7 @@ export class RocketViewer {
     this.show = show;
     this.syncShowcase();
     this.fitShadow();
-    for (const part of this.parts) if (part.model) this.showCode(part, this.look === "painted");
+    for (const part of this.parts) if (part.model) this.showCode(part, this.paintedPart(part));
     const places = this.built.placesOf(show);
     const fromAngle = this.currentAngle();
     const framing = this.framingFor(fromAngle);
@@ -3138,8 +3195,33 @@ export class RocketViewer {
     return shortest < limit;
   }
 
-  /** The box each visible craft fills, in metres. Each part is looked up once: this runs every frame, and a nested scan of a whole ship made one frame longer than the walk can spare. */
-  private craftBoxes(): { craft: number; rocket: string; min: Vec3; max: Vec3 }[] {
+  placeCraft(finish: boolean): void {
+    if (finish) {
+      this.setLook(this.look);
+      this.setLights(this.lightsMode);
+    }
+    this.touched();
+    this.wake();
+  }
+
+  private positionCraft(): void {
+    if (!this.stage) return;
+    for (const box of this.craftBoxes(false)) {
+      const group = this.craftGroups.get(box.craft);
+      const pose = this.stage.poses[box.craft + 1];
+      if (!group || !pose) continue;
+      const center = new Vector3(...box.min).add(new Vector3(...box.max)).multiplyScalar(0.5);
+      group.quaternion.copy(standTurn(pose.turn));
+      const spin = standTurn(spinAxis(pose, box.rocket));
+      if (pose.spin === "long") group.quaternion.multiply(spin);
+      else group.quaternion.premultiply(spin);
+      group.position.set(...pose.at).add(center).sub(center.clone().applyQuaternion(group.quaternion));
+      group.updateMatrix();
+    }
+  }
+
+  /** Each part is looked up once so the walk fits in a frame. */
+  private craftBoxes(placed = true): { craft: number; rocket: string; min: Vec3; max: Vec3 }[] {
     const ship = this.built;
     if (!ship) return [];
     const bySlot = new Map<string, (typeof ship.parts)[number]>();
@@ -3158,6 +3240,13 @@ export class RocketViewer {
         min: [Math.min(have?.min[0] ?? Infinity, at.x + built.bounds.min[0]), Math.min(have?.min[1] ?? Infinity, at.y + built.bounds.min[1]), Math.min(have?.min[2] ?? Infinity, at.z + built.bounds.min[2])],
         max: [Math.max(have?.max[0] ?? -Infinity, at.x + built.bounds.max[0]), Math.max(have?.max[1] ?? -Infinity, at.y + built.bounds.max[1]), Math.max(have?.max[2] ?? -Infinity, at.z + built.bounds.max[2])],
       });
+    }
+    if (placed) for (const box of boxes.values()) {
+      const group = this.craftGroups.get(box.craft);
+      if (!group) continue;
+      const bounds = new Box3(new Vector3(...box.min), new Vector3(...box.max)).applyMatrix4(group.matrix);
+      box.min = asVec(bounds.min);
+      box.max = asVec(bounds.max);
     }
     return [...boxes.values()];
   }
@@ -3381,7 +3470,7 @@ export class RocketViewer {
       this.plumes.setTime(this.showcaseTime);
       this.canvas.dataset.showcaseTime = this.showcaseTime.toFixed(3);
     }
-    const pulsing = this.showcaseExhaust === null && this.hasPulse && this.lightsMode !== "off" && !this.options.reducedMotion;
+    const pulsing = this.showcaseExhaust === null && this.hasPulse && (this.lightsMode !== "off" || this.stage?.poses.some((pose) => pose.lights && pose.lights !== "off")) && !this.options.reducedMotion;
     if (pulsing && now - this.lampDrawn >= MOTION_GAP_MS) {
       this.lampDrawn = now;
       this.applyLamps(now / 1000);
@@ -3402,6 +3491,9 @@ export class RocketViewer {
         this.needsDraw = true;
       }
     }
+    const spinning = ambient && this.stage && advanceSpin(this.stage.poses, dt);
+    if (spinning) this.needsDraw = true;
+    if (this.needsDraw || this.pose) this.positionCraft();
     this.coastDrift(dt);
     const awake = now - this.lastActive < idleStopMs(this.options.idleStopSeconds);
     const drift = this.thrusters?.step(dt, awake) ?? null;
@@ -3456,6 +3548,8 @@ export class RocketViewer {
           const spot = moon.getWorldPosition(this.moonSpot).project(this.camera);
           this.canvas.dataset.moon = `${spot.x.toFixed(3)},${spot.y.toFixed(3)}`;
         } else delete this.canvas.dataset.moon;
+      }
+      if (this.options.orbit || this.stage) {
         this.canvas.dataset.craftBoxes = this.craftBoxes()
           .map((box) => {
             const screen = this.screenBox(box.min, box.max);
@@ -3480,7 +3574,7 @@ export class RocketViewer {
     const drifting = this.drifting();
     const jetting = this.thrusterChoice === "station-keeping" && !this.options.reducedMotion && awake || (this.thrusters?.puffCount() ?? 0) > 0;
     const inspectingOn = this.inspectCount > 0 && this.inspectPlaying && this.progressAt === null && !this.options.reducedMotion;
-    if (!this.frame && ((ambient && this.controls.autoRotate) || changed || this.pose || this.needsDraw || Math.abs(dA) > 1e-5 || flaming || flying || motioning || this.arraysTracking || welding || worldTurning || pulsing || showcasing || drifting || jetting || inspectingOn || this.ghost || this.paintFades.length > 0)) this.frame = requestAnimationFrame(this.tick);
+    if (!this.frame && ((ambient && this.controls.autoRotate) || changed || this.pose || this.needsDraw || Math.abs(dA) > 1e-5 || flaming || flying || motioning || this.arraysTracking || welding || worldTurning || pulsing || showcasing || spinning || drifting || jetting || inspectingOn || this.ghost || this.paintFades.length > 0)) this.frame = requestAnimationFrame(this.tick);
     this.inTick = false;
   };
 
@@ -3606,21 +3700,26 @@ export class RocketViewer {
     if (!grab) return;
     this.grab = null;
     if (this.options.reducedMotion) return;
-    const elapsed = Math.max(0.05, (performance.now() - grab.t0) / 1000);
-    const step = this.metresPerPixel(grab.craft);
+    this.throwCraft(grab.craft, event.clientX - grab.sx, event.clientY - grab.sy, (performance.now() - grab.t0) / 1000, grab.burst);
+  }
+
+  private throwCraft(craft: number, dx: number, dy: number, seconds: number, burst: boolean): void {
+    if (this.options.reducedMotion || !this.floating) return;
+    const elapsed = Math.max(0.05, seconds);
+    const step = this.metresPerPixel(craft);
     const { right, up } = this.cameraAxes();
-    const toss = this.tossOf(grab.craft);
-    const dragged = right.clone().multiplyScalar(((event.clientX - grab.sx) / elapsed) * step).addScaledVector(up, -((event.clientY - grab.sy) / elapsed) * step);
+    const toss = this.tossOf(craft);
+    const dragged = right.clone().multiplyScalar((dx / elapsed) * step).addScaledVector(up, -(dy / elapsed) * step);
     // A quarter of the drag, and never so fast that the craft crosses the view in under a minute.
     const cap = (Math.max(1, this.canvas.clientWidth) * step) / 60;
     const limit = Math.min(dragged.length() * 0.25, cap);
     if (dragged.length() > 1e-9 && limit > 0) {
       toss.velocity.copy(dragged).setLength(limit);
       this.lastThrow = toss.velocity.clone();
-      this.thrusters?.burst(toss.velocity);
+      if (!this.stage) this.thrusters?.burst(toss.velocity);
     } else {
       toss.velocity.set(0, 0, 0);
-      if (grab.burst) this.thrusters?.brake(dragged);
+      if (burst && !this.stage) this.thrusters?.brake(dragged);
     }
     this.canvas.dataset.drift = toss.velocity.length().toFixed(2);
     this.canvas.dataset.driftCap = cap.toFixed(2);
@@ -3737,7 +3836,9 @@ export class RocketViewer {
     const center = box
       ? new Vector3((box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2, (box.min[2] + box.max[2]) / 2)
       : this.controls.target.clone();
-    const distance = Math.max(1, center.distanceTo(this.camera.position));
+    const distance = this.stage
+      ? Math.max(1, -center.applyMatrix4(this.camera.matrixWorldInverse).z) / this.camera.zoom
+      : Math.max(1, center.distanceTo(this.camera.position));
     const worldH = 2 * Math.tan((this.camera.fov * Math.PI) / 360) * distance;
     return worldH / Math.max(1, this.canvas.clientHeight);
   }
@@ -3772,6 +3873,7 @@ export class RocketViewer {
       if (toss.velocity.lengthSq() < 1e-6) continue;
       toss.offset.addScaledVector(toss.velocity, dt);
     }
+    if (this.stage && !this.edgesOpen) this.applyDrift();
     this.wrapDrift();
     this.applyDrift();
     let speed = 0;
@@ -3802,6 +3904,16 @@ export class RocketViewer {
   }
 
   private applyDrift(): void {
+    if (this.stage) {
+      for (const [craft, toss] of this.toss) {
+        const pose = this.stage.poses[craft + 1];
+        if (!pose || !toss.velocity.lengthSq()) continue;
+        pose.at.splice(0, 3, ...asVec(toss.offset));
+        this.stage.coast?.(craft + 1);
+      }
+      this.positionCraft();
+      return;
+    }
     const places = this.built?.placesOf(this.show) ?? [];
     for (const part of this.parts) {
       const toss = this.toss.get(part.craft);

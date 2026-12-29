@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Select a rocket or ship on the demo, compare or fleet pages. Move it, turn it or set it spinning in place. The link keeps each craft’s position, angles and spin. / デモ、比較、艦隊のページで、ロケットや宇宙船を選んで動かしたり、向きを変えたり、その場で回したりできます。リンクには、機体ごとの位置、角度、自転の設定が残ります。
+
 ## [0.52.0] - 2026-12-28
 
 - On the mission page, fly a Falcon 9 to orbit, release Dragon 2 and bring the capsule back yourself. Brake after one lap, steer the heat shield and open the parachutes for a safe splashdown. / ミッションのページで、ファルコン9を軌道に乗せ、ドラゴン2を切りはなして、カプセルを自分の操縦で地球に帰せるようになりました。地球を1周したら減速し、耐熱シールドの向きを合わせて、パラシュートを開き、海に着水します。

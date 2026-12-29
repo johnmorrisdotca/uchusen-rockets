@@ -1,4 +1,4 @@
-// The compare page's camera. Free is the view as it was. The other choices keep craft in frame, follow one, or keep the planet with them. Follow selected only reads `data-selected` on the stage, which MODULES-476 will set. The camera orbits when Turn is Camera: the craft stay where they are and the Earth moves. Edges Wrap is only the free camera.
+// The compare page's camera. Free is the view as it was. The other choices keep craft in frame, follow one, or keep the planet with them. Follow selected reads `data-selected` on the stage. The camera orbits when Turn is Camera: the craft stay where they are and the Earth moves. Edges Wrap is only the free camera.
 import { BODIES, heliocentric, moonGeocentric, type HostId } from "@johnmorrisdotca/wakusei-planets";
 import type { UchusenRocket } from "../src/element.ts";
 import { skyGroupOf, skyQuery, skyShown, thinSky, type SkyGroup, type SkyShown, type SkySpot } from "../src/element/solarGroups.ts";
@@ -90,7 +90,7 @@ export function mountCamera(opts: {
 
   function selectedIndexes(): number[] {
     const raw = stage.dataset.selected ?? "";
-    const indexes = raw.split(",").map((part) => Number(part)).filter((n) => Number.isInteger(n) && n >= 0);
+    const indexes = raw.split(",").filter(Boolean).map((part) => Number(part)).filter((n) => Number.isInteger(n) && n >= 0);
     return indexes;
   }
 
@@ -186,19 +186,18 @@ export function mountCamera(opts: {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     const wanted = mode === "all" ? boxes : mode === "selected" ? boxes.filter((box) => selectedIndexes().includes(box.craft + 1)) : mode === "follow" || mode === "planet" ? boxes.filter((box) => box.craft === follow - 1) : [];
-    const use = wanted.length ? wanted : mode === "selected" ? [pageBox(opts.editing())].filter((box): box is Box => !!box) : [];
-    if (use.length === 0 || mode === "free") return null;
+    if (wanted.length === 0 || mode === "free") return null;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
-    for (const box of use) {
+    for (const box of wanted) {
       minX = Math.min(minX, box.x);
       minY = Math.min(minY, box.y);
       maxX = Math.max(maxX, box.x + box.w);
       maxY = Math.max(maxY, box.y + box.h);
     }
-    const span = Math.max((maxX - minX) / (width * 0.84), (maxY - minY) / (height * 0.84), mode === "all" || use.length > 1 ? 1 : 0);
+    const span = Math.max((maxX - minX) / (width * 0.84), (maxY - minY) / (height * 0.84), mode === "all" || wanted.length > 1 ? 1 : 0);
     const zoom = span > 1 ? bar.state.zoom / span : bar.state.zoom;
     const panX = bar.state.panX + (width / 2 - (minX + maxX) / 2);
     const panY = bar.state.panY + (height / 2 - (minY + maxY) / 2);
@@ -492,6 +491,11 @@ export function mountCamera(opts: {
   });
   bindStage(hero, onView);
   if (flown) goTo(flown);
+  hero.addEventListener("uchusen-selection", () => {
+    if (mode !== "selected") return;
+    paintModes();
+    if (selectedIndexes().length) settle();
+  });
   hero.addEventListener("uchusen-draw", () => {
     paintOverlay();
     if (flown && !flownZoomed) goTo(flown);

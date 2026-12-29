@@ -15,6 +15,7 @@ import { motionsOf, motionSpeed, motionWanted } from "./model/fleet/motion.ts";
 import { engineChart } from "./draw/plume.ts";
 import { burnsOf, FlightClock, flightOf, frameAt, phaseAt, phasePosition, type Flight } from "./flight.ts";
 import { defineUchusenFlight, UchusenFlight } from "./flightbar.ts";
+import { arrangements, stages } from "./element/placement.ts";
 import { lineupSvg } from "./build/lineup.ts";
 import { CROSSFADE_MS, REDUCED_FADE_MS, revealDelay } from "./crossfade.ts";
 import type { Description, FitReport } from "./fit.ts";
@@ -551,6 +552,7 @@ export class UchusenRocket extends HTMLBase {
     else delete this.dataset.why;
     // The still drawing is the first picture. Once the 3D view is in it is removed, and it comes back only if the 3D view is given up.
     if (state === "3d" || was === "3d") this.redraw();
+    if (state === "3d" && stages.has(this)) this.dispatchEvent(new Event("uchusen-draw"));
   }
 
   private emit(name: string, detail: unknown): void {
@@ -697,6 +699,8 @@ export class UchusenRocket extends HTMLBase {
   /** The options of a build for what stands beside it. */
   private besideOptions(description: Description): { beside: readonly Description[]; named: boolean } {
     const beside = this.besideList(description);
+    const stage = stages.get(this);
+    if (stage) arrangements.set(beside, stage);
     // `captions` names the craft on screen even when it stands alone, so a phone's one craft still has its name
     const named = this.hasAttribute("captions") || (beside.length > 0 && this.getAttribute("beside") !== "on");
     return { beside, named };
@@ -725,6 +729,8 @@ export class UchusenRocket extends HTMLBase {
 
   /** `docked="dragon@crew-s"` mates those craft. Absent: the ship keeps the visitors it already draws. */
   private dockedOption(): { docked?: string } {
+    const docked = stages.get(this)?.poses[0]?.docked;
+    if (docked !== undefined) return { docked };
     return this.hasAttribute("docked") ? { docked: this.getAttribute("docked") ?? "" } : {};
   }
 
@@ -733,7 +739,14 @@ export class UchusenRocket extends HTMLBase {
     const size = this.sizeNow(description);
     const docked = this.dockedOption();
     const showcase = Boolean(this.showcaseFor(description.rocket, description.variant));
-    const key = `${JSON.stringify(description)}|${JSON.stringify(this.besideOptions(description))}|${size}|${docked.docked ?? "-"}|${showcase}`;
+    const stage = stages.get(this);
+    if (stage) stage.refresh = (change) => {
+      if (change === "build") return this.queue();
+      if (this.viewer) this.viewer.placeCraft(change === "finish");
+      this.drawn.key = "";
+      this.redraw();
+    };
+    const key = `${JSON.stringify(description)}|${JSON.stringify(this.besideOptions(description))}|${size}|${docked.docked ?? "-"}|${showcase}${stage ? JSON.stringify(stage.poses.map((pose) => pose.docked)) : ""}`;
     if (key !== this.key || !this.builtNow) {
       this.key = key;
       try {
@@ -847,6 +860,7 @@ export class UchusenRocket extends HTMLBase {
     if (node instanceof SVGElement) node.style.transform = (this.driven?.roll ?? 0) === 0 ? "" : `rotate(${this.driven?.roll}deg)`;
     this.drawing.dataset.zoom = zoom.toFixed(2);
     this.drawing.dataset.pan = `${Math.round(panX)},${Math.round(panY)}`;
+    if (stages.has(this)) this.dispatchEvent(new Event("uchusen-draw"));
   }
 
   private mark(): void {
@@ -1368,6 +1382,11 @@ export class UchusenLineup extends HTMLBase {
     const raw = Number.parseFloat(this.getAttribute("unit") ?? "3");
     const unit = Number.isFinite(raw) && raw > 0 && raw <= 100 ? raw : 3;
     const items = (this.getAttribute("items") ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+    const stage = stages.get(this);
+    if (stage) {
+      stage.refresh = () => this.render();
+      arrangements.set(items, stage);
+    }
     const { svg, items: shown, real: shownReal, unit: drawnUnit } = lineupSvg({
       real: this.getAttribute("real") === "on",
       items,
@@ -1400,10 +1419,12 @@ export class UchusenLineup extends HTMLBase {
       node.setAttribute("height", "100%");
       node.setAttribute("preserveAspectRatio", "xMidYMid meet");
     }
+    if (stage && node instanceof SVGElement) node.style.transform = root.querySelector("svg")?.style.transform ?? "";
     for (const child of [...root.childNodes]) child.remove();
     root.appendChild(node);
     this.dataset.count = String(shown.length);
     this.dataset.real = String(shownReal.length);
+    if (stage) this.dispatchEvent(new Event("uchusen-draw"));
   }
 }
 
