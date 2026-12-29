@@ -158,7 +158,7 @@ test("turning the camera keeps the craft near the middle and moves the Earth", a
     return viewer.root.quaternion.toArray();
   });
   const before = await rotation();
-  for (const yaw of [0, 90, 180, 270, 360]) {
+  for (const yaw of [0, 45, 90, 180, 270, 360]) {
     const frame = await canvas.getAttribute("data-frames");
     await page.locator("#view-bar").evaluate((node, value) => {
       (node as unknown as { set(value: { yaw: number }): void }).set({ yaw: value });
@@ -282,6 +282,8 @@ test("Miyamoto with the radiators out is painted when it fills the frame, and ev
   await expect(labels.first()).toBeVisible();
   for (const text of await labels.allTextContents()) expect(text.trim().length).toBeGreaterThan(0);
   await expect(page.getByTestId("pick-variant-miyamoto-array")).toHaveText("ISV 宮本 Miyamoto, SPX-452, solar array out");
+  // In the 1,100 px column the ship is too small for the fine model; Full screen makes it fill the frame.
+  await page.getByTestId("full-switch").click();
   await expect(page.locator("#hero")).toHaveAttribute("data-detail", "full", { timeout: 90_000 });
 });
 

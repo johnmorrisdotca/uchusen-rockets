@@ -210,8 +210,8 @@ test("a variant changes only the active copy of a craft", async ({ page }) => {
   await page.getByTestId("cw-craft-1").locator(".cw-picture").click();
   await page.getByTestId("picker-inline").click();
   await page.getByTestId("pick-variant-v4").click();
+  await expect.poll(() => param(page, "with")).toBe("starship:v4");
   expect(param(page, "variant")).toBe("v2");
-  expect(param(page, "with")).toBe("starship:v4");
 });
 
 test("six craft stay on the page at a desk's width", async ({ page }, info) => {
