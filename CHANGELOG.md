@@ -14,7 +14,7 @@
 - Open a fleet cutaway to see the crew's rooms and the lights in their windows. The specification lists each room, its deck, its position and who uses it. Kaminari, Emiake and Romaryū now have cutaway views. / 艦隊の船の断面図を開くと、乗組員の部屋と窓の明かりが見られます。仕様欄には、各部屋の名前、デッキ、位置、利用する人を載せました。加美鳴、笑明、羅馬龍にも断面図を追加しました。
 - The open arrays on Miyamoto and Kaminari now keep turning toward the Sun even when its direction changes every frame. / 宮本と加美鳴の展開した太陽電池翼は、太陽の方向が毎コマ変わっても、太陽に向きを合わせ続けます。
 - Every page is now the same width, and a Full screen button at the bottom right gives the picture and its choices the whole window. It takes the place of the Wide button. / すべてのページを同じ幅にそろえました。右下の「全画面表示」ボタンを押すと、絵と選択肢が画面いっぱいに広がります。これまでのワイドボタンの代わりです。
-- The rocket page now fits the family layout. Choose a craft, change its look or check its measurements and sources beside the drawing. / ロケットのページをほかのサイトと同じ幅にそろえました。図の横で機体を選び、見た目を変え、寸法と出典を確認できます。
+- The rocket page now fits the family layout. Choose a craft, change its look or check its measurements and sources beside the drawing. / ロケットのページのレイアウトを、ファミリー共通のものに合わせました。図の横で機体を選び、見た目を変え、寸法と出典を確認できます。
 
 ## [0.52.0] - 2026-12-28
 
