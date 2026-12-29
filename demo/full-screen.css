@@ -2,7 +2,7 @@
 @media (min-width: 901px) {
   body.demo:not(.home) main, body.demo:not(.home):not(.compare):not(.journey):not(.swarm):not(.poster):not(.beam) main { box-sizing: border-box; width: min(1100px, 100% - 2rem); max-width: none; margin-inline: auto; padding-inline: 0; }
   html:not([data-full]) .ld { grid-template-columns: minmax(0, 1fr) 21rem; }
-  html:not([data-full]) .ld-stage { height: clamp(420px, 100dvh - 18.4rem, 640px); }
+  html:not([data-full]) .ld-stage { height: clamp(420px, 100dvh - 21rem, 640px); }
   html:not([data-full]) .sm .ld-stage { height: clamp(360px, 100dvh - 29rem, 520px); }
   html:not([data-full]) .rp { grid-template-columns: minmax(0, 1fr) 21rem; }
   html:not([data-full]) .rp-stage { height: clamp(342px, 100dvh - 33.4rem, 560px); }
@@ -59,6 +59,7 @@
   html[data-full] .cw > * { grid-column: 2; min-width: 0; }
   html[data-full] .cw > .cw-stage { grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; height: calc(100dvh - 20px); margin: 0; }
   html[data-full] .cw-pickers { grid-template-columns: minmax(0, 1fr); }
+  html[data-full] .craft-bar { flex-direction: column; align-items: stretch; }
   html[data-full] .full-part.cmp:not([hidden]) { display: flex; flex-direction: column; }
   html[data-full] .full-part.cmp > * { flex: none; }
   html[data-full] .full-part.cmp > .cmp-view { height: max(20rem, 100dvh - 22rem); margin: 0; }
