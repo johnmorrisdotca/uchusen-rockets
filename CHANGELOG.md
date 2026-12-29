@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-28
+
 - On the mission page, fly a Falcon 9 to orbit, release Dragon 2 and bring the capsule back yourself. Brake after one lap, steer the heat shield and open the parachutes for a safe splashdown. / ミッションのページで、ファルコン9を軌道に乗せ、ドラゴン2を切りはなして、自分で地球に帰れるようになりました。地球を1周したら減速し、耐熱シールドの向きを合わせて、パラシュートを開き、海に着水します。
 
 ## [0.51.1] - 2026-12-28
