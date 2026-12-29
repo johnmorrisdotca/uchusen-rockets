@@ -8,6 +8,31 @@ test.use({ trace: "retain-on-failure" });
 
 const URL = "/uchusen-rockets/yard.html";
 
+test("the yard and its build controls fit at 1440 by 900", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "A desk");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${URL}?wide=off`);
+  const stage = page.getByTestId("yard-stage");
+  await expect(stage).toHaveAttribute("data-ready", "yes", { timeout: 60_000 });
+  await page.getByTestId("yard-dock").click();
+  await page.getByTestId("yard-build").click();
+  const bar = page.getByTestId("build-bar");
+  await expect(bar.getByTestId("build-repeat")).toBeVisible();
+  await expect(bar.getByTestId("build-start")).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  for (const control of [stage, page.getByTestId("view-bar"), bar]) {
+    const box = await control.boundingBox();
+    expect(box).toBeTruthy();
+    expect(box!.x).toBeGreaterThanOrEqual(-1);
+    expect(box!.y).toBeGreaterThanOrEqual(-1);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(901);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(1441);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1441);
+});
+
 test("the yard page jumps to a bay, lights the night, slides the free spine and plays that bay", async ({ page }) => {
   await page.goto(URL);
   const stage = page.getByTestId("yard-stage");
@@ -56,8 +81,50 @@ test("an address picks the ship and the bay, and the build starts there", async 
   await expect(page.getByTestId("build-now")).toContainText("Hanabusa");
 });
 
+test("choosing a ship from the lounge replaces the ship in the last bay", async ({ page }) => {
+  await page.goto(URL);
+  const stage = page.getByTestId("yard-stage");
+  await expect(stage).toHaveAttribute("data-ready", "yes", { timeout: 60_000 });
+  await page.getByTestId("yard-dock").click();
+  await page.getByTestId("yard-build").click();
+  await page.getByTestId("yard-lounge").click();
+  await page.getByTestId("yard-ship").selectOption("miyamoto");
+  await expect(stage).toHaveAttribute("data-shot", "dock");
+  await expect(stage).toHaveAttribute("data-ship", "miyamoto");
+  await expect(page.getByTestId("build-now")).toContainText(/Miyamoto.*Dock/);
+  await expect(page.getByTestId("build-range")).toHaveValue("0");
+  expect(new globalThis.URL(page.url()).searchParams.get("bay")).toBe("dock");
+});
+
 test.describe("the build keeps moving while it plays", () => {
   test.use({ reducedMotion: "no-preference" });
+
+  test("returning to the same bay keeps the build playing until reduced motion pauses it", async ({ page }) => {
+    await page.goto(URL);
+    const stage = page.getByTestId("yard-stage");
+    await expect(stage).toHaveAttribute("data-ready", "yes", { timeout: 60_000 });
+    await page.getByTestId("yard-spine").click();
+    await page.getByTestId("yard-build").click();
+    const range = page.getByTestId("build-range");
+    await range.fill("0.5");
+    const play = page.getByTestId("build-play");
+    await play.click();
+    await page.getByTestId("yard-lounge").click();
+    await page.getByTestId("yard-spine").click();
+    await expect(stage).toHaveAttribute("data-playing", "yes");
+    const frames = Number(await stage.getAttribute("data-frames"));
+    await expect.poll(async () => Number(await stage.getAttribute("data-frames"))).toBeGreaterThan(frames);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(stage).toHaveAttribute("data-playing", "no");
+    await expect(play).toBeDisabled();
+    await expect(play).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("build-still-1")).toBeVisible();
+    await expect(range).toHaveValue("0.5");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(play).toBeEnabled();
+    await expect(page.getByTestId("build-still-1")).toHaveCount(0);
+    await expect(stage).toHaveAttribute("data-playing", "no");
+  });
 
   test("frames run, a drone moves across the picture, one flight finishes in about 30 seconds, and a pause holds the drone still", async ({ page }) => {
     await page.goto(URL);

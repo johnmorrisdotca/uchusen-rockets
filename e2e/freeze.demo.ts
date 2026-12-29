@@ -2138,7 +2138,7 @@ test("Hanabusa's showcase draws only while its exhaust can move", async ({ page 
   await expectStill(page);
 });
 
-test.describe("the six pages that open moving", () => {
+test.describe("the pages that open moving", () => {
   test.use({ reducedMotion: "no-preference" });
 
   const JOURNEY = "/uchusen-rockets/journey.html?date=2026-11-04&look=line";
@@ -2205,6 +2205,34 @@ test.describe("the six pages that open moving", () => {
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 1280, height: 1002 });
     await endsByItself(page, "yard.html", () => yardReady(page));
+  });
+
+  test("yard: the build shares the turn's draw budget, rests out of sight and stops when Builder closes", async ({ page }) => {
+    test.setTimeout(300_000);
+    await counted(page, { cheap: true });
+    await yardReady(page);
+    await turning(page);
+    await page.getByTestId("yard-spine").click();
+    await page.getByTestId("yard-build").click();
+    await page.getByTestId("build-play").click();
+    const stage = page.getByTestId("yard-stage");
+    await expect(stage).toHaveAttribute("data-playing", "yes");
+    await expect.poll(async () => Number(await stage.getAttribute("data-frames"))).toBeGreaterThan(0);
+    await forget(page, 2);
+    await page.getByTestId("yard-loose").click();
+    await expect(stage).toHaveAttribute("data-playing", "yes");
+    await expect(stage).toHaveAttribute("data-loose", "out", { timeout: 60_000 });
+    expect((await paceOf(page)).crowded, "frames with more than two callbacks during the slide").toBeLessThanOrEqual(3);
+    await expectPaced(page, { schedulers: 2 });
+    await expect(stage).toHaveAttribute("data-playing", "yes");
+    await pause(page);
+    await turned(page);
+    await expectUnseen(page);
+    await page.getByTestId("yard-build").click();
+    await expect(stage).toHaveAttribute("data-playing", "no");
+    await expect(page.getByTestId("build-bar")).toBeHidden();
+    await expect(page.getByTestId("yard-drone")).toBeHidden();
+    await expectStill(page);
   });
 
   const COMPARE = "/uchusen-rockets/compare.html?rocket=space-shuttle&variant=stack&with=none&background=none&picker=off";
@@ -2308,6 +2336,39 @@ test.describe("the six pages that open moving", () => {
     expectFlat(start, await levelUsage(page));
     await page.goto(`${LINEUP}&turn=0`);
     await lineupReady(page, `${LINEUP}&turn=0`);
+    await expectStill(page);
+  });
+
+  test("inspection: a hundred drones share one frame loop and draw at most 30 times a second", async ({ page }) => {
+    test.setTimeout(240_000);
+    await counted(page, { cheap: true });
+    await page.goto("/uchusen-rockets/inspect.html?drones=100&play=1");
+    await expect(hero(page)).toHaveAttribute("data-painted", /code|model|mixed/, { timeout: 90_000 });
+    await expect(hero(page).locator("canvas")).toHaveAttribute("data-drones", "ready", { timeout: 90_000 });
+    await expectPaced(page, { schedulers: 1 });
+    await page.getByTestId("inspect-play").click();
+    await expectStill(page);
+  });
+
+  test("inspection: reduced motion holds the drones until Play and a change of preference ends that flight", async ({ page }) => {
+    test.setTimeout(240_000);
+    await counted(page, { cheap: true });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/uchusen-rockets/inspect.html?drones=10&play=1");
+    const play = page.getByTestId("inspect-play");
+    await expect(play).toHaveText("Play");
+    await expect(hero(page).locator("canvas")).toHaveAttribute("data-drones", "ready", { timeout: 90_000 });
+    await hero(page).evaluate((node) => (node as HTMLElement & { setInspect(count: number): void }).setInspect(10));
+    await expectStill(page);
+    await play.click();
+    await expectPaced(page, { schedulers: 1, frames: 30 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(play).toHaveText("Play");
+    await play.click();
+    await expectPaced(page, { schedulers: 1, frames: 30 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(play).toHaveText("Play");
+    await expect(page).toHaveURL(/play=0/);
     await expectStill(page);
   });
 

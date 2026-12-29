@@ -11,8 +11,10 @@ export async function foldPicker(page: Page): Promise<void> {
 export async function openPanel(page: Page, name: "choose" | "look" | "facts" | "flight") {
   const tab = page.getByTestId("panel-" + name);
   if (name === "flight") await openPanel(page, "look");
-  const selected = name === "look" ? page.getByTestId("panel-parts") : tab;
-  if (!(await tab.isVisible()) || (await selected.getAttribute("aria-selected")) !== "true") await tab.click();
+  // Look opens on its Parts sheet, which stays marked while another tab of the panel is on screen.
+  const marked = name === "look" ? [tab, page.getByTestId("panel-parts")] : [tab];
+  const selected = async () => (await Promise.all(marked.map((one) => one.getAttribute("aria-selected")))).every((value) => value === "true");
+  if (!(await tab.isVisible()) || !(await selected())) await tab.click();
 }
 
 export async function selectMaker(page: Page, maker: string) {

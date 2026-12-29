@@ -842,28 +842,36 @@
    "hash": "858513db3cf332219702f564"
   },
   "dock-hangar": {
-   "pieces": 17,
-   "triangles": 644,
+   "pieces": 185,
+   "triangles": 2948,
    "bounds": [
-    -32,
+    -157.33,
     4,
-    31,
-    32,
+    -2.03,
+    157.3,
     112,
     66.1
    ],
    "materials": [
     "bell",
+    "deck",
+    "glass",
+    "hazard",
     "hull-grey",
+    "hull-grey-dark",
     "hull-orange",
     "hull-white",
-    "hull-yellow"
+    "hull-white-worn",
+    "hull-yellow",
+    "lamp-amber",
+    "lamp-blue",
+    "window"
    ],
-   "hash": "141e666b8ff8a70425257a20"
+   "hash": "b582eb7181bd6390da6fb6ea"
   },
   "dock-works": {
-   "pieces": 180,
-   "triangles": 3120,
+   "pieces": 213,
+   "triangles": 3572,
    "bounds": [
     -61,
     12,
@@ -876,13 +884,20 @@
     "blanket",
     "coolant",
     "dark",
+    "deck",
     "engine-metal",
+    "fabric",
     "hull-grey",
+    "hull-grey-dark",
     "hull-orange",
+    "hull-white",
     "hull-yellow",
-    "lamp-blue"
+    "lamp-amber",
+    "lamp-blue",
+    "window",
+    "wood"
    ],
-   "hash": "8bec0ccc730a4093861a35a9"
+   "hash": "a0084e9f5dff91d737c69dac"
   },
   "farm-terrace-1": {
    "pieces": 168,
@@ -1111,8 +1126,8 @@
    "hash": "162e3c86d84b3df180e4c2f8"
   },
   "command-crew": {
-   "pieces": 145,
-   "triangles": 1756,
+   "pieces": 315,
+   "triangles": 4324,
    "bounds": [
     -35.11,
     12,
@@ -1122,31 +1137,49 @@
     35.11
    ],
    "materials": [
+    "black",
     "blanket",
     "concrete",
     "coolant",
+    "copper",
     "dark",
-    "hull-white"
+    "deck",
+    "fabric",
+    "hazard",
+    "hull-blue",
+    "hull-grey",
+    "hull-grey-dark",
+    "hull-white",
+    "lamp-amber",
+    "lamp-blue",
+    "pipe-steel",
+    "window",
+    "wood"
    ],
-   "hash": "85a2751cefcae9e1c738c8e3"
+   "hash": "308aa38826de6edf298696bf"
   },
   "command-medbay": {
-   "pieces": 18,
-   "triangles": 352,
+   "pieces": 35,
+   "triangles": 556,
    "bounds": [
     -15.8,
     5,
     -27.5,
     24.2,
     11,
-    -12.5
+    -3.96
    ],
    "materials": [
     "coolant",
+    "deck",
+    "fabric",
+    "glass",
     "hull-grey",
-    "hull-white"
+    "hull-white",
+    "lamp-blue",
+    "window"
    ],
-   "hash": "86bd2d8426ff2e6bbe633cd1"
+   "hash": "ebfd89c59392d83c5edf4afd"
   }
  },
  "miyamoto": {
@@ -1515,8 +1548,8 @@
    ]
   },
   "fuel-fore-cutaway": {
-   "pieces": 4061,
-   "triangles": 127860,
+   "pieces": 4125,
+   "triangles": 128772,
    "bounds": [
     -35.51,
     -1.05,
@@ -1552,8 +1585,8 @@
    ]
   },
   "habitat-cutaway": {
-   "pieces": 2332,
-   "triangles": 82098,
+   "pieces": 2499,
+   "triangles": 85270,
    "bounds": [
     -72.52,
     0,
@@ -1569,6 +1602,7 @@
     "coolant",
     "copper",
     "deck",
+    "fabric",
     "foam",
     "foil",
     "fuel",
@@ -1672,7 +1706,7 @@
   },
   "hangar-starboard": {
    "pieces": 5779,
-   "triangles": 88812,
+   "triangles": 88740,
    "bounds": [
     -38.22,
     -1.71,
@@ -1716,7 +1750,7 @@
   },
   "hangar-port": {
    "pieces": 6299,
-   "triangles": 92608,
+   "triangles": 92536,
    "bounds": [
     -53.97,
     -1.99,
@@ -1760,7 +1794,7 @@
   },
   "hangar-starboard-cutaway": {
    "pieces": 4764,
-   "triangles": 74364,
+   "triangles": 74292,
    "bounds": [
     -38.22,
     -1.71,
@@ -1802,7 +1836,7 @@
   },
   "hangar-port-cutaway": {
    "pieces": 5940,
-   "triangles": 88012,
+   "triangles": 87940,
    "bounds": [
     -53.97,
     -1.99,
@@ -1961,8 +1995,8 @@
    ]
   },
   "habitat-ariake-cutaway": {
-   "pieces": 2247,
-   "triangles": 81264,
+   "pieces": 2414,
+   "triangles": 84436,
    "bounds": [
     -72.52,
     0,
@@ -1978,6 +2012,7 @@
     "coolant",
     "copper",
     "deck",
+    "fabric",
     "foam",
     "foil",
     "fuel",
@@ -2080,7 +2115,7 @@
   },
   "hangar-starboard-ariake": {
    "pieces": 5913,
-   "triangles": 90124,
+   "triangles": 90052,
    "bounds": [
     -38.22,
     -1.95,
@@ -2125,7 +2160,7 @@
   },
   "hangar-port-ariake": {
    "pieces": 6070,
-   "triangles": 88604,
+   "triangles": 88532,
    "bounds": [
     -53.97,
     -0.79,
@@ -2170,7 +2205,7 @@
   },
   "hangar-starboard-fore-ariake": {
    "pieces": 6203,
-   "triangles": 90500,
+   "triangles": 90428,
    "bounds": [
     -38.22,
     -1.68,
@@ -2215,7 +2250,7 @@
   },
   "hangar-port-aft-ariake": {
    "pieces": 5886,
-   "triangles": 89548,
+   "triangles": 89476,
    "bounds": [
     -53.97,
     -1.62,
@@ -2819,7 +2854,7 @@
   },
   "hangar-port-ariake-moved": {
    "pieces": 6070,
-   "triangles": 88604,
+   "triangles": 88532,
    "bounds": [
     -53.97,
     -0.79,
@@ -2864,7 +2899,7 @@
   },
   "hangar-port-aft-ariake-moved": {
    "pieces": 5886,
-   "triangles": 89548,
+   "triangles": 89476,
    "bounds": [
     -53.97,
     -1.62,
@@ -2974,7 +3009,7 @@
   },
   "exterior-load": {
    "pieces": 80,
-   "triangles": 11584,
+   "triangles": 11440,
    "bounds": [
     70.9,
     0,
@@ -2997,7 +3032,7 @@
   },
   "stack-berth-keel": {
    "pieces": 88,
-   "triangles": 11680,
+   "triangles": 11536,
    "bounds": [
     -8.1,
     0.7,
@@ -3024,7 +3059,7 @@
   },
   "stack-berth-port": {
    "pieces": 88,
-   "triangles": 11680,
+   "triangles": 11536,
    "bounds": [
     -24.1,
     0.7,

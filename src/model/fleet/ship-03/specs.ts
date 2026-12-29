@@ -12,6 +12,8 @@ export const G0 = 9.80665;
 export const LIGHT_YEAR = 9_460_730_472_580_800;
 export const YEAR = 31_557_600;
 
+export const CREW = 144;
+
 /** The fleet's operator is written as SPX. Keep it in one place so the label can be updated consistently. */
 export const OPERATOR = FLEET_MAKER;
 
@@ -155,7 +157,7 @@ export function specification(ship: keyof typeof SHIPS = "miyamoto"): Line[] {
     { name: "Dry mass", value: `${n(built.mass.inert)} t`, note: ship === "ariake" ? `${n(built.mass.cargo)} t of cargo inside it, and ${n(2 * HANGAR_BOX.structure)} t of added framework for the two extra boxes (${n(HANGAR_BOX.structure)} t each)` : `${n(built.mass.cargo)} t of cargo inside it` },
     { name: "Cargo", value: `${n(built.mass.cargo)} t`, note: ship === "ariake" ? "twice Miyamoto's 2,800 t" : "relief and equipment containers" },
     { name: "Full mass", value: `${n(built.mass.full)} t`, note: `${n(built.mass.propellant)} t of propellant, ${n(built.mass.reserve)} t of it protected reserve` },
-    { name: "Crew", value: "144 nominal, 216 with the extended-expedition berths", note: "180 evacuees for up to 30 days" },
+    { name: "Crew", value: `${CREW} nominal, 216 with the extended-expedition berths`, note: "180 evacuees for up to 30 days" },
     { name: "Main drive", value: "2 DCD, Directed Conversion Drives", note: `${n(j.thrust / 1e6, 1)} MN together at departure mass; effective exhaust ${DRIVE.exhaustOfC} c` },
     { name: "Manoeuvring", value: "4 plasma verniers, 24 attitude thrusters", note: "trim, docking and the flip; they cannot brake the ship" },
     { name: "Ship computer", value: IDENTITY.computer, note: "KAZE: Kinetic Autonomous Zonal Executive; its core sits in the communications core of the citadel" },

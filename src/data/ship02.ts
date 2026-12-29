@@ -1,5 +1,7 @@
 // ISV 加美鳴 Kaminari, SPX-207, the Interstellar Heavy Transport, as data. Its status stays "fictional" in the data (the .glb exemption keys on it) and is shown nowhere; every figure names the design bible (docs/fleet/ship-02.md) as its source and
 // none is a measurement of anything real. Sizes are the model's own; the numbers of the voyage are worked out in src/model/fleet/ship-02/journey.ts.
+import { companyRows } from "./company.ts";
+import { originalRooms } from "../model/fleet/ship-02/company.ts";
 import { type Figure, type Inspector, type Variant } from "./types.ts";
 import { ARRAY, THRUSTERS } from "../model/fleet/ship-02/arrays.ts";
 import { DRIVE, LENGTH } from "../model/fleet/ship-02/dims.ts";
@@ -55,6 +57,7 @@ const INSPECTOR: Inspector = {
     ["Endurance", `${SPEC.enduranceYears} years sealed`],
     ["Hull layers (crew rings)", `${HULL_STACK_RING.length}, outside to inside: ${HULL_STACK_RING.map((l) => `${l.n} ${l.name} ${l.thicknessM} m`).join("; ")}`],
     ["Decks", `${DECKS.length}, bow to stern`],
+    ...companyRows(originalRooms),
   ],
   notes: { propulsion: NOTES.propulsion, construction: NOTES.construction, history: NOTES.history, equipment: NOTES.equipment },
   insets: INSETS.map((i) => ({

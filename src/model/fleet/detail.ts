@@ -1138,7 +1138,7 @@ export function observationDome(base: Vec3, radius: number, shutters: "open" | "
  * console.log(ROOMS[kind].name);
  * ```
  */
-export type RoomKind = "cabin" | "mess" | "gym" | "garden" | "lounge" | "medical" | "shelter" | "recreation" | "school" | "plaza" | "bridge" | "quarantine" | "engineering" | "lifesupport" | "stores" | "airlock";
+export type RoomKind = "cabin" | "quarters" | "mess" | "gym" | "garden" | "lounge" | "medical" | "shelter" | "recreation" | "school" | "plaza" | "bridge" | "quarantine" | "engineering" | "workshop" | "lifesupport" | "stores" | "airlock" | "suit";
 
 /**
  * One room: its id, the name a cutaway labels it with, its job, and its size in metres.
@@ -1174,6 +1174,7 @@ export interface RoomSpec {
  */
 export const ROOMS: Readonly<Record<RoomKind, RoomSpec>> = {
   cabin: { id: "cabin", name: "Crew cabin", job: "A bunk, a desk, a locker and a porthole of one's own: privacy.", size: [3.2, 3.8, 2.6] },
+  quarters: { id: "quarters", name: "Resident quarters", job: "Two bunks and a shared table for residents.", size: [4.8, 4, 2.6] },
   mess: { id: "mess", name: "Mess and galley", job: "Long tables, a galley counter and benches where a crew eats together.", size: [7, 5, 2.8] },
   gym: { id: "gym", name: "Exercise room", job: "Treadmills, a rowing machine and weight racks that keep bones strong.", size: [6, 5, 2.8] },
   garden: { id: "garden", name: "Green room", job: "Planter beds under grow-lamps: fresh food and something alive to look at.", size: [6, 5, 3] },
@@ -1186,9 +1187,11 @@ export const ROOMS: Readonly<Record<RoomKind, RoomSpec>> = {
   bridge: { id: "bridge", name: "Bridge", job: "The consoles a crew commands the ship from.", size: [8, 8, 3] },
   quarantine: { id: "quarantine", name: "Quarantine", job: "A sealed room off the medical bay, for a long voyage.", size: [4, 4, 2.6] },
   engineering: { id: "engineering", name: "Engineering", job: "Reactor and drive controls, and a workshop bench.", size: [8, 6, 3] },
+  workshop: { id: "workshop", name: "Workshop", job: "A workbench, tools and parts for repairs.", size: [6, 5, 2.8] },
   lifesupport: { id: "lifesupport", name: "Life support", job: "Air, water and the recycling plant.", size: [6, 5, 2.8] },
   stores: { id: "stores", name: "Stores", job: "Racks of spares and food.", size: [6, 5, 3] },
-  airlock: { id: "airlock", name: "Airlock", job: "Suits and the lock beside a port.", size: [3, 4, 2.6] },
+  airlock: { id: "airlock", name: "Airlock", job: "A pressure chamber between two sealed doors.", size: [3, 4, 2.6] },
+  suit: { id: "suit", name: "Suit room", job: "Suit racks and a bench beside the airlock.", size: [3, 4, 2.6] },
 };
 
 /**
@@ -1212,6 +1215,39 @@ export function room(kind: RoomKind, seed = "room"): Piece[] {
     out.push(box("hull-blue", [-w / 2 + 0.7, 0.4, -d / 2 + 1.1], 1.0, 2.0, 0.3), box("fabric", [-w / 2 + 0.7, 0.7, -d / 2 + 1.1], 0.95, 1.9, 0.14), box("fabric", [-w / 2 + 0.55, 0.84, -d / 2 + 0.5], 0.5, 0.35, 0.12), box("hull-grey", [w / 2 - 0.5, 0.06, -d / 2 + 0.4], 0.8, 0.5, 2.0));
     table(w / 2 - 0.9, 0.2, 1.2, 0.6);
     chair(w / 2 - 1.5, 0.2, 90);
+  } else if (kind === "quarters") {
+    for (const x of [-1.7, 1.7]) {
+      out.push(box("hull-blue", [x, 0.06, -0.6], 1.1, 2.2, 0.5), box("fabric", [x, 0.56, -0.6], 1, 2, 0.2));
+    }
+    table(0, 0.7, 1.2, 0.8);
+    chair(0, 1.5, 180);
+  } else if (kind === "bridge" || kind === "engineering") {
+    for (const x of [-2.5, 0, 2.5]) {
+      out.push(box("hull-grey-dark", [x, 0.06, -1], 2, 0.9, 1), box(x === 0 ? "lamp-amber" : "lamp-blue", [x, 1.06, -1], 1.8, 0.16, 0.8));
+      chair(x, 0.3);
+    }
+    if (kind === "engineering") table(0, 2, 5, 1);
+    else out.push(box("glass", [0, 0.8, -3.8], 6, 0.1, 1.8));
+  } else if (kind === "quarantine") {
+    out.push(box("glass", [0, 0.06, 1.8], 3.8, 0.08, 2.4), box("hull-grey", [-0.7, 0.06, 0], 1, 2, 0.6), box("fabric", [-0.7, 0.66, 0], 1, 2, 0.16), box("lamp-blue", [1, 1, -1.6], 0.8, 0.2, 0.6));
+  } else if (kind === "lifesupport") {
+    for (const x of [-2, 0, 2]) {
+      out.push(rod(x === 0 ? "coolant" : "hull-white", [x, 0.06, -1], [x, 2.2, -1], 0.72, 16), rod("pipe-steel", [x, 2.2, -1], [x, 2.6, -1], 0.15));
+    }
+    out.push(rod("copper", [-2, 2.6, -1], [2, 2.6, -1], 0.12), box("hull-grey", [0, 0.06, 1], 4, 1, 1), box("lamp-blue", [0, 1.06, 1], 3, 0.4, 0.05));
+  } else if (kind === "workshop" || kind === "stores") {
+    for (const x of [-2, 0, 2]) {
+      out.push(box("hull-grey", [x, 0.06, -1.8], 1.8, 0.8, 2.3));
+      for (const y of [0.4, 1.1, 1.8]) out.push(box(random() < 0.5 ? "hull-orange" : "hull-blue", [x, y, -1.35], 1.4, 0.6, 0.4));
+    }
+    if (kind === "workshop") table(0, 0.6, 4, 1.2, 1);
+  } else if (kind === "airlock") {
+    for (const z of [-1.8, 1.8]) out.push(box("hull-grey-dark", [0, 0.06, z], 2.8, 0.12, 2.4), box("hazard", [0, 2.2, z], 2.8, 0.16, 0.15), box("lamp-blue", [0, 1.4, z], 0.6, 0.16, 0.6));
+  } else if (kind === "suit") {
+    for (const x of [-0.9, 0, 0.9]) {
+      out.push(box("hull-white-worn", [x, 0.3, -1], 0.55, 0.5, 1.4), rod("glass", [x, 1.7, -1], [x, 2.1, -1], 0.28), box("hull-orange", [x, 0.9, -0.7], 0.5, 0.12, 0.35));
+    }
+    out.push(box("hull-grey", [0, 0.06, 1], 2.6, 0.6, 0.45));
   } else if (kind === "mess") {
     for (const z of [-1.2, 0.6]) table(0.2, z, 4.6, 0.8);
     for (const z of [-1.2, 0.6]) for (const x of [-1.6, 0, 1.6]) {

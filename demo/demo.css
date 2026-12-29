@@ -271,17 +271,18 @@ a.chip[hidden] { display: none; }
 .picker-frame { z-index: 6; }
 .picker-frame[open] { width: min(720px, calc(100% - 16px)); }
 .picker-frame[open][data-layout="card"] { width: min(340px, calc(100% - 16px)); }
-.view-space > .picker-frame { max-height: calc(100% - 16px); overflow: auto; }
+.jr-stage > .picker-frame, .view-space > .picker-frame { max-height: calc(100% - 16px); overflow: auto; }
+uchusen-ship-picker { display: block; }
 .pk { display: grid; gap: 8px; min-width: 0; background: #141820; color: #e8eef8; border-radius: 8px; padding: 4px; font: 500 13px/1.35 system-ui, sans-serif; }
 .pk-browser { grid-template-columns: 7.5rem minmax(0, 1fr) 9.5rem; }
-.pk-card, .pk-grid { grid-template-columns: minmax(0, 1fr); }
+.pk-card, .pk.pk-grid { grid-template-columns: minmax(0, 1fr); }
 .pk-side, .pk-kinds { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pk-kinds { flex-direction: row; flex-wrap: wrap; }
 .pk-mid { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .pk-search { width: 100%; box-sizing: border-box; border: 1px solid var(--line, #4a4d58); border-radius: 999px; background: transparent; color: inherit; padding: 6px 10px; min-height: 44px; }
 .pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); grid-auto-rows: max-content; gap: 6px; max-height: 16rem; overflow: auto; }
-.pk-grid .pk-craft { display: flex; flex-direction: column; gap: 2px; align-items: center; border: 1px solid var(--line, #4a4d58); border-radius: 8px; background: transparent; color: inherit; padding: 4px; min-height: 44px; font: inherit; text-align: center; }
-.pk-grid .pk-craft[aria-selected="true"] { outline: 2px solid currentColor; }
+.pk-grid .pk-craft { min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: center; border: 1px solid var(--line, #4a4d58); border-radius: 8px; background: transparent; color: inherit; padding: 4px; min-height: 44px; font: inherit; text-align: center; }
+.pk-grid .pk-craft[aria-selected="true"], .pk-grid .pk-craft[aria-pressed="true"] { outline: 2px solid currentColor; }
 .pk-grid .craft-pic { width: 2.2rem; height: 3rem; display: block; }
 .pk-grid .craft-pic svg { width: 100%; height: 100%; }
 .pk-grid .pk-craft span { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -297,6 +298,16 @@ a.chip[hidden] { display: none; }
 .pk-facts strong { font-weight: 650; }
 .pk-variants { display: flex; flex-direction: column; gap: 4px; max-height: 8rem; overflow: auto; margin-top: 4px; }
 .pk-empty { margin: 0; }
+.pk-summary { overflow-wrap: anywhere; display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem; }
+.pk-summary .craft-pic, .cw-edge .craft-pic { flex: none; width: 2rem; height: 2.5rem; }
+.pk-summary svg, .cw-edge svg { height: 100%; width: 100%; }
+.pk-browser .pk-side, .pk-browser .pk-facts { max-height: 20rem; overflow: auto; overflow-wrap: anywhere; }
+.pk-browser .pk-pill { overflow-wrap: anywhere; }
+.pk-summary + .pk-browser { grid-template-columns: 25% minmax(0, 1fr) 29%; gap: 4px; }
+.pk-summary + .pk-browser .pk-side { flex-direction: column; }
+.pk-summary + .pk-browser .pk-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 5rem), 1fr)); }
+.pk-summary + .pk-browser .pk-pill { padding: 4px; }
+.pk-summary + .pk-browser .pk-search { padding: 4px; }
 
 /* the flag in the hero sits at the bottom left: the folded ship picker lies across the stage's top */
 uchusen-rocket#hero::part(flag) { top: auto; bottom: 0.5rem; }

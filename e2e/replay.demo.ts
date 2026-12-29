@@ -163,6 +163,58 @@ test("in Japanese the read-outs, the events and the flights are in Japanese", as
   for (const button of await page.locator('[data-testid="landings"] button').all()) await expect(button).toHaveText(/の着陸$/);
 });
 
+test("a landing starts in space for Starship and at separation for the returning stages", async ({ page }) => {
+  await page.addInitScript(NO_WEBGL);
+  await page.goto(`${URL}?play=0`);
+  await expect(event(page, "deorbit")).toBeVisible();
+  const opening = () => read(page, (node) => [node.follow, node.time, node.playing]);
+  // Read the first moment before a frame can advance the clock.
+  const watch = (selector: string) =>
+    page.locator(selector).evaluate((button: HTMLButtonElement) => {
+      const node = document.getElementById("replay") as UchusenReplay;
+      button.click();
+      const first = [node.follow, node.time, node.playing];
+      node.pause();
+      return first;
+    });
+  const deorbit = await read(page, (node) => node.events.find((one) => one.id === "deorbit")!.t - 2);
+  const mission = page.getByTestId("mission");
+  const route = page.getByTestId("route");
+  await expect(mission).toHaveAttribute("href", "mission.html");
+  await expect(route).toHaveAttribute("href", "land.html?landing=starship&start=orbit");
+  await expect(route).toHaveText("Fly from orbit");
+  expect(await opening()).toEqual(["ship", deorbit, false]);
+  const parted = await read(page, (node) => node.crafts.find((one) => one.id === "booster")!.parted);
+  expect(await watch('[data-landing="booster"]')).toEqual(["booster", parted - 2, true]);
+  expect(await watch('[data-landing="ship"]')).toEqual(["ship", deorbit, true]);
+
+  await page.locator('[data-flight="starship-flight-5"]').click();
+  await expect(event(page, "splashdown")).toBeVisible();
+  await expect(mission).toHaveAttribute("href", "mission.html");
+  await expect(route).toBeHidden();
+  const cutoff = await read(page, (node) => node.events.find((one) => one.id === "seco")!.t);
+  expect(await opening()).toEqual(["ship", cutoff - 2, false]);
+
+  await page.locator('[data-flight="falcon-9-starlink-2019"]').click();
+  await expect(event(page, "entry-burn")).toBeVisible();
+  await expect(mission).toHaveAttribute("href", "mission.html");
+  await expect(route).toHaveAttribute("href", "mission.html?start=separation");
+  await expect(route).toHaveText("Fly from separation");
+  const separation = await read(page, (node) => node.events.find((one) => one.id === "separation")!.t);
+  expect(await opening()).toEqual(["booster", separation - 2, false]);
+  const orbit = await read(page, (node) => node.crafts.find((one) => one.id === "ship")!.end);
+  await page.locator('[data-landing="ship"]').click();
+  await expect.poll(() => read(page, (node) => [node.follow, node.playing])).toEqual(["ship", true]);
+  await expect(page).toHaveURL(/follow=ship(&|$)/);
+  // Keep the opening time still on reload so a frame cannot advance it.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(event(page, "entry-burn")).toBeVisible();
+  expect(await opening()).toEqual(["ship", orbit - 120, false]);
+  expect(await watch('[data-landing="ship"]')).toEqual(["ship", orbit - 120, true]);
+  expect(await watch("#whole")).toEqual(["ship", await read(page, (node) => node.start), true]);
+});
+
 test("each craft has its landing and its own row of events, and a tag on the map follows it", async ({ page }) => {
   await page.addInitScript(NO_WEBGL);
   await page.goto(`${URL}?flight=starship-flight-5&t=300`);

@@ -12,14 +12,21 @@ export { TOWER, TOWER_H };
 
 type Room = Parameters<typeof room>[0];
 /** The rooms of each floor, bottom (the rim) to top (the hub): four to a floor, two each side of a corridor. */
-const PLANS: Record<QuarterKind, Room[][]> = {
-  control: [["mess", "mess", "lounge", "recreation"], ["cabin", "cabin", "cabin", "cabin"], ["cabin", "cabin", "cabin", "cabin"], ["medical", "quarantine", "gym", "cabin"], ["lounge", "school", "lounge", "recreation"], ["cabin", "cabin", "cabin", "cabin"], ["recreation", "lounge", "lounge", "recreation"], ["bridge", "airlock", "lounge", "lounge"]],
-  lab: [["garden", "garden", "garden", "garden"], ["recreation", "lounge", "garden", "shelter"], ["cabin", "cabin", "cabin", "cabin"], ["cabin", "cabin", "cabin", "cabin"], ["medical", "shelter", "gym", "cabin"], ["school", "school", "recreation", "lounge"], ["cabin", "cabin", "cabin", "cabin"], ["lounge", "garden", "garden", "lounge"]],
+export const PLANS: Record<QuarterKind, Room[][]> = {
+  control: [["mess", "mess", "lounge", "recreation"], ["cabin", "cabin", "quarters", "quarters"], ["cabin", "cabin", "quarters", "quarters"], ["medical", "quarantine", "gym", "cabin"], ["lounge", "school", "lounge", "recreation"], ["cabin", "cabin", "quarters", "quarters"], ["recreation", "lounge", "lounge", "recreation"], ["bridge", "airlock", "suit", "lounge"]],
+  lab: [["garden", "garden", "garden", "garden"], ["recreation", "lounge", "garden", "shelter"], ["cabin", "cabin", "quarters", "quarters"], ["cabin", "cabin", "cabin", "cabin"], ["medical", "shelter", "gym", "cabin"], ["school", "school", "recreation", "lounge"], ["cabin", "cabin", "cabin", "cabin"], ["lounge", "garden", "garden", "lounge"]],
   observatory: [["lounge", "lounge", "lounge", "lounge"], ["cabin", "cabin", "cabin", "cabin"], ["mess", "recreation", "mess", "lounge"], ["cabin", "cabin", "cabin", "cabin"], ["gym", "gym", "medical", "shelter"], ["cabin", "cabin", "cabin", "cabin"], ["school", "recreation", "lounge", "lounge"], ["lounge", "lounge", "recreation", "recreation"]],
-  engineering: [["shelter", "shelter", "medical", "gym"], ["cabin", "cabin", "cabin", "cabin"], ["mess", "mess", "recreation", "lounge"], ["engineering", "lifesupport", "stores", "airlock"], ["cabin", "cabin", "cabin", "cabin"], ["garden", "garden", "recreation", "lounge"], ["school", "cabin", "cabin", "gym"], ["lounge", "recreation", "lounge", "recreation"]],
+  engineering: [["shelter", "shelter", "medical", "gym"], ["cabin", "cabin", "cabin", "cabin"], ["mess", "mess", "recreation", "lounge"], ["engineering", "lifesupport", "stores", "workshop"], ["cabin", "cabin", "cabin", "cabin"], ["garden", "garden", "recreation", "lounge"], ["school", "cabin", "cabin", "gym"], ["lounge", "recreation", "lounge", "recreation"]],
 };
 
-const SHAPE: Record<Room, [number, number]> = { cabin: [4.4, 3.4], mess: [6, 4.6], gym: [5.4, 4.2], garden: [5.8, 4.8], lounge: [5.4, 4.6], medical: [5.4, 4.4], shelter: [4.4, 4.4], recreation: [5.2, 4.6], school: [5.6, 5.0], plaza: [5, 5], bridge: [6.2, 5.4], quarantine: [4.2, 3.6], engineering: [6.4, 5.2], lifesupport: [5.6, 4.4], stores: [5.4, 4.6], airlock: [3.6, 4.2] };
+const SHAPE: Record<Room, [number, number]> = { cabin: [4.4, 3.4], quarters: [4.8, 4], workshop: [6, 5], suit: [3, 4], mess: [6, 4.6], gym: [5.4, 4.2], garden: [5.8, 4.8], lounge: [5.4, 4.6], medical: [5.4, 4.4], shelter: [4.4, 4.4], recreation: [5.2, 4.6], school: [5.6, 5.0], plaza: [5, 5], bridge: [6.2, 5.4], quarantine: [4.2, 3.6], engineering: [6.4, 5.2], lifesupport: [5.6, 4.4], stores: [5.4, 4.6], airlock: [3.6, 4.2] };
+
+export function roomAt(kind: Room, floor: number, i: number): Vec3 {
+  const [w, d] = SHAPE[kind];
+  const side = i < 2 ? -1 : 1;
+  const row = i % 2 ? 1 : -1;
+  return [side * (1.2 + w / 2), floor * TOWER.fh + 0.02, row * (d / 2 + 0.25)];
+}
 
 /** A Cupola: six trapezoid windows on a low frustum, a round window on top, six shutters folded out. Standing on y at `at`. */
 function cupola(at: Vec3, r: number): Piece[] {
@@ -116,10 +123,7 @@ export function tower(kind: QuarterKind, o: { cut?: boolean; cutAt?: number; see
     if (f === TOWER.floors || o.furnish === false) continue;
     const plan = PLANS[kind][f];
     plan.forEach((k, i) => {
-      const [w, d] = SHAPE[k];
-      const side = i < 2 ? -1 : 1;
-      const row = i % 2 ? 1 : -1;
-      out.push(...place(room(k, `${seed}/${f}/${i}`).filter((p) => !(p.kind === "plate" && p.material === "hull-white" && (p.frame.o[1] > 2.2 || p.thickness > 2))), { at: [side * (1.2 + w / 2), y + 0.02, row * (d / 2 + 0.25)] }));
+      out.push(...place(room(k, `${seed}/${f}/${i}`).filter((p) => !(p.kind === "plate" && p.material === "hull-white" && (p.frame.o[1] > 2.2 || p.thickness > 2))), { at: roomAt(k, f, i) }));
     });
     out.push(box("lamp-blue", [0, y + TOWER.fh - 0.12, 0], 0.5, 12, 0.05, 0, { only: "mesh", plain: true }));
     if (random() < 0.5) out.push(box("hazard", [0, y + 0.03, 0], 1.6, 0.08, 0.02, 0, { only: "mesh", plain: true }));

@@ -34,7 +34,7 @@ export function buildBarWords(bar: UchusenBuild): void {
 }
 
 /** The ship menu. A choice, or an address that already has one, puts that ship in the named bay. */
-export function mountYardChoice(onChoice: (bay: BayId, rocket: string, variant: string) => void): void {
+export function mountYardChoice(currentBay: () => BayId | undefined, onChoice: (bay: BayId, rocket: string, variant: string) => void): void {
   const select = document.querySelector<HTMLSelectElement>("[data-testid=yard-ship]");
   if (!select) return;
   const seen = new Set<string>();
@@ -67,9 +67,6 @@ export function mountYardChoice(onChoice: (bay: BayId, rocket: string, variant: 
     history.replaceState(null, "", address);
     onChoice(nextBay, rocket, chosen.value);
   };
-  select.addEventListener("change", () => {
-    const shot = document.querySelector("[data-testid=yard-stage]")?.getAttribute("data-shot");
-    apply(BAYS.find((id) => id === shot) ?? bay);
-  });
+  select.addEventListener("change", () => apply(currentBay() ?? bay));
   if (params.has("bay") || params.has("ship")) apply(bay);
 }

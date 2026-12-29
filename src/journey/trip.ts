@@ -3,7 +3,7 @@
 import type { BodySource, Stop } from "./bodies.ts";
 import { AU_KM, C, DAY_S, G0, GM_KM3_S2, PARKING_ALTITUDE_KM, PERIOD_DAYS } from "./constants.ts";
 import type { BallisticCraft, CapacityKind, ContinuousCraft, Craft, Quantity } from "./crafts.ts";
-import { swingAt, swingPoint, type Swing } from "./assist.ts";
+import { routePeakSpeed, routePoint, swingAt, swingPoint, type Route, type Swing } from "./assist.ts";
 import { APOLLO_RETURN_S, ENTRY_ALTITUDE_KM, atmosphereReturn, conicPoint, leaveForPlanet, type Conic } from "./lunar.ts";
 import { accelerating, circularSpeed, escapeBurn, flipAndBurn, hohmann, transferPoint, wrapPi } from "./physics.ts";
 
@@ -177,12 +177,10 @@ export function positionKm(source: BodySource, id: string, ms: number, frame: "s
     const off = source.offsetKm(id, ms);
     return [parent[0] * AU_KM + off[0], parent[1] * AU_KM + off[1], parent[2] * AU_KM + off[2]];
   }
-  if (frame === "earth") {
-    if (id === "earth") return [0, 0, 0];
-    return source.offsetKm(id, ms);
-  }
+  if (frame === "earth" && id === "earth") return [0, 0, 0];
   const au = source.positionAu(id, ms);
-  return [au[0] * AU_KM, au[1] * AU_KM, au[2] * AU_KM];
+  const planet: Vec3 = [au[0] * AU_KM, au[1] * AU_KM, au[2] * AU_KM];
+  return frame === "earth" ? sub(planet, positionKm(source, "earth", ms, "sun")) : planet;
 }
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -586,7 +584,14 @@ function planMoon(source: BodySource, craft: BallisticCraft, to: string, departM
   };
 }
 
-function planBallistic(source: BodySource, craft: BallisticCraft, from: string, to: string, departMs: number, via?: "jupiter"): Trip {
+export type PlannedTrip = Trip & { route?: Route };
+
+export function planRoute(source: BodySource, craft: BallisticCraft, to: string, windowMs: number, route: Route | "direct" | null): PlannedTrip {
+  if (!route) return unavailable(craft, "earth", to, windowMs, "No flight found for this route. Try a different date or flyby.", []);
+  return planBallistic(source, craft, "earth", to, windowMs, route);
+}
+
+function planBallistic(source: BodySource, craft: BallisticCraft, from: string, to: string, departMs: number, via?: "jupiter" | "direct" | Route): PlannedTrip {
   if (from === "moon") return planMoon(source, craft, to, departMs);
   if (from !== "earth") return unavailable(craft, from, to, departMs, "Rockets in this version leave from the Earth or the Moon.", ["A rocket's payload figures are for launches from the Earth."]);
   if (to === "sun") return unavailable(craft, from, to, departMs, "No transfer is planned to the Sun.", []);
@@ -605,9 +610,21 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
   let vInf2: number;
   let burnEndSpeed: number;
   let c3: number;
-  let straightKm: number;
   let swing: Swing | undefined;
-  if (toMoon) {
+  const route = typeof via === "object" ? via : undefined;
+  if (route) {
+    mu = GM_KM3_S2.sun!;
+    const start = routePoint(route, 0);
+    transitS = route.legs.at(-1)!.endS;
+    r1 = start.r;
+    r2 = routePoint(route, transitS).r;
+    theta0 = start.theta;
+    vInf1 = route.departure;
+    vInf2 = route.arrival;
+    burnEndSpeed = Math.sqrt(vInf1 ** 2 + (2 * muEarth) / rPark);
+    c3 = vInf1 ** 2;
+    estimated.push("flyby distances and speed changes");
+  } else if (toMoon) {
     mu = muEarth;
     r1 = rPark;
     transitS = 0;
@@ -625,7 +642,6 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
     c3 = burnEndSpeed ** 2 - (2 * mu) / r1;
     vInf1 = Math.sqrt(Math.max(0, c3));
     vInf2 = Math.abs(circularSpeed(mu, r2) - Math.sqrt(mu * (2 / r2 - 2 / (r1 + r2))));
-    straightKm = len(positionKm(source, "moon", departMs, "earth"));
   } else if (via === "jupiter" && from === "earth" && (to === "saturn" || to === "uranus" || to === "neptune")) {
     const swung = swingAt(source, to, departMs);
     if (!swung) {
@@ -643,7 +659,6 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
     vInf2 = swing.vInfArrive;
     burnEndSpeed = Math.sqrt(vInf1 ** 2 + (2 * muEarth) / rPark);
     c3 = vInf1 ** 2;
-    straightKm = len(sub(positionKm(source, to, departMs, "sun"), positionKm(source, "earth", departMs, "sun")));
     estimated.push("a flyby five Jupiter radii out");
   } else {
     mu = GM_KM3_S2.sun!;
@@ -656,7 +671,6 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
     vInf2 = t.dv2;
     burnEndSpeed = Math.sqrt(vInf1 ** 2 + (2 * muEarth) / rPark);
     c3 = vInf1 ** 2;
-    straightKm = len(sub(positionKm(source, to, departMs, "sun"), positionKm(source, "earth", departMs, "sun")));
   }
   const dv1 = burnEndSpeed - parkSpeed;
   const captureKm = parkRadius(source, to);
@@ -682,9 +696,12 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
   const flipS = quantity(craft.flipS, "turn-round time", estimated) ?? 120;
   const brakeS = flyby ? 0 : (dv2 * 1000) / (brakeG! * G0);
 
+  // The launch window fixes the start of the coast, after the departure burn.
+  if (route || via === "direct") departMs -= burnS * 1000;
+  const straightKm = len(sub(positionKm(source, to, departMs, frame), positionKm(source, from, departMs, frame)));
   const arcSteps = 360;
   const arc = [0];
-  const along = (tau: number): { r: number; theta: number } => (swing ? swingPoint(mu, swing, tau) : transferPoint(mu, r1, r2, theta0, tau));
+  const along = (tau: number): { r: number; theta: number } => (route ? routePoint(route, tau) : swing ? swingPoint(mu, swing, tau) : transferPoint(mu, r1, r2, theta0, tau));
   let last = along(0);
   for (let i = 1; i <= arcSteps; i += 1) {
     const p = along((transitS * i) / arcSteps);
@@ -699,9 +716,20 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
     phase("ignition", -3, 0, SCREEN.ignition),
     phase("ascent", t.ascent, t.burn, SCREEN.ascent),
     phase("burn", t.burn, t.coast, SCREEN.burn),
-    phase("coast", t.coast, t.flip, SCREEN.coast),
-    phase("flip", t.flip, t.brake, SCREEN.flip),
   ];
+  // A whole coast in a few seconds would skip over the close approach between frames.
+  let start = t.coast;
+  for (const encounter of route?.encounters ?? []) {
+    const at = t.coast + encounter.seconds;
+    const radius = stopOf(source, encounter.id).radiusKm;
+    const half = Math.min((100 * radius) / encounter.excessKmS, (at - start) / 2, (t.flip - at) / 2);
+    if (half <= 0) continue;
+    phases.push(phase("coast", start, at - half, SCREEN.coast * (at - half - start) / transitS));
+    phases.push(phase("coast", at - half, at + half, 4));
+    start = at + half;
+  }
+  phases.push(phase("coast", start, t.flip, SCREEN.coast * (t.flip - start) / (t.flip - t.coast)));
+  phases.push(phase("flip", t.flip, t.brake, SCREEN.flip));
   let end = t.brake;
   if (!flyby) {
     phases.push(phase("brake", end, end + brakeS, SCREEN.brake));
@@ -711,7 +739,7 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
   phases.push(phase("arrival", end, end + ARRIVAL_S, SCREEN.arrival));
   end += ARRIVAL_S;
 
-  const peakSpeed = Math.max(burnEndSpeed, captureSpeedIn) * 1000;
+  const peakSpeed = route ? routePeakSpeed(route) : Math.max(burnEndSpeed, captureSpeedIn) * 1000;
   const peakG = Math.max((dv1 * 1000) / burnS / G0, flyby ? 0 : brakeG!);
   let verdict: Verdict;
   const because: string[] = [verdictCap.line];
@@ -773,6 +801,7 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
     massRatio,
     escape: { surfaceKmS: escapeSpeed(muEarth, stopOf(source, "earth").radiusKm), parkingKmS: escapeSpeed(muEarth, rPark) },
     ...(assist ? { assist } : {}),
+    ...(route ? { route } : {}),
     payload: carries,
     dv: { departure: dv1 * 1000, arrival: flyby ? 0 : dv2 * 1000, total: (dv1 + (flyby ? 0 : dv2)) * 1000 },
     peakG,

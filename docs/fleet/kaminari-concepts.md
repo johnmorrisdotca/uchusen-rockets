@@ -47,6 +47,14 @@ A 36 m square truss round a pressurised transit tube, 1.3 km long. Two stations 
 - Mass, the record: dry 331,765 t (with the four craft at their 21,000 t each), propellant 757,045 t in 12 tanks, full 1,094,874 t. The spec's cargo figure is 0: the four craft are already in the dry mass. 0.037 g, delta-v 0.47 c, 24.7 years to Proxima on board. Crew 640 and 60,000 passengers. Endurance is not given.
 - Real ancestors: the Space Shuttle on its carrier aircraft, the ISS's visiting-vehicle ports, the Saturn V's outboard engines on outriggers, Nautilus-X's docked modules, ISV Miyamoto and ISV Ariake.
 
+## Ship's company
+
+Each ship has 640 crew. Open its cutaway to see the rooms. The specification lists the deck, position in metres and crew served. Each navigation deck holds a bridge. Each visiting berth for Starship, the two tankers and Dragon has its own airlock and suit room. So does each bow node port.
+
+- **Kaminari** has four bow ports. The first drum of carousel A holds the storm shelter, cabins, resident quarters, galley and mess, garden, gym, recreation room, sick bay, quarantine room, air and water recycling, stores, workshop and reactor and drive control. The decks rise from 1,493 m in steps of 3.2 m.
+- **Emiake** has two bow ports. From aft to fore the plated hull holds stores, workshop, reactor and drive control, air and water recycling, storm shelter, resident quarters, cabins, galley and mess, recreation room, gym and garden. The last bay has the sick bay and quarantine room.
+- **Romaryū** has four bow ports and four docking cradles. Each cradle has an airlock and a suit room. The bow farm has a garden. The first bow drum holds the storm shelter, resident quarters, cabins, galley and mess, gym and recreation room. The second holds the sick bay, quarantine room, air and water recycling, stores, workshop and reactor and drive control.
+
 ## The size slider
 
 `scale="60"` to `"100"` (steps of 5) on `<uchusen-rocket>`, `build(description, { scale })`, and the demo's "Ship size" slider with `?kscale=` in the address. It applies to the three concepts only; every piece of every part is made that share of the full size (`scalePieces`), the parts' places and the viewer's labels with it, and Fit follows. The whole ship is scaled, docked craft included: at 60 per cent concept C's craft are 228 m long, so use 100 per cent to see Miyamoto at her true size. A test holds every scaled length to the full length times the share.

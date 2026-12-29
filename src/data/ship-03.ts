@@ -1,5 +1,7 @@
 // ISV Miyamoto (SPX-452), the Romurusu class's first ship, and its sister ISV Ariake (SPX-186): planned interstellar flagships, this package's own design. It is four variants of one ship: stowed, with its radiators out, with the relief pod on its collar, and cut open to the
 // starboard side. Every figure is blank and says it is a design: no source gives them. The ship's own numbers are in `src/model/fleet/ship-03/specs.ts`.
+import { companyRows } from "./company.ts";
+import { companyOf } from "../model/fleet/company.ts";
 import { MIYAMOTO_PARTS, MIYAMOTO_VARIANT_SLOTS } from "../model/fleet/ship-03/variants.ts";
 import { CARDS, SHIP_INSETS } from "../model/fleet/ship-03/insets.ts";
 import { blank, type Inspector, type Variant } from "./types.ts";
@@ -50,7 +52,7 @@ const inspectorOf = (id: string, slots: Readonly<Record<string, string>>): Inspe
       const one = MIYAMOTO_PARTS.find((p) => p.id === part);
       return [slot, [one?.place?.x ?? 0, one?.y0 ?? 0, one?.place?.z ?? 0] as const];
     })),
-    spec: [...lines.map((l): [string, string] => [l.name, l.note ? `${l.value} (${l.note})` : l.value]), ["Sister ship", other.name]],
+    spec: [...lines.map((l): [string, string] => [l.name, l.note ? `${l.value} (${l.note})` : l.value]), ["Sister ship", other.name], ...companyRows(companyOf(ship).spaces)],
     links: { "Sister ship": { rocket: other.rocket, variant: other.variant } },
     notes: {
       propulsion: [...Object.values(ENGINES).map((c) => `${c.name}: ${c.count} x ${(c.thrust / 1e6).toFixed(c.thrust >= 1e6 ? 1 : 2)} MN, ${c.note}`), ...pick(["Main drive", "Acceleration", "Peak speed", "Range"])],

@@ -25,14 +25,14 @@ import {
   type PlaySpeed,
   type Quantity,
   type State,
-  type Trip,
 } from "../src/journey/index.ts";
-import { assistApplies, assistWindows, swingPoint } from "../src/journey/assist.ts";
+import { assistApplies, assistWindows, routeAt, routePoint, swingPoint } from "../src/journey/assist.ts";
 import { conicPoint } from "../src/journey/lunar.ts";
 import { cmbAhead, transferPoint } from "../src/journey/physics.ts";
 import { buildCoast, drawCoast, type CoastArt } from "./journey-coast.ts";
 import { WAKUSEI_SOURCE as SOURCE } from "./journey-bodies.ts";
 import { hidePainted, showPainted } from "./journey-painted.ts";
+import { mountShipPicker } from "./pickerView.ts";
 import { viewOf, stagedSvg } from "./journey-craft.ts";
 import { BODIES } from "@johnmorrisdotca/wakusei-planets";
 import type { WakuseiBody } from "@johnmorrisdotca/wakusei-planets/element";
@@ -43,7 +43,8 @@ import { WORDS } from "./words.ts";
 import "@johnmorrisdotca/kazoku-ui/speed-buttons/define";
 import { bodySpan, forwardStar, perceivedSpan } from "../src/journey/forward.ts";
 import { chip, PAGE_LOOK } from "./chip.ts";
-import { positionKm } from "../src/journey/trip.ts";
+import { planRoute, positionKm, type PlannedTrip } from "../src/journey/trip.ts";
+import { passingPlanets, passAt } from "./journey-passes.ts";
 
 const byId = <T extends Element = HTMLElement>(id: string): T => {
   const node = document.getElementById(id);
@@ -89,7 +90,10 @@ const stopIds = SOURCE.stops.map((stop) => stop.id);
 const pickOf = (key: string, allowed: readonly string[], fallback: string): string => (allowed.includes(query.get(key) ?? "") ? (query.get(key) as string) : fallback);
 const todayUtc = (): number => {
   const text = query.get("date");
-  if (text && /^\d{4}-\d{2}-\d{2}$/.test(text)) return Date.parse(`${text}T00:00:00Z`);
+  if (text && /^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const date = Date.parse(`${text}T00:00:00Z`);
+    if (Number.isFinite(date) && new Date(date).toISOString().startsWith(text)) return date;
+  }
   const now = new Date();
   return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 };
@@ -100,16 +104,20 @@ const choice = {
   craft: pickOf("craft", CRAFTS.map((craft) => craft.id), "falcon-heavy"),
   pull: query.get("pull") === "1" ? "1" : "ship",
   via: query.get("via") === "jupiter" ? "jupiter" : "direct",
-  when: Math.max(0, Math.min(3, Number(query.get("w") ?? 0) || 0)),
-  view: isView(askedView) ? askedView : "side",
+  planning: query.get("plan") === "1",
+  route: (query.get("via") ?? "").split(","),
+  planets: query.get("planets") === "demo" ? "demo" : query.get("planets") === "real" ? "real" : "",
+  when: Math.floor(Math.max(0, Math.min(3, Number(query.get("w") ?? 0) || 0))),
+  view: isView(askedView) ? askedView : query.get("plan") === "1" ? "map" : "side",
   look: query.get("look") === "line" ? "line" : PAGE_LOOK,
   size: query.get("size") === "true" ? "true" : "perceived",
   hold: query.get("hold") === "1",
   base: todayUtc(),
+  dated: query.has("date"),
 };
 if (choice.to === choice.from) choice.to = choice.from === "earth" ? "mars" : "earth";
 /** The trip opens playing, unless the address holds it (`play=0` or `speed=0`, which a reader's Pause writes) or the reader asked for less motion. */
-let held = query.get("play") === "0" || query.get("speed") === "0";
+let held = query.get("play") === "0" || query.get("speed") === "0" || (choice.planning && !query.has("play"));
 let speed: PlaySpeed = [0.5, 1, 2, 4].includes(Number(query.get("speed"))) ? (Number(query.get("speed")) as PlaySpeed) : 1;
 const speedButtons = byId<HTMLElement & { value: number }>("speeds");
 speedButtons.value = speed;
@@ -124,16 +132,27 @@ function writeAddress(): void {
   next.set("to", choice.to);
   next.set("craft", choice.craft);
   if (choice.pull === "1" && craftNow().drive === "continuous") next.set("pull", "1");
-  if (choice.via === "jupiter" && assistApplies(choice.from, choice.to, craftNow().drive)) next.set("via", "jupiter");
+  if (choice.planning) {
+    next.set("plan", "1");
+    if (choice.route.length) next.set("via", choice.route.join(","));
+    next.set("date", new Date(choice.base).toISOString().slice(0, 10));
+    if (!held) next.set("play", "1");
+  } else if (choice.via === "jupiter" && assistApplies(choice.from, choice.to, craftNow().drive)) next.set("via", "jupiter");
+  if (choice.planets) next.set("planets", choice.planets);
   if (choice.when > 0) next.set("w", String(choice.when));
-  if (query.get("date")) next.set("date", query.get("date") as string);
-  if (choice.view !== "side") next.set("view", choice.view);
+  if (!choice.planning && choice.dated) next.set("date", new Date(choice.base).toISOString().slice(0, 10));
+  if (choice.view !== "side" || choice.planning) next.set("view", choice.view);
   if (choice.look === "line") next.set("look", "line");
   if (choice.size === "true") next.set("size", "true");
   if (choice.hold) next.set("hold", "1");
   if (speed !== 1) next.set("speed", String(speed));
   if (held) next.set("play", "0");
-  const wide = new URLSearchParams(location.search).get("wide");
+  const current = new URLSearchParams(location.search);
+  for (const key of ["picker", "picker-at", "layout"]) {
+    const value = current.get(key);
+    if (value !== null) next.set(key, value);
+  }
+  const wide = current.get("wide");
   if (wide !== null) next.set("wide", wide);
   const text = `${location.pathname}?${next.toString()}`;
   history.replaceState(null, "", text);
@@ -144,9 +163,10 @@ interface Option {
   id: string;
   label: string;
   ms: number;
+  planned?: PlannedTrip;
 }
 let options: Option[] = [];
-let trip!: Trip;
+let trip!: PlannedTrip;
 let total = 1;
 let spanNear = { from: 1, dest: 1 };
 let spanFar = { from: 2, dest: 2 };
@@ -263,16 +283,38 @@ const craftName = (craft: Craft): string => ROCKETS[craft.rocket]?.name ?? craft
 const dateWords = (ms: number, time = false): string =>
   new Intl.DateTimeFormat(japanese() ? "ja" : "en-GB", { year: "numeric", month: "short", day: "numeric", ...(time ? { hour: "2-digit", minute: "2-digit", hour12: false } : {}), timeZone: "UTC" }).format(ms) + (time ? " UTC" : "");
 
+function flybys(): string[] {
+  if (choice.from !== "earth" || craftNow().drive !== "ballistic") return [];
+  const ids = SOURCE.stops.filter((stop) => stop.kind === "planet").map((stop) => stop.id);
+  const from = ids.indexOf("earth");
+  const to = ids.indexOf(choice.to);
+  if (to < 0) return [];
+  return to < from ? ids.slice(to + 1, from).reverse() : ids.slice(from + 1, to);
+}
+
 function whenOptions(): Option[] {
   const craft = craftNow();
   const base = choice.base;
-  if (choice.via === "jupiter" && assistApplies(choice.from, choice.to, craft.drive)) {
+  if (choice.planning && choice.from === "earth" && craft.drive === "ballistic" && choice.to !== "moon" && choice.to !== "beyond") {
+    const found: Option[] = [];
+    const first = choice.route[0];
+    for (const { dateMs } of windows(SOURCE, "earth", first ?? choice.to, base, first ? 18 : 4)) {
+      const route = first ? routeAt(SOURCE, choice.to, choice.route, dateMs) : "direct";
+      if (!route) continue;
+      const planned = planRoute(SOURCE, craft, choice.to, dateMs, route);
+      if (planned.departMs < base) continue;
+      found.push({ id: `w${found.length}`, label: dateWords(planned.departMs), ms: dateMs, planned });
+      if (found.length === 3) break;
+    }
+    return found;
+  }
+  if (!choice.planning && choice.via === "jupiter" && assistApplies(choice.from, choice.to, craft.drive)) {
     const swings = assistWindows(SOURCE, choice.to, base, 3);
     if (swings.length === 0) return [{ id: "w0", label: say("jNoSwing"), ms: base }];
     return swings.map((one, index) => ({ id: `w${index}`, label: dateWords(one.dateMs), ms: one.dateMs }));
   }
   // The Moon travels with the Earth, and the window search uses a heliocentric period. A lunar period would put the windows a month apart, so a departure from the Moon uses the Earth's windows.
-  if ((choice.from === "earth" || choice.from === "moon") && craft.drive === "ballistic" && choice.to !== "moon" && choice.to !== "earth") {
+  if ((choice.from === "earth" || choice.from === "moon") && craft.drive === "ballistic" && choice.to !== "moon" && choice.to !== "earth" && (!choice.planning || choice.to !== "beyond")) {
     return windows(SOURCE, "earth", choice.to, base, 3).map((one, index) => ({ id: `w${index}`, label: dateWords(one.dateMs), ms: one.dateMs }));
   }
   if (craft.drive === "continuous" && choice.to !== "moon") {
@@ -284,13 +326,21 @@ function whenOptions(): Option[] {
   return [0, 7, 14].map((days, index) => ({ id: `w${index}`, label: dateWords(base + days * DAY), ms: base + days * DAY }));
 }
 
-function plan(): void {
+function plan(reuseWindows = false): void {
   const flown = craftNow();
   if (!assistApplies(choice.from, choice.to, flown.drive)) choice.via = "direct";
-  options = whenOptions();
+  choice.route = choice.planning ? flybys().filter((id) => choice.route.includes(id)) : [];
+  if (!reuseWindows) options = whenOptions();
   if (choice.when >= options.length) choice.when = 0;
   const date = options[choice.when]?.ms ?? choice.base;
-  trip = planTrip(SOURCE, flown, choice.from, choice.to, date, flown.drive === "continuous" && choice.pull === "1" ? 1 : undefined, choice.via === "jupiter" ? "jupiter" : undefined);
+  const planned = options[choice.when]?.planned;
+  if (planned) trip = planned;
+  else if (choice.planning && !options.length && flown.drive === "ballistic") trip = planRoute(SOURCE, flown, choice.to, date, null);
+  else {
+    const pull = flown.drive === "continuous" && choice.pull === "1" ? 1 : undefined;
+    const via = !choice.planning && choice.via === "jupiter" ? "jupiter" : undefined;
+    trip = planTrip(SOURCE, flown, choice.from, choice.to, date, pull, via);
+  }
   total = Math.max(1, playSeconds(trip));
   if (trip.verdict.playable && trip.phases.length > 0) {
     const opened = stateAt(trip, SOURCE, 0);
@@ -311,13 +361,22 @@ function plan(): void {
 function drawPickers(): void {
   byId("from").replaceChildren(...SOURCE.stops.filter((stop) => stop.id !== choice.to).map((stop) => chip(stopName(stop.id), `from-${stop.id}`, stop.id === choice.from, () => change({ from: stop.id }))));
   byId("to").replaceChildren(...SOURCE.stops.filter((stop) => stop.id !== choice.from).map((stop) => chip(stopName(stop.id), `to-${stop.id}`, stop.id === choice.to, () => change({ to: stop.id }))));
-  byId("crafts").replaceChildren(...CRAFTS.map((craft) => chip(craftName(craft), `craft-${craft.id}`, craft.id === choice.craft, () => change({ craft: craft.id }))));
+  picker.sync(craftNow());
   const continuous = craftNow().drive === "continuous";
   byId("pull-field").hidden = !continuous;
   const swingChoice = assistApplies(choice.from, choice.to, craftNow().drive);
-  byId("via-field").hidden = !swingChoice;
+  const available = flybys();
+  byId("via-field").hidden = choice.planning ? available.length === 0 : !swingChoice;
+  byId("via-note").hidden = !choice.planning;
   byId("vias").replaceChildren(
-    ...(swingChoice
+    ...(choice.planning
+      ? [
+          chip(say("jViaDirect"), "via-direct", !choice.route.length, () => change({ route: [] })),
+          ...available.map((id) => chip(stopName(id), `via-${id}`, choice.route.includes(id), () => change({
+            route: choice.route.includes(id) ? choice.route.filter((one) => one !== id) : [...choice.route, id],
+          }))),
+        ]
+      : swingChoice
       ? [
           chip(say("jViaDirect"), "via-direct", choice.via !== "jupiter", () => change({ via: "direct" })),
           chip(say("jViaJupiter"), "via-jupiter", choice.via === "jupiter", () => change({ via: "jupiter" })),
@@ -333,6 +392,18 @@ function drawPickers(): void {
       : []),
   );
   pullLonger(continuous);
+  byId("planner").replaceChildren(chip(say("jPlan"), "plan-flight", choice.planning, () => change({
+    planning: !choice.planning,
+    route: !choice.planning && choice.via === "jupiter" ? ["jupiter"] : [],
+  })));
+  byId("departure-field").hidden = !choice.planning;
+  byId<HTMLInputElement>("departure").value = new Date(choice.base).toISOString().slice(0, 10);
+  byId("no-route").hidden = !choice.planning || options.length !== 0;
+  byId("planet-modes").replaceChildren(
+    chip(say("jReal"), "planets-real", choice.planets !== "demo", () => setPlanets("real")),
+    chip(say("jDemo"), "planets-demo", choice.planets === "demo", () => setPlanets("demo")),
+  );
+  byId("demo-note").hidden = choice.planets !== "demo";
   byId("when").replaceChildren(...options.map((option, index) => chip(option.label, `when-${index}`, index === choice.when, () => change({ when: index }))));
   byId("views").replaceChildren(...VIEWS.map((view) => chip(say(VIEW_WORD[view]), `view-${view}`, choice.view === view, () => setView(view))));
   const holdButton = byId("hold");
@@ -363,7 +434,24 @@ function pullLonger(continuous: boolean): void {
   else setText(node, say("jPullSame"));
 }
 
-function change(next: Partial<{ from: string; to: string; craft: string; when: number; pull: "ship" | "1"; via: "direct" | "jupiter" }>): void {
+function change(next: Partial<{ from: string; to: string; craft: string; when: number; pull: "ship" | "1"; via: "direct" | "jupiter"; planning: boolean; route: string[]; base: number }>): void {
+  if (next.planning !== undefined) {
+    choice.planning = next.planning;
+    choice.via = "direct";
+  }
+  if (next.route) {
+    choice.route = next.route;
+    choice.when = 0;
+  }
+  if (next.base !== undefined) {
+    choice.base = next.base;
+    choice.dated = true;
+    choice.when = 0;
+  }
+  if (choice.planning) {
+    held = true;
+    choice.view = "map";
+  }
   if (next.from !== undefined) {
     choice.from = next.from;
     choice.when = 0;
@@ -385,8 +473,16 @@ function change(next: Partial<{ from: string; to: string; craft: string; when: n
   stop();
   playhead = 0;
   hideSummary();
-  start();
+  start(next.when !== undefined);
   autoplay();
+}
+
+function setPlanets(mode: "real" | "demo"): void {
+  choice.planets = mode;
+  writeAddress();
+  drawPickers();
+  if (trip.verdict.playable) buildMap();
+  draw(true);
 }
 
 function setView(view: JourneyView): void {
@@ -449,6 +545,10 @@ function setSpeed(value: PlaySpeed): void {
 
 // ---- the stage ----
 const stage = byId("stage");
+const picker = mountShipPicker(stage, craftNow(), (choice) => {
+  const craft = CRAFTS.find((one) => one.rocket === choice.rocket && one.variant === choice.variant);
+  if (craft) change({ craft: craft.id });
+}, { inline: byId<HTMLElement>("crafts"), choices: CRAFTS });
 const picture = byId("jr-picture");
 // Ctrl or Command and the wheel zoom the drawing. The painted model has its own bar and zooms with the same wheel, about the same point; a move of the stage that keeps its zoom (the wheel, a drag) carries the model's
 // layer with the picture, and Fit puts it back.
@@ -660,7 +760,8 @@ function buildMap(): void {
   // In the Earth's frame the Moon's orbit is the whole map: the Earth's own reach is its path round the Sun, which would shrink the Moon to a dot. In the Sun's frame, keep the planets out to the far end of the route and no farther.
   const reach = (id: string): number => Math.max(...orbit(id).map(([x, y]) => Math.hypot(x, y)));
   const farthest = earthFrame ? reach("moon") : Math.max(reach(trip.from), reach(trip.to));
-  const shown = sunFrame ? ids.filter((id) => reach(id) <= farthest * 1.02) : ids;
+  const labelled = new Set([trip.from, trip.to, ...choice.route, ...(trip.ballistic?.swing ? ["jupiter"] : [])]);
+  const shown = sunFrame ? ids.filter((id) => reach(id) <= farthest * 1.02 && (choice.planets !== "demo" || id === trip.from || id === trip.to)) : ids;
   const scale = Math.min(W * 0.4, H * 0.34) / (farthest * 1.04);
   const bodies = new Map<string, SVGElement>();
   const defs = svgEl("defs");
@@ -672,7 +773,7 @@ function buildMap(): void {
   // the orbits
   for (const id of shown) {
     const pts = orbit(id).map(([x, y]) => point(x, y));
-    const lit = id === trip.from || id === trip.to || (trip.ballistic?.swing && id === "jupiter");
+    const lit = labelled.has(id);
     mapSvg.append(svgEl("path", { class: lit ? "orbit orbit-lit" : "orbit", d: `M${pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}Z` }));
   }
   const centre = point(0, 0);
@@ -688,7 +789,7 @@ function buildMap(): void {
     const b = trip.ballistic;
     for (let i = 0; i <= 360; i += 1) {
       const t = (b.transitS * i) / 360;
-      const p = b.swing ? swingPoint(b.mu, b.swing, t) : b.conic ? conicPoint(b.mu, b.conic, t) : transferPoint(b.mu, b.r1, b.r2, b.theta0, t);
+      const p = trip.route ? routePoint(trip.route, t) : b.swing ? swingPoint(b.mu, b.swing, t) : b.conic ? conicPoint(b.mu, b.conic, t) : transferPoint(b.mu, b.r1, b.r2, b.theta0, t);
       const [x, y] = point(p.r * Math.cos(p.theta), p.r * Math.sin(p.theta));
       pathPoints.push([x, y]);
     }
@@ -702,6 +803,26 @@ function buildMap(): void {
   const ahead = svgEl("path", { class: "path-ahead", d: `M${pathPoints.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}` });
   const doneLine = svgEl("path", { class: "path-done", d: "" });
   mapSvg.append(ahead, doneLine);
+  if (choice.planets === "demo") {
+    for (const { stop, at } of passingPlanets(SOURCE, trip)) {
+      const arc = trip.ballistic?.arc;
+      const index = arc ? arc.findIndex((km) => km >= at * trip.pathKm) : 1;
+      if (index < 1) continue;
+      const [x, y] = pathPoints[index - 1]!;
+      const [x1, y1] = pathPoints[index]!;
+      const f = arc ? (at * trip.pathKm - arc[index - 1]!) / (arc[index]! - arc[index - 1]!) : at * 2;
+      const dot = svgEl("circle", { cx: x + (x1 - x) * f, cy: y + (y1 - y) * f, r: 5, fill: stop.colour, "data-demo-planet": stop.id });
+      dot.append(svgEl("title", {}, stopName(stop.id)));
+      mapSvg.append(dot);
+    }
+  }
+  for (const encounter of trip.route?.encounters ?? []) {
+    const p = routePoint(trip.route!, encounter.seconds);
+    const [x, y] = point(p.x, p.y);
+    const text = `${stopName(encounter.id)} · ${changeWords(encounter.changeMs)} · ${say("jEst")}`;
+    mapSvg.append(svgEl("circle", { cx: x, cy: y, r: 8, fill: "none", stroke: "#ffb457", "stroke-width": 2 }));
+    mapSvg.append(svgEl("text", { x, y: y - 16, "text-anchor": "middle", class: "warm", "data-assist": encounter.id }, text));
+  }
   const swing = trip.ballistic?.swing;
   if (swing && trip.ballistic && pathPoints.length > 1) {
     const at = Math.round((pathPoints.length - 1) * (swing.leg1S / trip.ballistic.transitS));
@@ -716,7 +837,6 @@ function buildMap(): void {
   const ruleText = svgEl("text", { x: x0, y: H - 52, "text-anchor": "start" }, sunFrame ? `1 AU · ${kilometres(AU_KM)}` : kilometres(384_400));
   mapSvg.append(ruleText);
   // the places
-  const labelled = new Set([trip.from, trip.to, ...(trip.ballistic?.swing ? ["jupiter"] : [])]);
   for (const id of earthFrame ? ["moon"] : shown) {
     const stop = SOURCE.stops.find((one) => one.id === id);
     const group = svgEl("g", { class: "body" });
@@ -868,7 +988,18 @@ function cmbWords(speedMs: number): string {
   return say("jCmbAhead", { temp: sky.kelvin.toFixed(2) });
 }
 
+function changeWords(ms: number): string {
+  return `${ms < 0 ? "−" : "+"}${speedWords(Math.abs(ms))}`;
+}
+
 function buildPanel(): void {
+  const preview = byId("plan-preview");
+  preview.hidden = !choice.planning;
+  if (choice.planning) {
+    const time = `${say("jDuration")} ${duration(trip.frameS)} ${say("jEst")}`;
+    const fuel = `${say("jFuel")} ${fuelWords()}${trip.fuel.usedT === null ? "" : ` ${say("jEst")}`}`;
+    setText(preview, `${dateWords(trip.departMs, true)} · ${time} · ${fuel}`);
+  }
   const keys: [string, string][] = [
     ["date", "jDate"],
     ["since", trip.from === "moon" ? "jSinceDepart" : "jSince"],
@@ -886,13 +1017,13 @@ function buildPanel(): void {
   for (const [key, row] of rows("now", keys.map(([k, w]) => [k, say(w)]))) nowRows.set(key, row);
   if (trip.drive === "continuous") placeClocks(duration(trip.shipS) === duration(trip.frameS) ? `${say("jTwin")} ${say("jTwinSmall")}` : say("jTwin"));
   const tripRows: [string, string, string, boolean?][] = [
-    ["leaves", say("jDeparts"), dateWords(trip.departMs, true)],
-    ["arrives", say("jArrives"), dateWords(arrivalMs(), true)],
+    ["leaves", say("jDeparts"), dateWords(trip.departMs, true), choice.planning],
+    ["arrives", say("jArrives"), dateWords(arrivalMs(), true), choice.planning],
     ["straight", say("jStraight"), `${kilometres(trip.straightKm)} · ${astronomicalUnits(trip.straightKm)} · ${lightTime(trip.straightKm)}`],
-    ["path", say("jPath"), kilometres(trip.pathKm)],
-    ["time", say("jDuration"), trip.drive === "continuous" ? `${duration(trip.shipS)} / ${duration(trip.frameS)}` : duration(trip.frameS)],
-    ["dvout", say("jDvOut"), speedWords(trip.dv.departure)],
-    ["dvin", say("jDvIn"), speedWords(trip.dv.arrival)],
+    ["path", say("jPath"), kilometres(trip.pathKm), choice.planning],
+    ["time", say("jDuration"), trip.drive === "continuous" ? `${duration(trip.shipS)} / ${duration(trip.frameS)}` : duration(trip.frameS), choice.planning],
+    ["dvout", say("jDvOut"), speedWords(trip.dv.departure), choice.planning],
+    ["dvin", say("jDvIn"), speedWords(trip.dv.arrival), choice.planning && trip.dv.arrival > 0],
     ...(trip.assist
       ? ([[
           "swing",
@@ -904,13 +1035,25 @@ function buildPanel(): void {
     ...(trip.ballistic ? ([["burnout", say("jBurnOut"), duration(trip.ballistic.burnS), trip.estimated.includes("departure burn length")], ["burnin", say("jBurnIn2"), trip.ballistic.brakeS > 0 ? duration(trip.ballistic.brakeS) : "–", trip.estimated.includes("braking acceleration")]] as [string, string, string, boolean][]) : []),
     ["peakg", say("jPeakG"), gWords(trip.peakG), trip.estimated.includes("departure burn length") || trip.estimated.includes("braking acceleration")],
     ...(trip.escape ? ([[ "escsurf", say("jEscapeSurface"), speedWords(trip.escape.surfaceKmS * 1000) ], [ "escpark", say("jEscapePark"), speedWords(trip.escape.parkingKmS * 1000) ]] as [string, string, string][]) : []),
-    ["peak", say("jPeakSpeed"), `${speedWords(trip.peakSpeed)} · ${percentOfLight(trip.peakSpeed)}`],
+    ["peak", say(trip.route ? "jPeakSun" : "jPeakSpeed"), `${speedWords(trip.peakSpeed)} · ${percentOfLight(trip.peakSpeed)}`, !!trip.route],
     ["radiation", say("jRadiation"), say("jRadiationNone")],
     ["cmb", say("jCmb"), cmbWords(trip.peakSpeed)],
-    ["fuel", say("jFuel"), fuelWords()],
+    ["fuel", say("jFuel"), fuelWords(), choice.planning && trip.fuel.usedT !== null],
     ["ratio", say("jMassRatio"), ratioWords()],
     ["payload", say("jPayloadTo", { to: stopName(trip.to) }), payloadWords()],
   ];
+  for (const encounter of trip.route?.encounters ?? []) {
+    const label = say("jGain", { body: stopName(encounter.id) });
+    const date = trip.departMs + (trip.ballistic!.burnS + encounter.seconds) * 1000;
+    const value = `${changeWords(encounter.changeMs)} · ${dateWords(date)} · ${say("jClosest", { distance: kilometres(encounter.radiusKm) })}`;
+    tripRows.push([`gain-${encounter.id}`, label, value, true]);
+  }
+  const swing = trip.ballistic?.swing;
+  if (swing && trip.ballistic) {
+    const mu = trip.ballistic.mu;
+    const changeMs = (conicPoint(mu, swing.leg2, 0).v - swingPoint(mu, swing, swing.leg1S).v) * 1000;
+    tripRows.push(["gain-jupiter", say("jGain", { body: stopName("jupiter") }), changeWords(changeMs), true]);
+  }
   const list = byId("trip");
   list.replaceChildren(
     ...tripRows.map(([key, label, value, estimated]) => {
@@ -951,8 +1094,10 @@ function ratioWords(): string {
 
 function fuelWords(): string {
   const fuel = trip.fuel;
+  if (choice.planning && trip.drive === "ballistic" && fuel.usedT === null) return say(trip.verdict.level === "flyby" ? "jNoBrakeFuel" : "jUnknownFuel");
   if (fuel.usedT === null) return `${say("jNA")}: ${fuel.note}`;
   if (fuel.carriedT !== null) return `${tonnesWords(fuel.usedT)} / ${tonnesWords(fuel.carriedT)}`;
+  if (choice.planning) return `${tonnesWords(fuel.usedT)} · ${say("jBrakeOnly")}${japanese() ? "。" : ". "}${say("jUnknownFuel")}`;
   return `${tonnesWords(fuel.usedT)}${japanese() ? "、" : ", "}${say("jBrakeOnly")}`;
 }
 
@@ -987,7 +1132,7 @@ function drawVerdict(): void {
   const box = byId("verdict");
   box.dataset.level = trip.verdict.level;
   setText(byId("verdict-level"), say(`jLevel_${trip.verdict.level}`));
-  setText(byId("verdict-line"), trip.verdict.line);
+  setText(byId("verdict-line"), choice.planning && !options.length ? say("jNoRoute") : trip.verdict.line);
   byId("verdict-because").replaceChildren(
     ...trip.verdict.because
       .filter((line) => line !== trip.verdict.line)
@@ -1032,7 +1177,7 @@ function drawCredit(): void {
 const VOYAGER_KMS = 17.11;
 function showSummary(): void {
   const end = stateAt(trip, SOURCE, total);
-  setText(byId("summary-route"), `${stopName(trip.from)} → ${stopName(trip.to)} · ${craftName(craftNow())}`);
+  setText(byId("summary-route"), `${[trip.from, ...choice.route, trip.to].map(stopName).join(" → ")} · ${craftName(craftNow())}`);
   const facts: { key: string; label: string; value: string; wide?: boolean }[] = [
     { key: "leaves", label: say("jDeparts"), value: dateWords(trip.departMs, true) },
     { key: "arrives", label: say("jArrives"), value: dateWords(arrivalMs(), true) },
@@ -1042,7 +1187,7 @@ function showSummary(): void {
     { key: "ship", label: say("jShip"), value: duration(trip.shipS) },
     { key: "frame", label: say("jEarthT"), value: duration(trip.frameS) },
     ...(trip.drive === "continuous" ? [{ key: "clocks", label: say("jClocks"), value: duration(trip.shipS) === duration(trip.frameS) ? `${say("jTwin")} ${say("jTwinSmall")}` : say("jTwin"), wide: true }] : []),
-    { key: "peak", label: say("jTopSpeed"), value: `${speedWords(trip.peakSpeed)} · ${percentOfLight(trip.peakSpeed)}` },
+    { key: "peak", label: say(trip.route ? "jPeakSun" : "jTopSpeed"), value: `${speedWords(trip.peakSpeed)} · ${percentOfLight(trip.peakSpeed)}` },
     { key: "gamma", label: say("jGamma"), value: gammaWords(trip.peakGamma) },
     { key: "peakg", label: say("jPeakG"), value: gWords(trip.peakG) },
     { key: "dv", label: say("jDvAll"), value: speedWords(trip.dv.total) },
@@ -1082,12 +1227,47 @@ let lastDraw = 0;
 let visible = true;
 let lastPhase = "";
 
+let passes: ReturnType<typeof passingPlanets> = [];
+
+function buildPasses(): void {
+  passes = trip.verdict.playable ? passingPlanets(SOURCE, trip) : [];
+  const strip = byId("passes");
+  strip.hidden = true;
+  strip.replaceChildren(...passes.map(({ stop }) => {
+    const node = document.createElement("div");
+    node.hidden = true;
+    node.dataset.testid = `pass-${stop.id}`;
+    node.style.setProperty("--colour", stop.colour);
+    node.append(document.createElement("i"), document.createElement("span"));
+    return node;
+  }));
+}
+
+function drawPasses(state: State): void {
+  const strip = byId("passes");
+  let visible = false;
+  for (const [index, planet] of passes.entries()) {
+    const node = strip.children[index] as HTMLElement;
+    const pass = passAt(SOURCE, trip, state, planet, choice.planets === "demo");
+    node.hidden = !pass;
+    if (!pass) continue;
+    visible = true;
+    const radius = planet.stop.radiusKm;
+    const span = choice.size === "true" ? pass.span : perceivedSpan(pass.distanceKm, 1000 * radius, 5 * radius);
+    node.style.setProperty("--span", `${span * 100}%`);
+    const distance = choice.planets === "demo" ? say("jDemo") : `${kilometres(pass.distanceKm)} · ${say(pass.projected ? "jProjected" : "jEst")}`;
+    setText(node.lastElementChild!, `${stopName(planet.stop.id)} · ${distance}`);
+  }
+  strip.hidden = !visible;
+}
+
 function draw(force = false): void {
   if (!trip.verdict.playable || trip.phases.length === 0) {
     syncPainted("90deg", false, "ascent");
     return;
   }
   const state = stateAt(trip, SOURCE, playhead);
+  drawPasses(state);
   const id = state.phase.id;
   if (id !== lastPhase || force) {
     lastPhase = id;
@@ -1205,7 +1385,7 @@ function syncPlay(): void {
   setText(label, word);
   byId("play-icon").setAttribute("d", playing ? PAUSE_ICON : PLAY_ICON);
   button.toggleAttribute("disabled", !trip.verdict.playable);
-  button.title = trip.verdict.playable ? word : trip.verdict.line;
+  button.title = trip.verdict.playable ? word : choice.planning && !options.length ? say("jNoRoute") : trip.verdict.line;
 }
 
 function play(): void {
@@ -1243,8 +1423,9 @@ function autoplay(): void {
   play();
 }
 
-function start(): void {
-  plan();
+function start(reuseWindows = false): void {
+  plan(reuseWindows);
+  buildPasses();
   writeAddress();
   drawPickers();
   drawVerdict();
@@ -1253,11 +1434,12 @@ function start(): void {
   stage.dataset.look = choice.look;
   hideSummary();
   const ok = trip.verdict.playable && trip.phases.length > 0;
+  byId("plan-preview").hidden = !ok || !choice.planning;
   const blocked = byId("blocked");
   blocked.hidden = ok;
   if (!ok) {
     setText(byId("blocked-title"), say("jPhase_none"));
-    setText(byId("blocked-why"), trip.verdict.line);
+    setText(byId("blocked-why"), choice.planning && !options.length ? say("jNoRoute") : trip.verdict.line);
     byId("leave-earth").hidden = choice.from === "earth";
   }
   byId("controls").toggleAttribute("data-off", !ok);
@@ -1294,6 +1476,11 @@ function start(): void {
 }
 
 byId("play").addEventListener("click", () => (playing ? pause(true) : play()));
+byId<HTMLInputElement>("departure").addEventListener("change", (event) => {
+  const input = event.currentTarget as HTMLInputElement;
+  if (input.validity.valid) change({ base: input.valueAsNumber });
+  else input.value = new Date(choice.base).toISOString().slice(0, 10);
+});
 byId("summary-close").addEventListener("click", () => hideSummary());
 byId("summary-open").addEventListener("click", () => showSummary());
 byId("leave-earth").addEventListener("click", () => change({ from: "earth" }));
@@ -1360,7 +1547,9 @@ document.addEventListener("visibilitychange", () => {
 });
 document.addEventListener("kazoku-languagechange", () =>
   queueMicrotask(() => {
-    options = whenOptions();
+    if (options[0]?.planned) {
+      for (const option of options) option.label = dateWords(option.planned!.departMs);
+    } else options = whenOptions();
     drawPickers();
     drawVerdict();
     drawCredit();

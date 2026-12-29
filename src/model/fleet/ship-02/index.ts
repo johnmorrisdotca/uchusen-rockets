@@ -2,6 +2,8 @@
 import type { PartKind } from "../../../parts.ts";
 import { type Piece, shifted, turned } from "./adapter.ts";
 import { cargoInside, cargoPieces } from "./cargo.ts";
+import { furnishings } from "../crew.ts";
+import { controlRoom, crewRooms, originalLandings, sickRoom } from "./company.ts";
 import { attitudePieces, commandInside, commandPieces } from "./command.ts";
 import { dockInside, dockPieces } from "./dock.ts";
 import { DRIVE, HABITAT, LENGTH, STATION, TANK } from "./dims.ts";
@@ -96,13 +98,13 @@ export const SHIP_02_SLOTS: readonly Ship02Slot[] = [
   S("reactor-inside", "Reactors, inside", "deck", [0, STATION.reactor.y, 0], STATION.reactor.length, 200, reactorInside, true),
   S("tank-inside", "Propellant and tank works, inside", "deck", [0, STATION.tank.y, 0], STATION.tank.length, 240, tankInside, true),
   S("cargo-inside", "Cargo, inside the containers", "deck", [0, STATION.cargo.y, 0], STATION.cargo.length * STATION.cargo.count, 150, () => Array.from({ length: STATION.cargo.count }, (_, i) => shifted(cargoInside(), 0, i * STATION.cargo.length, 0)).flat(), true),
-  S("dock-hangar", "Hangar and craft in its cradle, inside", "deck", [0, STATION.dock.y, 0], STATION.dock.length, 140, () => dockInside("hangar"), true),
-  S("dock-works", "Manufacturing hall and stores, inside", "deck", [0, STATION.dock.y, 0], STATION.dock.length, 140, () => dockInside("works"), true),
+  S("dock-hangar", "Hangar and craft in its cradle, inside", "deck", [0, STATION.dock.y, 0], STATION.dock.length, 420, () => [...dockInside("hangar"), ...furnishings(originalLandings, [0, STATION.dock.y, 0], "hangar")], true),
+  S("dock-works", "Manufacturing hall and stores, inside", "deck", [0, STATION.dock.y, 0], STATION.dock.length, 140, () => [...dockInside("works"), ...furnishings([controlRoom], [0, STATION.dock.y, 0], "works")], true),
   ...[0, 1, 2].map((t) => S(`farm-terrace-${t + 1}`, `Farm terrace ${t + 1}, inside`, "deck", [0, STATION.farm.y, 0], STATION.farm.length, 130, () => farmInside(t), true)),
   ...deckSlots,
   S("command-bridge", "Bridge deck, inside", "deck", [0, STATION.command.y, 0], STATION.command.length, 90, () => commandInside("bridge"), true),
-  S("command-crew", "Command crew deck, inside", "deck", [0, STATION.command.y, 0], STATION.command.length, 90, () => commandInside("crew"), true),
-  S("command-medbay", "Sick bay, inside", "deck", [0, STATION.command.y, 0], STATION.command.length, 90, () => commandInside("med"), true),
+  S("command-crew", "Command crew deck, inside", "deck", [0, STATION.command.y, 0], STATION.command.length, 90, () => [...commandInside("crew"), ...furnishings(crewRooms, [0, STATION.command.y, 0], "crew")], true),
+  S("command-medbay", "Sick bay, inside", "deck", [0, STATION.command.y, 0], STATION.command.length, 90, () => [...commandInside("med"), ...furnishings([sickRoom], [0, STATION.command.y, 0], "med")], true),
 ];
 
 /** Parts that fit the same mounts as the standard ones: another pod for the dorsal and ventral mounts, another module for the wing tips. */

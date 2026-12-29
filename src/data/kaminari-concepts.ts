@@ -1,5 +1,9 @@
 // Three ships from the concept hulls. A is the public ISV Kaminari (the Quiver). B is ISV Emiake. C is ISV Romaryū. The first Kaminari hull is a rocket of its own.
 // Their status stays "fictional" in the data (the .glb exemption keys on it) and is shown nowhere; every figure names the write-up (docs/fleet/kaminari-concepts.md) as its source and none is a measurement of anything real.
+import { opens, sectionId } from "../model/fleet/kaminari-concepts/sections.ts";
+import { PEOPLE } from "../model/fleet/kaminari-concepts/specs.ts";
+import { conceptShips, companyOf } from "../model/fleet/company.ts";
+import { companyRows } from "./company.ts";
 import { BERTHS, CONCEPT_KEYS, CONCEPT_SLOTS, EMIAKE_DEPLOYED, ROCKET_OF, SPECS, type ConceptKey } from "../model/fleet/kaminari-concepts/index.ts";
 import { figuresOf } from "../model/fleet/kaminari-concepts/specs.ts";
 import { withFigures } from "../model/fleet/figures.ts";
@@ -25,7 +29,7 @@ const inspectorOf = (key: ConceptKey): Inspector => {
   return {
     sections: slots.map((slot) => ({ id: slot.slot, name: slot.name, job: slot.note, slot: slot.slot, at: [slot.at[0], slot.at[1] + slot.height / 2, slot.at[2]] as const, inside: false })),
     places: Object.fromEntries(slots.map((slot) => [slot.slot, slot.at])),
-    spec: withFigures(([
+    spec: [...withFigures(([
       ["Name", `${PUBLIC[key].name} · ${PUBLIC[key].plain}`],
       ["Name in Japanese", PUBLIC[key].ja],
       ["Designation", `${PUBLIC[key].designation} · IHT class (Interstellar Heavy Transport)`],
@@ -43,10 +47,10 @@ const inspectorOf = (key: ConceptKey): Inspector => {
       ["Acceleration", `${spec.accelG.toFixed(3)} g`],
       ["Delta-v, all propellant", `${spec.deltaVC.toFixed(2)} c`],
       ["Proxima, 4.37 ly", `${spec.proximaShipYears.toFixed(1)} y on board`],
-      ["Crew and passengers", "640 crew, 60,000 passengers"],
+      ["Crew and passengers", `${PEOPLE.crew} crew, ${n(PEOPLE.passengers)} passengers`],
       ["Crewed modules", spec.crewedModules],
       ["Status", "Planned: first flight 2520"],
-    ] satisfies [string, string][]).map(([name, value]) => ({ name, value })), figuresOf(spec)).map((row): [string, string] => [row.name, row.note ? `${row.value} (${row.note})` : row.value]),
+    ] satisfies [string, string][]).map(([name, value]) => ({ name, value })), figuresOf(spec)).map((row): [string, string] => [row.name, row.note ? `${row.value} (${row.note})` : row.value]), ...companyRows(companyOf(conceptShips[key]).spaces)],
     notes: {
       propulsion: [`${spec.thrusters.layout}.`, "Many small magnetic-nozzle thrusters, no scaled-up bell: each thruster is a ceramic plasma chamber, superconducting booster coils and six separate field-coil rings that shape the exhaust.", `Thrust is the same rule for all three concepts: each reactor cell gives 6 PW of heat, half of it reaches the exhaust, and the exhaust leaves at 0.4 c. ${spec.reactorCells} cells give ${n(spec.thrustN / 1e6)} MN.`],
       construction: [spec.idea, ...spec.ancestors.map((a) => `Descends from ${a}.`)],
@@ -88,14 +92,29 @@ const variantOf = (key: ConceptKey): Variant => {
         "full mass, tonnes": fig(Math.round(spec.fullT), "With the propellant, the cargo and the people."),
         "main thrust, MN": fig(Math.round(spec.thrustN / 1e6)),
         "width, m": fig(spec.beamOverall),
-        crew: fig(640),
+        crew: fig(PEOPLE.crew),
         passengers: fig(60000),
       },
     },
   };
 };
 
-/** One variant list for each ship. Emiake has a second variant with the folding arrays open. */
+const cutaway = (key: ConceptKey): Variant => {
+  const base = variantOf(key);
+  const id = sectionId(key);
+  return {
+    ...base,
+    id,
+    name: `${base.name}, cutaway / 断面図`,
+    partIds: Object.fromEntries(base.slots.map((slot) => [slot, `${base.rocket}-${opens(key, slot) ? id : base.id}-${slot}`])),
+    inspector: base.inspector && {
+      ...base.inspector,
+      sections: base.inspector.sections.map((s) => ({ ...s, inside: opens(key, s.slot) })),
+    },
+  };
+};
+
+/** Emiake with its folding arrays open. */
 const deployedSails = (): Variant => {
   const stowed = variantOf("b");
   const slots = CONCEPT_SLOTS.b;
@@ -148,9 +167,9 @@ const kitVariant = (id: string, label: string): Variant => {
 
 /** One variant list for each ship. Emiake has a second variant with the folding arrays open. Kaminari has the three chute forms and the three solar kits. */
 export const KAMINARI_VARIANTS: Readonly<Record<ConceptKey, readonly Variant[]>> = {
-  a: [variantOf("a"), chuteVariant("fleet-kaminari-ring", "ring array stowed", false), chuteVariant("fleet-kaminari-ring-open", "ring array open", true), chuteVariant("fleet-kaminari-umbrella", "umbrella array open", true), chuteVariant("fleet-kaminari-fan", "fan array open", true), kitVariant("fleet-kaminari-blanket", "blanket mast"), kitVariant("fleet-kaminari-rollout", "roll-out array"), kitVariant("fleet-kaminari-sail", "square sail")],
-  b: [variantOf("b"), deployedSails()],
-  c: [variantOf("c")],
+  a: [variantOf("a"), chuteVariant("fleet-kaminari-ring", "ring array stowed", false), chuteVariant("fleet-kaminari-ring-open", "ring array open", true), chuteVariant("fleet-kaminari-umbrella", "umbrella array open", true), chuteVariant("fleet-kaminari-fan", "fan array open", true), kitVariant("fleet-kaminari-blanket", "blanket mast"), kitVariant("fleet-kaminari-rollout", "roll-out array"), kitVariant("fleet-kaminari-sail", "square sail"), cutaway("a")],
+  b: [variantOf("b"), deployedSails(), cutaway("b")],
+  c: [variantOf("c"), cutaway("c")],
 };
 
 /**

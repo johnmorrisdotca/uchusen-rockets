@@ -44,7 +44,7 @@ test("the three ships are three rockets, each a fit that goes together, named as
     }
     for (const slot of rocket.variants[0].slots) assert.ok(partEntry(`${ROCKET_OF[key]}-${SPECS[key].id}-${slot}`), `${key} ${slot}`);
   }
-  assert.equal(ROCKETS["fleet-emiake"].variants.map((v) => v.id).join(","), `fleet-emiake,${EMIAKE_DEPLOYED}`);
+  assert.equal(ROCKETS["fleet-emiake"].variants.map((v) => v.id).join(","), `fleet-emiake,${EMIAKE_DEPLOYED},fleet-emiake-cutaway`);
   // the first hull is kept, and is not the public ship
   assert.deepEqual(ROCKETS["fleet-02"].variants.map((v) => v.id), ["fleet-02", "fleet-02-survey", "fleet-02-tanker", "fleet-02-arrays", "fleet-02-rescue", "fleet-02-outriggers"]);
   assert.ok(PART_ENTRIES.some((entry) => entry.record.id === "fleet-02-fleet-02-spine"));

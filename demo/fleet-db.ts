@@ -62,16 +62,8 @@ const chosen = () => {
 
 const draw = (): void => {
   const { ship, rocket, variant, show, slots, modules, moduleId, cut, cutId } = chosen();
-  const shipsRow = byId("db-ships");
   const sectionsRow = byId("db-sections");
   const modulesRow = byId("db-modules");
-  shipsRow.replaceChildren(...ships().map((one) => chip(one.name, `db-ship-${one.id}`, one.id === ship, () => {
-    address.set("ship", one.id);
-    address.set("show", "together");
-    address.set("module", "");
-    address.set("cut", "");
-    draw();
-  })));
   sectionsRow.replaceChildren(...slots.map((slot) => chip(slotLabel(slot), `db-show-${slot}`, slot === show, () => {
     address.set("ship", ship);
     address.set("show", slot);
@@ -167,6 +159,9 @@ if (fleetStage) {
     address.set("module", "");
     address.set("cut", "");
     draw();
+  }, {
+    inline: byId("db-ships"),
+    choices: ships().map((one) => ({ rocket: one.id, variant: one.defaultVariant })),
   });
 }
 

@@ -13,8 +13,8 @@ import { WORDS } from "./words.ts";
 
 setReplayAssets(new URL("assets/", document.baseURI).href);
 
-/** How much of the end a landing button shows, seconds. */
-const LANDING = 120;
+/** How much of the end to show for a lost craft or one that stays in orbit, seconds. */
+const LAST = 120;
 
 /** The clocks of the launch sites: Starbase, and Cape Canaveral. */
 const ZONES: Readonly<Record<string, string>> = { starship: "America/Chicago", "falcon-9": "America/New_York", "falcon-heavy": "America/New_York" };
@@ -38,7 +38,7 @@ choices.coast.options = ["fast", "flown"].map((value) => ({ value, ...both(`rpCo
 choices.turn.options = ["circle", "look"].map((value) => ({ value, ...both(`rpTurn_${value}`) }));
 choices.turn.value = address.get("turn") === "look" ? "look" : "circle";
 
-/** What was asked for before the flight had come: a time, or the last two minutes. */
+/** What was asked for before the flight had come: a time, or the way home. */
 let ask: number | "landing" | null = Number.isFinite(Number.parseFloat(address.get("t") ?? "")) ? Number.parseFloat(address.get("t")!) : "landing";
 
 /** The words that the language script does not fill: the flight's own. */
@@ -51,6 +51,15 @@ function speak(): void {
   }
   bar.lang = language;
   const one = entry();
+  const route = find<HTMLAnchorElement>("route");
+  const orbit = one.id === "starship-flight-16";
+  const separation = one.rocket === "falcon-9";
+  route.hidden = !orbit && !separation;
+  if (!route.hidden) {
+    route.href = orbit ? "land.html?landing=starship&start=orbit" : "mission.html?start=separation";
+    route.dataset.say = orbit ? "ldFromOrbit" : "ldFromSeparation";
+    route.textContent = word(language, route.dataset.say);
+  }
   const crafts = (["stack", "booster", "ship"] as const).filter((craft) => one.ends[craft]);
   const heavy = one.rocket === "falcon-heavy";
   const name = (craft: "stack" | "booster" | "ship"): string => (one.rocket === "starship" || craft === "stack" ? craft : craft === "booster" ? "stage" : "second");
@@ -148,12 +157,29 @@ function mark(): void {
   for (const button of events.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.event === last));
 }
 
-const start = (from: number | "landing"): void => replay.seek(from === "landing" ? replay.end - LANDING : from);
+function start(from: number | "landing"): void {
+  if (from !== "landing") {
+    replay.seek(from);
+    return;
+  }
+  const craft = replay.crafts.find(({ id }) => id === replay.follow);
+  if (!craft || craft.ending === "lost" || craft.ending === "orbit") {
+    replay.seek(replay.end - LAST);
+    return;
+  }
+  // Start before the burn that takes the ship out of orbit, including the whole burn.
+  const own = replay.events.filter(({ craft: id }) => id === craft.id);
+  const entry = own.find(({ id }) => id === "entry");
+  const deorbit = own.find(({ id }) => id === "deorbit");
+  const before = entry && own.findLast(({ t }) => t < entry.t);
+  replay.seek((deorbit?.t ?? before?.t ?? craft.parted) - 2);
+}
 
 function pick(id: string): void {
   if (id === replay.flight) return;
-  ask = "landing";
   for (const name of ["follow", "second"]) replay.removeAttribute(name);
+  // Clearing the old craft can send a ready event for the old flight.
+  ask = "landing";
   replay.setAttribute("flight", id);
   chose();
   address.setMany({ flight: id, follow: null, second: null, t: null });
@@ -228,9 +254,12 @@ let aboard = "";
 replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => {
   const state = event.detail;
   if (!state.ready) return;
+  const crafts = replay.crafts;
+  const landingFollow = entry().rocket === "falcon-9" ? "booster" : crafts[0]?.id;
   if (ask !== null) {
     const [from, moving] = [ask, address.get("play") !== "0" && !reduced.matches];
     ask = null;
+    if (from === "landing" && landingFollow && state.follow !== landingFollow && !replay.hasAttribute("follow")) replay.setAttribute("follow", landingFollow);
     start(from);
     if (moving) replay.play();
     return;
@@ -256,7 +285,7 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
   choices.hull.hidden = find("hull-key").hidden = !state.hullCamera;
   if (state.hullCamera) choices.hull.value = state.hullCamera;
   choices.coast.value = state.hurry ? "fast" : "flown";
-  address.setMany({ flight: state.flight, follow: state.follow === replay.crafts[0]?.id || !replay.crafts.length ? null : state.follow, second: replay.crafts.length > 2 ? replay.getAttribute("second") : null, camera: state.hullCamera ? `board:${state.hullCamera}` : state.camera, "second-camera": state.secondHullCamera ? `board:${state.secondHullCamera}` : (replay.getAttribute("second-camera") ?? state.secondCamera), inset: state.inset ? null : "off", "inset-size": state.insetSize, "inset-side": state.insetSide, speed: state.speed, coast: state.hurry ? "fast" : "flown", play: state.playing || state.ended ? null : "0", t: state.playing || state.ended ? null : Math.round(state.t) });
+  address.setMany({ flight: state.flight, follow: state.follow === landingFollow || !crafts.length ? null : state.follow, second: crafts.length > 2 ? replay.getAttribute("second") : null, camera: state.hullCamera ? `board:${state.hullCamera}` : state.camera, "second-camera": state.secondHullCamera ? `board:${state.secondHullCamera}` : (replay.getAttribute("second-camera") ?? state.secondCamera), inset: state.inset ? null : "off", "inset-size": state.insetSize, "inset-side": state.insetSide, speed: state.speed, coast: state.hurry ? "fast" : "flown", play: state.playing || state.ended ? null : "0", t: state.playing || state.ended ? null : Math.round(state.t) });
 }) as EventListener);
 
 for (const [name, value] of [["flight", address.get("flight")], ["follow", address.get("follow")], ["second", address.get("second")], ["camera", address.get("camera")], ["second-camera", address.get("second-camera")], ["inset", address.get("inset")], ["inset-size", address.get("inset-size")], ["inset-side", address.get("inset-side")], ["speed", address.get("speed")], ["coast", address.get("coast")]] as const) if (value) replay.setAttribute(name, value);

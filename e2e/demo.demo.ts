@@ -1679,8 +1679,10 @@ test("the code builder is one screen of choices, and writes the code for exactly
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
   const code = page.locator('#embed-panel [part="code"]');
   await expect(code).toContainText('rocket="starship"');
-  await page.locator('[data-testid="rocket-falcon-9"]').click();
-  await page.locator('[data-testid="variant-block-5"]').click();
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-falcon-9").click();
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-variant-block-5").click();
   await page.locator('[data-testid="look-thick"]').click();
   await page.locator('[data-testid="show-apart"]').click();
   await expect(code).toContainText('rocket="falcon-9"');
@@ -1695,9 +1697,10 @@ test("the code builder is one screen of choices, and writes the code for exactly
   await page.locator('[data-testid="look-painted"]').click();
   await expect(page.locator('#embed-panel [part="credits"]')).toBeVisible();
   // a maker's rockets are a row of their own, and nothing scrolls sideways
-  await page.locator('[data-testid="maker-nasa"]').click();
-  await expect(page.locator('[data-testid="rocket-saturn-v"]')).toBeVisible();
-  await expect(page.locator('[data-testid="rocket-falcon-9"]')).toHaveCount(0);
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-family-nasa").click();
+  await expect(page.getByTestId("pick-saturn-v")).toBeVisible();
+  await expect(page.getByTestId("pick-falcon-9")).toHaveCount(0);
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(sideways).toBeLessThanOrEqual(0);
   expect(problems).toEqual([]);

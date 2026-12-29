@@ -106,6 +106,12 @@ Every voyage the ring that turns slowest is given a name by the children; the ga
 - **The survey pod's lander bay** drops away at its collar to descend to a planet with its craft; the bay is shown empty, with its cradle and rails.
 - **The industrial wheel** can stay behind as a station at a destination.
 
+## Ship's company
+
+The 1,200 crew work from the bridge on the navigation deck. The aft habitat drum holds reactor and drive control, the workshop, stores, air and water recycling, a storm shelter and crew cabins. The forward drum holds the sick bay, quarantine room, resident quarters, galley and mess, gym and recreation room. The aft farm drum has a garden.
+
+Open the section view to see the drums and the airlock and suit room at each of the four hub ports, three crown ports and the Starship berth. The school and canal plaza are in the living ring. The specification moves both with the ring when the order changes.
+
 ## Docking plan
 
 Every port is on the still keel, never on a turning ring, and outside the hull as at a space station. Hanabusa is a habitat, so visiting ships can park for the whole journey and their crews live aboard; she is not a carrier, so a full Starship stack is not berthed, but one Starship upper stage (52 m by 9 m) is. Every port and berth is recorded as typed data (`PORTS` in `src/model/fleet/ship-01/docking.ts`: name, collar class, position, direction, mount, the craft that may use it, long stay or not, services, walkway, and the size of the biggest craft it takes) for the shared docking feature to read.

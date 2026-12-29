@@ -1,6 +1,6 @@
 // A swing past Jupiter on the way out. The first leg is the Hohmann the page already flies. At Jupiter the craft turns, unpowered, and the second leg is the ellipse that turn leaves it on. The turn is the one that comes closest to the destination. Nothing here changes a departure from the Moon.
 import type { BodySource } from "./bodies.ts";
-import { DAY_S, GM_KM3_S2 } from "./constants.ts";
+import { DAY_S, GM_KM3_S2, YEAR_S } from "./constants.ts";
 import type { Conic } from "./lunar.ts";
 import { conicPoint } from "./lunar.ts";
 import { circularSpeed, hohmann, wrapPi } from "./physics.ts";
@@ -199,4 +199,160 @@ export function assistWindows(source: BodySource, to: string, afterMs: number, c
     if (found.length >= count) break;
   }
   return found;
+}
+
+export interface Encounter {
+  id: string;
+  seconds: number;
+  changeMs: number;
+  radiusKm: number;
+  excessKmS: number;
+}
+
+export interface Route {
+  legs: { orbit: Conic; endS: number }[];
+  encounters: Encounter[];
+  departure: number;
+  arrival: number;
+}
+
+const sun = GM_KM3_S2.sun!;
+
+/** Peak coast speed relative to the Sun, m/s. A turn can change speed at either end of a leg. */
+export function routePeakSpeed(route: Route): number {
+  let start = 0;
+  let peak = 0;
+  for (const { orbit, endS } of route.legs) {
+    const duration = endS - start;
+    peak = Math.max(peak, conicPoint(sun, orbit, 0).v, conicPoint(sun, orbit, duration).v);
+    // The speed is greatest at perihelion, where the mean anomaly is a multiple of 2π.
+    const m = meanOf(orbit.nu0, orbit.e);
+    const toPeri = (m <= 0 ? -m : TAU - m) / Math.sqrt(sun / orbit.a ** 3);
+    if (toPeri <= duration) peak = Math.max(peak, conicPoint(sun, orbit, toPeri).v);
+    start = endS;
+  }
+  return peak * 1000;
+}
+
+export function routePoint(route: Route, seconds: number) {
+  let start = 0;
+  for (const leg of route.legs) {
+    if (seconds <= leg.endS) return conicPoint(sun, leg.orbit, Math.max(0, seconds - start));
+    start = leg.endS;
+  }
+  const last = route.legs.at(-1)!;
+  return conicPoint(sun, last.orbit, last.endS - (route.legs.at(-2)?.endS ?? 0));
+}
+
+// The turn conserves speed in the planet's frame. Its motion matters even at the same radius.
+function motion(source: BodySource, id: string, ms: number, angle: number) {
+  const before = positionKm(source, id, ms - 60_000, "sun");
+  const after = positionKm(source, id, ms + 60_000, "sun");
+  const x = (after[0] - before[0]) / 120;
+  const y = (after[1] - before[1]) / 120;
+  return { radial: x * Math.cos(angle) + y * Math.sin(angle), tangent: y * Math.cos(angle) - x * Math.sin(angle) };
+}
+
+function relative(source: BodySource, id: string, ms: number, orbit: Conic, seconds: number) {
+  const p = conicPoint(sun, orbit, seconds);
+  const planet = motion(source, id, ms, p.theta);
+  const h = Math.sqrt(sun * orbit.a * (1 - orbit.e ** 2));
+  const radial = (sun / h) * orbit.e * Math.sin(p.theta - orbit.periLon) - planet.radial;
+  const tangent = h / p.r - planet.tangent;
+  return { p, planet, radial, tangent, excess: Math.hypot(radial, tangent) };
+}
+
+// On the first outward or inward crossing, solve for the moving target's radius.
+function crossing(source: BodySource, id: string, ms: number, orbit: Conic, outward: boolean) {
+  const n = Math.sqrt(sun / orbit.a ** 3);
+  const m0 = meanOf(orbit.nu0, orbit.e);
+  const end = (outward ? Math.PI : 0) - m0;
+  const limit = (end > 0 ? end : end + TAU) / n;
+  let seconds = Math.min(limit, hohmann(sun, conicPoint(sun, orbit, 0).r, flat(positionKm(source, id, ms, "sun"))).seconds);
+  for (let i = 0; i < 16; i += 1) {
+    const dest = positionKm(source, id, ms + seconds * 1000, "sun");
+    const cosE = (1 - flat(dest) / orbit.a) / orbit.e;
+    if (Math.abs(cosE) > 1) return null;
+    const E = (outward ? 1 : -1) * Math.acos(cosE);
+    const dm = E - orbit.e * Math.sin(E) - m0;
+    const next = (dm > 0 ? dm : dm + TAU) / n;
+    if (next > limit + 1 || next > 40 * YEAR_S) return null;
+    if (Math.abs(next - seconds) < 1) {
+      const p = conicPoint(sun, orbit, next);
+      return { orbit, seconds: next, miss: wrapPi(p.theta - lon(dest)) };
+    }
+    seconds = next;
+  }
+  return null;
+}
+
+// Try both sides of the planet. Refine a crossing in longitude, rejecting a wrap at ±π.
+function turn(source: BodySource, id: string, to: string, ms: number, incoming: Conic, seconds: number) {
+  const stop = source.stops.find((s) => s.id === id);
+  const gm = stop?.muKm3s2 ?? GM_KM3_S2[id];
+  if (!stop || !gm || !stop.radiusKm) return null;
+  const { p, planet, radial, tangent, excess } = relative(source, id, ms, incoming, seconds);
+  if (!(excess > 0)) return null;
+  const max = 2 * Math.asin(1 / (1 + (RADII * stop.radiusKm * excess ** 2) / gm));
+  const outward = flat(positionKm(source, to, ms, "sun")) > p.r;
+  const tryAngle = (angle: number) => {
+    const vr = planet.radial + radial * Math.cos(angle) - tangent * Math.sin(angle);
+    const vt = planet.tangent + tangent * Math.cos(angle) + radial * Math.sin(angle);
+    const orbit = conicFrom(sun, p.r, p.theta, vt, vr);
+    if (!orbit) return null;
+    const hit = crossing(source, to, ms, orbit, outward);
+    if (!hit) return null;
+    const radiusKm = (gm / excess ** 2) * (1 / Math.sin(Math.abs(angle) / 2) - 1);
+    return { ...hit, angle, radiusKm, excessKmS: excess, changeMs: (Math.hypot(vr, vt) - p.v) * 1000 };
+  };
+  let previous: ReturnType<typeof tryAngle> = null;
+  for (let i = -48; i <= 48; i += 1) {
+    const current = i === 0 ? null : tryAngle((max * i) / 48);
+    if (current && Math.abs(current.miss) < 1e-6) return current;
+    if (current && previous && previous.miss * current.miss < 0 && Math.abs(previous.miss - current.miss) < Math.PI) {
+      let lo = previous;
+      let hi = current;
+      for (let k = 0; k < 24; k += 1) {
+        const mid = tryAngle((lo.angle + hi.angle) / 2);
+        if (!mid) break;
+        if (Math.abs(mid.miss) < 1e-6) return mid;
+        if (mid.miss * lo.miss > 0) lo = mid;
+        else hi = mid;
+      }
+    }
+    previous = current;
+  }
+  return null;
+}
+
+/** A chain of unpowered turns, starting at an Earth departure window. */
+export function routeAt(source: BodySource, to: string, via: string[], dateMs: number): Route | null {
+  const first = via[0];
+  if (!first) return null;
+  const earth = positionKm(source, "earth", dateMs, "sun");
+  const r = flat(earth);
+  let next = positionKm(source, first, dateMs, "sun");
+  let seconds = hohmann(sun, r, flat(next)).seconds;
+  for (let i = 0; i < 8; i += 1) {
+    next = positionKm(source, first, dateMs + seconds * 1000, "sun");
+    seconds = hohmann(sun, r, flat(next)).seconds;
+  }
+  if (Math.abs(wrapPi(lon(next) - lon(earth) - Math.PI)) > 0.001) return null;
+  let orbit = hohmannConic(r, flat(next), lon(earth));
+  if (flat(next) < r) orbit.periLon -= Math.PI;
+  const departure = relative(source, "earth", dateMs, orbit, 0).excess;
+  const legs = [{ orbit, endS: seconds }];
+  const encounters: Encounter[] = [];
+  let elapsed = seconds;
+  for (const [i, id] of via.entries()) {
+    const leg = turn(source, id, via[i + 1] ?? to, dateMs + elapsed * 1000, orbit, seconds);
+    if (!leg) return null;
+    encounters.push({ id, seconds: elapsed, changeMs: leg.changeMs, radiusKm: leg.radiusKm, excessKmS: leg.excessKmS });
+    orbit = leg.orbit;
+    seconds = leg.seconds;
+    elapsed += seconds;
+    legs.push({ orbit, endS: elapsed });
+  }
+  const arrival = relative(source, to, dateMs + elapsed * 1000, orbit, seconds).excess;
+  return { legs, encounters, departure, arrival };
 }

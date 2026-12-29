@@ -4,7 +4,7 @@ import { ROOMS } from "../detail.ts";
 import { gAt, rpmFor } from "../ship-01/spin.ts";
 import { PORTS } from "./docking.ts";
 import { STATION } from "./station.ts";
-import { TOWER, TOWER_H } from "./quarters.ts";
+import { PLANS, TOWER, TOWER_H } from "./quarters.ts";
 import { withFigures } from "../figures.ts";
 import { type Configuration, CONFIGURATION_NAMES, figures } from "./performance.ts";
 
@@ -32,7 +32,7 @@ export const SECTIONS = STATION.kinds.flatMap((kind, k) =>
     id: `${kind}/deck-${f + 1}`,
     module: `s-quarter-${kind}`,
     name: `${kind[0].toUpperCase()}${kind.slice(1)} quarter, deck ${f + 1}`,
-    does: `Rooms for the people of the quarter: ${["cabin", "mess", "gym", "medical", "lounge", "school", "garden", "recreation", "shelter"].map((r) => ROOMS[r as keyof typeof ROOMS].name.toLowerCase()).slice(0, 3).join(", ")} and more, furnished in the kit's rooms.`,
+    does: PLANS[kind][f].map((k) => ROOMS[k].name).join(", "),
     at: [(STATION.base - TOWER_H * (f + 0.5) / TOWER.floors) * Math.sin((Math.PI / 2) * k), 0, (STATION.base - TOWER_H * (f + 0.5) / TOWER.floors) * Math.cos((Math.PI / 2) * k)] as const,
     y: STATION.y,
   })),

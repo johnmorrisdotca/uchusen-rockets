@@ -19,7 +19,7 @@ function isFly(value: string | null): value is FlyId {
   return value !== null && value in BODIES && value !== "moon";
 }
 
-const HAND = new Set(["drag", "pinch", "wheel", "key", "pan"]);
+const HAND = new Set(["drag", "pinch", "wheel", "key", "keyboard", "pan", "zoom"]);
 const MOON_M = 384_400_000;
 const AU = 149_597_870_700;
 const ZOOM_MIN = 1e-12;
@@ -53,16 +53,21 @@ export function mountCamera(opts: {
   say(key: string, values?: Record<string, string | number>): string;
   names(): string[];
   editing(): number;
-}): void {
+  phone(): boolean;
+  show(index: number): void;
+  picture(index: number): HTMLElement;
+  earth(): void;
+}): () => void {
   const { hero, bar, address, say } = opts;
   const stage = hero.parentElement ?? hero;
   let mode: Mode = readMode(address.get("camera"));
   let follow = readFollow(address.get("camera"), opts.editing());
   let held: Mode | null = null;
+  let following = mode === "follow" || mode === "planet" && address.get("follow") !== null;
+  if (mode === "planet" && following) follow = Number(address.get("follow"));
   let edges: "open" | "wrap" = address.get("edges") === "wrap" ? "wrap" : "open";
+  let deep = false;
   let turn: "craft" | "camera" = address.get("turn") === "craft" ? "craft" : "camera";
-  let moving = false;
-  let applying = false;
   let when = Date.now();
   let playing = false;
   let paths = true;
@@ -84,39 +89,61 @@ export function mountCamera(opts: {
     });
   }
 
-  function pageBox(index: number): Box | undefined {
-    return readBoxes().find((box) => box.craft === index - 1);
+  const buttons = new Map<number, HTMLButtonElement>();
+
+  function edgeButton(index: number, name: string): HTMLButtonElement {
+    const old = buttons.get(index);
+    if (old?.lastElementChild?.textContent === name) return old;
+    old?.remove();
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "cw-edge";
+    button.dataset.testid = `edge-${index}`;
+    const arrow = document.createElement("span");
+    arrow.textContent = "→";
+    const title = document.createElement("span");
+    title.textContent = name;
+    button.append(arrow, opts.picture(index), title);
+    button.addEventListener("click", () => {
+      follow = index;
+      following = true;
+      choose("follow");
+    });
+    buttons.set(index, button);
+    return button;
   }
 
   function selectedIndexes(): number[] {
     const raw = stage.dataset.selected ?? "";
-    const indexes = raw.split(",").map((part) => Number(part)).filter((n) => Number.isInteger(n) && n >= 0);
+    const count = opts.names().length;
+    const indexes = raw.split(",").filter(Boolean).map((part) => Number(part)).filter((n) => Number.isInteger(n) && n >= 0 && n < count);
     return indexes;
   }
 
   function applyEdges(): void {
-    const wrapOk = mode === "free";
+    deep = bar.state.zoom < 0.2;
+    const wrapOk = mode === "free" && !deep;
     if (!wrapOk && edges === "wrap") edges = "open";
     hero.setAttribute("edges", edges);
+    if (edges === "wrap") arrows.querySelectorAll(".cw-edge").forEach((node) => { node.remove(); });
     address.set("edges", edges === "wrap" ? "wrap" : null);
     note.hidden = wrapOk;
-    note.textContent = wrapOk ? "" : say("cmpWrapNote");
+    note.textContent = wrapOk ? "" : say(deep ? "cmpDeepNote" : "cmpWrapNote");
     byId("cw-edges").querySelectorAll("button").forEach((button) => {
       const which = (button as HTMLButtonElement).dataset.testid === "edges-wrap" ? "wrap" : "open";
       button.setAttribute("aria-pressed", String(which === edges));
-      if (which === "wrap") (button as HTMLButtonElement).disabled = !wrapOk;
+      if (which === "wrap") {
+        button.toggleAttribute("data-unavailable", !wrapOk);
+        (button as HTMLButtonElement).disabled = deep;
+      }
     });
   }
 
   function applyTurn(): void {
     address.set("turn", turn === "craft" ? "craft" : null);
     stage.dataset.turn = turn;
-    const yaw = turn === "camera" ? bar.state.yaw : 0;
-    for (const id of ["earth-back", "sky-back"]) {
-      const node = document.getElementById(id);
-      if (!node) continue;
-      node.style.translate = turn === "camera" ? `${yaw * 4}px 0` : "";
-    }
+    hero.dataset.turn = turn;
+    hero.dispatchEvent(new Event("compare-change"));
     byId("cw-turn").querySelectorAll("button").forEach((button) => {
       const which = (button as HTMLButtonElement).dataset.testid === "turn-craft" ? "craft" : "camera";
       button.setAttribute("aria-pressed", String(which === turn));
@@ -132,109 +159,78 @@ export function mountCamera(opts: {
       ["planet", "cmpCamPlanet", "cam-planet"],
     ];
     byId("cw-camera").replaceChildren(...modes.map(([id, key, testid]) => chip(say(key), testid, mode === id, () => choose(id))));
-    const waiting = mode === "selected" && selectedIndexes().length === 0;
+    if (following && opts.phone() && mode !== "free") opts.show(follow);
+    const selected = selectedIndexes();
+    const picks = opts.phone() ? (selected.includes(opts.editing()) ? [0] : []) : selected;
+    const waiting = mode === "selected" && picks.length === 0;
     stage.dataset.cameraHook = waiting ? "waiting" : "ready";
     back.hidden = held === null;
     back.textContent = held ? say("cmpCamBack", { mode: say(labelKey(held)) }) : "";
     const camera = mode === "follow" ? `follow:${follow}` : mode === "free" ? null : mode;
     address.set("camera", camera);
+    address.set("follow", mode === "planet" && following ? String(follow) : null);
+    hero.dataset.camera = mode;
+    hero.dataset.follow = following ? String(opts.phone() ? 0 : follow) : "";
+    hero.dataset.picks = picks.join(",");
+    if (mode === "planet") opts.earth();
     applyEdges();
     applyTurn();
   }
 
   function choose(next: Mode): void {
-    if (next !== "free") held = null;
-    if (next === "follow") follow = opts.editing();
+    delete hero.dataset.hand;
+    if (next === "follow" && !following && held !== "follow") follow = opts.editing();
+    if (next === "follow") following = true;
+    if (next === "all" || next === "selected" || next === "free") following = false;
+    if (next !== "free" && flown) {
+      flown = null;
+      delete hero.dataset.at;
+      address.set("at", null);
+      hero.setPivot(null);
+      paintMarks();
+    }
     if (edges === "wrap" && next !== "free") edges = "open";
+    held = null;
     mode = next;
     paintModes();
-    settle();
   }
 
   function dropToFree(): void {
     if (mode === "free") return;
+    hero.dataset.hand = "true";
     held = mode;
     mode = "free";
     paintModes();
   }
 
-  function settle(): void {
-    const goal = goalOf();
-    if (!goal) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const from = { ...bar.state };
-    const started = performance.now();
-    moving = true;
-    const step = (now: number) => {
-      const t = reduced ? 1 : Math.min(1, (now - started) / 600);
-      const ease = t * t * (3 - 2 * t);
-      bar.set({
-        zoom: from.zoom + (goal.zoom - from.zoom) * ease,
-        panX: from.panX + (goal.panX - from.panX) * ease,
-        panY: from.panY + (goal.panY - from.panY) * ease,
-      });
-      if (t < 1) requestAnimationFrame(step);
-      else moving = false;
-    };
-    requestAnimationFrame(step);
-  }
-
-  function goalOf(): { zoom: number; panX: number; panY: number } | null {
-    const boxes = readBoxes();
-    const canvas = hero.shadowRoot?.querySelector("canvas");
-    if (!canvas || boxes.length === 0) return null;
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    const wanted = mode === "all" ? boxes : mode === "selected" ? boxes.filter((box) => selectedIndexes().includes(box.craft + 1)) : mode === "follow" || mode === "planet" ? boxes.filter((box) => box.craft === follow - 1) : [];
-    const use = wanted.length ? wanted : mode === "selected" ? [pageBox(opts.editing())].filter((box): box is Box => !!box) : [];
-    if (use.length === 0 || mode === "free") return null;
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (const box of use) {
-      minX = Math.min(minX, box.x);
-      minY = Math.min(minY, box.y);
-      maxX = Math.max(maxX, box.x + box.w);
-      maxY = Math.max(maxY, box.y + box.h);
-    }
-    const span = Math.max((maxX - minX) / (width * 0.84), (maxY - minY) / (height * 0.84), mode === "all" || use.length > 1 ? 1 : 0);
-    const zoom = span > 1 ? bar.state.zoom / span : bar.state.zoom;
-    const panX = bar.state.panX + (width / 2 - (minX + maxX) / 2);
-    const panY = bar.state.panY + (height / 2 - (minY + maxY) / 2);
-    return { zoom: Math.max(ZOOM_MIN, zoom), panX, panY };
-  }
-
   function paintOverlay(): void {
     const canvas = hero.shadowRoot?.querySelector("canvas");
     const names = opts.names();
-    arrows.replaceChildren();
+    arrows.querySelectorAll(".cw-mark").forEach((node) => { node.remove(); });
+    const boxes = readBoxes();
+    const visible = new Set<number>();
     if (!canvas) return;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     names.forEach((name, index) => {
-      const box = pageBox(index);
+      if (opts.phone() && index !== opts.editing()) return;
+      const box = boxes.find((one) => one.craft === (opts.phone() ? -1 : index - 1));
       const off = Boolean(box && box.on && (box.x + box.w < 0 || box.y + box.h < 0 || box.x > width || box.y > height));
       if (shown.craft && edges === "open" && off && box) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "cw-edge";
-        button.dataset.testid = `edge-${index}`;
-        button.textContent = name;
+        visible.add(index);
+        const button = edgeButton(index, name);
+        const arrow = button.firstElementChild as HTMLElement;
         const cx = box.x + box.w / 2;
         const cy = box.y + box.h / 2;
-        button.style.left = `${Math.min(width - 8, Math.max(8, cx))}px`;
-        button.style.top = `${cy < 0 ? 8 : cy > height ? height - 8 : cy}px`;
-        button.addEventListener("click", () => {
-          follow = index;
-          mode = "follow";
-          held = null;
-          paintModes();
-          settle();
-        });
-        arrows.append(button);
+        const dx = cx - width / 2;
+        const dy = cy - height / 2;
+        if (!button.isConnected) arrows.append(button);
+        const scale = Math.min((width - button.offsetWidth - 8) / (2 * Math.abs(dx)), (height - button.offsetHeight - 8) / (2 * Math.abs(dy)));
+        arrow.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+        button.style.left = `${width / 2 + dx * scale}px`;
+        button.style.top = `${height / 2 + dy * scale}px`;
       }
-      if (shown.craft && box && box.on && box.w < MARK_PX && box.h < MARK_PX) {
+      if (shown.craft && !off && box && box.on && box.w < MARK_PX && box.h < MARK_PX) {
         const mark = document.createElement("span");
         mark.className = "cw-mark";
         mark.dataset.testid = `mark-${index}`;
@@ -244,9 +240,14 @@ export function mountCamera(opts: {
         arrows.append(mark);
       }
     });
+    for (const [index, button] of buttons) {
+      if (visible.has(index)) continue;
+      button.remove();
+      buttons.delete(index);
+    }
     const metres = Number(canvas.dataset.distance ?? "0");
     const zoom = Math.max(ZOOM_MIN, bar.state.zoom || 1);
-    const far = metres / zoom;
+    const far = canvas.dataset.pivot === "craft" ? Number(canvas.dataset.reach ?? metres / zoom) : metres / zoom;
     distance.textContent = far >= 1000 ? say("cmpKm", { n: Math.round(far / 1000).toLocaleString("en-US") }) : say("cmpM", { n: Math.round(far).toLocaleString("en-US") });
     paintMoon(width, height, far);
     paintSolar(width, height, far);
@@ -259,7 +260,7 @@ export function mountCamera(opts: {
       if (pivot !== "craft" && pivot !== "moon") return;
       if (far < 100_000_000) return;
       const raw = hero.shadowRoot?.querySelector("canvas")?.dataset.moon ?? "";
-      const [nx, ny] = raw.split(",").map(Number);
+      const [nx, ny] = raw.split(",").filter(Boolean).map(Number);
       if (!raw || Math.abs(nx) > 1 || Math.abs(ny) > 1) return;
       const mark = document.createElement("button");
       mark.type = "button";
@@ -406,30 +407,14 @@ export function mountCamera(opts: {
   }
 
   function onView(detail: Detail): void {
-    if (applying) {
-      hero.drive(detail);
-      return;
-    }
-    if (HAND.has(detail.reason ?? "") && mode !== "free" && !moving) dropToFree();
-    if (typeof detail.zoom === "number" && detail.zoom < 0.2 && edges === "wrap") {
-      edges = "open";
-      applyEdges();
-    }
+    if (HAND.has(detail.reason ?? "")) dropToFree();
+    if (detail.zoom !== undefined && deep !== (detail.zoom < 0.2)) applyEdges();
     hero.drive(detail);
     const zoom = Math.max(ZOOM_MIN, detail.zoom ?? bar.state.zoom ?? 1);
     const sky = byId("sky-back");
     sky.dataset.viewZoom = String(zoom);
     const node = sky.querySelector("wakusei-body:not([data-moon])");
     if (node instanceof HTMLElement) frameSky(node, sky, zoom);
-    applyTurn();
-    if (!moving && (mode === "all" || mode === "follow" || mode === "planet" || mode === "selected")) {
-      const goal = goalOf();
-      if (goal && (Math.abs(goal.panX - bar.state.panX) > 12 || Math.abs(goal.panY - bar.state.panY) > 12 || bar.state.zoom / goal.zoom > 1.08)) {
-        applying = true;
-        bar.set({ zoom: goal.zoom, panX: goal.panX, panY: goal.panY });
-        applying = false;
-      }
-    }
     paintOverlay();
   }
 
@@ -441,7 +426,9 @@ export function mountCamera(opts: {
     }),
     chip(say("cmpWrap"), "edges-wrap", edges === "wrap", () => {
       edges = "wrap";
+      delete hero.dataset.hand;
       mode = "free";
+      following = false;
       held = null;
       paintModes();
     }),
@@ -490,7 +477,23 @@ export function mountCamera(opts: {
   back.addEventListener("click", () => {
     if (held) choose(held);
   });
+  hero.addEventListener("pointerdown", dropToFree);
+  hero.addEventListener("compare-choice", () => {
+    if (mode === "follow" || mode === "planet") {
+      follow = opts.editing();
+      following = true;
+    }
+    if (mode === "follow" || mode === "planet" || opts.phone()) paintModes();
+  });
+  hero.addEventListener("compare-remove", (event) => {
+    const removed = (event as CustomEvent<number>).detail;
+    if (removed === follow) follow = opts.editing();
+    else if (removed < follow) follow--;
+    paintModes();
+  });
+  new MutationObserver(paintModes).observe(stage, { attributes: true, attributeFilter: ["data-selected"] });
   bindStage(hero, onView);
+  hero.drive(bar.state);
   if (flown) goTo(flown);
   hero.addEventListener("uchusen-draw", () => {
     paintOverlay();
@@ -552,9 +555,10 @@ export function mountCamera(opts: {
   distance.insertAdjacentElement("afterend", day);
   day.insertAdjacentElement("afterend", pathsButton);
   pathsButton.insertAdjacentElement("afterend", playButton);
+  if (follow >= opts.names().length || !Number.isInteger(follow) || follow < 0) follow = opts.editing();
   paintModes();
-  hero.setAttribute("edges", edges);
   paintOverlay();
+  return paintModes;
 }
 
 function readMode(value: string | null): Mode {

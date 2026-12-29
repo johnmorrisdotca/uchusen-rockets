@@ -3,6 +3,8 @@
 // radiator banks. A cutaway opens the starboard side. Descends from the ISS's Destiny and Node modules and Skylab's wet workshop, with Orion's armoured shell. Pure: no three.js and no DOM.
 import { collar, contextOf, cub, drum, type Piece, place, rng, rod } from "./adapter.ts";
 import { lampHalo, lightPool } from "../lights.ts";
+import { furnishings } from "../crew.ts";
+import { mezzanines } from "./company.ts";
 import { ELEVATOR, STATION } from "./dims.ts";
 import { capsule, ringAt, tubeAt } from "./shapes.ts";
 
@@ -74,7 +76,7 @@ function inside(seed: string, theme: Theme): Piece[] {
   const r0 = DECKS.recycling + 0.35;
   for (const [x, z, fluid] of [[-5.5, -5.5, "fuel"], [-5.5, 5.5, "fuel"], [1, -5.5, "hull-white"], [1, 5.5, "hull-white"]] as const) out.push(capsule(fluid, x, z, 2.7, r0, r0 + 11), ringAt("hull-grey-dark", x, z, 2.8, r0 + 3, 0.2), ringAt("hull-grey-dark", x, z, 2.8, r0 + 8, 0.2), ringAt("gold", x, z, 2.8, r0 + 5.5, 0.15));
   for (const z of [-5, 0, 5]) out.push(tubeAt("hull-grey", 7, z, 1.6, r0, r0 + 8, { segs: 14 }), cub("lamp-amber", [6.6, 7.4], [r0 + 6, r0 + 6.4], [z + 1.55, z + 1.7]), ringAt("copper", 7, z, 1.7, r0 + 2, 0.12));
-  for (const z of [-4, 0, 4]) out.push(tubeAt(z === 0 ? "copper" : "coolant", 0, z, 0.3, DECKS.recycling + 12, Y1 - 1.6, { segs: 12 }));
+  for (const z of [-4, 0, 4]) out.push(tubeAt(z === 0 ? "copper" : "coolant", -8, z, 0.3, DECKS.recycling + 12, Y1 - 1.6, { segs: 12 }));
   for (let y = Y0 + 2; y < Y1 - 1.6; y += 6) out.push(rod("hull-yellow", [-8.4, y, 7.8], [-8.4, y + 5, 7.8], 0.05, 12), rod("hull-yellow", [-7.8, y, 7.8], [-7.8, y + 5, 7.8], 0.05, 12));
   return out;
 }
@@ -84,7 +86,10 @@ export function habitat(cut: boolean, detail = 1, seed = "habitat", theme: Theme
   const ctx = theme === "dawn" ? { ...base, livery: { ...base.livery, accent: "hull-dawn" as const } } : base;
   // the drum is built on the spine's axis from 0 to L and opens towards +Z; turn it a quarter so the cut faces starboard
   const out: Piece[] = [...place(drum(ctx, { R, L, top: "L", bottom: "L", panels: { wide: 2.8, tall: 1.9 }, hatches: 9, roundHatches: true, conduits: 7, trays: 3, vents: 5, ladders: 2, rings: [0.14, 0.3, 0.46, 0.62, 0.78, 0.9], digits: "03", junk: 90 }), { at: [0, Y0, 0], yaw: 90 })];
-  if (cut) out.push(...inside(seed, theme));
+  if (cut) {
+    out.push(...inside(seed, theme), ...furnishings(mezzanines, [0, 0, 0], seed, 90, theme === "plain"));
+    for (const y of new Set(mezzanines.map((s) => s.at[1]))) out.push({ kind: "lathe", material: "deck", segs: 40, only: "mesh", profile: [[0.01, y - 0.1], [INNER, y - 0.1], [INNER, y], [0.01, y]] });
+  }
   const [ey0, ey1] = ELEVATOR.y;
   const ez = (ELEVATOR.z[0] + ELEVATOR.z[1]) / 2;
   const ex = (ELEVATOR.x[0] + ELEVATOR.x[1]) / 2;

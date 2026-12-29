@@ -5,6 +5,7 @@
 import { type Face, facesOf, hatch, PLATE, plating, rng as numRng, stencil as faceStencil, vent } from "../ship-02/adapter.ts";
 import { container } from "../ship-02/cargo.ts";
 import { lampHalo } from "../lights.ts";
+import { KIT } from "../modules.ts";
 import { cub, iBeam, type Piece, place, prism, rod, stamp, type Vec3 } from "./adapter.ts";
 import { berthSlot } from "./berth.ts";
 import { type ConceptSlot, reactorRows, repeatedTank, stackOf } from "./common.ts";
@@ -133,7 +134,7 @@ function cargo(cell: number): Piece[] {
 }
 
 /** The plated section: a plated skin closes each bay of the forward hull, with windows in rows down both flanks. */
-function plated(): Piece[] {
+export function plated(cut = false): Piece[] {
   const r = numbers(5200);
   const out: Piece[] = [];
   const [p0, p1] = B.plated;
@@ -143,17 +144,22 @@ function plated(): Piece[] {
     const yb = p0 + (i + 1) * B.rib - 1.5;
     const ym = (ya + yb) / 2;
     const W = halfWidth(ym) * 0.985;
-    out.push(prism(i % 2 ? "hull-white" : "hull-white-worn", hex(ym, 0.985).map(([x, z]) => [x, z] as [number, number]), ya, yb, { only: undefined }));
+    const hull = hex(ym, 0.985);
+    if (cut) {
+      const h = hull[1][1];
+      out.push(prism("hull-white", [[0, h], ...hull.slice(2, 5), [0, -h]], ya, yb));
+      out.push(cub("deck", [-W, W], [ym - 0.3, ym], [-h, h], { only: "mesh" }));
+    } else out.push(prism(i % 2 ? "hull-white" : "hull-white-worn", hull, ya, yb, { only: undefined }));
     const fx: Face[] = facesOf([0, ym, 0], [2 * W * 0.62 * 0.98, yb - ya, B.H], ["z+", "z-"]);
     for (const f of fx) out.push(...plating(f, r, PLATE, 6, 7, { thick: 0.3, skip: 0.05, fine: 0.25 }));
     // the side faces: a row of windows and a rail, on each flank
-    for (const s of [-1, 1]) {
+    for (const s of cut ? [-1] : [-1, 1]) {
       const a: [number, number] = [s * W, 0];
       const b: [number, number] = [s * W * 0.62, B.H / 2];
       const d: [number, number] = [b[0] - a[0], b[1] - a[1]];
       const len = Math.hypot(...d);
       const along: Vec3 = [d[0] / len, 0, d[1] / len];
-            const nx = s * Math.abs(d[1]) / len;
+      const nx = s * Math.abs(d[1]) / len;
       const nz = Math.abs(d[0]) / len;
       for (const t of [0.25, 0.6, 0.9]) {
         for (let k = 0; k < 4; k++) {
@@ -185,14 +191,15 @@ function gallery(): Piece[] {
   return out;
 }
 
-const BOW = ["node-two", "adapter-l-m", "common-area-m", "solarium-m", "lab-m", "deck-nav-m", "dome-observation-m"];
-const bowStack = (detail: number): { pieces: Piece[]; end: number } => stackOf(BOW, 0, detail, "bowB");
-const BOW_Y = 1478;
-const BOW_Z = B.H / 2 + 16;
+export const BOW = ["node-two", "adapter-l-m", "common-area-m", "solarium-m", "lab-m", "deck-nav-m", "dome-observation-m"];
+const bowStack = (detail: number, cutaway = false): { pieces: Piece[]; end: number } =>
+  stackOf(BOW, 0, detail, "bowB", (id) => cutaway && id === "deck-nav-m" ? KIT[id].pieces({ cutaway: true, seed: "bowB-nav" }) : undefined);
+export const BOW_Y = 1478;
+export const BOW_Z = B.H / 2 + 16;
 
 /** The bridge tower: the crew's command modules end to end along the dorsal face, forward, on a saddle of struts to the ridge, as a ship's bridge stands forward on her deck. */
-function bridge(): Piece[] {
-  const out: Piece[] = place(bowStack(0.8).pieces, { at: [0, 0, 0] });
+export function bridge(cutaway = false): Piece[] {
+  const out: Piece[] = place(bowStack(0.8, cutaway).pieces, { at: [0, 0, 0] });
   for (let y = 6; y < bowStack(0.25).end; y += 20) out.push(rod("hull-grey", [-7, y, -4], [-3, y, -12.6], 0.6, 8), rod("hull-grey", [7, y, -4], [3, y, -12.6], 0.6, 8), rod("hull-grey-dark", [-7, y, -4], [7, y, -4], 0.4, 8));
   return out;
 }
