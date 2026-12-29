@@ -243,7 +243,7 @@ test("inspection pictures and strips", async ({ page }, info) => {
       sheet.width = images[0].width * images.length;
       sheet.height = images[0].height;
       const pen = sheet.getContext("2d")!;
-      images.forEach((image, i) => pen.drawImage(image, i * image.width, 0));
+      images.forEach((image, i) => { pen.drawImage(image, i * image.width, 0); });
       return sheet.toDataURL().split(",")[1];
     }, [picture, held, leaving].map((image) => image.toString("base64")));
     writeFileSync(`${name}-strip.png`, Buffer.from(strip, "base64"));

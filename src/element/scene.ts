@@ -3225,7 +3225,8 @@ export class RocketViewer {
     }
     const costs: { triangles: number; pictures: Set<Texture> }[] = [];
     for (const part of this.parts) {
-      const cost = costs[part.craft + 1] ??= { triangles: 0, pictures: new Set() };
+      costs[part.craft + 1] ??= { triangles: 0, pictures: new Set() };
+      const cost = costs[part.craft + 1]!;
       part.holder.traverseVisible((node) => {
         if (!(node instanceof Mesh)) return;
         const geometry = node.geometry;

@@ -125,7 +125,7 @@ export function mountCamera(opts: {
     const wrapOk = mode === "free" && !deep;
     if (!wrapOk && edges === "wrap") edges = "open";
     hero.setAttribute("edges", edges);
-    if (edges === "wrap") arrows.querySelectorAll(".cw-edge").forEach((node) => node.remove());
+    if (edges === "wrap") arrows.querySelectorAll(".cw-edge").forEach((node) => { node.remove(); });
     address.set("edges", edges === "wrap" ? "wrap" : null);
     note.hidden = wrapOk;
     note.textContent = wrapOk ? "" : say(deep ? "cmpDeepNote" : "cmpWrapNote");
@@ -206,7 +206,7 @@ export function mountCamera(opts: {
   function paintOverlay(): void {
     const canvas = hero.shadowRoot?.querySelector("canvas");
     const names = opts.names();
-    arrows.querySelectorAll(".cw-mark").forEach((node) => node.remove());
+    arrows.querySelectorAll(".cw-mark").forEach((node) => { node.remove(); });
     const boxes = readBoxes();
     const visible = new Set<number>();
     if (!canvas) return;

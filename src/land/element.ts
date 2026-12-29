@@ -742,7 +742,10 @@ export class UchusenLand extends Base {
 
   private paint(now: number): void {
     const { nodes, view } = this;
-    if (this.approach) return this.paintApproach(this.approach, now);
+    if (this.approach) {
+      this.paintApproach(this.approach, now);
+      return;
+    }
     this.write();
     if (!view) return;
     const { clientWidth: width, clientHeight: height } = nodes.stage;

@@ -579,7 +579,10 @@ function pickMoon(moon: string) {
 
 function chooseFromPicker(choice: ShipChoice, toggle: boolean): void {
   const at = toggle ? state.craft.findIndex((craft) => craft.rocket === choice.rocket) : state.editing;
-  if (at >= 0 && toggle) return askRemove(at);
+  if (at >= 0 && toggle) {
+    askRemove(at);
+    return;
+  }
   if (at < 0 && state.craft.length >= room()) {
     state.refused = true;
     renderCraft();

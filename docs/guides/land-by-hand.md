@@ -163,7 +163,7 @@ The Sun was only just rising at the real catch. So that you can see the arms and
 
 ## The Starship flip
 
-On the [landing page](../../land.html?landing=starship&start=orbit), choose **Fly from orbit** to begin two seconds before the burn that takes the ship out of orbit. With **Both** or **Power**, the computer fires at zero. Otherwise press W or raise the lever at zero. If you wait two seconds too long, the clock stops until you fire.
+On the [landing page](https://johnmorrisdotca.github.io/uchusen-rockets/land.html?landing=starship&start=orbit), choose **Fly from orbit** to begin two seconds before the burn that takes the ship out of orbit. With **Both** or **Power**, the computer fires at zero. Otherwise press W or raise the lever at zero. If you wait two seconds too long, the clock stops until you fire.
 
 The burn lasts ten seconds. The coast and entry run faster. Firing early or late puts you off course. Steer in the direction of the arrows during entry and let go early enough for the drift to die away. The ship carries the remaining error and drift into the last 40 seconds. The best score for this flight is kept separately.
 
