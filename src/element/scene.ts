@@ -676,7 +676,8 @@ export class RocketViewer {
     if (before === this.sunFrom || (before && this.sunFrom && before.equals(this.sunFrom))) return;
     this.nightSide();
     this.aimKey();
-    this.stepMotion(performance.now(), true);
+    // A new direction on every draw would keep resetting the drive's clock.
+    if (!this.arraysTracking || !this.sunFrom) this.stepMotion(performance.now(), true);
     this.wake();
   }
 
