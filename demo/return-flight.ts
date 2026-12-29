@@ -1,5 +1,5 @@
 import { EARTH, metresToPlace, RAD, SPIN } from "../src/flightpath/earth.ts";
-import { advance, begin, type Fly, groundSpeed, type Launch, leftNow, type Loss, orbitOf, secondsOf, type Wish } from "../src/launch/fly.ts";
+import { advance, begin, type Fly, groundSpeed, type Launch, type Loss, leftNow, orbitOf, secondsOf, type Wish } from "../src/launch/fly.ts";
 import { wishAt } from "../src/launch/guide.ts";
 import { airVelocity, atmosphereAt, dragAcceleration, dynamicPressure, EARTH_ATMOSPHERE } from "../src/physics/atmosphere.ts";
 import { type Elements, elementsOf, stateOf } from "../src/physics/elements.ts";

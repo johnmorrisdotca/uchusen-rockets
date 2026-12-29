@@ -9,7 +9,7 @@ import { LAUNCH_ROCKETS } from "../src/launch/rockets.ts";
 import { adviceOf, clockText, kiloText, type Language, partText, pointText, say } from "../src/launch/words.ts";
 import { dot, length } from "../src/physics/vector.ts";
 import { everyFrame } from "./loop.ts";
-import { act, canOpen, type Hand, height, moving, start, tick, type Trip } from "./return-flight.ts";
+import { act, canOpen, type Hand, height, moving, start, type Trip, tick } from "./return-flight.ts";
 import { RETURN } from "./return-words.ts";
 import { WORDS } from "./words.ts";
 

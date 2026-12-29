@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { describe, test } from "vitest";
-import { act, canOpen, type Hand, height, start, tick, type Trip } from "../demo/return-flight.ts";
+import { act, canOpen, type Hand, height, start, type Trip, tick } from "../demo/return-flight.ts";
 import { RETURN } from "../demo/return-words.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { EARTH, EQUATOR_M, SPIN } from "../src/flightpath/earth.ts";
