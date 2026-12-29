@@ -5,6 +5,7 @@
 import { rng as shipRng } from "../ship-02/adapter.ts";
 import { container } from "../ship-02/cargo.ts";
 import { lampHalo } from "../lights.ts";
+import { KIT } from "../modules.ts";
 import { annulus, deg, hoop, type Piece, place, revolve, rod, stamp, type Vec3 } from "./adapter.ts";
 import { berthSlot } from "./berth.ts";
 import { bundle, type ConceptSlot, radiatorFin, reactorCells, repeatedDrum, ringFrame, shieldDisc, stackOf, truss } from "./common.ts";
@@ -118,7 +119,7 @@ function cargoRing(i: number): Piece[] {
   return out;
 }
 
-function carousel(which: 0 | 1): Piece[] {
+export function carousel(which: 0 | 1, open?: Piece[]): Piece[] {
   const [y0, y1] = A.carousel.y;
   const mid = which === 0 ? y0 : (y0 + y1) / 2 + 2;
   const hubL = 56;
@@ -128,7 +129,8 @@ function carousel(which: 0 | 1): Piece[] {
   out.push(revolve("hull-white", [[hub, mid], [hub, mid + hubL]], 40, [0, 0], { body: true, outline: true }), annulus("hull-grey-dark", hub - 1, hub + 2, mid - 1, mid + 2, 40, { outline: true }), annulus("hull-grey-dark", hub - 1, hub + 2, mid + hubL - 2, mid + hubL + 1, 40, { outline: true }));
   const drum = repeatedDrum(drumR, drumL);
   const poses = Array.from({ length: count }, (_, i) => ({ at: [ringR * Math.sin(deg((360 * i) / count + 30 * which)), mid + (hubL - drumL) / 2, ringR * Math.cos(deg((360 * i) / count + 30 * which))] as Vec3, yaw: (360 * i) / count + 30 * which }));
-  out.push(...stamp(drum, poses));
+  if (open) out.push(...place(open, poses[0]));
+  out.push(...stamp(drum, open ? poses.slice(1) : poses));
   // spokes: two for every drum, each a lattice of round tube from the hub to the rim cage, and a rim cage at each end of the drums: two hoops, inside and outside the drums, tied by a strut at each drum
   for (let i = 0; i < count; i++) {
     const a = deg((360 * i) / count + 30 * which);
@@ -155,9 +157,9 @@ function carousel(which: 0 | 1): Piece[] {
   return out;
 }
 
-const BOW = ["node-four", "adapter-l-m", "habitat-drum-crew", "common-area-m", "solarium-m", "lab-m", "pod-survey-m", "deck-nav-m", "dome-observation-m"];
-function bow(): Piece[] {
-  return stackOf(BOW, A.bow.y, 0.8, "bowA").pieces;
+export const BOW = ["node-four", "adapter-l-m", "habitat-drum-crew", "common-area-m", "solarium-m", "lab-m", "pod-survey-m", "deck-nav-m", "dome-observation-m"];
+export function bow(cutaway = false): Piece[] {
+  return stackOf(BOW, A.bow.y, 0.8, "bowA", (id) => cutaway && id === "deck-nav-m" ? KIT[id].pieces({ cutaway: true, seed: "bowA-nav" }) : undefined).pieces;
 }
 
 const bowEnd = stackOf(BOW, A.bow.y, 0.25).end;

@@ -191,6 +191,23 @@ The fleet's four (reactor core, navigation and sensor suite, life support, docki
 
 A crew of 144 lives aboard for decades, so the ship is built to be lived in as well as worked. The habitation drum has three rings of twelve portholes, each with a burn shutter that closes for a drive burn. A glass elevator shaft stands on each side of the drum. The bird wing sits dorsal of that shaft, so the shaft stays in view. Above the operations ring an armoured observation dome stands in the dorsal armour, a faceted cap of glass panes in a ring with eight ribs. Beside it is a small solarium: a glazed garden hall with beds, grow-lamps and half-drawn shutters, lit at night. The cutaway names the rooms: triage bay, crew quarters, mess and hydroponics, water and air recycling, operations ring, navigation desk, medical link, observation dome, solarium, survey bay, rescue bay.
 
+## Ship's company
+
+Miyamoto and Ariake each carry 144 crew. The operations ring at 318.4 m is the bridge. Each ventral collar, for Starship or Dragon, has an airlock and a suit room. The cutaway opens the four main decks and their mezzanines.
+
+| Station along the keel | Rooms |
+| --- | --- |
+| 251.35 m | Triage and quarantine |
+| 256.9 m | Stores |
+| 259.75 m | Crew cabins |
+| 268.5 m | Resident quarters and a storm shelter |
+| 272.35 m | Galley, mess and hydroponics |
+| 281.3 m | Gym and recreation room |
+| 284.85 m | Air, water and recycling |
+| 297 m | Reactor and drive control, workshop |
+
+The specification gives each room's position in metres across the ship, along the keel and up.
+
 ## Planned separation
 
 The command citadel is the ship's lifeboat. Its aft face carries the separation joint, built as hardware you can see: a separation collar (a split ring with a hazard seam and an armed lamp), twelve latch dogs each with a pyro bolt, eight separation springs, and two umbilical plates with a grid of connector pins, guide pins, a locking lever and a copper line each. The joint is a clean part boundary at 302 m (the plane between the habitation module and the citadel). The viewer's side of separation is a separate ticket.

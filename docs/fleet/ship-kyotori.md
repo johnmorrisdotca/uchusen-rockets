@@ -52,6 +52,17 @@ Ports are typed data first (src/model/fleet/ship-kyotori/docking.ts) and the pie
 - Four L-class bays in the housing at the stern, at the corners of a square 27 m on a side, each with twelve capture latches, four umbilical plates, four guide petals, approach lamps and floodlights. They take the 2x2 cluster of four ships (latched along two faces each, tanks on the outer faces only, drives side by side steered three degrees outward so no beam meets a neighbour); the other arrangement, one ship at each quarter's dock, stays possible, and a test holds both. Descends from the ISS's common berthing mechanism and the NASA docking system's latch ring.
 - Four S ports on the hub's forward shoulder, a crew-vehicle arm on each ship and an M dock in the long ship's bay.
 
+## Ship's company
+
+The cutaway shows four quarters, each with eight decks of four rooms. Deck 1 is at the rim and deck 8 is nearest the hub. The specification gives each room's position and the crew and residents it serves.
+
+- **Control** has the galley and mess on deck 1, cabins and resident quarters on 2, 3 and 6, sick bay, quarantine and gym on 4, school on 5 and bridge on 8.
+- **Lab** has gardens on 1, 2 and 8, cabins and quarters on 3, 4 and 7, shelters on 2 and 5, medical care and a gym on 5 and school on 6.
+- **Observatory** has cabins on 2, 4 and 6, mess and recreation on 3, gym, sick bay and storm shelter on 5 and school on 7.
+- **Engineering** has storm shelters, sick bay and gym on 1, cabins on 2, 5 and 7, mess on 3, reactor and drive control, air and water recycling, stores and workshop on 4, gardens on 6 and school on 7.
+
+Lounges and recreation rooms give each quarter a place to meet. Each of the four quarter docks, four housing bays, four hub ports, two crew arms and the payload bay dock has an airlock and suit room.
+
 ## Drive
 
 Each ship has its own drive of twelve field coils flaring out of a reactor chamber: the field is the nozzle, no bell (LESSONS 29). The exhaust is a narrow collimated beam straight aft; magnetic-nozzle plasma drives, drawn as field coils: no bell.

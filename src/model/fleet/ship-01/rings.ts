@@ -267,6 +267,13 @@ function sectionLines(g: Geo, y: number, az: number): Piece[] {
 export function sectionPieces(r: Ring, gap = 58): Piece[] {
   const g = geoOf(r);
   const out: Piece[] = [...glass(g, r.y, gap), ...(r.use === "hydro" ? hydroHall(g, r.y, gap, true) : townHall(g, r.y, r.use, gap, true))];
+  if (r.use === "living") {
+    const school = TOWN4.find((t) => t.id === "school")!;
+    const canal = TOWN4.find((t) => t.id === "canal")!;
+    const count = Math.round((TAU * ground(g)) / 6.4);
+    if (school.az >= gap) out.push(...place(terraceBlock(g, school.side, school.step, school.id, "hull-yellow"), { at: [0, r.y, 0], yaw: school.az }));
+    if (canal.az >= gap) out.push(...place(nave(g, Math.round((canal.az / 360) * count)), { at: [0, r.y, 0], yaw: canal.az }));
+  }
   const frame: Lathe = { kind: "lathe", material: "hull-orange", segs: 400, only: "mesh", arc: () => [-0.02, 0.02], profile: roundSection(g, 0, 0.35) };
   for (const a of [gap, 360 - gap]) out.push(...place([frame], { at: [0, r.y, 0], yaw: a }), ...sectionLines(g, r.y, a));
   return out;

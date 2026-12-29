@@ -3,6 +3,7 @@
 import { blank } from "../data/types.ts";
 import { coarsen, detail } from "./detail.ts";
 import type { Piece } from "./pieces.ts";
+import { opens, sectionId, sectionOf } from "./fleet/kaminari-concepts/sections.ts";
 import { kaminariChute } from "./fleet/kaminari-concepts/chutes.ts";
 import { kaminariKit } from "./fleet/kaminari-concepts/kits.ts";
 import { CONCEPT_KEYS, CONCEPT_SLOTS, EMIAKE_DEPLOYED, ROCKET_OF, SAIL_DEPLOYED_SLOTS, SPECS } from "./fleet/kaminari-concepts/index.ts";
@@ -72,7 +73,12 @@ const KAMINARI_KIT_VARIANTS = [
 
 /** Every part of the three ships, Emiake's deployed sails, and Kaminari's chute arrays and solar kits, each once. */
 export const CONCEPT_ENTRIES: readonly PartEntry[] = [
-  ...CONCEPT_KEYS.flatMap((key) => CONCEPT_SLOTS[key].map((slot, i) => entry(ROCKET_OF[key], SPECS[key].id, slot, i === 0))),
+  ...CONCEPT_KEYS.flatMap((key) => CONCEPT_SLOTS[key].flatMap((slot, i) => {
+    const plain = entry(ROCKET_OF[key], SPECS[key].id, slot, i === 0);
+    const cut = sectionId(key);
+    if (!opens(key, slot.slot)) return [{ ...plain, record: { ...plain.record, trueTo: [...plain.record.trueTo, cut] } }];
+    return [plain, entry(ROCKET_OF[key], cut, { ...slot, pieces: () => sectionOf(key, slot) }, false)];
+  })),
   ...SAIL_DEPLOYED_SLOTS.map((slot) => entry(ROCKET_OF.b, EMIAKE_DEPLOYED, slot, false)),
   ...KAMINARI_CHUTE_VARIANTS.map(([variant, form, pose]) => entry(ROCKET_OF.a, variant, kaminariChute(form, pose), false)),
   ...KAMINARI_KIT_VARIANTS.map(([variant, kind]) => entry(ROCKET_OF.a, variant, kaminariKit(kind), false)),

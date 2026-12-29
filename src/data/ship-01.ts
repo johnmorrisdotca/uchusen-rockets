@@ -1,5 +1,8 @@
 // ISV Hanabusa (SPX-013), the fleet's spin-gravity explorer: planned interstellar exploration vessel, this package's own design. It is three variants of one ship: the three glazed rings stepping up from the bow, the same with the
 // smallest ring at the stern, and the living ring opened for a flat section view. Every figure is blank and says it is a design: no source gives them. The ship's own numbers are in `src/model/fleet/ship-01/specs.ts`.
+import { companyRows } from "./company.ts";
+import { rings } from "../model/fleet/ship-01/rings.ts";
+import { companyOf } from "../model/fleet/company.ts";
 import { HANABUSA_PARTS, HANABUSA_VARIANT_SLOTS } from "../model/fleet/ship-01/variants.ts";
 import { CARDS, SHIP_INSETS } from "../model/fleet/ship-01/insets.ts";
 import { blank, type Inspector, type Variant } from "./types.ts";
@@ -12,13 +15,16 @@ const metres = (value: number) => `${Number(value.toFixed(1))} m, as designed`;
 const NOTES: Readonly<Record<string, string>> = {
   hanabusa: "ISV 花房 Hanabusa, SPX-013, IXV class, the fleet's explorer and its wheel ship: a 589 m keel and a 22 m bow shield, 611 m overall, of drive, tanks, farms and habitat drums, two rotating propellant booms, and three glazed rings that step up in size from the bow (48, 62 and 76 m radius, at 3.43 rpm, 0.63, 0.82 and 1.00 g), with a closed industrial wheel of 112 m radius set apart behind them. Status: planned, first flight 2461. All numbers are design targets; the drive and its limits are described in the ship's bible.",
   "hanabusa-aft": "Hanabusa with the rings in the other order: the smallest at the stern, the largest nearest the bow, as in the first sketches of the programme.",
-  "hanabusa-section": "Hanabusa with the living ring opened for a section view, drawn flat: the glass cut away, the section lines of the floor, the three terrace steps and the canal at each cut, no furnishing.",
+  "hanabusa-section": "Hanabusa with the crew decks and port landings open. The living ring shows the floor, three terrace steps and canal at each cut.",
 };
 const NAMES: Readonly<Record<string, string>> = { hanabusa: "ISV 花房 Hanabusa, SPX-013", "hanabusa-aft": "ISV 花房 Hanabusa, SPX-013, rings reversed", "hanabusa-section": "ISV 花房 Hanabusa, SPX-013, section view" };
 
 /** What the viewer's panel shows for a variant: the labels of every named section, the specification and the notes. */
 const inspectorOf = (slots: Readonly<Record<string, string>>): Inspector => {
   const lines = specification();
+  const rooms = companyOf("hanabusa").spaces;
+  const living = (order: "bow" | "aft") => rings(order).find((r) => r.use === "living")!.y;
+  const shift = slots["ring-living"] === "ring-living-aft" ? living("aft") - living("bow") : 0;
   const pick = (names: readonly string[]) => lines.filter((l) => names.includes(l.name)).map((l) => (l.note ? `${l.name}: ${l.value} (${l.note}).` : `${l.name}: ${l.value}.`));
   return {
     sections: SECTIONS.filter((sec) => sec.module in slots).map((sec) => ({ id: `${sec.module}/${sec.id}`, name: sec.name, job: sec.does, slot: sec.module, at: [sec.at[0], (sec.y0 + sec.y1) / 2, sec.at[1]] as const, inside: Boolean(sec.deck) })),
@@ -26,7 +32,7 @@ const inspectorOf = (slots: Readonly<Record<string, string>>): Inspector => {
       const one = HANABUSA_PARTS.find((p) => p.id === part);
       return [slot, [one?.place?.x ?? 0, one?.y0 ?? 0, one?.place?.z ?? 0] as const];
     })),
-    spec: lines.map((l): [string, string] => [l.name, l.note ? `${l.value} (${l.note})` : l.value]),
+    spec: [...lines.map((l): [string, string] => [l.name, l.note ? `${l.value} (${l.note})` : l.value]), ...companyRows(rooms.map((s) => s.deck === "Living ring" ? { ...s, at: [s.at[0], s.at[1] + shift, s.at[2]] as const } : s))],
     notes: {
       propulsion: [...Object.values(ENGINES).map((c) => `${c.name}: ${c.count} x ${(c.thrust / 1e6).toFixed(c.thrust >= 1e6 ? 1 : 2)} MN, ${c.note}`), ...pick(["Main drive", "Acceleration", "Peak speed", "Range"])],
       construction: [...HULL.layers.map((l) => `${l.n}. ${l.name}: ${l.made}, ${l.mm} mm.`)],
@@ -96,6 +102,6 @@ export const SHIP_01_INSET_ROCKET = { name: "Hanabusa insets and thruster cards"
 
 /** What to call each slot of the ship's variants in the picker: a module by its name, a sub-part of an inset with its number. */
 export const SHIP_01_SLOT_NAMES: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(HANABUSA_PARTS.map((part) => [part.id.replace(/-aft$/, "").replace(/-section$/, ""), part.name.replace(/, smallest at the stern$/, "").replace(/, section view$/, "")])),
+  ...Object.fromEntries(HANABUSA_PARTS.map((part) => [part.id.replace(/-aft$/, "").replace(/-section$/, ""), part.name.replace(/, smallest at the stern$/, "").replace(/, (section view|cut open)$/, "")])),
   ...Object.fromEntries(Object.values(SHIP_INSETS).flatMap((inset) => inset.parts.map((one) => [`${inset.id}-${one.n}`, `${one.n}. ${one.name}`]))),
 };

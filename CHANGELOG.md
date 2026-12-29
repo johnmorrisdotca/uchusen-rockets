@@ -12,6 +12,7 @@
 - In Journey, choose a departure date and one or more flybys. The map shows the route and the change in speed at each pass. Check the trip time and fuel before you fly. / ジャーニーで出発日と通過する惑星を選べます。地図に経路と、惑星を通過するたびに速さがどれだけ変わるかを表示します。飛ぶ前に所要時間と燃料を確認できます。
 - Watch planets pass by in Journey. Choose their real positions or a clearly marked demo that lines them up along the route. The address keeps your choice. / ジャーニーで近くを通る惑星を見られます。実際の位置で見るか、経路に沿って惑星を並べた架空のデモを選べます。選択はアドレスに残ります。
 - On the inspection page, choose a ship with the ship picker and watch 1 to 100 drones fly around it. They stay close to the hull, stop to light up a spot and move on to the next one. / 点検ページで機体を選ぶと、1機から100機のドローンがその周りを飛びます。ドローンは船体の近くで止まって一か所を照らし、次の場所へ進みます。
+- Open a fleet cutaway to see the crew's rooms and the lights in their windows. The specification lists each room, its deck, its position and who uses it. Kaminari, Emiake and Romaryū now have cutaway views. / 艦隊の断面図で、乗組員の部屋と窓の明かりが見られます。仕様欄には、各部屋の名前、デッキ、位置、利用する人を載せました。加美鳴、笑明、羅馬龍にも断面図を追加しました。
 
 ## [0.51.1] - 2026-12-28
 

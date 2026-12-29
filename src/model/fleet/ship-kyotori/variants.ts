@@ -1,8 +1,24 @@
 // Which part stands in which slot of each variant of Kyotori V2. The ships' slots come first, tail to bow, then the station's. Pure: no three.js and no DOM.
-import { parts, SHIPS } from "./index.ts";
+import { furnishings } from "../crew.ts";
+import { stationLandings } from "./company.ts";
+import { parts, SHIPS, type KyotoriPart } from "./index.ts";
 import { STATION } from "./station.ts";
 
-export const KYOTORI_PARTS = parts();
+const plain = parts().map((part): KyotoriPart => {
+  if (!part.id.startsWith("s-quarter-") || !part.id.endsWith("-cut")) return part;
+  const rooms = stationLandings.filter((s) => `${s.slot}-cut` === part.id);
+  return { ...part, pieces: (o) => [...part.pieces(o), ...furnishings(rooms, [0, part.y0, 0], part.id)] };
+});
+const cuts = plain.filter((part) => !part.id.startsWith("s-quarter-") && stationLandings.some((s) => s.slot === part.id)).map((part): KyotoriPart => ({
+  ...part,
+  id: `${part.id}-cut`,
+  pieces: (o) => {
+    const rooms = stationLandings.filter((s) => s.slot === part.id);
+    const origin: [number, number, number] = [part.place.x, part.y0, part.place.z];
+    return [...part.pieces(o), ...furnishings(rooms, origin, part.id)];
+  },
+}));
+export const KYOTORI_PARTS = [...plain, ...cuts];
 const LONG = ["drive", "shaft", "tanks", "bay", "elevator", "bow", "role", "joints"] as const;
 const RUNNER = ["drive", "shaft", "tanks", "crew", "bow", "role", "joints"] as const;
 
@@ -10,12 +26,13 @@ const RUNNER = ["drive", "shaft", "tanks", "crew", "bow", "role", "joints"] as c
 export const KYOTORI_VARIANT_SLOTS: Readonly<Record<string, Readonly<Record<string, string>>>> = (() => {
   const make = (o: { apart?: boolean; wings?: "stowed" | "flared" | "full"; cut?: boolean; four?: boolean }): Record<string, string> => {
     const sfx = o.apart ? "-apart" : "";
+    const cut = (id: string) => o.cut && stationLandings.some((s) => s.slot === id) ? `${id}-cut` : id;
     const ships = o.four ? SHIPS : SHIPS.slice(0, 2);
     return {
-      ...Object.fromEntries(ships.flatMap((sh) => (sh.type === "long" ? LONG : RUNNER).map((s) => [`${sh.id}-${s}`, `${sh.id}-${s}${sfx}`]))),
+      ...Object.fromEntries(ships.flatMap((sh) => (sh.type === "long" ? LONG : RUNNER).map((s) => [`${sh.id}-${s}`, cut(`${sh.id}-${s}${sfx}`)]))),
       ...(o.four ? Object.fromEntries(ships.map((sh) => [`${sh.id}-jz`, `${sh.id}-jz`])) : {}),
-      "s-core": "s-core",
-      "s-housing": "s-housing",
+      "s-core": cut("s-core"),
+      "s-housing": cut("s-housing"),
       "s-wings": `s-wings-${o.wings ?? "full"}`,
       "s-visitors": "s-visitors",
       ...Object.fromEntries(STATION.kinds.map((k) => [`s-quarter-${k}`, `s-quarter-${k}${o.cut ? "-cut" : ""}`])),
