@@ -2,8 +2,8 @@
 
 ## [Unreleased]
 
-- Fly Starship from orbit to the tower and earn a score for the catch. Time the burn, steer through entry and fly the flip. The Flights page also links to Falcon 9's return from separation. / スターシップを軌道からタワーまで操縦し、キャッチの点数を競えます。点火のタイミングを決め、大気圏を飛び、機体を起こします。「飛行」のページから、ファルコン9の第1段を切りはなしから飛ばすこともできます。
-- Watch a landing from space on the Flights page. Follow Starship through re-entry and its flip to the tower, or watch Falcon 9's first stage from separation to the drone ship. / 「飛行」のページで、宇宙から着陸までを見られるようになりました。スターシップは大気圏に入り、機体を起こしてタワーにつかまります。ファルコン9の第1段は切りはなしからドローン船への着陸までを見られます。
+- Fly Starship from orbit to the tower and earn a score for the catch. Time the burn, steer through entry and fly the flip. The Flights page also links to Falcon 9's return from separation. / スターシップを軌道からタワーまで操縦でき、キャッチすると点数がつきます。点火のタイミングを決め、大気圏では向きを操縦し、機体を起こします。「飛行」のページから、ファルコン9の第1段を切りはなしから飛ばすこともできます。
+- Watch a landing from space on the Flights page. Follow Starship through re-entry and its flip to the tower, or watch Falcon 9's first stage from separation to the drone ship. / 「飛行」のページで、宇宙から着陸までを見られるようになりました。スターシップは大気圏に入り、機体を起こしてタワーにキャッチされます。ファルコン9の第1段は、切りはなしからドローン船に着陸するまでを見られます。
 
 ## [0.51.1] - 2026-12-28
 
