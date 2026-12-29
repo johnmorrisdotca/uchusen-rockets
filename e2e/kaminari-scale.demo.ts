@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
 import { build } from "../src/build/index.ts";
 import { ROCKETS } from "../src/rockets.ts";
+import { openPanel, selectMaker } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
 const is3d = (browserName: string) => browserName === "chromium";
@@ -129,11 +130,13 @@ test("the size goes with the choice to another concept, and goes away with a cra
   test.setTimeout(240_000);
   const problems = watch(page, browserName);
   await open(page, "?rocket=fleet-kaminari&variant=fleet-kaminari&kscale=70", "fleet-kaminari");
+  await openPanel(page, "choose");
   await page.locator('[data-testid="rocket-fleet-emiake"]').click();
   await expect(slider(page)).toHaveValue("70");
   await expect(hero(page)).toHaveAttribute("scale", "70");
-  await page.locator(`[data-testid="maker-${ROCKETS["saturn-v"].maker}"]`).click();
+  await selectMaker(page, ROCKETS["saturn-v"].maker);
   await page.locator('[data-testid="rocket-saturn-v"]').click();
+  await openPanel(page, "look");
   await expect(slider(page)).toBeHidden();
   await expect(hero(page)).not.toHaveAttribute("scale", /.*/);
   // the shipped Kaminari has none: it is not a concept

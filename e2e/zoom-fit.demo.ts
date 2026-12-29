@@ -2,6 +2,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
 import { ROCKETS } from "../src/rockets.ts";
+import { openControl, selectMaker } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
 
@@ -19,7 +20,9 @@ const bar = (page: Page) => page.locator('[data-testid="view-bar"]');
 const zoomOf = (page: Page) => hero(page).evaluate((node) => (node as HTMLElement).shadowRoot?.querySelector("canvas")?.dataset.zoom ?? (node as HTMLElement).shadowRoot?.querySelector<HTMLElement>(".drawing")?.dataset.zoom ?? "");
 const press = async (page: Page, id: string) => {
   const rocket = /^rocket-(.+)$/.exec(id)?.[1];
-  if (rocket) await page.locator(`[data-testid="maker-${ROCKETS[rocket].maker}"]`).click();
+  if (id.startsWith("maker-")) return selectMaker(page, id.slice(6));
+  if (rocket) await selectMaker(page, ROCKETS[rocket].maker);
+  else await openControl(page, id);
   await page.locator(`[data-testid="${id}"]`).click();
 };
 
