@@ -15,3 +15,73 @@
   .lh.ms #start::part(button),
   .lh.ms #start + *::part(button) { flex: 1 1 auto; min-width: 0; padding-inline: 1px; }
 }
+
+.rt .ld-stage {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 110%, #1b5580 0%, #143552 20%, #08162b 45%, #030b19 82%);
+  color: white;
+  container-type: size;
+}
+#rt-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#1c6194, #8bd1f7 55%, #def4ff 71%, #185d87 71%, #073e62);
+}
+#rt-orbit { position: absolute; top: 3%; right: 3%; width: min(30cqw, 34cqh); }
+#rt-craft {
+  position: absolute;
+  inset: 12% 0 23%;
+  margin: auto;
+  width: min(62cqh, 62cqw);
+  display: grid;
+  place-items: center;
+}
+#rt-craft svg { width: 100%; height: auto; max-height: 62cqh; }
+#rt-stage[data-phase="chute"] #rt-craft,
+#rt-stage[data-phase="landed"] #rt-craft { width: min(28cqh, 28cqw); top: 42%; bottom: 9%; }
+#rt-chute {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34cqh;
+  height: 16cqh;
+  border-radius: 100% 100% 5% 5%;
+  background: repeating-linear-gradient(90deg, #e35027 0 20%, white 20% 40%);
+}
+#rt-chute::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 21cqh;
+  background: linear-gradient(to bottom right, transparent 49%, white 50%, transparent 51%),
+    linear-gradient(to bottom left, transparent 49%, white 50%, transparent 51%);
+}
+#rt-readings {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  padding: 0.75rem;
+  box-sizing: border-box;
+  background: rgb(3 11 25 / 85%);
+  font-size: clamp(0.8rem, 2.4cqw, 1rem);
+  font-variant-numeric: tabular-nums;
+}
+.rt-good { color: #83f5a3; font-weight: 700; }
+.rt label:not([hidden]) { display: grid; gap: 0.2rem; }
+.rt #rt-help:not([hidden]) { display: flex; align-items: center; }
+.rt input { accent-color: var(--felt); }
+.rt input[type="range"] { margin: 0; width: 100%; min-height: 32px; }
+.rt #rt-act { min-height: 44px; }
+.rt #rt-hint { font-weight: 600; }
+@media (max-width: 900px) {
+  .rt .ld-stage { height: clamp(270px, 100svh - 27rem, 50svh); }
+  .rt .ld-side { gap: 0.35rem; }
+}
+@media (max-width: 960px) and (max-height: 500px) {
+  .rt .ld-stage { height: 94svh; }
+}
