@@ -259,6 +259,7 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .picker-frame[open] { width: min(720px, calc(100% - 16px)); }
 .picker-frame[open][data-layout="card"] { width: min(340px, calc(100% - 16px)); }
 .jr-stage > .picker-frame, .view-space > .picker-frame { max-height: calc(100% - 16px); overflow: auto; }
+uchusen-ship-picker { display: block; }
 .pk { display: grid; gap: 8px; min-width: 0; background: #141820; color: #e8eef8; border-radius: 8px; padding: 4px; font: 500 13px/1.35 system-ui, sans-serif; }
 .pk-browser { grid-template-columns: 7.5rem minmax(0, 1fr) 9.5rem; }
 .pk-card, .pk.pk-grid { grid-template-columns: minmax(0, 1fr); }
