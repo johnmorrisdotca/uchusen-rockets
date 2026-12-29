@@ -261,7 +261,7 @@ a.chip[hidden] { display: none; }
 }
 @media (max-width: 820px) {
   #main-view .stage-box:has(uchusen-rocket[data-panel]) { position: relative; }
-  #main-view .panel :is(button, input, select, a) { min-height: 44px; }
+  #main-view .panel :is(button, input, select, a), #main-view #makers { min-height: 44px; }
   #main-view .panel a { display: inline-flex; align-items: center; }
 }
 .page-row > kazoku-page-header { flex: 0 1 auto; }
