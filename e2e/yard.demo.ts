@@ -8,6 +8,29 @@ test.use({ trace: "retain-on-failure" });
 
 const URL = "/uchusen-rockets/yard.html";
 
+test("the yard and its build controls fit at 1440 by 900", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "A desk");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${URL}?wide=off`);
+  const stage = page.getByTestId("yard-stage");
+  await expect(stage).toHaveAttribute("data-ready", "yes", { timeout: 60_000 });
+  await page.getByTestId("yard-dock").click();
+  await page.getByTestId("yard-build").click();
+  const bar = page.getByTestId("build-bar");
+  await expect(bar.getByTestId("build-repeat")).toBeVisible();
+  await expect(bar.getByTestId("build-start")).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  for (const control of [stage, page.getByTestId("view-bar"), bar]) {
+    const box = await control.boundingBox();
+    expect(box).toBeTruthy();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(901);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(1441);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1441);
+});
+
 test("the yard page jumps to a bay, lights the night, slides the free spine and plays that bay", async ({ page }) => {
   await page.goto(URL);
   const stage = page.getByTestId("yard-stage");

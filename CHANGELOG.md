@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The yard draws up to 30 frames a second while a ship is being built or the free spine moves. Drawing pauses when the yard is out of view. Closing Builder stops the build. / ヤードでは、船を組み立てるときも、外したスパインが動くときも、描画は毎秒30コマまでです。ヤードが画面から外れると描画を休みます。「建造」を閉じると組み立てが止まります。
+
 ## [0.51.1] - 2026-12-28
 
 - The site has the family's new header, tabs, buttons and footer, from Kazoku UI 2.1. The Explore tab lists every page with a picture, and the code builder is now in Japanese too. / サイトのヘッダー、タブ、ボタン、フッターを、Kazoku UI 2.1 の新しいものにしました。「見てまわる」のタブに、すべてのページが絵つきで並びます。コードを作るページは日本語でも使えます。
