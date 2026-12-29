@@ -111,7 +111,7 @@ const CSS = `
 .panel button { flex: none; white-space: nowrap; min-height: 1.75rem; padding: 0.1rem 0.6rem; border: 1px solid currentColor; border-radius: 1rem; background: transparent; color: inherit; font: inherit; font-size: 0.8rem; cursor: pointer; }
 .panel button[aria-selected="true"], .panel button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 22%, transparent); box-shadow: inset 0 0 0 1px currentColor; font-weight: 600; }
 .panel button:disabled { opacity: 0.5; cursor: default; }
-.panel .body { margin-top: 0.4rem; max-height: 7rem; overflow: auto; }
+.panel .body { margin-top: 0.4rem; max-height: var(--uchusen-panel-height, 7rem); overflow: auto; }
 .panel .body button { margin: 0 0.35rem 0.35rem 0; }
 .panel td button.link { margin: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; text-decoration: underline; text-align: left; }
 .panel table { border-collapse: collapse; width: 100%; }
