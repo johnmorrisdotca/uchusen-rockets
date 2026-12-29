@@ -158,6 +158,7 @@ export class SwarmRig {
   private readonly weldAt: [number, number, number][] = [];
   private weldCount = 0;
   private reduced = true;
+  private inspection = false;
   private scale = 1;
   private readonly pathPositions = new Float32Array(CAP * 6);
   private readonly scratch = new Matrix4();
@@ -247,9 +248,10 @@ export class SwarmRig {
    * Puts the drones on `poses` with a beam to each part, or on `parked` with no beam, and the stack at `dock`. A weld shows its seam and its sparks in a still; unless `reduced` is set, the spray also moves.
    * `scale` is how many times life size a drone is drawn: at 1 it is the metre-wide drone itself, and a long ship draws it larger so it reads.
    */
-  show(poses: readonly SwarmPose[], parked: readonly [number, number, number][], dock: readonly [number, number, number], reduced = false, scale = 1): void {
+  show(poses: readonly SwarmPose[], parked: readonly [number, number, number][], dock: readonly [number, number, number], reduced = false, scale = 1, inspection = false): void {
     this.reduced = reduced;
-    this.scale = Math.max(0.5, scale);
+    this.inspection = inspection;
+    this.scale = inspection ? scale : Math.max(0.5, scale);
     const s = this.scale;
     const list: SwarmPose[] = poses.length ? [...poses] : parked.map((where) => ({ where, part: where, duty: "berth" as const }));
     const n = Math.min(CAP, list.length);
@@ -265,7 +267,7 @@ export class SwarmRig {
       this.poseName[i] = poseFor(pose.rank, duty, pose.task);
       const rankScale = RANK_SCALE[pose.rank ?? "builder"];
       this.rankScale[i] = rankScale;
-      this.lampColours.set(RANK_LAMP[pose.rank ?? "builder"], i * 3);
+      this.lampColours.set(inspection ? [1, 0.38, 0.01] : RANK_LAMP[pose.rank ?? "builder"], i * 3);
       const p = this.from.set(pose.where[0], pose.where[1], pose.where[2]);
       const target = this.to.set(pose.part[0], pose.part[1], pose.part[2]);
       const beaming = duty !== "berth";
@@ -301,7 +303,7 @@ export class SwarmRig {
       this.lampPositions[i * 3 + 1] = p.y;
       this.lampPositions[i * 3 + 2] = p.z;
       if (duty !== "work") continue;
-      // the tractor beam: from the lens to the part's skin, only while this drone is fitting that part
+      // The beam runs from the lens to the part while the drone works.
       this.point(DRONE.emitter, p, s, this.mid);
       const eX = this.mid.x;
       const eY = this.mid.y;
@@ -315,7 +317,7 @@ export class SwarmRig {
       const uy = (eY - endY) / span;
       const uz = (eZ - endZ) / span;
       this.spin.setFromUnitVectors(UP, this.side.set(ux, uy, uz));
-      const wide = Math.min(1.4, Math.max(0.25, s * 0.35));
+      const wide = inspection ? s * 0.9 : Math.min(1.4, Math.max(0.25, s * 0.35));
       const placeBeam = (mesh: InstancedMesh) => {
         this.scratch.compose(this.one.set((eX + endX) / 2, (eY + endY) / 2, (eZ + endZ) / 2), this.spin, this.mid.set(wide, span, wide));
         mesh.setMatrixAt(beamN, this.scratch);
@@ -341,7 +343,7 @@ export class SwarmRig {
         this.rings.setMatrixAt(beamN * RINGS + ring, this.scratch);
       }
       // a few motes drifting inside the cone, never wider than it
-      for (let spark = 0; spark < SPARKS; spark += 1) {
+      for (let spark = 0; !inspection && spark < SPARKS; spark += 1) {
         const t = (spark + 0.5) / SPARKS;
         const here = wide * (0.08 + 0.8 * t) * 0.4;
         const ang = spark * 2.4 + beamN;
@@ -378,7 +380,7 @@ export class SwarmRig {
     this.beams.count = beamN;
     this.cores.count = beamN;
     this.rings.count = beamN * RINGS;
-    this.sparks.count = beamN * SPARKS;
+    this.sparks.count = inspection ? 0 : beamN * SPARKS;
     this.flares.count = flareN;
     this.lamps.geometry.setDrawRange(0, n);
     const lampAttr = this.lamps.geometry.getAttribute("position");
@@ -447,9 +449,20 @@ export class SwarmRig {
     const near: number[] = [];
     const ranked: { i: number; d: number }[] = [];
     for (let i = 0; i < this.count; i += 1) {
-      const d = Math.hypot((this.centres[i * 3] ?? 0) - eye[0], (this.centres[i * 3 + 1] ?? 0) - eye[1], (this.centres[i * 3 + 2] ?? 0) - eye[2]);
+      const x = this.centres[i * 3] - eye[0];
+      const y = this.centres[i * 3 + 1] - eye[1];
+      const z = this.centres[i * 3 + 2] - eye[2];
+      const d = Math.hypot(x, y, z);
+      // Keep the glow on the near side of the saucer so the body does not hide its centre.
+      if (this.inspection && d > 0) {
+        const offset = (this.scale * 0.8) / d;
+        this.lampPositions[i * 3] = this.centres[i * 3] - x * offset;
+        this.lampPositions[i * 3 + 1] = this.centres[i * 3 + 1] - y * offset;
+        this.lampPositions[i * 3 + 2] = this.centres[i * 3 + 2] - z * offset;
+      }
       if (d < reach) ranked.push({ i, d });
     }
+    if (this.inspection) this.lamps.geometry.getAttribute("position").needsUpdate = true;
     ranked.sort((a, b) => a.d - b.d);
     for (const { i } of ranked.slice(0, NEAR_MAX)) near.push(i);
     this.placeLimbs(near);
@@ -530,7 +543,7 @@ export class SwarmRig {
 
   /** The drones are in the picture. */
   shown(): boolean {
-    return this.group.visible && this.count > 0;
+    return this.group.parent !== null && this.group.visible && this.count > 0;
   }
 
   /** Whether the view needs another draw soon. The poses are already built. */

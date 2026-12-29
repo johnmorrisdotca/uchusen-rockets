@@ -11,6 +11,7 @@
 - The yard draws up to 30 frames a second while a ship is being built or the free spine moves. Drawing pauses when the yard is out of view. Closing Builder stops the build. / ヤードでは、船を組み立てるときも、外したスパインが動くときも、描画は毎秒30コマまでです。ヤードが画面から外れると描画を休みます。「建造」を閉じると組み立てが止まります。
 - In Journey, choose a departure date and one or more flybys. The map shows the route and the change in speed at each pass. Check the trip time and fuel before you fly. / ジャーニーで出発日と通過する惑星を選べます。地図に経路と、惑星を通過するたびに速さがどれだけ変わるかを表示します。飛ぶ前に所要時間と燃料を確認できます。
 - Watch planets pass by in Journey. Choose their real positions or a clearly marked demo that lines them up along the route. The address keeps your choice. / ジャーニーで近くを通る惑星を見られます。実際の位置で見るか、経路に沿って惑星を並べた架空のデモを選べます。選択はアドレスに残ります。
+- On the inspection page, choose a ship with the ship picker and watch 1 to 100 drones fly around it. They stay close to the hull, stop to light up a spot and move on to the next one. / 点検ページで機体を選ぶと、1機から100機のドローンがその周りを飛びます。ドローンは船体の近くで止まって一か所を照らし、次の場所へ進みます。
 
 ## [0.51.1] - 2026-12-28
 

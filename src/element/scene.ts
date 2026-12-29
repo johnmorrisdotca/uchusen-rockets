@@ -70,7 +70,7 @@ import { clearArc, fitoutOf, growPart, spinUp } from "./buildArc.ts";
 import { fadeFitting } from "./fittingFade.ts";
 import { fitTanks } from "./fitOut.ts";
 import { type FlightClock, type FlightFrame, flightBounds, frameAt } from "../flight.ts";
-import { inspectAt } from "../inspect.ts";
+import { inspectAt, type InspectPlace, inspectionLayout } from "../inspect.ts";
 import { turnOf } from "../model/moves.ts";
 import { anglesOf, type RocketPose } from "../pose.ts";
 import { berthRing, carries, grounded, swarmCount, swarmJobs } from "../swarm.ts";
@@ -505,7 +505,10 @@ export class RocketViewer {
   private inspectPlaying = false;
   private inspectSpeed = 1;
   private inspectAge = 0;
-  private inspectMark: HTMLElement | null = null;
+  private inspectDrawn = 0;
+  private inspectFirst: InspectPlace | null = null;
+  private readonly inspectTargets = new Map<number, InspectPlace["part"]>();
+  private inspectMeshes: Mesh[] | null = null;
   private progressAt: number | null = null;
   private progressFramed = false;
   /** A module that has left its mount, and how far along that separation is, from 0 to 1. */
@@ -1480,6 +1483,7 @@ export class RocketViewer {
 
   /** The page reads reduced motion again at each change, so a view opened earlier follows the reader now. */
   setReduced(reduced: boolean): void {
+    if (reduced !== this.options.reducedMotion) this.inspectPlaying = false;
     if (reduced && !this.options.reducedMotion && this.showcaseExhaust) {
       this.showcaseAt = 0;
       this.showcaseTime = SHOWCASE_STILL;
@@ -1946,6 +1950,8 @@ export class RocketViewer {
     const states = this.parts.filter((part) => !part.beside).map((part) => (part.modelFile ? part.modelState : "code"));
     const state = states.some((s) => s === "loading" || s === "none") ? "loading" : states.every((s) => s === "ready") ? "model" : states.includes("ready") ? "mixed" : "code";
     this.canvas.dataset.painted = state;
+    this.inspectMeshes = null;
+    this.inspectTargets.clear();
     this.options.onPainted(state);
     if (state !== "loading" && !this.paintedShown && !this.options.reducedMotion) {
       this.paintedShown = true;
@@ -2504,18 +2510,61 @@ export class RocketViewer {
   }
 
   /** Drones fly around the finished ship. A count of 0 clears them. The ship stays as it is. */
-  setInspect(count: number, playing = true, speed = 1): void {
-    this.inspectCount = Math.max(0, Math.min(100, Math.round(count) || 0));
+  setInspect(count: number, playing = !this.options.reducedMotion, speed = 1): void {
+    const next = Math.max(0, Math.min(100, Math.round(count) || 0));
+    if (next !== this.inspectCount) this.inspectTargets.clear();
+    this.inspectCount = next;
     this.inspectPlaying = playing;
     this.inspectSpeed = Math.max(0.25, Math.min(4, speed));
     if (this.inspectCount === 0) {
       if (this.progressAt === null) this.swarm?.hide();
-      if (this.inspectMark) this.inspectMark.hidden = true;
+      this.inspectFirst = null;
+      this.inspectMeshes = null;
       delete this.canvas.dataset.inspect;
+      delete this.canvas.dataset.inspectPaused;
+      delete this.canvas.dataset.drones;
+      if (this.progressAt === null) delete this.canvas.dataset.swarm;
+      this.wake();
       return;
     }
     this.paintInspect();
     this.wake();
+  }
+
+  /** The box gives the flight clearance. Only cast against the visible hull when a drone first stops. */
+  private inspectionTarget(index: number, spot: InspectPlace): InspectPlace["part"] {
+    const held = this.inspectTargets.get(index);
+    if (held) return held;
+    if (!this.inspectMeshes) {
+      const meshes: Mesh[] = [];
+      this.root.updateMatrixWorld(true);
+      for (const part of this.parts) {
+        part.holder.traverseVisible((node) => {
+          if (node instanceof Mesh && !(node instanceof LineSegments2)) meshes.push(node);
+        });
+      }
+      this.inspectMeshes = meshes;
+    }
+    const origin = new Vector3(...spot.where);
+    const aim = new Vector3(...spot.part);
+    this.slotRay.set(origin, aim.clone().sub(origin).normalize());
+    const hit = this.slotRay.intersectObjects(this.inspectMeshes, false)[0];
+    // A ray can pass between struts. In that gap, aim at a vertex of the nearest piece.
+    if (!hit) {
+      const centre = new Vector3();
+      let nearest = Infinity;
+      for (const mesh of this.inspectMeshes) {
+        const sphere = mesh.geometry.boundingSphere;
+        if (!sphere || !mesh.geometry.getAttribute("position")?.count) continue;
+        const distance = centre.copy(sphere.center).applyMatrix4(mesh.matrixWorld).distanceToSquared(origin);
+        if (distance >= nearest) continue;
+        nearest = distance;
+        mesh.getVertexPosition(0, aim).applyMatrix4(mesh.matrixWorld);
+      }
+    }
+    const target = asVec(hit?.point ?? aim);
+    this.inspectTargets.set(index, target);
+    return target;
   }
 
   /** Puts every drone on its path for the current age. A paused drone aims its light at the hull. */
@@ -2525,52 +2574,31 @@ export class RocketViewer {
     const bounds = built.boundsOf(this.show);
     const hull = { min: bounds.min, max: bounds.max };
     const poses = Array.from({ length: this.inspectCount }, (_, index) => {
-      const spot = inspectAt(index, this.inspectCount, this.inspectAge, hull, 1);
-      return { where: spot.where, part: spot.part, duty: spot.paused ? ("work" as const) : ("transit" as const), skin: spot.paused ? hull : undefined };
+      const spot = inspectAt(index, this.inspectCount, this.inspectAge, hull);
+      if (index === 0) this.inspectFirst = spot;
+      if (!spot.paused) this.inspectTargets.delete(index);
+      return {
+        where: spot.where,
+        part: spot.paused ? this.inspectionTarget(index, spot) : spot.part,
+        duty: spot.paused ? ("work" as const) : ("transit" as const),
+        task: "inspect",
+      };
     });
     this.swarm ??= new SwarmRig(this.root, async (file) => (await loadModel(`${this.options.assets}models/${file}`)).scene, () => this.wake());
     this.swarm.setGlow(this.glowOn);
-    const longest = Math.max(bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2]);
     const mid: [number, number, number] = [(bounds.min[0] + bounds.max[0]) / 2, (bounds.min[1] + bounds.max[1]) / 2, (bounds.min[2] + bounds.max[2]) / 2];
-    this.swarm.show(poses, [], mid, this.options.reducedMotion, Math.min(DRONE_SCALE_MAX, Math.max(6, longest / 18)));
+    const { scale } = inspectionLayout(hull, this.inspectCount);
+    this.swarm.show(poses, [], mid, this.options.reducedMotion, Math.min(DRONE_SCALE_MAX, scale), true);
     this.canvas.dataset.swarm = String(this.inspectCount);
     this.needsDraw = true;
   }
 
-  /** The first drone, as a point on the picture, so a test can see that it moves. */
   private placeInspect(): void {
-    if (this.inspectCount === 0 || !this.built || this.progressAt !== null) {
-      if (this.inspectMark) this.inspectMark.hidden = true;
-      return;
-    }
-    const mark = this.inspectMark ?? document.createElement("div");
-    if (!this.inspectMark) {
-      mark.dataset.testid = "inspect-mark";
-      mark.style.position = "absolute";
-      mark.style.width = "10px";
-      mark.style.height = "10px";
-      mark.style.margin = "-5px 0 0 -5px";
-      mark.style.borderRadius = "50%";
-      mark.style.background = "#ffd36a";
-      mark.style.pointerEvents = "none";
-      mark.style.zIndex = "4";
-      this.holder.append(mark);
-      this.inspectMark = mark;
-    }
-    const bounds = this.built.boundsOf(this.show);
-    const spot = inspectAt(0, this.inspectCount, this.inspectAge, { min: bounds.min, max: bounds.max }, 1);
-    const point = this.corner.set(spot.where[0], spot.where[1], spot.where[2]).project(this.camera);
-    const width = this.canvas.clientWidth;
-    const height = this.canvas.clientHeight;
-    if (point.z > 1 || width < 2 || height < 2) {
-      mark.hidden = true;
-      return;
-    }
-    const sx = ((point.x + 1) / 2) * width;
-    const sy = ((1 - point.y) / 2) * height;
-    mark.hidden = false;
-    mark.style.left = `${sx}px`;
-    mark.style.top = `${sy}px`;
+    const spot = this.inspectFirst;
+    if (!spot || this.progressAt !== null) return;
+    const point = this.corner.set(...spot.where).project(this.camera);
+    const sx = ((point.x + 1) / 2) * this.canvas.clientWidth;
+    const sy = ((1 - point.y) / 2) * this.canvas.clientHeight;
     this.canvas.dataset.inspect = `${Math.round(sx)},${Math.round(sy)}`;
     this.canvas.dataset.inspectPaused = spot.paused ? "1" : "0";
   }
@@ -2768,8 +2796,6 @@ export class RocketViewer {
     this.disposeParts();
     this.clearGhost();
     this.scaleBar?.remove();
-    this.inspectMark?.remove();
-    this.inspectMark = null;
     this.thrusters?.dispose();
     this.thrusters = null;
     this.plumes.dispose();
@@ -2857,6 +2883,9 @@ export class RocketViewer {
     this.thrusters = null;
     this.swarm?.dispose();
     this.swarm = null;
+    this.inspectTargets.clear();
+    this.inspectMeshes = null;
+    this.inspectFirst = null;
     this.clearPlinths();
     this.freePlumes();
     for (const part of this.parts) {
@@ -3549,11 +3578,13 @@ export class RocketViewer {
     }
     const motioning = this.motionOn && !this.clockNow;
     if (motioning || this.arraysTracking) this.stepMotion(now);
-    const inspecting = this.inspectCount > 0 && this.progressAt === null && this.built !== null && this.inspectPlaying && !this.options.reducedMotion;
+    const inspecting = this.inspectCount > 0 && this.progressAt === null && this.built !== null && this.inspectPlaying;
     if (inspecting) {
       this.inspectAge += dt * this.inspectSpeed;
-      this.paintInspect();
-      this.needsDraw = true;
+      if (now - this.inspectDrawn >= MOTION_GAP_MS) {
+        this.inspectDrawn = now;
+        this.paintInspect();
+      }
     }
     const welding = (this.swarm?.live() ?? false) && !this.options.reducedMotion;
     if (welding) {
@@ -3685,8 +3716,7 @@ export class RocketViewer {
     // the controls' own change event may already have asked for the next frame (wake): one frame is asked for, never two, or each frame would double the next
     const drifting = this.drifting();
     const jetting = this.thrusterChoice === "station-keeping" && !this.options.reducedMotion && awake || (this.thrusters?.puffCount() ?? 0) > 0;
-    const inspectingOn = this.inspectCount > 0 && this.inspectPlaying && this.progressAt === null && !this.options.reducedMotion;
-    if (!this.frame && ((ambient && this.controls.autoRotate) || changed || this.pose || this.needsDraw || Math.abs(dA) > 1e-5 || flaming || flying || motioning || this.arraysTracking || welding || worldTurning || pulsing || showcasing || drifting || jetting || inspectingOn || this.ghost || this.paintFades.length > 0)) this.frame = requestAnimationFrame(this.tick);
+    if (!this.frame && ((ambient && this.controls.autoRotate) || changed || this.pose || this.needsDraw || Math.abs(dA) > 1e-5 || flaming || flying || motioning || this.arraysTracking || welding || worldTurning || pulsing || showcasing || drifting || jetting || inspecting || this.ghost || this.paintFades.length > 0)) this.frame = requestAnimationFrame(this.tick);
     this.inTick = false;
   };
 
