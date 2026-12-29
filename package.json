@@ -226,11 +226,6 @@
       "optional": true
     }
   },
-  "family": {
-    "ownButtons": {
-      ".craft-rings button": "a turning ring drawn over the selected craft, one for each axis"
-    }
-  },
   "devDependencies": {
     "@angular/common": "^22.2.4",
     "@angular/compiler": "^22.2.4",
