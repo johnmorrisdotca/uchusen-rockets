@@ -626,9 +626,10 @@ export class ReplayView {
     else uniforms.uFoam.value.set(1, 0);
     const ship = ending === "landed" && !dry;
     uniforms.uHull.value.set(ship ? Math.cos(this.deckTurn) : 0, ship ? -Math.sin(this.deckTurn) : 0);
-    this.water.visible = ending !== undefined && ending !== "caught" && !dry;
+    const sea = hand?.lost?.sea;
+    this.water.visible = Boolean(sea) || (ending !== undefined && ending !== "caught" && !dry);
     if (this.water.visible) {
-      set(this.water, here, spot);
+      set(this.water, here, sea ?? spot);
       this.water.rotateX(-Math.PI / 2);
     }
     uniforms.uFromLow.value.set(...into(land, eye));

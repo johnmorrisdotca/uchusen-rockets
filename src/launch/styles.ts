@@ -24,6 +24,19 @@ export const CSS = `${SHARED}
 .drop.now { background: #7a1f14; border-color: #fff; }
 .centre { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); min-height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid rgb(255 255 255 / .75); background: rgb(8 13 24 / .75); color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
 .centre:focus-visible { outline: 3px solid #9cc4ff; outline-offset: 2px; }
+.fuel { right: 100px; width: 26px; height: 176px; cursor: default; pointer-events: none; }
+.fuel p { left: -20px; right: -20px; line-height: 1.15; white-space: pre-line; }
+/* between the numbers and the small picture */
+.advice { left: calc(50% + 52px); max-width: calc(100% - 420px); box-sizing: border-box; width: max-content; white-space: normal; text-align: center; text-wrap: balance; border-radius: 20px; }
+.fuel .tank { position: absolute; inset: 0; border-radius: 9px; background: rgb(8 13 24 / .6); border: 2px solid rgb(255 255 255 / .75); overflow: hidden; }
+.fuel i { display: block; height: 100%; background: #6fd08c; transform-origin: bottom; }
+.fuel i.warn { background: #ffd166; }
+.fuel i.bad { background: #ff7a5c; }
+.times { position: absolute; left: 194px; right: 142px; bottom: 14px; display: flex; gap: 6px; align-items: center; }
+.times button { flex: none; min-width: 44px; height: 44px; padding: 0 10px; border-radius: 10px; border: 2px solid rgb(255 255 255 / .75); background: rgb(8 13 24 / .75); color: inherit; font: inherit; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.times input { flex: 1 1 0; min-width: 0; height: 44px; margin: 0; accent-color: #ffd166; cursor: pointer; }
+.times :focus-visible { outline: 3px solid #9cc4ff; outline-offset: 2px; }
+.timed .centre { bottom: 68px; }
 .stage > canvas.round { inset: 10px 10px auto auto; width: 132px; height: 132px; border-radius: 12px; background: rgb(6 10 18 / .5); }
 .score h2 + .total { margin-top: 2px; }
 .score .why { margin: 6px 0 8px; }
@@ -44,6 +57,15 @@ export const CSS = `${SHARED}
   .stage:has(.score:not([hidden])) .read { display: none; }
   .advice { top: 88px; left: 8px; transform: none; max-width: calc(100% - 116px); box-sizing: border-box; white-space: normal; border-radius: 14px; }
   .centre { bottom: 132px; left: 10px; transform: none; }
+  .fuel { right: 86px; bottom: 74px; width: 18px; height: 104px; }
+  /* only in a pause, and lower down once the dial is gone */
+  .stage:not(.rests) .times { display: none; }
+  .times { left: 10px; right: 122px; bottom: 126px; gap: 4px; }
+  .stage:has(.dial[hidden]) .times { right: 10px; bottom: 10px; }
+  .times button { padding: 0 6px; font-size: 12px; }
+  .timed.rests:has(.dial:not([hidden])) .said { top: 37%; }
+  .timed.rests .centre { bottom: 178px; }
+  .timed.rests:has(.dial[hidden]) .centre { bottom: 62px; }
 }
 @container (max-width: 480px) {
   .stage:has(.score:not([hidden])) > canvas.round, .stage.flat:has(.score:not([hidden])) > canvas.round { inset: 6px 10px auto auto; width: 66px; height: 66px; transform: none; }

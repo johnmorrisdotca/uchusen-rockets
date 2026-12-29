@@ -12,12 +12,13 @@ import { onPicture, sidesFrom } from "../land/camera.ts";
 import { wreckAt, wreckOf } from "../land/crash.ts";
 import { comesDown, needed, wanted } from "../land/fly.ts";
 import { adviceAt, scoreOf } from "../land/judge.ts";
+import { shutter } from "../land/shut.ts";
 import { landingOf, leastOf, powerAt, wayTo } from "../land/landings.ts";
 import { apart, markOn, pin } from "../land/marks.ts";
 import { clearance, fieldOf, leftIn, type Pair } from "../land/places.ts";
 import { loadWay } from "../land/way.ts";
 import { adviceText, kiloText, type Language, metresText, paceText, powerText, say } from "../land/words.ts";
-import { breakupOf } from "../launch/breakup.ts";
+import { type Breakup, breakupOf, comingDown } from "../launch/breakup.ts";
 import { groundSpeed, type Launch, launchOf, leftNow, orbitOf, type Fly as Rising, secondsOf, stageOf, heightOf as upAt } from "../launch/fly.ts";
 import { wishAt } from "../launch/guide.ts";
 import { busyAt as risesBusy, adviceAt as wayUp } from "../launch/judge.ts";
@@ -164,6 +165,8 @@ export class UchusenMission extends Base {
   /** Out of 100, once it is over. */
   private total: number | null = null;
   private record = false;
+  /** The card with the score was taken off the picture. */
+  private shut = false;
   private gone: Record<Craft, Gone> = { first: { since: 0, wreck: null, broken: null }, second: { since: 0, wreck: null, broken: null } };
   private held = new Set<string>();
   private stick: Pair = [0, 0];
@@ -356,6 +359,7 @@ export class UchusenMission extends Base {
       this.think();
     }
     this.nodes.score.hidden = true;
+    this.shut = false;
     this.redraw();
     this.tell();
   }
@@ -616,7 +620,7 @@ export class UchusenMission extends Base {
   }
 
   private get moving(): boolean {
-    return this.running || (this.total !== null && this.since < AFTER);
+    return this.running || (this.total !== null && (this.since < AFTER || Object.values(this.gone).some(({ broken, since }) => broken && since < broken.rests)));
   }
 
   private tick = (now: number): void => {
@@ -640,7 +644,7 @@ export class UchusenMission extends Base {
       else {
         this.since += seconds;
         const well = (!home || home.end === "landed") && (!up || up.end === "orbit");
-        if (this.nodes.score.hidden && this.since >= SCORE_AT[well ? "well" : "lost"]) this.tally();
+        if (!this.shut && this.nodes.score.hidden && this.since >= SCORE_AT[well ? "well" : "lost"]) this.tally();
       }
       if (this.pace.add(passed)) this.view?.ease();
     }
@@ -748,7 +752,7 @@ export class UchusenMission extends Base {
       if (up!.end !== "broke" && up!.end !== "fell") return;
       const id = this.idOf("second");
       const { latitude, longitude, turn } = craftAt(live!.path, id, secondsOf(up!));
-      gone.broken = breakupOf(up!, secondsOf(up!), frameAt(latitude, longitude, 0), { tall: rocket![id].height, radius: rocket![id].radius, pivot: live!.path.tracks[id]!.pivot, turn: [...turn] });
+      this.falls(gone, breakupOf(up!, secondsOf(up!), frameAt(latitude, longitude, 0), { tall: rocket![id].height, radius: rocket![id].radius, pivot: live!.path.tracks[id]!.pivot, turn: [...turn] }));
       return;
     }
     const { height: tall, radius } = rocket![field.landing.craft];
@@ -760,7 +764,14 @@ export class UchusenMission extends Base {
     const { fall } = home!;
     this.hand(1, () => [0, 0]);
     const { latitude, longitude, turn } = this.states.first;
-    gone.broken = breakupOf({ ...fall, stage: 1, left: [Math.max(0, fall.mass - field.landing.empty.value!), 0], end: "broke" } as unknown as Rising, secondsIn(this.flight!), frameAt(latitude, longitude, 0), { tall, radius, pivot: field.pivot, turn: [...turn] });
+    this.falls(gone, breakupOf({ ...fall, stage: 1, left: [Math.max(0, fall.mass - field.landing.empty.value!), 0], end: "broke" } as unknown as Rising, secondsIn(this.flight!), frameAt(latitude, longitude, 0), { tall, radius, pivot: field.pivot, turn: [...turn] }));
+  }
+
+  private falls(gone: Gone, broken: Breakup): void {
+    gone.broken = broken;
+    void comingDown(broken, craftAt(this.path!, "stack", 0)).then((known) => {
+      if (gone.broken === broken) gone.broken = known;
+    });
   }
 
   private finish(): void {
@@ -772,7 +783,7 @@ export class UchusenMission extends Base {
     if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       this.since = AFTER;
       for (const gone of Object.values(this.gone)) {
-        gone.since = AFTER;
+        gone.since = Math.max(AFTER, gone.broken?.rests ?? 0);
         if (gone.wreck) wreckAt(gone.wreck, AFTER);
       }
       this.tally();
@@ -817,7 +828,7 @@ export class UchusenMission extends Base {
     const [rises, over] = [this.rises, this.total !== null];
     // while both are one rocket the ground is near, and it moves evenly between two steps
     const t = secondsIn(flight) + (up ? (this.running && !home ? spare - STEP : 0) : this.gone.first.since);
-    const shown = over ? ease(1, 2.4, this.since) : 0;
+    const shown = over && !this.shut ? ease(1, 2.4, this.since) : 0;
     // on a phone the numbers, the small picture and the advice lie over the top
     const low = home?.land && !rises ? 0 : 0.05 * (1 - shown);
     const right = rises ? -0.07 * (1 - shown) : 0;
@@ -983,6 +994,11 @@ export class UchusenMission extends Base {
   private tally(): void {
     const { nodes, language, assist, flight, launch, base, total, record } = this;
     fillScore(nodes.score, { language, assist, help: HELP[assist], flight: flight!, launch, landing: base!.field.landing, total: total!, best: record ? null : (bestOf(this.kept, assist) ?? total!) });
+    nodes.score.prepend(shutter(say(language, "shut"), () => {
+      this.shut = nodes.score.hidden = true;
+      nodes.stage.focus({ preventScroll: true });
+      this.redraw();
+    }));
   }
 
   /** Tells the page when something other than the flight's own numbers has changed. */

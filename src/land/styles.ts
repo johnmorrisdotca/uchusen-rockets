@@ -51,7 +51,10 @@ export const CSS = `
 .said { left: 50%; top: 54%; z-index: 2; transform: translate(-50%, -50%); margin: 0; padding: 8px 20px; border-radius: 999px; background: rgb(6 10 18 / .92); font-weight: 700; font-size: 18px; text-shadow: none; text-align: center; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; }
 .said:empty { display: none; }
 .score { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); box-sizing: border-box; width: min(410px, calc(100% - 20px)); max-height: calc(100% - 16px); overflow: auto; padding: 16px 20px; border-radius: 14px; background: rgb(6 10 18 / .92); border: 1px solid rgb(255 255 255 / .35); }
-.score h2 { margin: 0; font-size: 17px; }
+.score h2 { margin: 0; padding-right: 36px; font-size: 17px; }
+.score .shut { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: inherit; font: 400 26px/1 system-ui, sans-serif; cursor: pointer; }
+.score .shut:hover { background: rgb(255 255 255 / .15); }
+.score .shut:focus-visible { outline: 3px solid #9cc4ff; outline-offset: -4px; }
 .score .total { margin: 2px 0 0; font-size: 34px; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .score .how { margin: 2px 0 8px; opacity: .92; }
 .score table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

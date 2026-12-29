@@ -97,7 +97,7 @@ describe("a launch on the page", () => {
   test("waits on the pad and draws nothing until it is started", async () => {
     const { launch, told, part, numbers } = await open();
     assert.deepEqual([launch.assist, launch.speed, launch.slow, launch.hints, launch.camera, launch.language, launch.playing, launch.score], ["both", 2, "on", "on", "chase", "en", false, null]);
-    assert.deepEqual(told.at(-1), { rocket: "falcon-9", assist: "both", phase: "ready", end: null, score: null, best: null, measures: null });
+    assert.deepEqual(told.at(-1), { rocket: "falcon-9", assist: "both", phase: "ready", end: null, score: null, best: null, measures: null, retried: false });
     assert.equal(part("said").textContent, WORDS.en.ready);
     assert.equal(part("advice").textContent, "");
     assert.equal(part("hint").hidden, false);
@@ -118,7 +118,7 @@ describe("a launch on the page", () => {
     until_(seen, () => !said.add(part("advice").textContent));
     for (const words of ["say-up", "say-lean", "say-first", "say-drop", "say-coast", "say-second"] as const) assert.ok(said.has(WORDS.en[words]), WORDS.en[words]);
     assert.ok(launch.score! >= 90, `${launch.score}`);
-    assert.deepEqual(told.at(-1), { rocket: "falcon-9", assist: "both", phase: "over", end: "orbit", score: launch.score, best: launch.score, measures: scoreOf(seen.inside.launch, seen.inside.fly).values });
+    assert.deepEqual(told.at(-1), { rocket: "falcon-9", assist: "both", phase: "over", end: "orbit", score: launch.score, best: launch.score, measures: scoreOf(seen.inside.launch, seen.inside.fly).values, retried: false });
     assert.equal(part("score").hidden, true);
     run(2);
     const text = part("score").textContent;
@@ -259,6 +259,66 @@ describe("a launch that is lost", () => {
     assert.equal(seen.part("score").hidden, false);
     assert.ok(seen.part("score").textContent.includes(WORDS.en["why-bent"]));
     assert.ok(run(1) <= 1);
+  });
+});
+
+describe("going back in a launch", () => {
+  test("the same moment comes back exactly, it can be played back, and what is flown on from there is not kept as a best", async () => {
+    const seen = await open({ speed: "8", slow: "off" });
+    const { launch, inside, part, told } = seen;
+    assert.equal(part("times").hidden, true, "there is nothing to go back to yet");
+    launch.play();
+    until_(seen, (fly) => fly.n >= 200 * 30);
+    launch.pause();
+    const { n } = inside.fly;
+    const there = structuredClone(inside.fly);
+    launch.back(100);
+    assert.deepEqual([launch.playing, inside.fly.n, inside.fly.stage, part("times").hidden], [false, n - 3_000, 1, false]);
+    launch.seek(1e9);
+    assert.deepEqual(inside.fly, there, "the same steps give another flight");
+    launch.seek(0);
+    assert.equal(inside.fly.n, 0);
+    launch.watchBack();
+    until_(seen, () => !launch.playing);
+    assert.deepEqual(inside.fly, there, "it is not the flight that was flown");
+    assert.equal(told.at(-1)!.retried, false);
+    launch.back(20);
+    launch.play();
+    until_(seen);
+    assert.deepEqual([told.at(-1)!.end, told.at(-1)!.retried], ["orbit", true]);
+    run(3);
+    assert.ok(part("score").textContent.includes(WORDS.en.retried));
+    const { score } = launch;
+    launch.watchBack();
+    until_(seen);
+    assert.equal(launch.score, score, "played back it has another score");
+    launch.restart();
+    assert.equal(told.at(-1)!.retried, false);
+  });
+
+  test("the card with the score is taken off the picture, and stays off", async () => {
+    const seen = await open({ assist: "none", speed: "1" });
+    const { launch, part, press } = seen;
+    launch.play();
+    until_(seen, (fly) => fly.n > 14 * 30);
+    press("lever", "pointerdown", 20, 200);
+    until_(seen);
+    run(4);
+    assert.equal(part("score").hidden, false);
+    assert.equal(part("shut").getAttribute("aria-label"), WORDS.en.shut);
+    part("shut").dispatchEvent(new Event("click"));
+    run(6);
+    assert.equal(part("score").hidden, true);
+  });
+
+  test("the gauge shows how full the stage that burns still is", async () => {
+    const seen = await open({ speed: "8", slow: "off" });
+    assert.ok(seen.part("fuel").textContent.startsWith("Fuel\n100%"));
+    seen.launch.play();
+    until_(seen, (fly) => fly.left[0] < 0.2 * 395_700);
+    assert.match(seen.part("fuel").textContent, /^Fuel\n(19|20)%/);
+    until_(seen, (fly) => fly.stage === 2);
+    assert.match(seen.part("fuel").textContent, /^Fuel\n(99|100)%/);
   });
 });
 

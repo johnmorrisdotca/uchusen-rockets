@@ -86,6 +86,14 @@ class Stacked extends Live {
     for (const i of [0, 1] as const) this.write(path.tracks.stack, i, fly, at + (i - 1) / 30, this.turnOf(fly, at));
   }
 
+  override keep(): () => void {
+    const [back, dropped] = [super.keep(), new Map(this.dropped)];
+    return () => {
+      back();
+      this.dropped = new Map(dropped);
+    };
+  }
+
   override follow(was: Fly, fly: Fly): void {
     const { path, crafts, launch, rows, dropped } = this;
     const [from, to] = [secondsOf(was), secondsOf(fly)];

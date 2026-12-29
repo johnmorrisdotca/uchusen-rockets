@@ -229,7 +229,7 @@ export class UchusenShort extends Base {
     const safe = lands ? state.loss === null : state.end === "orbit";
     const values: Bars = lands ? { speed: state.touch!.speed, side: state.touch!.side, distance: state.touch!.distance, tilt: state.touch!.tilt, left: state.touch!.left } : state.measures!;
     const level = levelOf(this.chosen.levels, safe, values);
-    this.tries[this.at] = { level, values: safe ? values : null, retried: lands && state.retried };
+    this.tries[this.at] = { level, values: safe ? values : null, retried: state.retried };
     this.phase = level > 0 && this.at + 1 < flights.length ? "next" : "over";
     if (this.level && !this.retried) keepLevel(this.mission, this.assist, this.level);
     this.tell();

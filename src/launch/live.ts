@@ -53,7 +53,7 @@ export function launchFrom(launch: Launch, path: FlightPath, t: number): Launch 
   return { ...launch, across: scale(across, 1 / length(across)), from };
 }
 
-const product = (a: Turn, b: Turn): Turn => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+export const product = (a: Turn, b: Turn): Turn => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 
 export function blank(pivot: number, t: number): Open<Track> {
   const two = (): Float64Array => new Float64Array(2);
@@ -110,6 +110,20 @@ export class Live {
     // the physics keeps the turn's own part first, the view last
     const [w, x, y, z] = quatFromAxisAngle(axis, fly.tilt);
     return product([x, y, z, w], this.stood);
+  }
+
+  /** All that moves, as it is now: calling what comes back puts it there again. */
+  keep(): () => void {
+    const { path, crafts, booster } = this;
+    const { parted, events } = path;
+    const tracks = structuredClone(path.tracks);
+    const each = crafts.map((craft) => ({ parted: craft.parted, share: craft.share }));
+    return () => {
+      Object.assign(path, { parted, events, tracks: structuredClone(tracks) });
+      for (const [i, craft] of crafts.entries()) Object.assign(craft, each[i]);
+      this.booster = booster;
+      this.changed = true;
+    };
   }
 
   private frame(position: Vec3, t: number): ReturnType<typeof frameAt> {
