@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- On the inspection page, choose a ship with the ship picker and watch 1 to 100 drones fly around it. They stay close to the hull, stop to light up a spot and move on to the next one. / 点検ページで機体を選ぶと、1機から100機のドローンがその周りを飛びます。ドローンは船体の近くで止まって一か所を照らし、次の場所へ進みます。
+
 ## [0.51.1] - 2026-12-28
 
 - The site has the family's new header, tabs, buttons and footer, from Kazoku UI 2.1. The Explore tab lists every page with a picture, and the code builder is now in Japanese too. / サイトのヘッダー、タブ、ボタン、フッターを、Kazoku UI 2.1 の新しいものにしました。「見てまわる」のタブに、すべてのページが絵つきで並びます。コードを作るページは日本語でも使えます。

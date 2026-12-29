@@ -3,6 +3,7 @@ import "@johnmorrisdotca/kazoku-ui/view-controls/define";
 import { ROCKETS } from "../src/index.ts";
 import { defineUchusenRocket, setAssetBase, type UchusenRocket } from "../src/element.ts";
 import { isListed } from "./listed.ts";
+import { mountShipPicker } from "./pickerView.ts";
 import { bindStage } from "./viewBinder.ts";
 import { WORDS } from "./words.ts";
 
@@ -13,30 +14,26 @@ const say = (key: string): string =>
   (window as unknown as { uchusenLanguage?: { word(key: string): string | undefined } }).uchusenLanguage?.word(key) ?? WORDS.en[key] ?? key;
 
 const hero = document.querySelector<UchusenRocket>("#hero");
-const ship = document.querySelector<HTMLSelectElement>("#inspect-ship");
+const stage = document.querySelector<HTMLElement>(".view-space");
+const ship = document.querySelector<HTMLElement>("#inspect-ship");
 const countInput = document.querySelector<HTMLInputElement>("#inspect-count");
 const rangeInput = document.querySelector<HTMLInputElement>("#inspect-range");
 const play = document.querySelector<HTMLButtonElement>("#inspect-play");
 const speedInput = document.querySelector<HTMLInputElement>("#inspect-speed");
-if (!hero || !ship || !countInput || !rangeInput || !play || !speedInput) throw new Error("inspect page is missing a control");
+const rate = document.querySelector<HTMLOutputElement>("#inspect-rate");
+if (!hero || !stage || !ship || !rate || !countInput || !rangeInput || !play || !speedInput) throw new Error("inspect page is missing a control");
 bindStage(hero, (detail) => hero.drive(detail));
 
 const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const query = new URLSearchParams(location.search);
 let playing = query.get("play") === "0" ? false : !reduced;
 
-for (const rocket of Object.values(ROCKETS)) {
-  if (!isListed(rocket.id)) continue;
-  for (const variant of rocket.variants) {
-    const option = document.createElement("option");
-    option.value = `${rocket.id}|${variant.id}`;
-    option.textContent = variant.id === rocket.defaultVariant ? rocket.name : `${rocket.name}, ${variant.name}`;
-    ship.append(option);
-  }
-}
-
-const asked = `${query.get("ship") ?? "starship"}|${query.get("variant") ?? "v3"}`;
-if ([...ship.options].some((option) => option.value === asked)) ship.value = asked;
+const rocket = query.get("ship") ?? "starship";
+const variant = query.get("variant") ?? "v3";
+const entry = Object.hasOwn(ROCKETS, rocket) ? ROCKETS[rocket] : undefined;
+let choice = entry && isListed(rocket) && entry.variants.some((one) => one.id === variant)
+  ? { rocket, variant }
+  : { rocket: "starship", variant: "v3" };
 
 const clamp = (value: number): number => Math.max(1, Math.min(100, Math.round(value) || 1));
 let count = clamp(Number(query.get("drones") ?? "10"));
@@ -53,10 +50,10 @@ const paintPlay = (): void => {
 };
 
 const remember = (): void => {
-  const [rocket, variant] = ship.value.split("|");
+  const { rocket, variant } = choice;
   const url = new URL(location.href);
-  url.searchParams.set("ship", rocket ?? "starship");
-  url.searchParams.set("variant", variant ?? "v3");
+  url.searchParams.set("ship", rocket);
+  url.searchParams.set("variant", variant);
   url.searchParams.set("drones", String(count));
   url.searchParams.set("play", playing ? "1" : "0");
   url.searchParams.set("speed", String(speed));
@@ -64,19 +61,30 @@ const remember = (): void => {
 };
 
 const apply = (): void => {
-  const [rocket, variant] = ship.value.split("|");
-  if (rocket && hero.getAttribute("rocket") !== rocket) hero.setAttribute("rocket", rocket);
-  if (variant && hero.getAttribute("variant") !== variant) hero.setAttribute("variant", variant);
+  const { rocket, variant } = choice;
+  const craft = ROCKETS[rocket];
+  const model = craft.variants.find((one) => one.id === variant);
+  ship.textContent = model && variant !== craft.defaultVariant ? `${craft.name}, ${model.name}` : craft.name;
+  rate.value = `${speed}×`;
+  if (hero.getAttribute("rocket") !== rocket) hero.setAttribute("rocket", rocket);
+  if (hero.getAttribute("variant") !== variant) hero.setAttribute("variant", variant);
   hero.setInspect(count, playing, speed);
   paintPlay();
   remember();
 };
 
-ship.addEventListener("change", apply);
+mountShipPicker(stage, choice, (next) => {
+  choice = next;
+  apply();
+});
 countInput.addEventListener("input", () => {
+  if (countInput.value === "") return;
   count = clamp(Number(countInput.value));
   rangeInput.value = String(count);
   apply();
+});
+countInput.addEventListener("change", () => {
+  countInput.value = String(count);
 });
 rangeInput.addEventListener("input", () => {
   count = clamp(Number(rangeInput.value));
@@ -92,6 +100,4 @@ play.addEventListener("click", () => {
   apply();
 });
 
-hero.addEventListener("uchusen-ready", apply);
-hero.addEventListener("uchusen-change", apply);
 apply();

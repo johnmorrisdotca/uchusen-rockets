@@ -2132,7 +2132,7 @@ test("Hanabusa's showcase draws only while its exhaust can move", async ({ page 
   await expectStill(page);
 });
 
-test.describe("the six pages that open moving", () => {
+test.describe("the pages that open moving", () => {
   test.use({ reducedMotion: "no-preference" });
 
   const JOURNEY = "/uchusen-rockets/journey.html?date=2026-11-04&look=line";
@@ -2302,6 +2302,17 @@ test.describe("the six pages that open moving", () => {
     expectFlat(start, await levelUsage(page));
     await page.goto(`${LINEUP}&turn=0`);
     await lineupReady(page, `${LINEUP}&turn=0`);
+    await expectStill(page);
+  });
+
+  test("inspection: a hundred drones share one frame loop and draw at most 30 times a second", async ({ page }) => {
+    test.setTimeout(240_000);
+    await counted(page, { cheap: true });
+    await page.goto("/uchusen-rockets/inspect.html?drones=100&play=1");
+    await expect(hero(page)).toHaveAttribute("data-painted", /code|model|mixed/, { timeout: 90_000 });
+    await expect(hero(page).locator("canvas")).toHaveAttribute("data-drones", "ready", { timeout: 90_000 });
+    await expectPaced(page, { schedulers: 1 });
+    await page.getByTestId("inspect-play").click();
     await expectStill(page);
   });
 

@@ -20,8 +20,16 @@ export interface InspectPlace {
 
 const LOOP = 14;
 const HOLD = 3;
-/** Seats on one ring. Further drones take a wider ring, and each seat stays in its own slice of the circle. */
-const SEATS = 4;
+
+export function inspectionLayout(hull: HullBox, count: number) {
+  const tall = hull.max[1] - hull.min[1];
+  const size = Math.max(0.001, hull.max[0] - hull.min[0], hull.max[2] - hull.min[2], tall);
+  const rows = Math.max(1, Math.round((Math.sqrt(count) * tall) / size));
+  const seats = Math.ceil(count / rows);
+  // The narrowest space is between seats on a flat ship, or between rows on a tall one.
+  const scale = size * Math.min(1 / 30, 0.2 / seats, 0.1 / Math.sqrt(count));
+  return { tall, size, rows, seats, scale };
+}
 
 /**
  * One drone's place around a finished hull.
@@ -42,32 +50,27 @@ const SEATS = 4;
 export function inspectAt(index: number, count: number, age: number, hull: HullBox, speed = 1): InspectPlace {
   const n = Math.max(1, Math.min(100, Math.floor(count) || 1));
   const i = ((Math.floor(index) % n) + n) % n;
-  const pace = Math.max(0.25, speed);
-  const span = LOOP / pace;
-  const hold = Math.min(span * 0.45, HOLD / pace);
-  const fly = Math.max(0.5, span - hold);
-  const local = mod(age + i * 1.7, span);
-  const paused = local >= fly;
-  const along = paused ? 1 : local / fly;
-  const seat = i % SEATS;
-  const lane = Math.floor(i / SEATS);
-  const lanes = Math.max(1, Math.ceil(n / SEATS));
-  const slot = (Math.PI * 2) / SEATS;
-  const spin = seat * slot + Math.sin(along * Math.PI * 2 + i) * slot * 0.35;
+  const elapsed = age * Math.max(0.25, speed) + ((i * 1.7) % HOLD);
+  const local = elapsed - Math.floor(elapsed / LOOP) * LOOP;
+  const paused = local >= LOOP - HOLD;
+  const along = Math.min(1, local / (LOOP - HOLD));
+  const progress = Math.floor(elapsed / LOOP) + along * along * (3 - 2 * along);
   const cx = (hull.min[0] + hull.max[0]) / 2;
   const cz = (hull.min[2] + hull.max[2]) / 2;
-  const hx = Math.max(0.5, (hull.max[0] - hull.min[0]) / 2);
-  const hz = Math.max(0.5, (hull.max[2] - hull.min[2]) / 2);
-  const tall = Math.max(1, hull.max[1] - hull.min[1]);
-  const gap = Math.max(4, Math.max(hx, hz, tall) * 0.08);
+  const hx = (hull.max[0] - hull.min[0]) / 2;
+  const hz = (hull.max[2] - hull.min[2]) / 2;
+  const { tall, size, rows, seats } = inspectionLayout(hull, n);
+  const slot = (Math.PI * 2) / seats;
+  const swing = Math.sin(progress * Math.PI * 2 + i);
+  // The clocks differ by at most three seconds. Even at full speed the drift and sway together take less than half a slot.
+  const spin = slot * ((i % seats) + progress * 0.6 + swing * 0.09);
+  const gap = size * (0.12 + 0.16 * Math.sin(Math.PI * along) ** 2);
   const dx = Math.cos(spin);
   const dz = Math.sin(spin);
-  const y = hull.min[1] + tall * ((lane + 0.5) / lanes);
+  const y = hull.min[1] + tall * ((Math.floor(i / seats) + 0.5 + 0.24 * swing) / rows);
   const face = Math.min(Math.abs(dx) < 1e-6 ? Infinity : hx / Math.abs(dx), Math.abs(dz) < 1e-6 ? Infinity : hz / Math.abs(dz));
   const part: [number, number, number] = [cx + dx * face, y, cz + dz * face];
-  const out = face + gap + lane * Math.max(4, gap);
+  const out = face + gap;
   const where: [number, number, number] = [cx + dx * out, y, cz + dz * out];
   return { where, part, paused };
 }
-
-const mod = (value: number, span: number): number => ((value % span) + span) % span;
