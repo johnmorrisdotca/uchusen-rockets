@@ -4,7 +4,7 @@ import { DAY_S, GM_KM3_S2, YEAR_S } from "./constants.ts";
 import type { Conic } from "./lunar.ts";
 import { conicPoint } from "./lunar.ts";
 import { circularSpeed, hohmann, wrapPi } from "./physics.ts";
-import { positionKm, windows, type Vec3 } from "./trip.ts";
+import { positionKm, windows } from "./trip.ts";
 
 /** How close the flyby is allowed, in Jupiter radii. Voyager 1 passed about this close. It is an estimate, and the plan says so. */
 const RADII = 5;
@@ -218,6 +218,22 @@ export interface Route {
 
 const sun = GM_KM3_S2.sun!;
 
+/** Peak coast speed relative to the Sun, m/s. A turn can change speed at either end of a leg. */
+export function routePeakSpeed(route: Route): number {
+  let start = 0;
+  let peak = 0;
+  for (const { orbit, endS } of route.legs) {
+    const duration = endS - start;
+    peak = Math.max(peak, conicPoint(sun, orbit, 0).v, conicPoint(sun, orbit, duration).v);
+    // The speed is greatest at perihelion, where the mean anomaly is a multiple of 2π.
+    const m = meanOf(orbit.nu0, orbit.e);
+    const toPeri = (m <= 0 ? -m : TAU - m) / Math.sqrt(sun / orbit.a ** 3);
+    if (toPeri <= duration) peak = Math.max(peak, conicPoint(sun, orbit, toPeri).v);
+    start = endS;
+  }
+  return peak * 1000;
+}
+
 export function routePoint(route: Route, seconds: number) {
   let start = 0;
   for (const leg of route.legs) {
@@ -253,9 +269,8 @@ function crossing(source: BodySource, id: string, ms: number, orbit: Conic, outw
   const end = (outward ? Math.PI : 0) - m0;
   const limit = (end > 0 ? end : end + TAU) / n;
   let seconds = Math.min(limit, hohmann(sun, conicPoint(sun, orbit, 0).r, flat(positionKm(source, id, ms, "sun"))).seconds);
-  let dest: Vec3 = positionKm(source, id, ms, "sun");
   for (let i = 0; i < 16; i += 1) {
-    dest = positionKm(source, id, ms + seconds * 1000, "sun");
+    const dest = positionKm(source, id, ms + seconds * 1000, "sun");
     const cosE = (1 - flat(dest) / orbit.a) / orbit.e;
     if (Math.abs(cosE) > 1) return null;
     const E = (outward ? 1 : -1) * Math.acos(cosE);

@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { WAKUSEI_SOURCE as S } from "../demo/journey-bodies.ts";
-import { assistApplies, assistWindows, routeAt, routePoint, swingPoint } from "../src/journey/assist.ts";
+import { passingPlanets, passAt } from "../demo/journey-passes.ts";
+import { assistApplies, assistWindows, routeAt, routePeakSpeed, routePoint, swingPoint } from "../src/journey/assist.ts";
 import { AU_KM, type BodySource, craftOf, GM_KM3_S2, planTrip, playSeconds, stateAt, windows } from "../src/journey/index.ts";
 import { conicPoint } from "../src/journey/lunar.ts";
 import { planRoute, positionKm } from "../src/journey/trip.ts";
@@ -26,7 +27,7 @@ const aligned: BodySource = {
     };
     const [r, start] = orbits[id]!;
     const angle = start + ((ms - NOW) / 1000) * Math.sqrt(GM_KM3_S2.sun! / (r * AU_KM) ** 3);
-    return [r * Math.cos(angle), r * Math.sin(angle), 0];
+    return [r * Math.cos(angle), r * Math.sin(angle), id === "jupiter" ? 1 : 0];
   },
 };
 
@@ -58,6 +59,7 @@ test("two unpowered turns meet the moving planets and preserve speed relative to
   assert.equal(trip.ballistic?.transitS, end);
   assert.equal(trip.dv.arrival, 0);
   assert.ok(trip.verdict.playable);
+  assert.equal(trip.peakSpeed, routePoint(route, 0).v * 1000);
   let screen = 0;
   let passes = 0;
   for (const phase of trip.phases) {
@@ -67,11 +69,41 @@ test("two unpowered turns meet the moving planets and preserve speed relative to
       const encounter = route.encounters.find((one) => Math.abs(state.dateMs - NOW - one.seconds * 1000) < 1);
       assert.ok(encounter);
       assert.ok(gap({ x: state.positionKm[0], y: state.positionKm[1] }, positionKm(aligned, encounter.id, state.dateMs, "sun")) < 0.00001 * 19 * AU_KM);
+      const planet = passingPlanets(aligned, trip).find((one) => one.stop.id === encounter.id)!;
+      const pass = passAt(aligned, trip, state, planet, false);
+      assert.ok(pass?.projected);
+      assert.equal(pass.distanceKm, encounter.radiusKm);
     }
     screen += phase.screenS;
   }
   assert.equal(passes, 2);
   assert.equal(screen, playSeconds(trip));
+});
+
+test("a leg that crosses perihelion reaches its peak between the endpoints", () => {
+  const a = AU_KM;
+  const e = 0.5;
+  const sun = GM_KM3_S2.sun!;
+  const orbit = { a, e, nu0: -Math.PI / 2, periLon: 0, dir: 1 as const };
+  const leg = { orbit, endS: Math.PI * Math.sqrt(a ** 3 / sun) };
+  const route = { legs: [leg], encounters: [], departure: 0, arrival: 0 };
+  const peak = Math.sqrt(sun * (2 / (a * (1 - e)) - 1 / a)) * 1000;
+  assert.ok(Math.abs(routePeakSpeed(route) - peak) < 0.001);
+  leg.endS /= 10;
+  assert.equal(routePeakSpeed(route), conicPoint(sun, orbit, leg.endS).v * 1000);
+});
+
+test("a direct planner window is the start of the coast", () => {
+  assert.equal(falcon.drive, "ballistic");
+  const windowMs = windows(S, "earth", "mars", NOW, 1)[0]!.dateMs;
+  const trip = planRoute(S, falcon, "mars", windowMs, "direct");
+  assert.equal(trip.departMs, windowMs - trip.ballistic!.burnS * 1000);
+  const coastIndex = trip.phases.findIndex((phase) => phase.id === "coast");
+  const start = trip.phases.slice(0, coastIndex).reduce((sum, phase) => sum + phase.screenS, 0);
+  const coast = stateAt(trip, S, start);
+  assert.equal(coast.phase.id, "coast");
+  assert.ok(Math.abs(coast.dateMs - windowMs) < 1);
+  assert.equal(planTrip(S, falcon, "earth", "mars", windowMs).departMs, windowMs);
 });
 
 test("a missed first planet leaves the plan grounded", () => {

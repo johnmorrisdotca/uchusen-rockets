@@ -113,6 +113,7 @@ const choice = {
   size: query.get("size") === "true" ? "true" : "perceived",
   hold: query.get("hold") === "1",
   base: todayUtc(),
+  dated: query.has("date"),
 };
 if (choice.to === choice.from) choice.to = choice.from === "earth" ? "mars" : "earth";
 /** The trip opens playing, unless the address holds it (`play=0` or `speed=0`, which a reader's Pause writes) or the reader asked for less motion. */
@@ -139,7 +140,7 @@ function writeAddress(): void {
   } else if (choice.via === "jupiter" && assistApplies(choice.from, choice.to, craftNow().drive)) next.set("via", "jupiter");
   if (choice.planets) next.set("planets", choice.planets);
   if (choice.when > 0) next.set("w", String(choice.when));
-  if (!choice.planning && query.get("date")) next.set("date", new Date(choice.base).toISOString().slice(0, 10));
+  if (!choice.planning && choice.dated) next.set("date", new Date(choice.base).toISOString().slice(0, 10));
   if (choice.view !== "side" || choice.planning) next.set("view", choice.view);
   if (choice.look === "line") next.set("look", "line");
   if (choice.size === "true") next.set("size", "true");
@@ -289,10 +290,11 @@ function flybys(): string[] {
 function whenOptions(): Option[] {
   const craft = craftNow();
   const base = choice.base;
-  if (choice.planning && choice.route.length && craft.drive === "ballistic") {
+  if (choice.planning && choice.from === "earth" && craft.drive === "ballistic" && choice.to !== "moon" && choice.to !== "beyond") {
     const found: Option[] = [];
-    for (const { dateMs } of windows(SOURCE, "earth", choice.route[0]!, base, 18)) {
-      const route = routeAt(SOURCE, choice.to, choice.route, dateMs);
+    const first = choice.route[0];
+    for (const { dateMs } of windows(SOURCE, "earth", first ?? choice.to, base, first ? 18 : 4)) {
+      const route = first ? routeAt(SOURCE, choice.to, choice.route, dateMs) : "direct";
       if (!route) continue;
       const planned = planRoute(SOURCE, craft, choice.to, dateMs, route);
       if (planned.departMs < base) continue;
@@ -438,6 +440,7 @@ function change(next: Partial<{ from: string; to: string; craft: string; when: n
   }
   if (next.base !== undefined) {
     choice.base = next.base;
+    choice.dated = true;
     choice.when = 0;
   }
   if (choice.planning) {
@@ -1023,7 +1026,7 @@ function buildPanel(): void {
     ...(trip.ballistic ? ([["burnout", say("jBurnOut"), duration(trip.ballistic.burnS), trip.estimated.includes("departure burn length")], ["burnin", say("jBurnIn2"), trip.ballistic.brakeS > 0 ? duration(trip.ballistic.brakeS) : "–", trip.estimated.includes("braking acceleration")]] as [string, string, string, boolean][]) : []),
     ["peakg", say("jPeakG"), gWords(trip.peakG), trip.estimated.includes("departure burn length") || trip.estimated.includes("braking acceleration")],
     ...(trip.escape ? ([[ "escsurf", say("jEscapeSurface"), speedWords(trip.escape.surfaceKmS * 1000) ], [ "escpark", say("jEscapePark"), speedWords(trip.escape.parkingKmS * 1000) ]] as [string, string, string][]) : []),
-    ["peak", say("jPeakSpeed"), `${speedWords(trip.peakSpeed)} · ${percentOfLight(trip.peakSpeed)}`],
+    ["peak", say(trip.route ? "jPeakSun" : "jPeakSpeed"), `${speedWords(trip.peakSpeed)} · ${percentOfLight(trip.peakSpeed)}`, !!trip.route],
     ["radiation", say("jRadiation"), say("jRadiationNone")],
     ["cmb", say("jCmb"), cmbWords(trip.peakSpeed)],
     ["fuel", say("jFuel"), fuelWords(), choice.planning && trip.fuel.usedT !== null],
@@ -1085,7 +1088,7 @@ function fuelWords(): string {
   if (choice.planning && trip.drive === "ballistic" && fuel.usedT === null) return say(trip.verdict.level === "flyby" ? "jNoBrakeFuel" : "jUnknownFuel");
   if (fuel.usedT === null) return `${say("jNA")}: ${fuel.note}`;
   if (fuel.carriedT !== null) return `${tonnesWords(fuel.usedT)} / ${tonnesWords(fuel.carriedT)}`;
-  if (choice.planning) return `${tonnesWords(fuel.usedT)} · ${say("jBrakeOnly")}. ${say("jUnknownFuel")}`;
+  if (choice.planning) return `${tonnesWords(fuel.usedT)} · ${say("jBrakeOnly")}${japanese() ? "。" : ". "}${say("jUnknownFuel")}`;
   return `${tonnesWords(fuel.usedT)}${japanese() ? "、" : ", "}${say("jBrakeOnly")}`;
 }
 
@@ -1175,7 +1178,7 @@ function showSummary(): void {
     { key: "ship", label: say("jShip"), value: duration(trip.shipS) },
     { key: "frame", label: say("jEarthT"), value: duration(trip.frameS) },
     ...(trip.drive === "continuous" ? [{ key: "clocks", label: say("jClocks"), value: duration(trip.shipS) === duration(trip.frameS) ? `${say("jTwin")} ${say("jTwinSmall")}` : say("jTwin"), wide: true }] : []),
-    { key: "peak", label: say("jTopSpeed"), value: `${speedWords(trip.peakSpeed)} · ${percentOfLight(trip.peakSpeed)}` },
+    { key: "peak", label: say(trip.route ? "jPeakSun" : "jTopSpeed"), value: `${speedWords(trip.peakSpeed)} · ${percentOfLight(trip.peakSpeed)}` },
     { key: "gamma", label: say("jGamma"), value: gammaWords(trip.peakGamma) },
     { key: "peakg", label: say("jPeakG"), value: gWords(trip.peakG) },
     { key: "dv", label: say("jDvAll"), value: speedWords(trip.dv.total) },
@@ -1243,7 +1246,7 @@ function drawPasses(state: State): void {
     const radius = planet.stop.radiusKm;
     const span = choice.size === "true" ? pass.span : perceivedSpan(pass.distanceKm, 1000 * radius, 5 * radius);
     node.style.setProperty("--span", `${span * 100}%`);
-    const distance = choice.planets === "demo" ? say("jDemo") : `${kilometres(pass.distanceKm)} · ${say("jEst")}`;
+    const distance = choice.planets === "demo" ? say("jDemo") : `${kilometres(pass.distanceKm)} · ${say(pass.projected ? "jProjected" : "jEst")}`;
     setText(node.lastElementChild!, `${stopName(planet.stop.id)} · ${distance}`);
   }
   strip.hidden = !visible;
@@ -1535,7 +1538,7 @@ document.addEventListener("visibilitychange", () => {
 });
 document.addEventListener("kazoku-languagechange", () =>
   queueMicrotask(() => {
-    if (choice.route.length) {
+    if (options[0]?.planned) {
       for (const option of options) option.label = dateWords(option.planned!.departMs);
     } else options = whenOptions();
     drawPickers();

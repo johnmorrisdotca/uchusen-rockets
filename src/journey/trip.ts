@@ -3,7 +3,7 @@
 import type { BodySource, Stop } from "./bodies.ts";
 import { AU_KM, C, DAY_S, G0, GM_KM3_S2, PARKING_ALTITUDE_KM, PERIOD_DAYS } from "./constants.ts";
 import type { BallisticCraft, CapacityKind, ContinuousCraft, Craft, Quantity } from "./crafts.ts";
-import { routePoint, swingAt, swingPoint, type Route, type Swing } from "./assist.ts";
+import { routePeakSpeed, routePoint, swingAt, swingPoint, type Route, type Swing } from "./assist.ts";
 import { APOLLO_RETURN_S, ENTRY_ALTITUDE_KM, atmosphereReturn, conicPoint, leaveForPlanet, type Conic } from "./lunar.ts";
 import { accelerating, circularSpeed, escapeBurn, flipAndBurn, hohmann, transferPoint, wrapPi } from "./physics.ts";
 
@@ -177,12 +177,10 @@ export function positionKm(source: BodySource, id: string, ms: number, frame: "s
     const off = source.offsetKm(id, ms);
     return [parent[0] * AU_KM + off[0], parent[1] * AU_KM + off[1], parent[2] * AU_KM + off[2]];
   }
-  if (frame === "earth") {
-    if (id === "earth") return [0, 0, 0];
-    return source.offsetKm(id, ms);
-  }
+  if (frame === "earth" && id === "earth") return [0, 0, 0];
   const au = source.positionAu(id, ms);
-  return [au[0] * AU_KM, au[1] * AU_KM, au[2] * AU_KM];
+  const planet: Vec3 = [au[0] * AU_KM, au[1] * AU_KM, au[2] * AU_KM];
+  return frame === "earth" ? sub(planet, positionKm(source, "earth", ms, "sun")) : planet;
 }
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -588,12 +586,12 @@ function planMoon(source: BodySource, craft: BallisticCraft, to: string, departM
 
 export type PlannedTrip = Trip & { route?: Route };
 
-export function planRoute(source: BodySource, craft: BallisticCraft, to: string, windowMs: number, route: Route | null): PlannedTrip {
+export function planRoute(source: BodySource, craft: BallisticCraft, to: string, windowMs: number, route: Route | "direct" | null): PlannedTrip {
   if (!route) return unavailable(craft, "earth", to, windowMs, "No flight found for this route. Try a different date or flyby.", []);
   return planBallistic(source, craft, "earth", to, windowMs, route);
 }
 
-function planBallistic(source: BodySource, craft: BallisticCraft, from: string, to: string, departMs: number, via?: "jupiter" | Route): PlannedTrip {
+function planBallistic(source: BodySource, craft: BallisticCraft, from: string, to: string, departMs: number, via?: "jupiter" | "direct" | Route): PlannedTrip {
   if (from === "moon") return planMoon(source, craft, to, departMs);
   if (from !== "earth") return unavailable(craft, from, to, departMs, "Rockets in this version leave from the Earth or the Moon.", ["A rocket's payload figures are for launches from the Earth."]);
   if (to === "sun") return unavailable(craft, from, to, departMs, "No transfer is planned to the Sun.", []);
@@ -699,7 +697,7 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
   const brakeS = flyby ? 0 : (dv2 * 1000) / (brakeG! * G0);
 
   // The launch window fixes the start of the coast, after the departure burn.
-  if (route) departMs -= burnS * 1000;
+  if (route || via === "direct") departMs -= burnS * 1000;
   const straightKm = len(sub(positionKm(source, to, departMs, frame), positionKm(source, from, departMs, frame)));
   const arcSteps = 360;
   const arc = [0];
@@ -741,7 +739,7 @@ function planBallistic(source: BodySource, craft: BallisticCraft, from: string, 
   phases.push(phase("arrival", end, end + ARRIVAL_S, SCREEN.arrival));
   end += ARRIVAL_S;
 
-  const peakSpeed = Math.max(burnEndSpeed, captureSpeedIn) * 1000;
+  const peakSpeed = route ? routePeakSpeed(route) : Math.max(burnEndSpeed, captureSpeedIn) * 1000;
   const peakG = Math.max((dv1 * 1000) / burnS / G0, flyby ? 0 : brakeG!);
   let verdict: Verdict;
   const because: string[] = [verdictCap.line];

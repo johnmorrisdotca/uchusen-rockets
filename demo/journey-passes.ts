@@ -16,6 +16,7 @@ export function passAt(
 ) {
   const { stop, at, count } = planet;
   const radius = stop.radiusKm;
+  const encounter = demo ? undefined : trip.route?.encounters.find((one) => one.id === stop.id);
   let distanceKm: number;
   if (demo) {
     // Compress the gaps so each planet is in view for part of the trip.
@@ -25,11 +26,10 @@ export function passAt(
   } else {
     const p = positionKm(source, stop.id, state.dateMs, trip.frame);
     const [x, y, z] = state.positionKm;
-    distanceKm = Math.hypot(p[0] - x, p[1] - y, p[2] - z);
-    const encounter = trip.route?.encounters.find((one) => one.id === stop.id);
+    distanceKm = Math.hypot(p[0] - x, p[1] - y, encounter ? 0 : p[2] - z);
     // The two ellipses meet at the planet's centre, but the turn itself stays outside it.
     if (encounter) distanceKm = Math.max(distanceKm, encounter.radiusKm);
     if (distanceKm > radius * 1000) return null;
   }
-  return { distanceKm, span: bodySpan(radius, distanceKm) };
+  return { distanceKm, span: bodySpan(radius, distanceKm), projected: !!encounter };
 }

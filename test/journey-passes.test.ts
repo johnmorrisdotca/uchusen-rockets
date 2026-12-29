@@ -9,6 +9,18 @@ const dateMs = Date.UTC(2026, 10, 4);
 const trip = planTrip(S, craftOf("falcon-heavy")!, "earth", "mars", dateMs);
 const planets = passingPlanets(S, trip);
 
+test("a paused Moon trip checks the other planets in the Earth's frame", () => {
+  const moon = planTrip(S, craftOf("saturn-v")!, "earth", "moon", dateMs);
+  const state = stateAt(moon, S, 0);
+  const earth = positionKm(S, "earth", state.dateMs, "sun");
+  for (const planet of passingPlanets(S, moon)) {
+    const sun = positionKm(S, planet.stop.id, state.dateMs, "sun");
+    const local = positionKm(S, planet.stop.id, state.dateMs, "earth");
+    assert.deepEqual(local, sun.map((value, i) => value - earth[i]!));
+    assert.equal(passAt(S, moon, state, planet, false), null);
+  }
+});
+
 test("real passes use the planet's position on the day, including its height above the plane", () => {
   const jupiter = planets.find((one) => one.stop.id === "jupiter")!;
   const [x, y, z] = positionKm(S, "jupiter", dateMs, "sun");
@@ -16,6 +28,7 @@ test("real passes use the planet's position on the day, including its height abo
   const far = passAt(S, trip, { dateMs, positionKm: [x, y, z + 30 * r], progress: 0.5 }, jupiter, false);
   const close = passAt(S, trip, { dateMs, positionKm: [x, y, z + 5 * r], progress: 0.5 }, jupiter, false);
   assert.ok(far && close);
+  assert.equal(close.projected, false);
   assert.ok(Math.abs(close.distanceKm - 5 * r) < 0.01);
   assert.ok(close.span > far.span);
   const later = { dateMs: dateMs + 365 * 86_400_000, positionKm: [x, y, z] as const, progress: 0.5 };

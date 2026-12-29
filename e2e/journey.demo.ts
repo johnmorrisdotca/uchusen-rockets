@@ -506,16 +506,33 @@ test("plan a departure, choose a launch window and fly the route shown on the ma
   await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "true");
 });
 
+test("closing the planner keeps a newly chosen date in the link", async ({ page }) => {
+  await open(page, "/uchusen-rockets/journey.html?plan=1&look=line");
+  await page.getByTestId("departure").fill("2030-01-01");
+  await page.getByTestId("plan-flight").click();
+  expect(page.url()).not.toContain("plan=1");
+  expect(page.url()).toContain("date=2030-01-01");
+  await open(page, page.url());
+  await page.getByTestId("plan-flight").click();
+  await expect(page.getByTestId("departure")).toHaveValue("2030-01-01");
+});
+
 test("the planner keeps flybys in order and direct clears them", async ({ page }) => {
-  await open(page, `${URL}&look=line&plan=1&to=uranus`);
+  await open(page, "/uchusen-rockets/journey.html?date=2109-10-01&look=line&plan=1&to=uranus");
   await page.getByTestId("via-saturn").click();
   await page.getByTestId("via-jupiter").click();
   expect(page.url()).toContain("via=jupiter%2Csaturn");
   await expect(page.getByTestId("via-saturn")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("when-0")).toContainText("27 Oct 2109");
+  await expect(page.getByTestId("play")).toBeEnabled();
+  const markers = page.getByTestId("map").locator("[data-assist]");
+  await expect(markers).toHaveCount(2);
+  await expect(markers.nth(0)).toHaveAttribute("data-assist", "jupiter");
+  await expect(markers.nth(1)).toHaveAttribute("data-assist", "saturn");
   await page.getByTestId("via-direct").click();
   expect(page.url()).not.toContain("via=");
   await expect(page.getByTestId("play")).toBeEnabled();
-  await expect(page.getByTestId("map").locator("[data-assist]")).toHaveCount(0);
+  await expect(markers).toHaveCount(0);
 });
 
 test("the demo lines up the other planets and keeps the flight and the choice in the address", async ({ page }) => {

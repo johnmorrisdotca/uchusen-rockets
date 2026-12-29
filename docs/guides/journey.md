@@ -13,7 +13,7 @@ Choose **Plan a flight** to pause on the map. Pick a date in UTC and choose a de
 
 The craft coasts between planets on ellipses in the plane of the orbits. At each pass it turns without a burn. Its speed relative to the planet stays the same. The map shows how much its speed relative to the Sun changes. The closest distance is an estimate of at least five planet radii. The trip figures give the flight time and the fuel for braking where the craft's data allows it. Press **Play** to follow the selected route.
 
-**Real** uses the planets' positions on each date. You may see no other planet close by. **Demo** lines up the other planets along the route and shortens their distances for viewing. It only changes the view. The address keeps your choice.
+**Real** uses the planets' positions on each date. For a planned pass, it estimates the distance in the plane of the orbit. You may see no other planet close by. **Demo** lines up the other planets along the route and shortens their distances for viewing. It only changes the view. The address keeps your choice.
 
 ## Two kinds of craft
 
