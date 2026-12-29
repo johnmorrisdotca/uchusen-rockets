@@ -4,6 +4,7 @@ import { ROCKETS, SLOT_NAMES, variantOf } from "../src/index.ts";
 import { setAssetBase, type UchusenRocket } from "../src/element.ts";
 import { build } from "../src/build/index.ts";
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
+import { mountSelection } from "./selection.ts";
 import { bindStage } from "./viewBinder.ts";
 import { isListed } from "./listed.ts";
 import { fleetSize } from "./sizes.ts";
@@ -51,7 +52,7 @@ const chosen = () => {
   const rocket = ROCKETS[ship];
   const cutId = cutawayId(ship);
   const cut = address.get("cut") === "on" && cutId !== "";
-  const variant = variantOf(ship, cut ? cutId : rocket.defaultVariant);
+  const variant = variantOf(ship, cut ? cutId : address.get("variant") ?? rocket.defaultVariant) ?? variantOf(ship);
   const slots = ["together", ...(variant?.slots ?? [])];
   const askedShow = address.get("show") ?? "";
   const show = slots.includes(askedShow) ? askedShow : "together";
@@ -96,7 +97,9 @@ const draw = (): void => {
   hero.setAttribute("variant", variant?.id ?? rocket.defaultVariant);
   shipPicker?.sync({ rocket: ship, variant: variant?.id ?? rocket.defaultVariant });
   hero.setAttribute("show", show);
-  hero.setAttribute("look", "painted");
+  hero.setAttribute("look", address.get("look") ?? "painted");
+  hero.setAttribute("lights", address.get("lights") ?? "all");
+  selection.sync();
   if (variant) {
     const size = fleetSize(variant);
     byId("db-length").textContent = metres(size.length);
@@ -155,6 +158,7 @@ if (fleetStage) {
   const first = chosen();
   shipPicker = mountShipPicker(fleetStage, { rocket: first.ship, variant: first.variant?.id ?? first.rocket.defaultVariant }, (choice) => {
     if (!isListed(choice.rocket) || ROCKETS[choice.rocket]?.maker !== "fleet") return;
+    address.set("variant", null);
     address.set("ship", choice.rocket);
     address.set("show", "together");
     address.set("module", "");
@@ -166,4 +170,29 @@ if (fleetStage) {
   });
 }
 
+const selection = mountSelection({
+  picture: byId("hero"),
+  address,
+  fleet: true,
+  pageLook: (look) => {
+    address.set("look", look === "painted" ? null : look);
+    draw();
+  },
+  pageLights: (lights) => {
+    address.set("lights", lights === "all" ? null : lights);
+    draw();
+  },
+  craft: () => {
+    const { ship, rocket, variant } = chosen();
+    return [{ rocket: ship, variant: variant?.id ?? rocket.defaultVariant }];
+  },
+  choose: (_, choice) => {
+    address.set("ship", choice.rocket);
+    address.set("variant", choice.variant === ROCKETS[choice.rocket].defaultVariant ? null : choice.variant);
+    address.set("show", "together");
+    address.set("module", "");
+    address.set("cut", "");
+    draw();
+  },
+});
 draw();

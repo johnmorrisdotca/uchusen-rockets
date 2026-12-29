@@ -1,10 +1,11 @@
 // The builder: one description into one mesh and one drawing. Works in Node and in a browser, with no dependency: the geometry here is this package's own.
+import { arrangements, litPieces, placedCamera, screenMove, type Stage } from "../element/placement.ts";
 import { propellantOf, type FlameKind } from "../data/propellants.ts";
 import { check, type Description, type FitReport } from "../fit.ts";
 import { spaceSlots } from "../inspace.ts";
 import { BESIDE_ROCKET, besideBounds, besideLabel, besideLayout, canBeside, craftName } from "../beside.ts";
 import { scaleFactor, scalePieces, scaleReport } from "../concepts.ts";
-import { type Angle, cleanView, DEFAULT_VIEW, PICTURE_H, PICTURE_W, VIEWS, type Vec3, type ViewName } from "../framing.ts";
+import { type Angle, cleanView, DEFAULT_VIEW, FOV_DEG, PICTURE_H, PICTURE_W, VIEWS, type Vec3, type ViewName } from "../framing.ts";
 import { cleanShow, type Place, placesFor, showsOf, turnPoint } from "../layout.ts";
 import { DEFAULT_LOOK, type LookName } from "../looks.ts";
 import { detail, type DetailLevel } from "../model/detail.ts";
@@ -218,7 +219,7 @@ function flameKindOf(part: PartRecord): FlameKind {
   return "neutral";
 }
 
-function assembled(report: FitReport, others: readonly Built[] = [], naming?: { own: Description; others: readonly string[] }, k = 1, only: readonly string[] | null = null): Built {
+function assembled(report: FitReport, others: readonly Built[] = [], naming?: { own: Description; others: readonly string[] }, k = 1, only: readonly string[] | null = null, stage?: Stage): Built {
   const listed = only ? report.parts.filter(({ slot }) => only.includes(slot)) : report.parts;
   // a lone orbiter is strapped to a tank that is no longer there, so it comes back to the axis
   const drawing = only && listed.length > 0 && listed.every(({ part }) => part.strapOn) ? listed.map(({ slot, part }) => ({ slot, part: { ...part, strapOn: undefined } })) : listed;
@@ -327,11 +328,25 @@ function assembled(report: FitReport, others: readonly Built[] = [], naming?: { 
       const places = placed.filter((place) => place.shown);
       // a flame drawn at full thrust is held in the picture; a count of engines is the timeline's, which has its own room
       const cam = perspective(frame ?? fitOfShow(show, engines === true), angle);
+      const cameras = new Map<number, Camera>();
+      if (stage) for (const [index, pose] of stage.poses.entries()) {
+        const craft = places.filter((place) => (parts.find((one) => one.slot === place.slot)?.craft ?? -1) + 1 === index);
+        if (!craft.length) continue;
+        const { min, max } = boundsOfPlaces(craft);
+        const center = min.map((n, axis) => (n + max[axis]) / 2) as Vec3;
+        const rocket = parts.find((one) => one.slot === craft[0].slot)?.record.rocket ?? "";
+        const camera = placedCamera(cam, center, pose, rocket);
+        cameras.set(index, camera);
+        const depth = camera.depth(center);
+        stage.project[index] = depth > 0 ? screenMove(angle, PICTURE_H / (2 * depth * Math.tan((FOV_DEG * Math.PI) / 360))) : () => [0, 0, 0];
+      }
       const ordered = places
         .map((place) => {
           const part = parts.find((p) => p.slot === place.slot) as BuiltPart;
           const middle: Vec3 = [place.at[0], place.at[1] + part.record.height / 2, place.at[2]];
-          return { place, part, depth: cam.depth(middle) };
+          const index = (part.craft ?? -1) + 1;
+          const camera = cameras.get(index) ?? cam;
+          return { place, part, index, camera, depth: camera.depth(middle) };
         })
         .sort((a, b) => b.depth - a.depth);
       const together = only !== undefined || !show || show === "together";
@@ -341,9 +356,12 @@ function assembled(report: FitReport, others: readonly Built[] = [], naming?: { 
         ? (only ? flamesAt(placed, true) : flamesOf(show)).filter((bell) => places.some((place) => place.slot === bell.slot))
         : [];
       const body = ordered
-        .map(({ place, part: drawn }) => {
-          const markup = drawPart(moved(drawnPieces(drawn, together), moves?.[drawn.slot] ?? {}), place.at, place.turn ? turnedCamera(cam, place.at, place.turn) : cam, look) + plumeMarkup(flames.filter((bell) => bell.slot === place.slot), place.at, cam, look, drawn.slot, drawn.flame);
-          return part ? `<g data-slot="${place.slot}" opacity="${place.slot === part ? "1" : "0.28"}">${markup}</g>` : markup;
+        .map(({ place, part: drawn, index, camera }) => {
+          const finish = stage?.poses[index]?.look ?? look;
+          const pieces = litPieces(drawnPieces(drawn, together), stage?.poses[index], stage?.lights);
+          const markup = drawPart(moved(pieces, moves?.[drawn.slot] ?? {}), place.at, place.turn ? turnedCamera(camera, place.at, place.turn) : camera, finish) + plumeMarkup(flames.filter((bell) => bell.slot === place.slot), place.at, camera, finish, drawn.slot, drawn.flame);
+          const slot = part ? `<g data-slot="${place.slot}" opacity="${place.slot === part ? "1" : "0.28"}">${markup}</g>` : markup;
+          return stage ? `<g data-craft="${index}">${slot}</g>` : slot;
         })
         .join("");
       return wrap(body, look, PICTURE_W, PICTURE_H, report.label);
@@ -396,12 +414,16 @@ export function build(description: Description, options: { detail?: DetailLevel;
   dockedNow.spec = "docked" in options ? (options.docked ?? "") : null;
   try {
     const asked = options.beside === true ? (canBeside(description.rocket) ? [BESIDE_ROCKET] : []) : (options.beside || []);
-    const others = asked.map((one) => build(one, { detail: "full" }));
+    const stage = arrangements.get(asked);
+    const others = asked.map((one, index) => {
+      const docked = stage?.poses[index + 1]?.docked;
+      return build(one, { detail: "full", ...(docked === undefined ? {} : { docked }) });
+    });
     const naming = options.named ? { own: description, others: asked.map((one, index) => (options.beside === true ? besideLabel() : craftName(one, others[index].boundsOf("together").max[1]))) } : undefined;
     const k = scaleFactor(description.rocket, description.variant ?? report.variant?.id ?? "", options.scale ?? 100);
     const scaled = scaleReport(report, k);
     const only = description.form === "space" ? spaceSlots(description.rocket, scaled.variant?.slots ?? []) : null;
-    const built = assembled(scaled, others, naming, k, only);
+    const built = assembled(scaled, others, naming, k, only, stage);
     // a part's pieces are made when it is assembled, at this level: the lazy parts of a heavy part keep the level they were made at
     return built;
   } finally {

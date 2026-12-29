@@ -11,6 +11,7 @@ import { downloadBlob, svgToPng } from "@johnmorrisdotca/kazoku-ui/save-image";
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
 import "@johnmorrisdotca/kazoku-ui/wide-layout/define";
 import "@johnmorrisdotca/kazoku-ui/speed-buttons/define";
+import { mountSelection } from "./selection.ts";
 import { bindStage, placeZoom } from "./viewBinder.ts";
 import "@johnmorrisdotca/kazoku-ui/embed-panel/define";
 import type { EmbedPanelElement } from "@johnmorrisdotca/kazoku-ui/embed-panel/element";
@@ -190,6 +191,10 @@ const state = { rocket: firstRocket, variant: address.get("variant") ?? "v3", ma
 
 /** The craft standing beside the one on screen, or nothing when the choice is off or is the craft itself. */
 function besideNow(): { id: string; rocket: string; variant: string } | null {
+  const extra = address.get("companion")?.split(":");
+  if (state.beside && extra && extra[0] !== state.rocket && isListed(extra[0]) && variantOf(extra[0], extra[1])) {
+    return { id: extra.join(":"), rocket: extra[0], variant: extra[1] };
+  }
   const choice = BESIDE_CHOICES.find((one) => one.id === state.beside);
   return choice && choice.rocket !== state.rocket ? choice : null;
 }
@@ -577,6 +582,7 @@ function renderMain() {
   showMotion();
   showDocked();
   showLights();
+  selection.sync();
   showThrusters();
   // the Kaminari concepts take a size, 60 to 100 per cent. scale="true" is the true-scale view, kept in the address apart from that size; a redraw must not clear it.
   const sizeHere = canScale(state.rocket, state.variant);
@@ -687,6 +693,7 @@ function pick(change: Partial<typeof state>) {
     }
   }
   Object.assign(state, change);
+  if (change.docked !== undefined || change.rocket !== undefined) selection.takeDocked();
   if (change.rocket) state.maker = ROCKETS[change.rocket].maker;
   if (change.rocket !== undefined && change.docked === undefined) state.docked = dockPlan(state.rocket);
   if (change.background !== undefined && change.moon === undefined) state.moon = "";
@@ -694,6 +701,7 @@ function pick(change: Partial<typeof state>) {
   if (change.background !== undefined) address.set("background", state.background);
   if (change.background !== undefined || change.moon !== undefined) address.set("moon", state.moon ? state.moon : null);
   if (change.beside !== undefined) {
+    address.set("companion", null);
     address.set("beside", state.beside ?? "off");
     // both craft are to be in the picture
     if (hero.getAttribute("scale") !== "true") bar.fit();
@@ -862,6 +870,26 @@ function lightEngines(on: boolean) {
 fillEngines(enginesBox, "off", (id) => lightEngines(id === "on"));
 
 // ------------------------------------------------------------- the lamps
+const selection = mountSelection({
+  picture: hero,
+  address,
+  craft: () => {
+    const beside = besideNow();
+    return beside ? [state, beside] : [state];
+  },
+  pageLook: (look) => pick({ look }),
+  pageLights: chooseLights,
+  primaryDock: { read: () => state.docked, write: (docked) => pick({ docked }) },
+  canChoose: (index, rocket) => index === 0 || rocket !== state.rocket,
+  choose: (index, choice) => {
+    if (index === 0) pick(choice);
+    else {
+      address.set("companion", `${choice.rocket}:${choice.variant}`);
+      renderMain();
+    }
+  },
+});
+state.docked = selection.takeDocked() ?? state.docked;
 const lightsBox = byId("lights");
 /** `off`, `running` (position lights, the white flash and the red beacon) or `all` (those plus floods and work lights). The same words as the element's `lights` attribute and the address. Left out of the address, it is `all`. */
 let lightsChoice = ["off", "running", "all"].includes(address.get("lights") ?? "") ? (address.get("lights") as string) : "all";
@@ -970,7 +998,7 @@ function showDocked() {
     return row;
   }));
   hero.setAttribute("docked", state.docked);
-  address.set("docked", state.docked ? state.docked : null);
+  address.set("docked", state.docked || (dockPlan(state.rocket) ? "" : null));
 }
 
 function showMotion() {

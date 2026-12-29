@@ -44,11 +44,43 @@ test("the craft float, the names sit at the top right, and Ground and Hide are i
   expect(problems).toEqual([]);
 });
 
-test("a drag throws the craft and it keeps moving", async ({ page, browserName }) => {
+test("dragging a craft before selecting it turns the view, and a click opens its properties", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "The test reads the projected bounds");
+  await page.goto(`${URL}?with=none&spin=still&picker=off`);
+  await expect(hero(page)).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
+  const canvas = hero(page).locator("canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(canvas).toHaveAttribute("data-craft", /,/);
+  const center = () => canvas.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const [left, top, right, bottom] = ((node as HTMLCanvasElement).dataset.craft ?? "").split(",").map(Number);
+    return { x: rect.left + (left + right) / 2, y: rect.top + (top + bottom) / 2 };
+  });
+  const start = await center();
+  const angle = await canvas.getAttribute("data-azimuth");
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 40, start.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(canvas).not.toHaveAttribute("data-azimuth", angle!);
+  await expect(canvas).not.toHaveAttribute("data-moves");
+  await expect(page.locator(".cw-stage .view-space")).not.toHaveAttribute("data-selected");
+  const next = await center();
+  await page.mouse.click(next.x, next.y);
+  await expect(page.getByTestId("ship-picker-window")).toHaveAttribute("open", "");
+  await expect(page.getByTestId("craft-angle")).toHaveValue("0");
+  await expect(page.locator(".cw-stage .view-space")).toHaveAttribute("data-selected", "0");
+});
+
+test("a selected craft moves with the drag and stops in reduced motion", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "WebGL is drawn in Chromium here");
   await page.goto(`${URL}?with=none`);
   await expect(hero(page)).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
+  await hero(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".cw-stage .view-space")).toHaveAttribute("data-selected", "0");
   const canvas = hero(page).locator("canvas");
+  await expect(canvas).toHaveAttribute("data-craft", /,/);
   const angle = await canvas.evaluate((node) => Number((node as HTMLCanvasElement).dataset.azimuth ?? "0"));
   const dragged = await canvas.evaluate((node) => {
     const spot = (node as HTMLCanvasElement).dataset.craft ?? "";
@@ -74,6 +106,7 @@ test("a drag throws the craft and it keeps moving", async ({ page, browserName }
   // The suite asks for reduced motion, so the craft stays where it is let go. The coast itself is the unit test. Here the drag has to move the craft and leave the angle alone.
   await expect.poll(() => canvas.evaluate((node) => Number((node as HTMLCanvasElement).dataset.moves ?? "0"))).toBeGreaterThan(0);
   await expect.poll(() => canvas.evaluate((node) => Number((node as HTMLCanvasElement).dataset.thrown ?? "0"))).toBeGreaterThan(1);
+  await expect(canvas).toHaveAttribute("data-drift", "0");
   const later = await canvas.evaluate((node) => Number((node as HTMLCanvasElement).dataset.azimuth ?? "0"));
   expect(Math.abs(later - angle)).toBeLessThan(1);
 });
@@ -81,9 +114,12 @@ test("a drag throws the craft and it keeps moving", async ({ page, browserName }
 test("a fast throw stays under the cap and is still moving ten seconds later", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "WebGL is drawn in Chromium here");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto(URL);
+  await page.goto(`${URL}?with=none&spin=still`);
   await expect(hero(page)).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
   await expect.poll(() => canvasOf(page)).toEqual({ float: "on", plinth: "off" });
+  await hero(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".cw-stage .view-space")).toHaveAttribute("data-selected", "0");
   const canvas = hero(page).locator("canvas");
   await expect.poll(() => canvas.evaluate((node) => (node as HTMLCanvasElement).dataset.craft ?? "")).not.toBe("");
   const dragged = await canvas.evaluate((node) => {

@@ -2,6 +2,8 @@
 import { expect } from "@playwright/test";
 import { test } from "./base.ts";
 import { buildOf, flightNow } from "../src/buildPlay.ts";
+import type { UchusenRocket } from "../src/element.ts";
+import { foldPicker } from "./picker.ts";
 
 const miyamoto = "/uchusen-rockets/?rocket=fleet-ship-03&variant=miyamoto&look=line";
 
@@ -18,12 +20,21 @@ test("the mission pod swaps, and the choice stays in the address", async ({ page
   }), { timeout: 20000 }).toBe("fleet-ship-03-pod-relief");
 });
 
-test("a click on a hardpoint opens that hardpoint's modules", async ({ page }) => {
-  await page.goto(miyamoto);
+test("a click on a hardpoint opens that hardpoint's modules", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "The test clicks the 3D pod");
+  await page.goto(`${miyamoto}&view=front&spin=still&motion=off`);
   await expect(page.getByTestId("swap-field")).toBeVisible();
-  await page.locator("#hero").evaluate((node) => node.dispatchEvent(new CustomEvent("uchusen-slot", { detail: "pod", bubbles: true })));
-  await expect(page.locator("[data-slot=pod]")).toHaveAttribute("data-picked", "on");
-  await expect(page.locator("[data-slot=pod] [data-testid=swap-pod-survey]")).toBeVisible();
+  await foldPicker(page);
+  const hero = page.locator("#hero");
+  await expect(hero).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
+  const canvas = hero.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-craft-boxes", /-1:/);
+  const point = await hero.evaluate((node) => (node as UchusenRocket).screenPoint([0, 204, 23]));
+  expect(point?.visible).toBe(true);
+  await canvas.click({ position: { x: point!.x, y: point!.y } });
+  const pod = page.locator("#swaps [data-slot=pod]");
+  await expect(pod).toHaveAttribute("data-picked", "on");
+  await expect(pod.getByTestId("swap-pod-survey")).toBeVisible();
 });
 
 test("the build row names the assembly flight", async ({ page }) => {
