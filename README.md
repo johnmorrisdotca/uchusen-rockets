@@ -144,7 +144,7 @@ import "@johnmorrisdotca/uchusen-rockets/element";
 
 Import the element once, anywhere in your client code, and use the tag. `three` is an optional peer dependency, loaded only for a 3D view. `@johnmorrisdotca/tatemono-towers` is another: it draws the person and buildings in a lineup, and loads only when one is shown. To use painted models, copy `node_modules/@johnmorrisdotca/uchusen-rockets/dist/assets` to a folder your site serves and call `setAssetBase("/that/folder/")`. [Getting started](docs/guides/getting-started.md) and [React and other frameworks](docs/guides/react-and-frameworks.md) give the steps.
 
-クライアント側のコードのどこかで要素を1回読み込み、タグを使います。`three` は任意の peer 依存で、3D 表示のときだけ読み込みます。`@johnmorrisdotca/tatemono-towers` も任意の peer 依存で、並べた図の人と建物を描きます。表示するときだけ読み込みます。塗装モデルを使う場合は、`node_modules/@johnmorrisdotca/uchusen-rockets/dist/assets` をサイトが配信するフォルダーにコピーし、`setAssetBase("/that/folder/")` を呼びます。手順は[はじめに](docs/guides/ja/getting-started.md)と [React とその他のフレームワーク](docs/guides/ja/react-and-frameworks.md)にあります。
+クライアント側のコードのどこかで要素を1回読み込み、タグを使います。`three` は任意の peer 依存で、3D 表示のときだけ読み込みます。`@johnmorrisdotca/tatemono-towers` も任意の peer 依存です。同じ縮尺で並べた図の人と建物を描くもので、それを表示するときだけ読み込みます。塗装モデルを使う場合は、`node_modules/@johnmorrisdotca/uchusen-rockets/dist/assets` をサイトが配信するフォルダーにコピーし、`setAssetBase("/that/folder/")` を呼びます。手順は[はじめに](docs/guides/ja/getting-started.md)と [React とその他のフレームワーク](docs/guides/ja/react-and-frameworks.md)にあります。
 
 ## Licences, credits and a word on trademarks / ライセンス、クレジット、商標について
 

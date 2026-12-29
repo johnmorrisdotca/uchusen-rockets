@@ -54,11 +54,11 @@ test("in a frame too narrow for the row, the tallest thing keeps half the frame'
 });
 
 test("in Japanese the comparisons and the named craft are labelled in Japanese, and a craft with no Japanese name keeps its own", () => {
-  const items = ["starship:v3", "fleet-ship-03:miyamoto", "iss:iss", "vostok-k:vostok-k", "tower", "jet"];
+  const items = ["starship:v3", "fleet-ship-03:miyamoto", "iss:iss", "h3:22s", "tower", "jet"];
   const picture = lineupSvg({ items, unit: 1, labels: true, pose: "stand", lang: "ja" });
-  assert.deepEqual(picture.items.map((item) => item.label), ["スターシップ V3", "ISV 宮本（みやもと）、SPX-452", "国際宇宙ステーション", "Vostok-K", "エッフェル塔、330 m", "747-400、19.4 m"]);
+  assert.deepEqual(picture.items.map((item) => item.label), ["スターシップ V3", "ISV 宮本（みやもと）、SPX-452", "国際宇宙ステーション", "H3-22S", "エッフェル塔、330 m", "747-400、19.4 m"]);
   assert.ok(!picture.svg.includes("\u200b"));
-  assert.match(picture.svg, /aria-label="同じ縮尺：/);
+  assert.match(picture.svg, /aria-label="同じ縮尺で並べた図：/);
 });
 
 test("in the painted look a black part has a light edge under it, and no other look adds one", () => {

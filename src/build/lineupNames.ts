@@ -6,13 +6,13 @@ const ROCKETS_JA: Readonly<Record<string, string>> = {
   "starship:v1": "スター\u200bシップ V1",
   "starship:v2": "スター\u200bシップ V2",
   "starship:v3": "スター\u200bシップ V3",
-  "starship:v4": "スター\u200bシップ V4\u200b（発表）",
+  "starship:v4": "スター\u200bシップ V4\u200b（計画中）",
   "falcon-9:v1.0": "ファルコン9 v1.0",
-  "falcon-9:v1.0-dragon": "ファルコン9 v1.0 \u200bドラゴン1搭載",
+  "falcon-9:v1.0-dragon": "ファルコン9 v1.0\u200b（ドラゴン1搭載）",
   "falcon-9:v1.1": "ファルコン9 v1.1",
   "falcon-9:ft": "ファルコン9 \u200bフルスラスト",
   "falcon-9:block-5": "ファルコン9 ブロック5",
-  "falcon-9:block-5-dragon-2": "ファルコン9 ブロック5 \u200bドラゴン2搭載",
+  "falcon-9:block-5-dragon-2": "ファルコン9 ブロック5\u200b（ドラゴン2搭載）",
   "falcon-heavy:falcon-heavy": "ファルコン\u200bヘビー",
   "falcon-1:falcon-1": "ファルコン1",
   "falcon-1:falcon-1e": "ファルコン1e\u200b（未飛行）",
@@ -37,6 +37,23 @@ const ROCKETS_JA: Readonly<Record<string, string>> = {
   "pegasus:pegasus-xl": "ペガサス",
   "soyuz:soyuz-2": "ソユーズ2",
   "soyuz:soyuz-fg": "ソユーズFG\u200b（有人）",
+  "dragon:dragon-1": "ドラゴン1",
+  "dragon:dragon-2": "ドラゴン2\u200b（クルードラゴン）",
+  "dragon:cargo-dragon-2": "カーゴ\u200bドラゴン2",
+  "grasshopper:grasshopper": "グラス\u200bホッパー\u200b（試験機）",
+  "vulcan-centaur:vc2s": "ヴァルカン VC2S",
+  "new-shepard:new-shepard": "ニュー\u200bシェパード",
+  "new-shepard:landed": "ニュー\u200bシェパードの\u200bブースター\u200b（着陸後）",
+  "titan-ii-glv:glv": "タイタンII GLV",
+  "atlas-lv-3b:mercury": "アトラス LV-3B\u200b（マーキュリー搭載）",
+  "jupiter-c:jupiter-c": "ジュピターC",
+  "mercury-redstone:redstone": "マーキュリー・\u200bレッドストーン",
+  "vostok-k:vostok-k": "ボストークK",
+  "energia:energia": "エネルギア",
+  "energia:buran": "エネルギア\u200b（ブラン搭載）",
+  "long-march-3b:3b-e": "長征3号B/E",
+  "firefly-alpha:alpha": "ファイアフライ・\u200bアルファ",
+  "neutron:neutron": "ニュートロン",
   "tiangong:tiangong": "天宮",
   "shenzhou:shenzhou": "神舟",
   "tianzhou:tianzhou": "天舟",
@@ -55,6 +72,6 @@ export function japaneseName(key: string, name: string): string {
   if (Object.hasOwn(ROCKETS_JA, key)) return ROCKETS_JA[key];
   const ship = /^ISV (\S+) \S+?( class)?(?=,|$)/.exec(name);
   if (!ship || !Object.hasOwn(SHIPS_JA, ship[1])) return name;
-  const rest = name.slice(ship[0].length).replace("cutaway / 断面図", "断面図").replace(/, /g, "、\u200b");
+  const rest = name.slice(ship[0].length).replace(/cutaway \/ 断面図|section view|cutaway/, "断面図").replace("first design", "初期設計").replace(/ship ([A-D])$/, "$1船").replace(/, /g, "、\u200b");
   return `ISV ${ship[1]}\u200b（${SHIPS_JA[ship[1]]}）${ship[2] ? "級" : ""}${rest}`;
 }

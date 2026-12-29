@@ -21,7 +21,7 @@ description: ロケットを同じ基準線の上に同じ縮尺で、定規・�
 | `unit` | 1メートルあたりのピクセル数。 |
 | `look`、`view`、`show` | `<uchusen-rocket>` と同じです。 |
 | `ruler`、`labels` | スイッチ。縮尺の定規と、各項目の下の名前。 |
-| `lang` | `ja` にすると、比較用のものと、日本語の名前がある機体を日本語で表示します。指定しない場合は、ページの `lang` に従います。 |
+| `lang` | `ja` にすると、比較対象と、日本語の名前がある機体を日本語で表示します。指定しない場合は、ページの `lang` に従います。 |
 | `real` | `on` にすると、艦隊の機体と同じ縮尺で実在する4機を横向きに並べます。艦隊の機体を表示する場合に使えます。 |
 
 `view` で指定しない限り正面を表示します。ただし、打ち上げ形態のスペースシャトルはオービターが見えるように向きを変えます。彩色の見た目では、黒い部分に細い明るいふちが付き、暗い背景でも見えます。
@@ -40,7 +40,7 @@ console.log(picture.items.map((item) => `${item.label}: ${item.height} m`));
 
 ## 実在する機体との比較
 
-艦隊の機体を並べるときに `real="on"`（`lineupSvg` では `real: true`）を指定すると、スターシップとスーパー・ヘビーの全段、サターンV、SLS ブロック1、国際宇宙ステーションを同じ縮尺で表示します。ロケットの先端は右を向き、ステーションは長軸を横にします。それぞれに名前と出典つきの長さが表示されます。`REAL_CRAFT` に比較する機体の一覧があり、`lineupSvg` の戻り値の `real` にも表示した機体が入ります。
+艦隊の機体を並べるときに `real="on"`（`lineupSvg` では `real: true`）を指定すると、スターシップとスーパーヘビーの全段、サターンV、SLS ブロック1、国際宇宙ステーションを同じ縮尺で表示します。ロケットの先端は右を向き、ステーションは長軸を横にします。それぞれに名前と出典つきの長さが表示されます。`REAL_CRAFT` に比較する機体の一覧があり、`lineupSvg` の戻り値の `real` にも表示した機体が入ります。
 
 ```ts
 import { lineupSvg } from "@johnmorrisdotca/uchusen-rockets/build";
@@ -57,9 +57,9 @@ console.log(picture.real.map((craft) => `${craft.label}: ${craft.height} m`));
 - `jet` は 747-400 で、尾翼の先までの高さは 19.4 m です。[ボーイングの空港計画用の資料](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/747-400_Rev_F.pdf)
 - `tower` はエッフェル塔で、2022年に設置されたアンテナの先まで 330 m です。[エッフェル塔の公式解説](https://www.toureiffel.paris/en/news/history-and-culture/300-330-meters-story-towers-height)
 
-### 図のもと
+### 図の出どころ
 
-747 は、このパッケージで描いた 747-400 です。白い機体に無地の線が1本あり、航空会社の名前はありません。4基のエンジンが見えるように、少し斜めから描いています。寸法は[ボーイングの空港計画用の資料](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/747-400_Rev_F.pdf)によります。
+747 は、このパッケージで描いた 747-400 です。白い機体に帯が1本入っているだけで、航空会社名はありません。4基のエンジンが見えるように、少し斜めから描いています。寸法は[ボーイングの空港計画用の資料](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/747-400_Rev_F.pdf)によります。
 
 人、ビル、自由の女神像、エッフェル塔は、任意の peer 依存の `@johnmorrisdotca/tatemono-towers` が描きます。
 
@@ -67,7 +67,7 @@ console.log(picture.real.map((craft) => `${craft.label}: ${craft.height} m`));
 npm install @johnmorrisdotca/tatemono-towers
 ```
 
-要素は、そのどれかが画面に出るときに読み込みます。`lineupSvg` には `landmarks` としてパッケージを渡します。パッケージがないときは、高さを示す印だけになります。
+要素は、そのどれかが画面に表示されるときに tatemono-towers を読み込みます。`lineupSvg` には `landmarks` としてパッケージを渡します。パッケージがないときは、高さを示す印だけになります。
 
 ```ts
 import { COMPARES, lineupSvg } from "@johnmorrisdotca/uchusen-rockets/build";

@@ -2,8 +2,8 @@
 
 ## [Unreleased]
 
-- The lineup to scale now shows a real Statue of Liberty, Eiffel Tower, ten-storey building, person and 747. The first four need the optional `@johnmorrisdotca/tatemono-towers`. / 同じ縮尺の図の自由の女神像、エッフェル塔、10階建てのビル、人、747 を本物らしい姿にしました。最初の4つには、任意の `@johnmorrisdotca/tatemono-towers` が必要です。
-- On a Japanese page the lineup's labels are in Japanese, and black parts have a thin light edge so they show on the dark ground. / 日本語のページでは、同じ縮尺の図の名前を日本語で表示します。黒い部分には、暗い背景でも見えるように細い明るいふちを付けました。
+- The lineup to scale now shows a real Statue of Liberty, Eiffel Tower, ten-storey building, person and 747. The first four need the optional `@johnmorrisdotca/tatemono-towers`. / 同じ縮尺の図の自由の女神像、エッフェル塔、10階建てのビル、人、747 を、実物らしい姿にしました。このうち747以外の4つを表示するには、任意の `@johnmorrisdotca/tatemono-towers` が必要です。
+- On a Japanese page the lineup's labels are in Japanese, and black parts have a thin light edge so they show on the dark ground. / 日本語のページでは、同じ縮尺の図の各項目の名前を日本語で表示します。機体の黒い部分には、暗い背景でも見えるように細い明るいふちを付けました。
 - Launch it yourself: go back. Buttons take a launch back 10 or 30 seconds, a slider takes it to any moment, and you fly on from there. "Play back" shows the flight so far again. / 打ち上げを途中まで巻き戻せるようになりました。「−10秒」「−30秒」のボタンかスライダーで戻り、そこから飛ばし直せます。それまでの飛行は、「再生」でもう一度見ることもできます。
 - When a rocket breaks up in the air, you now watch its pieces until they fall to the sea or the ground, in a launch and in a whole mission. / 機体が空中で壊れたときは、破片が海や地面に落ちるまで表示するようになりました。打ち上げでも、ミッションでも見られます。
 - A rocket that runs out of propellant before orbit, or stops its engine too soon, now falls back to Earth: it drops whole, breaks up in the air, and its pieces come down. / 軌道に乗る前に推進剤がなくなったときや、エンジンを早く止めすぎたときは、機体が地球へ落ちるようになりました。はじめは丸ごと落ちていき、やがて空中で壊れて、破片が海や地面に落ちます。
