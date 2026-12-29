@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Watch a landing from space on the Flights page. Follow Starship through re-entry and its flip to the tower, or watch Falcon 9's first stage from separation to the drone ship. / 「飛行」のページで、宇宙から着陸までを見られるようになりました。スターシップは大気圏に入り、機体を起こしてタワーにつかまります。ファルコン9の第1段は切りはなしからドローン船への着陸までを見られます。
+
 ## [0.51.1] - 2026-12-28
 
 - The site has the family's new header, tabs, buttons and footer, from Kazoku UI 2.1. The Explore tab lists every page with a picture, and the code builder is now in Japanese too. / サイトのヘッダー、タブ、ボタン、フッターを、Kazoku UI 2.1 の新しいものにしました。「見てまわる」のタブに、すべてのページが絵つきで並びます。コードを作るページは日本語でも使えます。

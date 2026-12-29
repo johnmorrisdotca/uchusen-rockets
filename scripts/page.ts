@@ -24,7 +24,7 @@ const TITLES = {
   "index.html": [TITLE, DESCRIPTION],
   "compare.html": ["Uchusen Rockets 宇宙船: compare craft", "Rockets, spacecraft and SPX fleet ships side by side in one 3D view, each at its true size, with the Earth behind them."],
   "journey.html": ["Uchusen Rockets 宇宙船: journey mode", "Fly a real rocket or a ship of the SPX fleet from the Earth to the Moon or a planet: launch windows from real positions, the burns, the flip and live figures during the trip."],
-  "replay.html": ["Uchusen Rockets 宇宙船: watch a real flight", "Pick a real Starship flight and watch it from launch, around the Earth and back to landing, with the height, speed and engines at every second."],
+  "replay.html": ["Uchusen Rockets 宇宙船: watch a real flight", "Watch Starship return from space to the tower or Falcon 9's first stage land on a drone ship. Choose a camera, change the speed or watch the whole flight from liftoff."],
   "land.html": ["Uchusen Rockets 宇宙船: land it yourself", "Fly the last part of a real landing by hand, in the browser, and get a score: a Falcon 9 down onto its drone ship, Super Heavy or Starship into the arms of the launch tower, or Apollo 11's lunar module onto the Moon."],
   "launch.html": ["Uchusen Rockets 宇宙船: launch it yourself", "Fly a Falcon 9 from its pad to orbit by hand, in the browser: lean it over, set the power, drop the empty stage, and get a score."],
   "mission.html": ["Uchusen Rockets 宇宙船: fly a whole mission", "Fly a whole Falcon 9 mission by hand, in the browser: land its first stage on a drone ship and take its second stage to orbit. You fly one, the computer flies the other, and you can swap them at any time."],
@@ -47,7 +47,7 @@ const WHAT: Record<string, PageName> = {
   "index.html": { en: "rockets drawn from sourced sizes", ja: "出典のある寸法から描いたロケット", jaDescription: "出典のある寸法から描いたロケットです。線の絵、太い線、彩色の 3D で、組み立てた姿、ばらした姿、部品ひとつずつを見られ、自分のページにも置けます。" },
   "compare.html": { en: "compare craft", ja: "機体をくらべる", jaDescription: "ロケット、宇宙船、SPX 艦隊の船を、本当の大きさで横に並べて、地球を背にした 3D で見くらべます。" },
   "journey.html": { en: "journey mode", ja: "旅のモード", jaDescription: "本物のロケットや SPX 艦隊の船で、地球から月や惑星へ飛びます。実際の位置から出発の時期を決め、噴射、向きの反転、飛行中の数値を見られます。" },
-  "replay.html": { en: "watch a real flight", ja: "実際の飛行を見る", jaDescription: "実際のスターシップの飛行を選び、打ち上げから地球のまわりを経て、着陸までを見られます。高さ、速さ、動いているエンジンの数も出ます。" },
+  "replay.html": { en: "watch a real flight", ja: "実際の飛行を見る", jaDescription: "宇宙から戻ってタワーにつかまるスターシップや、ドローン船に着陸するファルコン9の第1段を見られます。カメラや再生の速さを選べます。打ち上げから見ることもできます。" },
   "land.html": { en: "land it yourself", ja: "自分で着陸させる", jaDescription: "実際の着陸の最後の部分を、ブラウザーで自分で操縦して、点数に挑戦できます。ファルコン9をドローン船に、スーパーヘビーやスターシップをタワーのアームに、アポロ11号の月着陸船を月に降ろします。" },
   "launch.html": { en: "launch it yourself", ja: "自分で打ち上げる", jaDescription: "ファルコン9を発射台から軌道まで、ブラウザーで自分で操縦します。機体を傾け、出力を調整し、空になった第1段を切りはなして、点数に挑戦できます。" },
   "mission.html": { en: "fly a whole mission", ja: "ミッション全体に挑戦する", jaDescription: "ファルコン9の飛行を、ブラウザーで始めから終わりまで操縦できます。第1段はドローン船に着陸させ、第2段は軌道に乗せます。片方は自分で、もう片方はコンピューターが操縦し、いつでも入れかえられます。" },
@@ -90,7 +90,7 @@ type Card = readonly [file: string, en: string, ja: string, line: string, lineJa
 const EXPLORE: readonly { en: string; ja: string; ships?: true; pages: readonly Card[] }[] = [
   { en: "Fly", ja: "飛ばす", pages: [
     ["journey", "Journey to a planet", "惑星への旅", "Leave the Earth for the Moon or a planet, in a real rocket or an SPX ship", "本物のロケットや SPX の船で、地球から月や惑星へ飛びます"],
-    ["replay", "Watch a real flight", "実際の飛行を見る", "Real Starship flights, from launch to landing", "実際のスターシップの飛行を、打ち上げから着陸まで見られます"],
+    ["replay", "Watch a real flight", "実際の飛行を見る", "Watch Starship and Falcon 9's first stage come back from space", "スターシップとファルコン9の第1段が宇宙から戻るところを見られます"],
     ["launch", "Launch it yourself", "自分で打ち上げる", "Take a Falcon 9 from its pad to orbit by hand", "ファルコン9を、発射台から軌道まで自分で操縦します"],
     ["land", "Land it yourself", "自分で着陸させる", "A Falcon 9, a Starship or Apollo 11's lunar module", "ファルコン9、スターシップ、アポロ11号の月着陸船を着陸させます"],
     ["mission", "Fly a whole mission", "ミッション全体に挑戦する", "Land the first stage and take the second to orbit", "第1段を着陸させ、第2段を軌道に乗せます"],

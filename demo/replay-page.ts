@@ -13,8 +13,8 @@ import { WORDS } from "./words.ts";
 
 setReplayAssets(new URL("assets/", document.baseURI).href);
 
-/** How much of the end a landing button shows, seconds. */
-const LANDING = 120;
+/** How much of the end to show for a lost craft or one that stays in orbit, seconds. */
+const LAST = 120;
 
 /** The clocks of the launch sites: Starbase, and Cape Canaveral. */
 const ZONES: Readonly<Record<string, string>> = { starship: "America/Chicago", "falcon-9": "America/New_York", "falcon-heavy": "America/New_York" };
@@ -38,7 +38,7 @@ choices.coast.options = ["fast", "flown"].map((value) => ({ value, ...both(`rpCo
 choices.turn.options = ["circle", "look"].map((value) => ({ value, ...both(`rpTurn_${value}`) }));
 choices.turn.value = address.get("turn") === "look" ? "look" : "circle";
 
-/** What was asked for before the flight had come: a time, or the last two minutes. */
+/** What was asked for before the flight had come: a time, or the way home. */
 let ask: number | "landing" | null = Number.isFinite(Number.parseFloat(address.get("t") ?? "")) ? Number.parseFloat(address.get("t")!) : "landing";
 
 /** The words that the language script does not fill: the flight's own. */
@@ -148,12 +148,29 @@ function mark(): void {
   for (const button of events.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.event === last));
 }
 
-const start = (from: number | "landing"): void => replay.seek(from === "landing" ? replay.end - LANDING : from);
+function start(from: number | "landing"): void {
+  if (from !== "landing") {
+    replay.seek(from);
+    return;
+  }
+  const craft = replay.crafts.find(({ id }) => id === replay.follow);
+  if (!craft || craft.ending === "lost" || craft.ending === "orbit") {
+    replay.seek(replay.end - LAST);
+    return;
+  }
+  // Start before the burn that takes the ship out of orbit, including the whole burn.
+  const own = replay.events.filter(({ craft: id }) => id === craft.id);
+  const entry = own.find(({ id }) => id === "entry");
+  const deorbit = own.find(({ id }) => id === "deorbit");
+  const before = entry && own.findLast(({ t }) => t < entry.t);
+  replay.seek((deorbit?.t ?? before?.t ?? craft.parted) - 2);
+}
 
 function pick(id: string): void {
   if (id === replay.flight) return;
-  ask = "landing";
   for (const name of ["follow", "second"]) replay.removeAttribute(name);
+  // Clearing the old craft can send a ready event for the old flight.
+  ask = "landing";
   replay.setAttribute("flight", id);
   chose();
   address.setMany({ flight: id, follow: null, second: null, t: null });
@@ -231,6 +248,7 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
   if (ask !== null) {
     const [from, moving] = [ask, address.get("play") !== "0" && !reduced.matches];
     ask = null;
+    if (from === "landing" && entry().rocket === "falcon-9" && !replay.hasAttribute("follow")) replay.setAttribute("follow", "booster");
     start(from);
     if (moving) replay.play();
     return;
