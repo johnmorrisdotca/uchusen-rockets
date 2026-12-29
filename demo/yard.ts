@@ -1,6 +1,5 @@
 // The yard on a page: one mesh for the bays and one for the spine that can leave. A still view draws once. While the build player plays, the frame loop stays running so the drones keep working.
 import { ACESFilmicToneMapping, AmbientLight, BackSide, BufferGeometry, CanvasTexture, Color, DirectionalLight, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, PerspectiveCamera, RepeatWrapping, Scene, SphereGeometry, Vector3, WebGLRenderer, SRGBColorSpace } from "three";
-import "@johnmorrisdotca/kazoku-ui/wide-layout/define";
 import "@johnmorrisdotca/kazoku-ui/speed-buttons/define";
 import { bindStage } from "./viewBinder.ts";
 import { defineUchusenBuild, type UchusenBuild } from "../src/buildbar.ts";
@@ -16,6 +15,7 @@ import { BAYS, yardFixed, yardLoose } from "../src/model/fleet/shipyard-concepts
 import { MAX_PIXELS, MAX_SIDE } from "../src/pixels.ts";
 import { earthWithPan } from "./earth-model.ts";
 import { mountStillEarth } from "./earth.ts";
+import { everyFrame } from "./loop.ts";
 import { bayWord, buildBarWords, mountYardChoice } from "./yardChoose.ts";
 import { mountBays, type BayId } from "./yardShips.ts";
 setAssetBase(new URL("assets/", document.baseURI).href);
@@ -24,19 +24,12 @@ defineUchusenBuild();
 type ShotId = "whole" | "hall" | "spine" | "dock" | "lounge" | "visitor" | "latch" | "loose";
 type Eye = { at: [number, number, number]; eye: [number, number, number]; fov: number };
 
-const SHIPS: Partial<Record<ShotId, { rocket: string; variant: string }>> = {
-  hall: { rocket: "fleet-kaminari", variant: "fleet-kaminari" },
-  spine: { rocket: "fleet-ship-03", variant: "miyamoto" },
-  dock: { rocket: "fleet-ship-01", variant: "hanabusa" },
-  loose: { rocket: "fleet-ship-03", variant: "miyamoto" },
-};
-
 const stage = document.querySelector<HTMLElement>("[data-testid=yard-stage]")!;
 const canvas = document.querySelector<HTMLCanvasElement>("#yard-view")!;
 const earthHolder = document.querySelector<HTMLElement>("#yard-earth")!;
 const buildRow = document.querySelector<HTMLElement>("#yard-build")!;
 const bar = document.querySelector<UchusenBuild>("#build-bar")!;
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const dragon = DRAGON_DRAWS["dragon-2"];
 const dragonNose = dragon.trunk + dragon.capsule - dragon.nest;
@@ -166,8 +159,9 @@ let looseGoal = 0;
 let looseNow = 0;
 let sky: "day" | "night" = "day";
 let building = false;
-let ship: ShotId = "hall";
-let queued = 0;
+let ship: BayId | undefined;
+let dirty = false;
+let wake: (() => void) | null = null;
 const forward = new Vector3();
 const right = new Vector3();
 const up = new Vector3();
@@ -270,15 +264,11 @@ function draw(): void {
 }
 
 function poke(): void {
-  if (queued || playing || document.hidden) return;
-  queued = requestAnimationFrame(() => {
-    queued = 0;
-    draw();
-  });
+  dirty = true;
+  wake?.();
 }
 
 let playing = false;
-let playQueued = 0;
 let playFrames = 0;
 const droneMark = document.createElement("div");
 droneMark.dataset.testid = "yard-drone";
@@ -314,86 +304,81 @@ function placeDrone(where: readonly [number, number, number] | null): void {
   droneMark.style.top = `${y}px`;
 }
 
-function playLoop(now: number): void {
-  playQueued = 0;
-  if (!playing || document.hidden) return;
-  const bay = bayNow();
+function frame(): boolean {
+  if (renderer.getContext().isContextLost()) return false;
+  if (!dirty && !playing && looseNow === looseGoal) return false;
+  dirty = false;
+  if (looseNow !== looseGoal) slide();
   let where: readonly [number, number, number] | null = null;
-  if (bay) {
-    where = bays.paint(bay, along[bay] ?? 0, reduce, now / 1000);
-    bays.step(bay, now / 1000);
+  if (playing && ship) {
+    const age = performance.now() / 1000;
+    where = bays.paint(ship, along[ship] ?? 0, motion.matches, age);
+    bays.step(ship, age);
     if (where) stage.dataset.drone = where.map((n) => n.toFixed(2)).join(",");
+    playFrames += 1;
+    stage.dataset.frames = String(playFrames);
   }
-  playFrames += 1;
-  stage.dataset.frames = String(playFrames);
   draw();
-  placeDrone(where);
-  playQueued = requestAnimationFrame(playLoop);
+  if (playing) placeDrone(where);
+  return playing || looseNow !== looseGoal;
 }
 
 function setPlaying(on: boolean): void {
   playing = on;
   stage.dataset.playing = on ? "yes" : "no";
-  if (on) {
-    if (!playQueued) playQueued = requestAnimationFrame(playLoop);
-    return;
-  }
-  if (playQueued) cancelAnimationFrame(playQueued);
-  playQueued = 0;
+  if (on) wake?.();
 }
 
 function slide(): void {
-  if (reduce || Math.abs(looseNow - looseGoal) < 0.5) {
+  if (motion.matches || Math.abs(looseNow - looseGoal) < 0.5) {
     looseNow = looseGoal;
     stage.dataset.loose = looseGoal === 0 ? "home" : "out";
-    poke();
     return;
   }
   looseNow += (looseGoal - looseNow) * 0.18;
-  poke();
-  requestAnimationFrame(slide);
 }
 
 const bays = mountBays(root, addMesh, poke);
 const along: Partial<Record<ShotId, number>> = { hall: bays.rest("hall"), spine: bays.rest("spine"), dock: bays.rest("dock") };
 
-function bayNow(): BayId | null {
-  return ship === "hall" || ship === "spine" || ship === "dock" ? ship : null;
-}
-
 function showShip(): void {
-  const bay = bayNow();
+  const bay = ship ?? "hall";
   buildRow.hidden = !building;
   stage.dataset.build = building ? "on" : "off";
-  stage.dataset.ship = bay ? bays.variant(bay) : "";
-  if (building && bay) {
+  stage.dataset.ship = bays.variant(bay);
+  placeDrone(null);
+  if (building) {
+    ship = bay;
     bar.lead = `${bays.name(bay)}, ${bayWord(bay)}`;
     bar.steps = bays.steps(bay);
     bar.at = along[bay] ?? bays.rest(bay);
     bar.onMove = (at) => {
-      if (bayNow() === bay) along[bay] = at;
-      if (playing) return;
-      bays.paint(bayNow(), along[bayNow() ?? "hall"] ?? 0, reduce);
+      along[bay] = at;
+      if (playing && at < 1) return;
+      placeDrone(null);
+      bays.paint(bay, at, motion.matches);
       poke();
     };
     bar.onPlay = setPlaying;
     bar.onRepeat = () => undefined;
-  }
-  bays.paint(building ? bay : null, bay ? (along[bay] ?? 0) : 0, reduce);
+  } else bar.steps = null;
+  bays.paint(building ? bay : null, along[bay] ?? 0, motion.matches);
 }
 
-function pressShot(id: ShotId): void {
+function pressShot(id: ShotId, replaced = false): void {
   shot = id;
   stage.dataset.shot = id;
   if (id === "loose") {
     looseGoal = looseGoal === 0 ? -160 : 0;
-    slide();
+    if (motion.matches) slide();
   }
-  if (SHIPS[id]) ship = id;
+  if ((id === "hall" || id === "spine" || id === "dock") && (id !== ship || replaced)) {
+    ship = id;
+    if (building) showShip();
+  }
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-shot]")) button.setAttribute("aria-pressed", String(button.dataset.shot === id && id !== "loose"));
   const looseButton = document.querySelector<HTMLButtonElement>("[data-testid=yard-loose]");
   if (looseButton) looseButton.setAttribute("aria-pressed", String(looseGoal !== 0));
-  if (building) showShip();
   poke();
 }
 
@@ -422,8 +407,7 @@ document.querySelector<HTMLButtonElement>("[data-testid=yard-build]")!.addEventL
   poke();
 });
 
-// The yard opens turning (the controls' `autoplay`, 5 degrees a second, a minute, and idle out of sight). The bar reports every animation frame; a turn is drawn at most 30 times a second.
-let lastAuto = 0;
+// The turn, the free spine and the build share one draw even when all three move.
 bindStage(canvas, (detail) => {
   choice = {
     yaw: detail.yaw ?? choice.yaw,
@@ -433,24 +417,15 @@ bindStage(canvas, (detail) => {
     panY: detail.panY ?? choice.panY,
     ...(detail.roll === undefined ? {} : { roll: detail.roll }),
   };
-  if (detail.reason === "auto") {
-    const now = performance.now();
-    if (now - lastAuto < 33) return;
-    lastAuto = now;
-  }
   poke();
 });
 
 canvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
-  if (queued) cancelAnimationFrame(queued);
-  queued = 0;
-  if (playQueued) cancelAnimationFrame(playQueued);
-  playQueued = 0;
 });
-
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && playing && !playQueued) playQueued = requestAnimationFrame(playLoop);
+canvas.addEventListener("webglcontextrestored", poke);
+motion.addEventListener("change", () => {
+  if (motion.matches && looseNow !== looseGoal) poke();
 });
 
 const watch = document.querySelector<HTMLButtonElement>("[data-testid=yard-watch]");
@@ -471,18 +446,20 @@ new ResizeObserver(() => {
 }).observe(stage);
 
 applySky();
-mountYardChoice((id, rocket, variant) => {
+mountYardChoice(() => ship, (id, rocket, variant) => {
   if (!bays.place(id, rocket, variant)) return;
   along[id] = 0;
   building = true;
   const framed = bays.frame(id);
   if (framed) shots[id] = { at: framed.at, eye: [framed.at[0] + framed.span, framed.at[1], framed.at[2] + framed.span * 0.3], fov: 32 };
   document.querySelector("[data-testid=yard-build]")!.setAttribute("aria-pressed", "true");
-  pressShot(id);
+  pressShot(id, true);
 });
 showShip();
 size();
 draw();
+dirty = false;
+wake = everyFrame(stage, frame, () => dirty);
 stage.dataset.ready = "yes";
 
 document.addEventListener("kazoku-languagechange", () => queueMicrotask(() => buildBarWords(bar)));

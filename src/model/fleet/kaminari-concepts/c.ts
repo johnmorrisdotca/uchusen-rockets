@@ -135,7 +135,7 @@ function cradle(az: number, y0: number): Piece[] {
   return place(local0, { at: [0, 0, 0], yaw: az });
 }
 
-const BOW = ["node-four", "farm-drum", "habitat-drum-large", "farm-drum", "habitat-drum-large", "adapter-l-m", "common-area-m", "solarium-m", "lab-m", "pod-survey-m", "deck-nav-m", "dome-observation-m"];
+export const BOW = ["node-four", "farm-drum", "habitat-drum-large", "farm-drum", "habitat-drum-large", "adapter-l-m", "common-area-m", "solarium-m", "lab-m", "pod-survey-m", "deck-nav-m", "dome-observation-m"];
 const bowEnd = stackOf(BOW, C.bow.y, 0.25).end;
 
 function habitatRings(): Piece[] {

@@ -24,9 +24,9 @@ body.demo { --ground: var(--page); --raised: var(--surface); --card: var(--surfa
 * { box-sizing: border-box; }
 body:not(.demo) { margin: 0; background: radial-gradient(1200px 700px at 30% -10%, #16263f 0%, transparent 70%), var(--ground); color: var(--ink); line-height: 1.5; }
 a { color: var(--accent); }
-body.demo main > header a:not([aria-current="page"]), body.demo footer a { color: inherit; }
-main { max-width: 1240px; margin: 0 auto; padding: 0 1rem 3rem; }
-section { margin-top: 2.5rem; }
+body.demo:not(.home) main > header a:not([aria-current="page"]), body.demo footer a { color: inherit; }
+body:not(.home) main { max-width: 1240px; margin: 0 auto; padding: 0 1rem 3rem; }
+:where(body:not(.home)) section, :where(.home) section:where(:not(.fam-page)) { margin-top: 2.5rem; }
 section > h2 { font-size: 1.35rem; margin: 0 0 0.4rem; font-weight: 600; }
 section > p { color: var(--muted); margin: 0 0 1rem; max-width: 70ch; }
 .stage-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 1.5rem; align-items: start; margin-top: 1rem; }
@@ -148,11 +148,11 @@ uchusen-flight { --uchusen-accent: var(--accent); }
 .legal p { margin: 0; max-width: 90ch; }
 /* At a desk the view is limited by the window's height, so the choices have the width, and a mouse needs no finger's room: the choices stay on one screen. */
 @media (min-width: 1100px) {
-  body.demo main { padding-top: 8px; }
-  body.demo:not(.compare):not(.journey):not(.swarm):not(.poster):not(.beam) main { max-width: none; }
+  body.demo:not(.home) main { padding-top: 8px; }
+  body.demo:not(.home):not(.compare):not(.journey):not(.swarm):not(.poster):not(.beam) main { max-width: none; }
   body.demo:not(.code-builder) .hint { display: none; }
-  html:not([data-wide="on"]) .stage-row { grid-template-columns: minmax(0, 1fr) minmax(0, 40rem); margin-top: 0.4rem; }
-  html:not([data-wide="on"]) body.demo:not(.compare):not(.journey):not(.swarm):not(.poster):not(.beam):not(.code-builder) .stage-row { grid-template-columns: minmax(0, 1fr) minmax(0, 44rem); }
+  html:not([data-full]) .stage-row:not(#main-view) { grid-template-columns: minmax(0, 1fr) minmax(0, 40rem); margin-top: 0.4rem; }
+  html:not([data-full]) body.demo:not(.home):not(.compare):not(.journey):not(.swarm):not(.poster):not(.beam):not(.code-builder) .stage-row { grid-template-columns: minmax(0, 1fr) minmax(0, 44rem); }
   .stage-box uchusen-rocket { max-width: min(620px, max(10rem, calc((100vh - 33rem) * 0.75))); }
   /* the flight's words on the left and its engine charts on the right */
   uchusen-flight::part(flight-body) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-content: start; }
@@ -165,9 +165,6 @@ uchusen-flight { --uchusen-accent: var(--accent); }
   .field-pair { gap: 0.2rem 0.6rem; }
   .panel .chip { min-height: 32px; padding: 0.15rem 0.6rem; font-size: 0.85rem; }
   .panel .chips { gap: 0.3rem; }
-  /* one more maker group still sits on the lines the row already used, so the facts stay on the screen */
-  #makers { gap: 0.15rem; }
-  #makers .chip { padding-inline: 0.2rem; font-size: 0.78rem; }
   .panel .field h2 { margin-bottom: 0.2rem; }
 }
 /* A ship with its panel grows to fit the picture and the specification under it, so the panel is not painted on the stage. The width is what is left of the window once the choices, the view bar and the specification have their share, so the stage still ends on the first screen. */
@@ -225,11 +222,34 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 
 .code-builder .panel, .code-builder .field-pair { row-gap: 12px; }
 .page-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; margin: 0 0 4px; }
-.page-row > kazoku-wide-toggle { margin-left: auto; flex: none; }
-@media (min-width: 1100px) {
-  body.demo #main-view { margin-top: 0; }
-  body.demo .fam-page:has(> #main-view) { margin-top: 0; padding-top: 12px; }
-  html:not([data-wide="on"]) body.demo .fam-page > .page-row:has(+ #main-view) { position: absolute; z-index: 3; margin: 8px 0 0 8px; }
+#main-view { margin-top: 0; }
+#main-view .stage-box { min-width: 0; }
+#main-view .panel, #main-view .panel-group { min-width: 0; gap: 0.6rem; overflow-wrap: anywhere; }
+#main-view .panel-tabs > button { flex: 1 1 auto; }
+#main-view .field, #main-view :is(button, input, select) { max-width: 100%; min-width: 0; }
+#main-view #makers { width: 100%; min-height: var(--control-height); }
+#main-view .panel :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#main-view .fam-seg { gap: 2px; }
+#main-view .fam-seg button { font-size: 0.92rem; }
+#main-view .long-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+#main-view input[type="search"] { width: 100%; margin-bottom: 0.4rem; min-height: 44px; padding: 0.4rem; }
+#main-view .sizes { table-layout: fixed; }
+#main-view .sizes th { width: 32%; }
+#main-view .flight-field { order: 0; }
+#main-view uchusen-flight::part(flight-body) { display: block; }
+@media (min-width: 821px) {
+  html:not([data-full]) #main-view { grid-template-columns: minmax(0, 1fr) min(40%, 400px); gap: 16px; }
+  html:not([data-full]) #main-view .panel { align-self: stretch; contain: size; }
+  html:not([data-full]) #main-view .panel-group { min-height: 0; overflow-y: auto; padding: 4px; }
+  html:not([data-full]) #main-view [data-panel="look"] { overflow: visible; }
+  html:not([data-full]) #main-view .stage-box uchusen-rocket:not([data-panel]) {
+    max-width: min(100%, max(10rem, calc((100svh - 37rem) * 0.75)));
+  }
+}
+@media (max-width: 820px) {
+  #main-view .stage-box:has(uchusen-rocket[data-panel]) { position: relative; }
+  #main-view .panel :is(button, input, select, a), #main-view #makers { min-height: 44px; }
+  #main-view .panel a { display: inline-flex; align-items: center; }
 }
 .page-row > kazoku-page-header { flex: 0 1 auto; }
 
@@ -238,17 +258,18 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .picker-frame { z-index: 6; }
 .picker-frame[open] { width: min(720px, calc(100% - 16px)); }
 .picker-frame[open][data-layout="card"] { width: min(340px, calc(100% - 16px)); }
-.view-space > .picker-frame { max-height: calc(100% - 16px); overflow: auto; }
+.jr-stage > .picker-frame, .view-space > .picker-frame { max-height: calc(100% - 16px); overflow: auto; }
+uchusen-ship-picker { display: block; }
 .pk { display: grid; gap: 8px; min-width: 0; background: #141820; color: #e8eef8; border-radius: 8px; padding: 4px; font: 500 13px/1.35 system-ui, sans-serif; }
 .pk-browser { grid-template-columns: 7.5rem minmax(0, 1fr) 9.5rem; }
-.pk-card, .pk-grid { grid-template-columns: minmax(0, 1fr); }
+.pk-card, .pk.pk-grid { grid-template-columns: minmax(0, 1fr); }
 .pk-side, .pk-kinds { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pk-kinds { flex-direction: row; flex-wrap: wrap; }
 .pk-mid { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .pk-search { width: 100%; box-sizing: border-box; border: 1px solid var(--line, #4a4d58); border-radius: 999px; background: transparent; color: inherit; padding: 6px 10px; min-height: 44px; }
 .pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); grid-auto-rows: max-content; gap: 6px; max-height: 16rem; overflow: auto; }
-.pk-grid .pk-craft { display: flex; flex-direction: column; gap: 2px; align-items: center; border: 1px solid var(--line, #4a4d58); border-radius: 8px; background: transparent; color: inherit; padding: 4px; min-height: 44px; font: inherit; text-align: center; }
-.pk-grid .pk-craft[aria-selected="true"] { outline: 2px solid currentColor; }
+.pk-grid .pk-craft { min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: center; border: 1px solid var(--line, #4a4d58); border-radius: 8px; background: transparent; color: inherit; padding: 4px; min-height: 44px; font: inherit; text-align: center; }
+.pk-grid .pk-craft[aria-selected="true"], .pk-grid .pk-craft[aria-pressed="true"] { outline: 2px solid currentColor; }
 .pk-grid .craft-pic { width: 2.2rem; height: 3rem; display: block; }
 .pk-grid .craft-pic svg { width: 100%; height: 100%; }
 .pk-grid .pk-craft span { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -264,22 +285,17 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .pk-facts strong { font-weight: 650; }
 .pk-variants { display: flex; flex-direction: column; gap: 4px; max-height: 8rem; overflow: auto; margin-top: 4px; }
 .pk-empty { margin: 0; }
+.pk-summary { overflow-wrap: anywhere; display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem; }
+.pk-summary .craft-pic, .cw-edge .craft-pic { flex: none; width: 2rem; height: 2.5rem; }
+.pk-summary svg, .cw-edge svg { height: 100%; width: 100%; }
+.pk-browser .pk-side, .pk-browser .pk-facts { max-height: 20rem; overflow: auto; overflow-wrap: anywhere; }
+.pk-browser .pk-pill { overflow-wrap: anywhere; }
+.pk-summary + .pk-browser { grid-template-columns: 25% minmax(0, 1fr) 29%; gap: 4px; }
+.pk-summary + .pk-browser .pk-side { flex-direction: column; }
+.pk-summary + .pk-browser .pk-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 5rem), 1fr)); }
+.pk-summary + .pk-browser .pk-pill { padding: 4px; }
+.pk-summary + .pk-browser .pk-search { padding: 4px; }
 
-/* Wide: the kazoku-ui wide-layout rule (wideCss) for this demo's own stage and panel classes. The view takes the whole width, 16:9 and no taller than 80vh, and the panel moves below it as a row of boxes. A phone is one column already and the toggle hides itself. */
-@media (min-width: 641px) {
-  html[data-wide="on"] main { max-width: none; }
-  html[data-wide="on"] .stage-row, html[data-wide="on"] .yard-page { grid-template-columns: minmax(0, 1fr); }
-  html[data-wide="on"] .stage-box { position: static; }
-  html[data-wide="on"] .stage-box .view-space { display: grid; place-items: center; aspect-ratio: 16 / 9; max-height: 80vh; }
-  html[data-wide="on"] .stage-box .view-space > uchusen-rocket { height: 100%; width: auto; max-width: 100%; margin: 0; }
-  html[data-wide="on"] .stage-box .view-space > uchusen-rocket[data-panel] { height: auto; width: min(100%, 42rem); }
-  html[data-wide="on"] .stage-row > .panel, html[data-wide="on"] .yard-side, html[data-wide="on"] .jr-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; align-items: start; }
-  html[data-wide="on"] .stage-row > .panel > :is(.flight-field, .note, .credit) { grid-column: 1 / -1; }
-  html[data-wide="on"] .yard-stage, html[data-wide="on"] .yard-page:has(#yard-build:not([hidden])) .yard-stage { height: auto; aspect-ratio: 16 / 9; max-height: 80vh; }
-  html[data-wide="on"] .yard-side { grid-column: 1; grid-row: auto; }
-  html[data-wide="on"] .jr { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "side" "panel"; }
-  html[data-wide="on"] .jr-stage { aspect-ratio: 16 / 9; max-height: 80vh; width: min(100%, calc(80vh * 16 / 9)); margin-inline: auto; }
-}
 /* the flag in the hero sits at the bottom left: the folded ship picker lies across the stage's top */
 uchusen-rocket#hero::part(flag) { top: auto; bottom: 0.5rem; }
 /* the line about the painted Earth's air lies in front of the rocket, and the flag above it: two lines deep on a narrow phone */

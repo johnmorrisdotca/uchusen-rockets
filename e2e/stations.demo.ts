@@ -2,7 +2,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
 import { ROCKETS } from "../src/rockets.ts";
-import { foldPicker } from "./picker.ts";
+import { foldPicker, openControl, selectMaker } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
 const hero = (page: Page) => page.locator('[data-testid="hero"]');
@@ -10,7 +10,9 @@ const reach3d = (page: Page) => expect(hero(page)).toHaveAttribute("data-state",
 const press = async (page: Page, id: string) => {
   await foldPicker(page);
   const rocket = /^rocket-(.+)$/.exec(id)?.[1];
-  if (rocket) await page.locator(`[data-testid="maker-${ROCKETS[rocket].maker}"]`).click();
+  if (id.startsWith("maker-")) return selectMaker(page, id.slice(6));
+  if (rocket) await selectMaker(page, ROCKETS[rocket].maker);
+  else await openControl(page, id);
   await page.locator(`[data-testid="${id}"]`).click();
 };
 const stopTurn = async (page: Page) => {

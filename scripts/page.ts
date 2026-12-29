@@ -24,8 +24,8 @@ const TITLES = {
   "index.html": [TITLE, DESCRIPTION],
   "compare.html": ["Uchusen Rockets 宇宙船: compare craft", "Rockets, spacecraft and SPX fleet ships side by side in one 3D view, each at its true size, with the Earth behind them."],
   "journey.html": ["Uchusen Rockets 宇宙船: journey mode", "Fly a real rocket or a ship of the SPX fleet from the Earth to the Moon or a planet: launch windows from real positions, the burns, the flip and live figures during the trip."],
-  "replay.html": ["Uchusen Rockets 宇宙船: watch a real flight", "Pick a real Starship flight and watch it from launch, around the Earth and back to landing, with the height, speed and engines at every second."],
-  "land.html": ["Uchusen Rockets 宇宙船: land it yourself", "Fly the last part of a real landing by hand, in the browser, and get a score: a Falcon 9 down onto its drone ship, Super Heavy or Starship into the arms of the launch tower, or Apollo 11's lunar module onto the Moon."],
+  "replay.html": ["Uchusen Rockets 宇宙船: watch a real flight", "Watch Starship return from space to the tower or Falcon 9's first stage land on a drone ship. Choose a camera, change the speed or watch the whole flight from liftoff."],
+  "land.html": ["Uchusen Rockets 宇宙船: land it yourself", "Fly Starship from orbit to the tower and score the catch. Land Falcon 9 on a drone ship, catch Super Heavy or fly Apollo 11's lunar module down to the Moon."],
   "launch.html": ["Uchusen Rockets 宇宙船: launch it yourself", "Fly a Falcon 9 from its pad to orbit by hand, in the browser: lean it over, set the power, drop the empty stage, and get a score."],
   "mission.html": ["Uchusen Rockets 宇宙船: fly a whole mission", "Fly a whole Falcon 9 mission by hand, in the browser: land its first stage on a drone ship and take its second stage to orbit. You fly one, the computer flies the other, and you can swap them at any time."],
   "short.html": ["Uchusen Rockets 宇宙船: short missions", "Twelve short parts of real flights to fly by hand in the browser, each with one goal and three levels: land a booster on its ship, stop a slide, fly the last push to orbit, or be caught by the tower."],
@@ -47,8 +47,8 @@ const WHAT: Record<string, PageName> = {
   "index.html": { en: "rockets drawn from sourced sizes", ja: "出典のある寸法から描いたロケット", jaDescription: "出典のある寸法から描いたロケットです。線の絵、太い線、彩色の 3D で、組み立てた姿、ばらした姿、部品ひとつずつを見られ、自分のページにも置けます。" },
   "compare.html": { en: "compare craft", ja: "機体をくらべる", jaDescription: "ロケット、宇宙船、SPX 艦隊の船を、本当の大きさで横に並べて、地球を背にした 3D で見くらべます。" },
   "journey.html": { en: "journey mode", ja: "旅のモード", jaDescription: "本物のロケットや SPX 艦隊の船で、地球から月や惑星へ飛びます。実際の位置から出発の時期を決め、噴射、向きの反転、飛行中の数値を見られます。" },
-  "replay.html": { en: "watch a real flight", ja: "実際の飛行を見る", jaDescription: "実際のスターシップの飛行を選び、打ち上げから地球のまわりを経て、着陸までを見られます。高さ、速さ、動いているエンジンの数も出ます。" },
-  "land.html": { en: "land it yourself", ja: "自分で着陸させる", jaDescription: "実際の着陸の最後の部分を、ブラウザーで自分で操縦して、点数に挑戦できます。ファルコン9をドローン船に、スーパーヘビーやスターシップをタワーのアームに、アポロ11号の月着陸船を月に降ろします。" },
+  "replay.html": { en: "watch a real flight", ja: "実際の飛行を見る", jaDescription: "宇宙から戻ってタワーにキャッチされるスターシップや、ドローン船に着陸するファルコン9の第1段を見られます。カメラや再生の速さを選べます。打ち上げから見ることもできます。" },
+  "land.html": { en: "land it yourself", ja: "自分で着陸させる", jaDescription: "スターシップを軌道からタワーまで飛ばすと、キャッチの点数がつきます。ファルコン9をドローン船に、スーパーヘビーをタワーのアームに、アポロ11号の月着陸船を月に降ろします。" },
   "launch.html": { en: "launch it yourself", ja: "自分で打ち上げる", jaDescription: "ファルコン9を発射台から軌道まで、ブラウザーで自分で操縦します。機体を傾け、出力を調整し、空になった第1段を切りはなして、点数に挑戦できます。" },
   "mission.html": { en: "fly a whole mission", ja: "ミッション全体に挑戦する", jaDescription: "ファルコン9の飛行を、ブラウザーで始めから終わりまで操縦できます。第1段はドローン船に着陸させ、第2段は軌道に乗せます。片方は自分で、もう片方はコンピューターが操縦し、いつでも入れかえられます。" },
   "short.html": { en: "short missions", ja: "短いミッション", jaDescription: "実際の飛行の短い場面を、ブラウザーで自分で操縦します。全部で12あり、目標はひとつずつ、結果は3段階です。ブースターを船に着陸させたり、横すべりを止めたり、軌道への最後のひと押しをしたり、タワーにキャッチされたりします。" },
@@ -90,7 +90,7 @@ type Card = readonly [file: string, en: string, ja: string, line: string, lineJa
 const EXPLORE: readonly { en: string; ja: string; ships?: true; pages: readonly Card[] }[] = [
   { en: "Fly", ja: "飛ばす", pages: [
     ["journey", "Journey to a planet", "惑星への旅", "Leave the Earth for the Moon or a planet, in a real rocket or an SPX ship", "本物のロケットや SPX の船で、地球から月や惑星へ飛びます"],
-    ["replay", "Watch a real flight", "実際の飛行を見る", "Real Starship flights, from launch to landing", "実際のスターシップの飛行を、打ち上げから着陸まで見られます"],
+    ["replay", "Watch a real flight", "実際の飛行を見る", "Watch Starship and Falcon 9's first stage come back from space", "スターシップとファルコン9の第1段が宇宙から戻るところを見られます"],
     ["launch", "Launch it yourself", "自分で打ち上げる", "Take a Falcon 9 from its pad to orbit by hand", "ファルコン9を、発射台から軌道まで自分で操縦します"],
     ["land", "Land it yourself", "自分で着陸させる", "A Falcon 9, a Starship or Apollo 11's lunar module", "ファルコン9、スターシップ、アポロ11号の月着陸船を着陸させます"],
     ["mission", "Fly a whole mission", "ミッション全体に挑戦する", "Land the first stage and take the second to orbit", "第1段を着陸させ、第2段を軌道に乗せます"],
@@ -129,9 +129,12 @@ const explore = (): string =>
     return `<section class="page-cards"><h2${both(en, ja)}</h2><ul>${[...own, ...pages].map(card).join("")}</ul></section>`;
   }).join("\n");
 
-/** The pages with a side panel, which get the Wide toggle at the end of the page bar. The choice is kept in the address and on the device. */
-const WIDE_PAGES: readonly string[] = ["index.html", "fleet-db.html", "yard.html", "journey.html", "replay.html", "land.html", "launch.html", "mission.html", "short.html", "builder.html", "embed-page.html"];
-const WIDE_TOGGLE = `<kazoku-wide-toggle address storage="johnmorrisdotca.wide" data-testid="wide"></kazoku-wide-toggle>`;
+/** The floating button that gives a page's own part the whole window (demo/full-screen.ts). A ship's portrait fills its page already. */
+const FULL_SWITCH = `<button type="button" class="full-switch" id="full-switch" data-testid="full-switch" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="full-open" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><path class="full-close" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+      <span class="full-open" data-say="fullOpen">Full screen</span><span class="full-close" data-say="fullClose">Exit full screen</span>
+    </button>`;
+const hasFull = (file: string): boolean => !file.startsWith("showcase");
 
 /** The page's text with the family's blocks put in where its comments say. */
 export function renderIndex(file: keyof typeof TITLES = "index.html"): string {
@@ -190,11 +193,12 @@ export function renderShowcase(file: string, page: ShowcasePage): string {
 }
 
 function renderPage(html: string, file: string, title: string, description: string, what = WHAT[file], words = WORDS): string {
-  // The frame's line and the Wide toggle share one row, so the choices stay on the first screen.
-  const wide = WIDE_PAGES.includes(file) ? WIDE_TOGGLE : "";
   const rowed = html.replace("<!--family:header--><!--frame:header-->", `<!--family:header-->
-      <div class="page-row"><!--frame:header-->${wide}</div>`).replace("<!--wide-->", wide);
-  return frame(rowed, file, description, what)
+      <div class="page-row"><!--frame:header--></div>`);
+  const full = hasFull(file)
+    ? rowed.replace("</head>", '  <link rel="stylesheet" href="full-screen.css" />\n  </head>').replace("</main>", `</main>\n    ${FULL_SWITCH}`)
+    : rowed;
+  return frame(full, file, description, what)
     .replace("<!--family:head-->", `${familyHead({ id, title, description })}\n    <link rel="icon" href="icon.png" />`)
     .replace("<!--family:header-->", familyHeader({ id, links: file === "index.html" ? LINKS : BACK }))
     .replace("<!--family:unreviewed-->", familyUnreviewed({ id }))
@@ -202,6 +206,6 @@ function renderPage(html: string, file: string, title: string, description: stri
     .replace(
       /<!--family:scripts ([\w./-]+)-->/,
       (_, script: string) =>
-        `<script>${FAMILY_SCRIPT}</script>\n<script>window.uchusenLanguage = familyLanguage({ id: ${JSON.stringify(id)}, words: ${JSON.stringify(words)} });</script>\n<script type="module" src="kazoku-parts.js"></script>\n<script type="module" src="${script}"></script>`,
+        `<script>${FAMILY_SCRIPT}</script>\n<script>window.uchusenLanguage = familyLanguage({ id: ${JSON.stringify(id)}, words: ${JSON.stringify(words)} });</script>\n<script type="module" src="kazoku-parts.js"></script>\n<script type="module" src="${script}"></script>${hasFull(file) ? '\n<script type="module" src="js/full-screen.js"></script>' : ""}`,
     );
 }

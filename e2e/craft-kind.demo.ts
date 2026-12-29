@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 import { test } from "./base.ts";
 import { ROCKETS } from "../src/rockets.ts";
-import { foldPicker } from "./picker.ts";
+import { foldPicker, openPanel, selectMaker } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
 const SPACECRAFT = ["voyager", "juno", "jwst", "parker-solar-probe", "hubble", "dragon", "gemini", "mercury", "lunar-module", "apollo-soyuz", "cassini", "galileo", "pioneer", "new-horizons", "europa-clipper", "viking-lander", "starlink", "lageos", "sputnik-1", "explorer-1", "vanguard-1", "agena", "freedom-7", "orion", "starliner", "soyuz-ms", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "shenzhou", "tianzhou", "x-37b", "buran", "surveyor", "luna-9", "lunokhod-1", "change-5", "vikram", "slim", "blue-moon-mark-1", "starship-hls"];
@@ -28,15 +28,16 @@ test("the ship picker has a Real spacecraft kind that holds the probes, telescop
 test("the Rocket row holds the launchers, and the spacecraft are in a row of their own under it", async ({ page }) => {
   await page.goto(`${URL}?rocket=voyager`);
   await foldPicker(page);
+  await openPanel(page, "choose");
   await expect(page.getByTestId("craft-field")).toBeVisible();
   await expect(page.locator("#craft-title")).toHaveText("Spacecraft");
   for (const id of SPACECRAFT.filter((one) => ["nasa"].includes(ROCKETS[one].maker))) await expect(page.locator(`#crafts [data-testid="rocket-${id}"]`)).toBeVisible();
   await expect(page.locator('#rocket-choices [data-testid="rocket-saturn-v"]')).toBeVisible();
   for (const id of SPACECRAFT) await expect(page.locator(`#rocket-choices [data-testid="rocket-${id}"]`)).toHaveCount(0);
   // a maker with no spacecraft has no row
-  await page.locator('[data-testid="maker-rocket-lab"]').click();
+  await selectMaker(page, "rocket-lab");
   await expect(page.getByTestId("craft-field")).toBeHidden();
-  await page.locator('[data-testid="maker-nasa"]').click();
+  await selectMaker(page, "nasa");
   await expect(page.getByTestId("craft-field")).toBeVisible();
   await page.locator('#crafts [data-testid="rocket-juno"]').click();
   await expect(page.getByTestId("hero")).toHaveAttribute("rocket", "juno");
@@ -55,10 +56,12 @@ test("a craft with no launch stack has no Launch stack / In space row, and a sta
 
 test("the compare page hides Shown for a craft with no stack too", async ({ page }) => {
   await page.goto(`${URL}compare.html?rocket=jwst&variant=jwst`);
-  await expect(page.getByTestId("cw-facts")).toContainText("James Webb Space Telescope");
+  await page.getByTestId("picker-inline").click();
+  await expect(page.getByTestId("ship-picker-facts")).toContainText("James Webb Space Telescope");
   await expect(page.getByTestId("cw-form")).toBeHidden();
   await page.goto(`${URL}compare.html?rocket=saturn-v&variant=saturn-v`);
-  await expect(page.getByTestId("cw-facts")).toContainText("Saturn V");
+  await page.getByTestId("picker-inline").click();
+  await expect(page.getByTestId("ship-picker-facts")).toContainText("Saturn V");
   await expect(page.getByTestId("cw-form")).toBeVisible();
 });
 

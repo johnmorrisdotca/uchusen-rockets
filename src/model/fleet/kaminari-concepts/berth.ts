@@ -38,6 +38,7 @@ export interface BerthPlan {
 }
 
 const atOf = (p: readonly [number, number, number]): Vec3 => [p[0], p[1], p[2]];
+export const SADDLE_REACH = 4.7;
 
 /** A cradle on a deep truss. The truss runs from the hull to the craft's flank; the pads and the craft's latches do the holding. */
 function saddle(hullX: number, craft: readonly [number, number, number], yUp: number): Piece[] {
@@ -45,7 +46,7 @@ function saddle(hullX: number, craft: readonly [number, number, number], yUp: nu
   const y = y0 + yUp;
   const skin = x < 0 ? -Math.abs(hullX) : Math.abs(hullX);
   const dir = (Math.sign(x - skin) || 1) as 1 | -1;
-  const flank = x - dir * 4.7;
+  const flank = x - dir * SADDLE_REACH;
   const face: Vec3 = [flank, y, z];
   return [...deepTruss([skin, y, z], face, 4), ...berthCradle(face, dir)];
 }

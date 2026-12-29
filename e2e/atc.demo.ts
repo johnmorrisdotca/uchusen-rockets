@@ -2,6 +2,7 @@
 import { expect } from "@playwright/test";
 import { test } from "./base.ts";
 import { ATC_NAMES, BUILT } from "../src/model/fleet/craft/index.ts";
+import { openPanel } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
 
@@ -22,6 +23,7 @@ for (const id of BUILT) {
 
 test("the other variant is one tap away on the same rocket", async ({ page }) => {
   await page.goto(`${URL}?rocket=fleet-atc&variant=crew-shuttle`);
+  await openPanel(page, "choose");
   await page.locator('[data-testid="variant-cargo-tug"]').click();
   await expect(page).toHaveURL(/variant=cargo-tug/);
 });

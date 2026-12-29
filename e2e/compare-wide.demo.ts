@@ -53,9 +53,10 @@ test("a third craft is added, the choices are kept in the address, and a reload 
   await expect(page.locator('[data-testid="cw-count"]')).toContainText("3 of ");
   await expect(page.locator('[data-testid="cw-table"] tbody tr')).toHaveCount(3);
   // the added craft is a fleet ship, so the browser is on that kind: come back to the real rockets, then SLS joins the row
-  await page.locator('[data-testid="kind-rocket"]').click();
-  await page.locator('[data-testid="maker-nasa"]').click();
-  await page.locator('[data-testid="rocket-sls"]').click();
+  await page.getByTestId("cw-picker").click();
+  await page.getByTestId("pick-kind-rocket").click();
+  await page.getByTestId("pick-family-nasa").click();
+  await page.getByTestId("pick-sls").click();
   await expect.poll(() => param(page, "with")).toContain("sls:");
   expect(param(page, "with")?.split(",").length).toBe(3);
   const kept = page.url();
@@ -204,17 +205,39 @@ test("any craft on the main page can be taken to the wide one", async ({ page },
   await expect(page.locator('[data-testid="cw-craft-0"]')).toContainText("Saturn V");
 });
 
+test("a variant changes only the active copy of a craft", async ({ page }) => {
+  await page.goto(`${URL}?rocket=starship&variant=v2&with=starship:v3&picker=off`);
+  await page.getByTestId("cw-craft-1").locator(".cw-picture").click();
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-variant-v4").click();
+  await expect.poll(() => param(page, "with")).toBe("starship:v4");
+  expect(param(page, "variant")).toBe("v2");
+});
+
 test("six craft stay on the page at a desk's width", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desk", "A desk's width");
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(URL);
+  await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: 8 }));
+  await page.goto(`${URL}?spin=still&look=line`);
   await foldPicker(page);
+  const row = page.getByTestId("cw-craft");
+  await expect(row).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const initialPageHeight = await height();
+  const initialHeight = (await row.boundingBox())!.height;
   await page.locator('[data-testid="cw-add"]').click();
   await page.locator('[data-testid="cw-add"]').click();
   await page.locator('[data-testid="cw-add"]').click();
-  await page.locator('[data-testid="rocket-sls"]').click();
+  await page.getByTestId("cw-picker").click();
+  await page.getByTestId("pick-kind-rocket").click();
+  await page.getByTestId("pick-sls").click();
   await expect(craftChips(page)).toHaveCount(6);
+  await page.getByTestId("picker-inline").click();
   await expect(page.locator('[data-testid="cw-count"]')).toContainText("6 of ");
+  expect((await row.boundingBox())!.height).toBeLessThanOrEqual(initialHeight + 1);
+  expect(await height()).toBeLessThanOrEqual(initialPageHeight + 1);
+  expect(param(page, "with")?.split(",")).toHaveLength(5);
   await expect(page.locator('[data-testid="cw-craft-0"] .craft-pic svg')).toHaveCount(1);
   const frame = await page.locator('[data-testid="cw-craft"]').evaluate((node) => {
     const box = node.getBoundingClientRect();
@@ -224,9 +247,13 @@ test("six craft stay on the page at a desk's width", async ({ page }, info) => {
     const box = node.getBoundingClientRect();
     return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
   }));
+  const scrolls = await row.evaluate((node) => node.scrollWidth > node.clientWidth);
   for (const box of boxes) {
-    expect(box.left).toBeGreaterThanOrEqual(frame.left - 1);
-    expect(box.right).toBeLessThanOrEqual(frame.right + 1);
+    if (!scrolls) {
+      expect(box.left).toBeGreaterThanOrEqual(frame.left - 1);
+      expect(box.right).toBeLessThanOrEqual(frame.right + 1);
+    }
+    expect(box.top).toBeGreaterThanOrEqual(frame.top - 1);
     expect(box.bottom).toBeLessThanOrEqual(frame.bottom + 1);
   }
   await expect(page.locator(".cw-craft-list")).toHaveCount(0);
@@ -247,12 +274,15 @@ test("six craft stay on the page at a desk's width", async ({ page }, info) => {
 test("on a phone the craft line is one row that scrolls", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-phone", "A phone's width");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(URL);
+  await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: 8 }));
+  await page.goto(`${URL}?spin=still`);
   await foldPicker(page);
   await page.locator('[data-testid="cw-add"]').click();
   await page.locator('[data-testid="cw-add"]').click();
   await page.locator('[data-testid="cw-add"]').click();
-  await page.locator('[data-testid="rocket-sls"]').click();
+  await page.getByTestId("cw-picker").click();
+  await page.getByTestId("pick-kind-rocket").click();
+  await page.getByTestId("pick-sls").click();
   await expect(craftChips(page)).toHaveCount(6);
   const row = page.locator('[data-testid="cw-craft"]');
   const scrolling = await row.evaluate((node) => {
@@ -280,11 +310,38 @@ test("past the device's budget, adding says why", async ({ page }, info) => {
   await page.locator('[data-testid="cw-add"]').click();
   await expect(craftChips(page)).toHaveCount(4);
   await expect(page.locator('[data-testid="cw-add"]')).toHaveCount(0);
-  await page.locator('[data-testid="kind-rocket"]').click();
-  await page.locator('[data-testid="maker-nasa"]').click();
-  await page.locator('[data-testid="rocket-sls"]').click();
-  await expect(page.locator('[data-testid="cw-budget"]')).toContainText("4");
+  await page.getByTestId("cw-picker").click();
+  await page.getByTestId("pick-kind-rocket").click();
+  await page.getByTestId("pick-family-nasa").click();
+  await page.getByTestId("pick-sls").click();
+  await expect(page.getByTestId("cw-budget")).toContainText("4");
+  await expect(page.getByTestId("cw-budget")).toContainText("Remove one");
+  await expect(page.getByTestId("cw-lighten")).toHaveCount(0);
   await expect(craftChips(page)).toHaveCount(4);
+});
+
+test("the first draw can turn back an addition that costs too much", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "The drawing budget");
+  await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: 4 }));
+  await page.goto(`${URL}?spin=still&picker=off&look=painted`);
+  await reach3d(page);
+  const result = await hero(page).evaluate((node) => {
+    const canvas = node.shadowRoot!.querySelector("canvas")!;
+    canvas.dataset.maxTexture = "8192";
+    canvas.dataset.frameMs = "40";
+    canvas.dataset.craftCost = "550000:10,550000:10";
+    node.dispatchEvent(new Event("uchusen-draw"));
+    document.querySelector<HTMLButtonElement>('[data-testid="cw-add"]')!.click();
+    canvas.dataset.craftCost += ",550000:10";
+    node.dispatchEvent(new Event("uchusen-draw"));
+    return {
+      count: document.querySelector('[data-testid="cw-count"]')?.textContent,
+      lighten: !!document.querySelector('[data-testid="cw-lighten"]'),
+      chips: document.querySelectorAll(".cw-craft-chip").length,
+      with: new URLSearchParams(location.search).get("with"),
+    };
+  });
+  expect(result).toEqual({ count: "2 of up to 3", lighten: true, chips: 2, with: null });
 });
 
 test("a craft under about 12 px is marked with its name and size, and its chip opens a magnifier", async ({ page, browserName }, info) => {
@@ -302,4 +359,38 @@ test("a craft under about 12 px is marked with its name and size, and its chip o
   await page.locator('[data-testid="cw-glass-1"]').click();
   await expect(page.locator('[data-testid="cw-glass"]')).toBeVisible();
   await expect(page.locator('[data-testid="cw-glass"]')).toContainText("1 m");
+});
+
+test("the picker toggles the last craft and Delete asks before removing it", async ({ page }) => {
+  await page.goto("/uchusen-rockets/compare.html?craft=0&picker=off");
+  await expect(page.getByTestId("cw-empty")).toBeVisible();
+  const ship = page.getByTestId("pick-saturn-v");
+  await page.getByTestId("cw-picker").click();
+  await page.getByTestId("pick-kind-rocket").click();
+  await expect(ship).toHaveAttribute("aria-pressed", "false");
+  await ship.click();
+  await expect(ship).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("cw-count")).toContainText("1 of ");
+  const window = page.getByTestId("ship-picker-window");
+  await window.locator('[data-act="title"]').click();
+  await expect(window.getByTestId("pick-saturn-v")).toHaveAttribute("aria-pressed", "true");
+  await window.getByTestId("pick-saturn-v").click();
+  await expect(page.getByTestId("cw-ask")).toBeVisible();
+  await page.getByTestId("cw-remove-no").click();
+  await expect(ship).toHaveAttribute("aria-pressed", "true");
+  await foldPicker(page);
+  await page.getByTestId("cw-picture").click();
+  const chip = page.getByTestId("cw-craft-0");
+  await expect(chip.locator(".craft-pic svg")).toHaveCount(1);
+  await expect(chip.locator(".chip")).toBeHidden();
+  await chip.press("Delete");
+  await expect(page.getByTestId("cw-ask")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("cw-ask")).toBeHidden();
+  await expect(chip).toBeFocused();
+  await chip.press("Delete");
+  await page.getByTestId("cw-remove-yes").click();
+  await expect(page.getByTestId("cw-empty")).toBeVisible();
+  await expect(ship).toHaveAttribute("aria-pressed", "false");
+  await expect(page).toHaveURL(/craft=0/);
 });

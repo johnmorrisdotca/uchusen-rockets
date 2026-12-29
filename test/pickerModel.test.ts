@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { hasLaunchStack, isSpacecraft } from "../demo/craftKind.ts";
 import { familiesOf, filterCraft, parseLayout, pickerCatalogue, pickerKind, pickerKinds } from "../demo/pickerModel.ts";
-import { kindOf } from "../demo/shipPicker.ts";
+import { craftBudget, drawingBudget, kindOf } from "../demo/shipPicker.ts";
 
 test("layout is the one attribute: card, browser and grid", () => {
   assert.equal(parseLayout("browser"), "browser");
@@ -66,4 +66,24 @@ test("only a craft with a launch stack that leaves it offers Launch stack and In
   assert.equal(hasLaunchStack("space-shuttle", "stack"), true);
   assert.equal(hasLaunchStack("falcon-9", "block-5"), true);
   for (const [rocket, variant] of [["jwst", "jwst"], ["juno", "juno"], ["voyager", "voyager"], ["parker-solar-probe", "parker-solar-probe"], ["hubble", "hubble"], ["iss", "iss"], ["dragon", "dragon-2"], ["nowhere", "none"]] as const) assert.equal(hasLaunchStack(rocket, variant), false, rocket);
+});
+
+test("each page can limit the browser to its own models", () => {
+  const choices = [{ rocket: "space-shuttle", variant: "stack" }, { rocket: "saturn-v", variant: "saturn-v" }];
+  assert.deepEqual(pickerCatalogue(choices).map(({ rocket, variant }) => ({ rocket, variant })), choices);
+});
+
+test("the drawing limit takes account of triangles, textures and time", () => {
+  const light = { triangles: 20_000, textures: 0, line: false };
+  const heavy = { triangles: 1_000_000, textures: 10, line: false };
+  const costs = [light, heavy];
+  const full = drawingBudget(costs, 8192, 16);
+  assert.equal(full.heaviest, 1);
+  assert.equal(full.memory, craftBudget());
+  assert.ok(drawingBudget(costs, 2048, 16).limit < full.limit);
+  assert.ok(drawingBudget(costs, 8192, 128).limit < full.limit);
+  const simpler = drawingBudget([light, { ...heavy, line: true }], 8192, 16);
+  assert.ok(simpler.limit > full.limit);
+  assert.equal(simpler.heaviest, 0);
+  assert.equal(drawingBudget([{ ...light, line: true }], 8192, 16).heaviest, -1);
 });

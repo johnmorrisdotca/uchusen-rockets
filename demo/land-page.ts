@@ -4,6 +4,8 @@ import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
 import type { ChoiceButtonsElement } from "@johnmorrisdotca/kazoku-ui/choice-buttons/element";
 import { type LandState, setReplayAssets, type UchusenLand } from "../src/land/index.ts";
 import { LANDINGS, shipsOf } from "../src/land/landings.ts";
+import { RETURN } from "../src/land/return.ts";
+import { loadWay } from "../src/land/way.ts";
 import { WORDS } from "./words.ts";
 
 setReplayAssets(new URL("assets/", document.baseURI).href);
@@ -14,7 +16,8 @@ const land = document.getElementById("land") as UchusenLand;
 const [landing, ship, assist] = ["landing", "ship", "assist"].map((id) => document.getElementById(id)) as [ChoiceButtonsElement, ChoiceButtonsElement, ChoiceButtonsElement];
 const [go, again, helps] = ["go", "again", "helps"].map((id) => document.getElementById(id)!) as [HTMLElement, HTMLElement, HTMLElement];
 const [guide, watch] = ["guide", "watch"].map((id) => document.getElementById(id)) as [HTMLAnchorElement, HTMLAnchorElement];
-const address = createAddressState({ defaults: { landing: LANDINGS[0].id, ship: shipsOf(LANDINGS[0].id)[0]!, assist: "both" } });
+const route = document.getElementById("route") as HTMLAnchorElement;
+const address = createAddressState({ defaults: { landing: LANDINGS[0].id, ship: shipsOf(LANDINGS[0].id)[0]!, assist: "both", start: "" } });
 
 function speak(): void {
   const language = chosen();
@@ -29,12 +32,20 @@ function speak(): void {
   assist.words = { group: word("ld_assist") };
   for (const name of ["goal", "counts", "basis"]) {
     const node = document.getElementById(name)!;
-    node.dataset.say = `ld${name[0]!.toUpperCase()}${name.slice(1)}_${land.landing}`;
+    const which = land.given && name !== "counts" ? "return" : land.landing;
+    node.dataset.say = `ld${name[0]!.toUpperCase()}${name.slice(1)}_${which}`;
     node.textContent = word(node.dataset.say);
   }
   const { flight } = LANDINGS.find((one) => one.id === land.landing)!;
   watch.hidden = !flight;
   if (flight) watch.href = `replay.html?flight=${flight}`;
+  route.hidden = land.landing !== "starship" && land.landing !== "falcon-9";
+  if (!route.hidden) {
+    const falcon = land.landing === "falcon-9";
+    route.dataset.say = falcon ? "ldFromSeparation" : land.given ? "ldLastPart" : "ldFromOrbit";
+    route.textContent = word(route.dataset.say);
+    route.href = falcon ? "mission.html?start=separation" : `land.html?landing=starship&assist=${land.assist}${land.given ? "" : "&start=orbit"}`;
+  }
   helps.textContent = word(`ldHelps_${land.assist}`);
   guide.href = `docs/${language === "ja" ? "ja/" : ""}guides/land-by-hand.html`;
   go.textContent = word(land.playing ? "ldPause" : "ldStart");
@@ -49,10 +60,17 @@ for (const [name, buttons] of [["landing", landing], ["ship", ship], ["assist", 
   buttons.value = land[name] ?? address.get(name)!;
   buttons.addEventListener("kazoku-choicechange", ((event: CustomEvent<{ value: string; reason: string }>) => {
     if (event.detail.reason !== "user") return;
+    if (name === "landing" && land.given) {
+      land.given = null;
+      address.setMany({ start: null });
+    }
     land.setAttribute(name, event.detail.value);
     address.setMany({ [name]: event.detail.value });
     speak();
   }) as EventListener);
+}
+if (land.landing === "starship" && address.get("start") === "orbit") {
+  land.given = { landing: RETURN, load: () => loadWay(RETURN) };
 }
 /** All of the picture on the screen: on a phone held sideways the head of the page is above it. */
 const show = (): void => land.scrollIntoView({ block: "nearest" });

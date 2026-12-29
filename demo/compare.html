@@ -23,8 +23,8 @@
             </div>
             <div class="craft-tools" id="cw-craft-tools"></div>
           </div>
-          <p id="cw-budget" data-testid="cw-budget" hidden></p>
-          <div id="cw-ask" class="cw-ask" data-testid="cw-ask" hidden></div>
+          <div id="cw-budget" data-testid="cw-budget" role="status" hidden></div>
+          <div id="cw-ask" class="cw-ask" role="dialog" data-testid="cw-ask" hidden></div>
         </div>
         <div class="stage-box cw-stage">
           <div class="view-space">
@@ -33,7 +33,7 @@
             <div class="sky-moons" id="sky-moons" data-testid="sky-moons" aria-hidden="true" hidden></div>
             <p id="cw-empty" data-testid="cw-empty" data-say="cmpEmpty" hidden>Nothing chosen. Choose a craft in the list.</p>
             <div id="cw-glass" data-testid="cw-glass" hidden></div>
-            <uchusen-rocket id="hero" data-testid="hero" rocket="starship" variant="v3" show="together" look="painted" view="three-quarter" captions float inspector="off" edges="open" world="earth"></uchusen-rocket>
+            <uchusen-rocket id="hero" data-compare data-testid="hero" rocket="starship" variant="v3" show="together" look="painted" view="three-quarter" captions float inspector="off" edges="open" world="earth"></uchusen-rocket>
             <div class="cw-arrows" id="cw-arrows" data-testid="cw-arrows"></div>
           </div>
           <kazoku-view-controls id="view-bar" data-testid="view-bar" for="hero" address autoplay autoplay-for="60" speed="5" paces="0.5 1 2" theme="dark" controls="advanced" zoom-min="1e-12" zoom-max="8"></kazoku-view-controls>
@@ -57,23 +57,7 @@
           <div class="chips" id="cw-turn" data-testid="cw-turn" role="group" aria-labelledby="turn-mode-title"></div>
         </div>
         <div class="cw-pickers">
-          <div class="field">
-            <h3 id="kind-title" data-say="cmpKinds">Kind</h3>
-            <div class="chips" id="kinds" data-testid="cw-kinds" role="group" aria-labelledby="kind-title"></div>
-            <h3 id="maker-title" data-say="maker">Maker</h3>
-            <div class="chips" id="makers" role="group" aria-labelledby="maker-title"></div>
-          </div>
-          <div class="field">
-            <h3 id="rocket-title" data-say="rocket">Rocket</h3>
-            <input id="cw-search" data-testid="cw-search" type="search" />
-            <div class="chips picker-grid" id="rockets" role="group" aria-labelledby="rocket-title"></div>
-          </div>
-          <div class="field">
-            <h3 id="facts-title" data-say="cmpFacts">Chosen craft</h3>
-            <div id="cw-facts" data-testid="cw-facts"></div>
-            <h3 id="variant-title" data-say="variant">Variant</h3>
-            <div class="chips" id="variants" role="group" aria-labelledby="variant-title"></div>
-          </div>
+          <div class="field" id="ship-choice"></div>
           <div class="field">
             <h3 id="form-title" data-say="cmpForm">Shown</h3>
             <div class="chips" id="forms" data-testid="cw-form" role="group" aria-labelledby="form-title"></div>

@@ -11,8 +11,11 @@ import { advance, begin, bite, comesDown, type Fly, type Help, type Input, neede
 import { adviceAt, MEASURES, scoreOf } from "../src/land/judge.ts";
 import { LANDINGS, type Landing, landingOf, leastOf, placeOf, powerAt, wayTo } from "../src/land/landings.ts";
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, onDeck, restOf, roomAt, type Touch, tiltOf } from "../src/land/places.ts";
-import { adviceText, degreesText, kiloText, measureText, metresText, paceText, powerText, say, sayAt, WORDS, type WordKey } from "../src/land/words.ts";
+import { approachOf, flyHome, handover, RETURN } from "../src/land/return.ts";
+import { adviceText, burnText, degreesText, kiloText, measureText, metresText, paceText, powerText, say, sayAt, WORDS, type WordKey } from "../src/land/words.ts";
+import { scale } from "../src/physics/vector.ts";
 import { Wardrobe } from "../src/replay/craft.ts";
+import { add, frameAt, RAD, turnInto } from "../src/replay/place.ts";
 import { droneShip, LaunchTower } from "../src/replay/site.ts";
 import { loadRocket } from "../src/replay/vehicles.ts";
 
@@ -20,6 +23,76 @@ type Pair = readonly [number, number];
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
 const HELPS = { both: { upright: true, power: true }, upright: { upright: true, power: false }, power: { upright: false, power: true }, none: { upright: false, power: false } } as const satisfies Record<string, Help>;
 const NOTHING: Input = { steer: [0, 0], power: 0 };
+
+describe("Starship from orbit", () => {
+  test("the computer fires on time and hands the ship over at the start of the flip game", async () => {
+    const path = await loadFlightPath("starship-flight-16");
+    const field = fieldOf(RETURN, path, awayFromTower(path));
+    const way = approachOf(path, field);
+    assert.equal(way.state.t, 77_725);
+    flyHome(way, field, NOTHING, true, 2);
+    assert.equal(way.state.t, 77_727);
+    flyHome(way, field, NOTHING, true, STEP);
+    assert.equal(way.fired, 77_727);
+    assert.equal(way.state.engines, 1);
+    flyHome(way, field, NOTHING, true, 10);
+    assert.equal(way.state.t, 77_737);
+    assert.equal(way.state.engines, 0);
+    flyHome(way, field, NOTHING, true, 16);
+    assert.equal(way.state.t, 79_813);
+    flyHome(way, field, NOTHING, true, 100);
+    assert.equal(way.state.t, 81_041);
+    flyHome(way, field, NOTHING, true, 16);
+    assert.equal(way.state.t, 81_101);
+    const first = begin(field, path);
+    assert.deepEqual(handover(way, first), first);
+  });
+
+  test("an early burn falls short and a late burn goes too far along the heading", async () => {
+    const path = await loadFlightPath("starship-flight-16");
+    const field = fieldOf(RETURN, path, awayFromTower(path));
+    for (const delay of [-2, 2]) {
+      const way = approachOf(path, field);
+      flyHome(way, field, NOTHING, false, 2 + delay);
+      const { latitude, longitude, height, heading } = way.state;
+      assert.ok(heading !== null);
+      flyHome(way, field, { ...NOTHING, power: 1 }, false, STEP);
+      const [x, z] = way.offset;
+      const error = add(scale(field.home.east, x), field.home.south, z);
+      const [east, , south] = turnInto(frameAt(latitude, longitude, height), error);
+      const along = east * Math.sin(heading * RAD) - south * Math.cos(heading * RAD);
+      assert.ok(along * delay > 0);
+    }
+  });
+
+  test("a late burn misses the course, and steering changes the place and speed at handover", async () => {
+    const path = await loadFlightPath("starship-flight-16");
+    const field = fieldOf(RETURN, path, awayFromTower(path));
+    const way = approachOf(path, field);
+    flyHome(way, field, NOTHING, false, 8);
+    assert.equal(way.state.t, 77_729);
+    assert.equal(way.fired, null);
+    flyHome(way, field, { ...NOTHING, power: 1 }, false, 10);
+    assert.equal(way.fired, 77_729);
+    const miss = Math.hypot(...way.offset);
+    assert.ok(miss > 0);
+    flyHome(way, field, NOTHING, false, 16);
+    const steer: Input = { steer: [-way.offset[0] / miss, -way.offset[1] / miss], power: 0 };
+    flyHome(way, field, steer, false, 4);
+    assert.ok(Math.hypot(...way.offset) < miss);
+    flyHome(way, field, NOTHING, false, 100);
+    flyHome(way, field, steer, false, 15);
+    const first = begin(field, path);
+    const next = handover(way, first);
+    assert.equal(way.state.t, way.end);
+    assert.equal(next.position[0], first.position[0] + way.offset[0]);
+    assert.equal(next.velocity[2], first.velocity[2] + way.drift[1]);
+    assert.notDeepEqual(next.velocity, first.velocity);
+    assert.equal(next.mass, first.mass);
+    assert.equal(advance(field, next, NOTHING, HELPS.both).n, 1);
+  });
+});
+
 const clamp = (x: number): number => Math.max(-1, Math.min(1, x));
 
 const falcon = LANDINGS[0];
@@ -472,6 +545,14 @@ describe("the best score", () => {
 });
 
 describe("the words", () => {
+  test("the burn countdown only reaches zero when it is time to fire", () => {
+    assert.equal(burnText(2 * STEP, false, "en"), "Fire in 0.1 s");
+    assert.equal(burnText(STEP, true, "ja"), "点火まで0.1秒");
+    assert.equal(burnText(0, true, "en"), "Burn in 0 s");
+    assert.equal(burnText(0, false, "en"), "Press W or raise the lever");
+    assert.equal(burnText(-2, false, "en"), "Press W or raise the lever");
+  });
+
   test("are the same ones in both languages, with the same places for numbers", () => {
     assert.deepEqual(Object.keys(WORDS.ja).sort(), Object.keys(WORDS.en).sort());
     const places = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(String).sort();

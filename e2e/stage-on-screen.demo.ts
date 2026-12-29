@@ -11,22 +11,22 @@ const noWebGL = () => {
   };
 };
 
-/** The first maker or rocket whose top is at or below the window. */
-const belowFold = (page: import("@playwright/test").Page) => page.evaluate(() => {
-  const chips = [...document.querySelectorAll<HTMLElement>("#makers .chip, #rocket-choices .chip")];
-  return chips.find((chip) => chip.getBoundingClientRect().top >= innerHeight)?.dataset.testid ?? null;
-});
-
 test("choosing a maker or rocket below the fold keeps the stage on screen", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-phone", "390 px");
   await page.addInitScript(noWebGL);
   await page.goto("/uchusen-rockets/?picker=off");
-  await expect(page.locator("#makers .chip").first()).toBeVisible();
+  await page.getByTestId("panel-choose").click();
+  await expect(page.getByTestId("makers")).toBeVisible();
 
-  const choose = async () => {
-    const id = await belowFold(page);
-    expect(id, "a maker or rocket starts below the fold").toBeTruthy();
-    await page.getByTestId(id!).click();
+  const choose = async (id: string) => {
+    const control = page.getByTestId(id);
+    await control.evaluate((node) => window.scrollBy(0, node.getBoundingClientRect().top - innerHeight - 2));
+    const below = await control.evaluate((node) => node.getBoundingClientRect().top >= innerHeight);
+    expect(below, "a maker or rocket starts below the fold").toBe(true);
+    if (id === "makers") {
+      await control.scrollIntoViewIfNeeded();
+      await control.selectOption("nasa");
+    } else await control.click();
     const seen = await page.evaluate((chosen) => {
       const stage = document.querySelector(".stage-box")!.getBoundingClientRect();
       const hero = document.querySelector("#hero")!.getBoundingClientRect();
@@ -51,6 +51,7 @@ test("choosing a maker or rocket below the fold keeps the stage on screen", asyn
     expect(seen.chipBottom).toBeLessThanOrEqual(seen.vh + 1);
   };
 
-  await choose();
-  await choose();
+  await choose("makers");
+  await choose("rocket-saturn-v");
+  await expect(page.getByTestId("hero")).toHaveAttribute("rocket", "saturn-v");
 });

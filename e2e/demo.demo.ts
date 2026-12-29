@@ -5,7 +5,7 @@ import { test } from "./base.ts";
 import { flightOf, frameAt } from "../src/flight.ts";
 import { ROCKETS } from "../src/rockets.ts";
 import { isListed } from "../demo/listed.ts";
-import { foldPicker } from "./picker.ts";
+import { foldPicker, openControl, openPanel, selectMaker } from "./picker.ts";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -48,7 +48,9 @@ const noWebGL = () => {
 const press = async (page: Page, id: string) => {
   await foldPicker(page);
   const rocket = /^rocket-(.+)$/.exec(id)?.[1];
-  if (rocket) await page.locator(`[data-testid="maker-${ROCKETS[rocket].maker}"]`).click();
+  if (id.startsWith("maker-")) return selectMaker(page, id.slice(6));
+  if (rocket) await selectMaker(page, ROCKETS[rocket].maker);
+  else await openControl(page, id);
   const button = page.locator(`[data-testid="${id}"]`);
   if (rocket && !isListed(rocket)) await button.dispatchEvent("click");
   else await button.click();
@@ -95,7 +97,10 @@ test("every control is on the main view and does what it says", async ({ page })
   const problems = watch(page);
   await page.goto(URL);
   await foldPicker(page);
-  for (const id of ["variant-v1", "variant-v1-flight1", "variant-v2", "variant-v3", "variant-v4", "variant-2019", "show-together", "show-apart", "show-booster", "show-ship", "look-line", "look-thick", "look-painted", "view-front", "view-back", "view-side", "view-below", "view-three-quarter"]) await expect(page.locator(`[data-testid="${id}"]`)).toBeVisible();
+  await openPanel(page, "choose");
+  for (const id of ["variant-v1", "variant-v1-flight1", "variant-v2", "variant-v3", "variant-v4", "variant-2019"]) await expect(page.locator(`[data-testid="${id}"]`)).toBeVisible();
+  await openPanel(page, "look");
+  for (const id of ["show-together", "show-apart", "show-booster", "show-ship", "look-line", "look-thick", "look-painted", "view-front", "view-back", "view-side", "view-below", "view-three-quarter"]) await expect(page.locator(`[data-testid="${id}"]`)).toBeVisible();
   await press(page, "variant-v1");
   await expect(hero(page)).toHaveAttribute("data-variant", "v1");
   await press(page, "look-thick");
@@ -111,6 +116,7 @@ test("every control is on the main view and does what it says", async ({ page })
 test("each variant lists its own sizes with their sources, and a blank says so", async ({ page }) => {
   await page.goto(URL);
   await foldPicker(page);
+  await openPanel(page, "facts");
   const facts = page.locator('[data-testid="facts"]');
   await expect(facts).toContainText("124.4 m");
   await expect(facts).toContainText("72.3 m");
@@ -376,6 +382,7 @@ test("the page opens on the painted model for the variant on screen, and the cre
   await page.goto(URL);
   await foldPicker(page);
   await stopTurn(page);
+  await openPanel(page, "facts");
   const credit = page.locator('[data-testid="credit"]');
   await expect(credit).toBeVisible();
   await expect(credit).toContainText("Clarence365");
@@ -386,6 +393,7 @@ test("the page opens on the painted model for the variant on screen, and the cre
   await press(page, "look-thick");
   await page.waitForTimeout(400);
   await press(page, "look-line");
+  await openPanel(page, "facts");
   await expect(credit).toBeHidden();
   expect(models.sort()).toEqual(["starship-v3-booster.glb", "starship-v3-ship.glb"]);
   await press(page, "look-painted");
@@ -471,6 +479,7 @@ test("the page itself is in Japanese when asked, and the language picker switche
   await expect(page.locator("#tab-use")).toHaveText("導入方法");
   await expect(page.locator("#embed-title")).toHaveText("このロケットを自分のサイトに置く");
   await expect(page.locator(".hint")).toContainText("ドラッグ");
+  await openPanel(page, "facts");
   await expect(page.locator("#data-note")).toBeVisible();
   await expect(text("facts").locator("th").first()).toHaveText("全体の高さ");
   await expect(text("facts").locator("tr[data-row='Diameter'] th")).toHaveText("直径");
@@ -706,13 +715,18 @@ test("every rocket is on the main view, with its own variants and parts, and a v
   await foldPicker(page);
   await press(page, "rocket-falcon-9");
   await expect(hero(page)).toHaveAttribute("data-variant", "block-5");
-  for (const id of ["variant-v1.0", "variant-v1.1", "variant-ft", "variant-block-5", "variant-block-5-dragon-2", "show-first-stage", "show-second-stage", "show-fairing"]) await expect(page.locator(`[data-testid="${id}"]`)).toBeVisible();
+  await openPanel(page, "choose");
+  for (const id of ["variant-v1.0", "variant-v1.1", "variant-ft", "variant-block-5", "variant-block-5-dragon-2"]) await expect(page.locator(`[data-testid="${id}"]`)).toBeVisible();
+  await openPanel(page, "look");
+  for (const id of ["show-first-stage", "show-second-stage", "show-fairing"]) await expect(page.locator(`[data-testid="${id}"]`)).toBeVisible();
   await expect(page.locator('[data-testid="facts"]')).toContainText("69.8 m");
   await press(page, "variant-block-5-dragon-2");
+  await openPanel(page, "look");
   await expect(page.locator('[data-testid="show-capsule"]')).toBeVisible();
   await expect(page.locator('[data-testid="show-fairing"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="facts"]')).toContainText("as stated; the parts add to 64.8 m");
   await press(page, "rocket-falcon-heavy");
+  await openPanel(page, "look");
   await expect(page.locator('[data-testid="show-side-left"]')).toBeVisible();
   await expect(page.locator('[data-testid="facts"]')).toContainText("12.2 m");
   await expect(page.locator('[data-testid="facts"]')).toContainText("nothing is cut to fake a separation");
@@ -949,6 +963,7 @@ test("the copy panel matches the rocket on screen, in every form, and the embed 
   expect(response.status()).toBe(200);
   // a phase of the flight goes along
   await page.locator("#tab-rockets").click();
+  await openPanel(page, "flight");
   await page.locator('[data-testid="flight"]').locator('[data-testid="flight-next"]').click();
   await near();
   await page.locator('#embed-panel button[data-kind="iframe"]').click();
@@ -1213,6 +1228,7 @@ test.describe("the flight", () => {
     await page.goto(URL);
     await foldPicker(page);
     await stopTurn(page);
+    await openPanel(page, "flight");
     await expect(part(page, "flight-now")).toContainText("T-0:03, Ignition");
     await expect(chart(page, "booster")).toHaveAttribute("data-burning", "33");
     await expect(chart(page, "ship")).toHaveAttribute("data-burning", "0");
@@ -1253,6 +1269,7 @@ test.describe("the flight", () => {
     await foldPicker(page);
     await stopTurn(page);
     await press(page, "variant-v4");
+    await openPanel(page, "flight");
     await expect(part(page, "flight-none")).toBeVisible();
     await expect(part(page, "flight-play")).toBeHidden();
     await press(page, "variant-v2");
@@ -1260,6 +1277,7 @@ test.describe("the flight", () => {
     await press(page, "rocket-falcon-9");
     await expect(part(page, "flight-about").locator("a")).toHaveAttribute("href", /timeline-for-falcon-9-launch-of-starlink/);
     await expect(chart(page, "first-stage")).toHaveAttribute("data-burning", "9");
+    await openPanel(page, "flight");
     await part(page, "flight-next").click();
     await expect(hero(page)).toHaveAttribute("data-phase", "liftoff");
     await press(page, "show-apart");
@@ -1268,6 +1286,7 @@ test.describe("the flight", () => {
     await expect(chart(page, "centre")).toHaveAttribute("data-burning", "0");
     await expect(chart(page, "side-left")).toHaveAttribute("data-burning", "9");
     await press(page, "rocket-dragon");
+    await openPanel(page, "flight");
     await expect(part(page, "flight-none")).toBeVisible();
   });
 
@@ -1340,6 +1359,7 @@ test("under reduced motion the flight does not play and shows no flame, and the 
   const problems = watch(page);
   await page.goto(URL);
   await foldPicker(page);
+  await openPanel(page, "flight");
   const flight = page.locator('[data-testid="flight"]');
   const part = (id: string) => flight.locator(`[data-testid="${id}"]`);
   await expect(part("flight-play")).toBeDisabled();
@@ -1389,6 +1409,7 @@ test("the Earth behind the rocket: off by default, kept in the address, behind t
   const credit = page.locator('[data-testid="earth-credit"]');
   await page.goto(URL);
   await foldPicker(page);
+  await press(page, "panel-background");
   await expect(page.locator('[data-testid="background-none"]')).toHaveAttribute("aria-pressed", "true");
   await expect(earth).toBeHidden();
   await expect(credit).toBeHidden();
@@ -1459,6 +1480,7 @@ for (const rocket of Object.values(ROCKETS)) {
       await page.addInitScript(noWebGL);
       await page.goto(`${URL}?${new URLSearchParams({ rocket: rocket.id, variant: variant.id, look: "painted" })}`);
       await expect(hero(page)).toHaveAttribute("data-variant", variant.id);
+      await openPanel(page, "facts");
       await expect(page.locator('[data-testid="credit"]')).toBeVisible();
       const credit = page.locator('[data-testid="credit"]');
       const { credits } = check({ rocket: rocket.id, variant: variant.id });
@@ -1550,7 +1572,8 @@ test("a maker first, then only that maker's rockets, kept in the address; a host
   await foldPicker(page);
   await stopTurn(page);
   if (is3d(browserName)) await reach3d(page);
-  await expect(page.locator('[data-testid="maker-spacex"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("makers")).toHaveValue("spacex");
+  await openPanel(page, "choose");
   await expect(rockets).toHaveCount(Object.values(ROCKETS).filter((one) => one.maker === "spacex").length);
   // a maker with several rockets changes the row, and the rocket on screen stays until another is pressed
   await press(page, "maker-nasa");
@@ -1567,7 +1590,7 @@ test("a maker first, then only that maker's rockets, kept in the address; a host
   expect(new globalThis.URL(page.url()).searchParams.get("maker")).toBeNull();
   await page.reload();
   await expect(hero(page)).toHaveAttribute("rocket", "saturn-v");
-  await expect(page.locator('[data-testid="maker-nasa"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("makers")).toHaveValue("nasa");
   // sites are a step of their own, not among the rockets
   await press(page, "maker-sites");
   await expect(rockets).toHaveCount(Object.values(ROCKETS).filter((one) => one.maker === "sites").length);
@@ -1585,7 +1608,7 @@ test("a maker first, then only that maker's rockets, kept in the address; a host
   await page.goto(`${URL}?rocket=__proto__&maker=constructor&variant=%22%3E%3Cscript%3E`);
   await foldPicker(page);
   await expect(hero(page)).toHaveAttribute("rocket", "starship");
-  await expect(page.locator('[data-testid="maker-spacex"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("makers")).toHaveValue("spacex");
   await expect(hero(page)).toHaveAttribute("data-variant", ROCKETS.starship.defaultVariant);
   expect(problems).toEqual([]);
 });
@@ -1605,13 +1628,14 @@ for (const rocket of Object.values(ROCKETS)) {
           await expect(hero(page)).toHaveAttribute("rocket", rocket.id);
           await expect(hero(page)).toHaveAttribute("data-variant", variant.id);
           await expect.poll(() => page.locator('[data-testid="flight"]').evaluate((node) => (node as HTMLElement & { rocket?: unknown }).shadowRoot?.querySelector('[data-testid="flight-play"]')?.closest("div")?.parentElement?.hidden), { timeout: 30_000 }).toBe(!flightOf(rocket.id, variant.id));
+          await openPanel(page, "choose");
           await page.evaluate(() => new Promise(requestAnimationFrame));
           const now = await page.evaluate(() => {
-            const facts = document.getElementById("facts") as HTMLElement;
             const panel = document.querySelector(".panel") as HTMLElement;
             const stage = document.querySelector(".stage-box") as HTMLElement;
             const tabs = document.querySelector("[role=tablist]") as HTMLElement;
-            return { tabs: tabs.getBoundingClientRect().bottom + scrollY, bottom: facts.getBoundingClientRect().top + scrollY, top: panel.getBoundingClientRect().top + scrollY, stage: stage.getBoundingClientRect().bottom + scrollY, sideways: document.documentElement.scrollWidth - innerWidth };
+            const padding = parseFloat(getComputedStyle(document.querySelector("#rockets")!).paddingTop);
+            return { padding, tabs: tabs.getBoundingClientRect().bottom + scrollY, bottom: panel.getBoundingClientRect().bottom + scrollY, top: panel.getBoundingClientRect().top + scrollY, stage: stage.getBoundingClientRect().bottom + scrollY, sideways: document.documentElement.scrollWidth - innerWidth };
           });
           expect(now.sideways, `${rocket.id} ${variant.id}`).toBeLessThanOrEqual(0);
           return now;
@@ -1622,7 +1646,7 @@ for (const rocket of Object.values(ROCKETS)) {
       const desk = await reading({ width: 1440, height: 900 }, {});
       const phone = await reading({ width: 390, height: 844 }, { hasTouch: true, isMobile: true });
       // the choices start right under the tabs, and past the header the stage and every choice are on one screen
-      expect(desk.top - desk.tabs).toBeLessThan(20);
+      expect(desk.top - desk.tabs - desk.padding).toBeLessThan(20);
       console.log(`${rocket.id}/${variant.id}: choices end at ${desk.bottom} px at 1440x900 (panel from ${desk.top}), controls at ${desk.stage}; phone choices ${phone.bottom - phone.top} px tall`);
       expect(desk.bottom - desk.tabs).toBeLessThanOrEqual(900);
       expect(desk.stage - desk.tabs).toBeLessThanOrEqual(900);
@@ -1655,8 +1679,10 @@ test("the code builder is one screen of choices, and writes the code for exactly
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
   const code = page.locator('#embed-panel [part="code"]');
   await expect(code).toContainText('rocket="starship"');
-  await page.locator('[data-testid="rocket-falcon-9"]').click();
-  await page.locator('[data-testid="variant-block-5"]').click();
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-falcon-9").click();
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-variant-block-5").click();
   await page.locator('[data-testid="look-thick"]').click();
   await page.locator('[data-testid="show-apart"]').click();
   await expect(code).toContainText('rocket="falcon-9"');
@@ -1671,9 +1697,10 @@ test("the code builder is one screen of choices, and writes the code for exactly
   await page.locator('[data-testid="look-painted"]').click();
   await expect(page.locator('#embed-panel [part="credits"]')).toBeVisible();
   // a maker's rockets are a row of their own, and nothing scrolls sideways
-  await page.locator('[data-testid="maker-nasa"]').click();
-  await expect(page.locator('[data-testid="rocket-saturn-v"]')).toBeVisible();
-  await expect(page.locator('[data-testid="rocket-falcon-9"]')).toHaveCount(0);
+  await page.getByTestId("picker-inline").click();
+  await page.getByTestId("pick-family-nasa").click();
+  await expect(page.getByTestId("pick-saturn-v")).toBeVisible();
+  await expect(page.getByTestId("pick-falcon-9")).toHaveCount(0);
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(sideways).toBeLessThanOrEqual(0);
   expect(problems).toEqual([]);

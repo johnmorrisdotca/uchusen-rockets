@@ -7,6 +7,14 @@ export type Language = "en" | "ja";
 export const WORDS = {
   en: {
     height: "Height",
+    speed: "Speed",
+    course: "Off course",
+    "to-landing": "To final",
+    "burn-soon": "Burn in {s} s",
+    ignite: "Fire in {s} s",
+    "fire-now": "Press W or raise the lever",
+    deorbit: "Leaving orbit",
+    coast: "Coasting to entry",
     down: "Falling at",
     up: "Climbing at",
     aside: "Sideways",
@@ -133,6 +141,14 @@ export const WORDS = {
   },
   ja: {
     height: "高さ",
+    speed: "速さ",
+    course: "進路のずれ",
+    "to-landing": "着陸操作まで",
+    "burn-soon": "点火まで{s}秒",
+    ignite: "{s}秒後に点火して",
+    "fire-now": "Wキーかレバーで点火",
+    deorbit: "軌道を離れています",
+    coast: "大気圏に向かっています",
     down: "落ちる速さ",
     up: "上がる速さ",
     aside: "横の速さ",
@@ -276,6 +292,12 @@ export const metresText = (m: number, language: Language): string => (Math.abs(m
 /** A speed given in metres a second, in kilometres an hour. */
 export const paceText = (speed: number, language: Language): string => `${count(speed * 3.6, speed * 3.6 < 20 ? 1 : 0, language)} km/h`;
 export const secondsText = (seconds: number, language: Language): string => count(seconds, seconds < 10 ? 1 : 0, language);
+export function burnText(left: number, auto: boolean, language: Language): string {
+  if (left <= 0 && !auto) return say(language, "fire-now");
+  const s = secondsText(left > 0 ? Math.max(0.1, left) : 0, language);
+  return say(language, auto ? "burn-soon" : "ignite", { s });
+}
+
 export const degreesText = (degrees: number, language: Language): string => `${count(degrees, degrees < 10 ? 1 : 0, language)}°`;
 export const kiloText = (kilos: number, language: Language): string => `${count(Math.round(kilos / 10) * 10, 0, language)} kg`;
 export const powerText = (power: number, language: Language): string => (power > 0 ? `${Math.round(power * 100)}%` : say(language, "off"));

@@ -1,5 +1,7 @@
 // ISV Kyotori (SPX-045), the fleet's explorer of two ships and a station: planned interstellar exploration vessel, this package's own design. Four variants of one design: the two ships docked into the station with its wings out, the same with the wings
 // folded, the ships apart from the station, and the station's four quarters cut open to show their decks. Every figure is blank and says it is a design: no source gives them. The ship's own numbers are in `src/model/fleet/ship-kyotori/specs.ts`.
+import { position, roomName } from "./company.ts";
+import { stationLandings, stationRooms } from "../model/fleet/ship-kyotori/company.ts";
 import { KYOTORI_PARTS, KYOTORI_VARIANT_SLOTS } from "../model/fleet/ship-kyotori/variants.ts";
 import { CLASS_FACTS, CLASS_TABLE, ENGINES, LETTERS, SECTIONS, specification } from "../model/fleet/ship-kyotori/specs.ts";
 import { blank, type Inspector, type Variant } from "./types.ts";
@@ -22,22 +24,41 @@ for (const L of LETTERS) {
 const NAMES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(LETTERS.map((L) => [`kyotori-${L.toLowerCase()}`, `ISV 鏡鳥 Kyotori class, SPX-045, ship ${L}`])), kyotori: "ISV 鏡鳥 Kyotori, SPX-045", "kyotori-flared": "ISV 鏡鳥 Kyotori, SPX-045, wings flared", "kyotori-stowed": "ISV 鏡鳥 Kyotori, SPX-045, wings stowed", "kyotori-four": "ISV 鏡鳥 Kyotori, SPX-045, four ships", "kyotori-separated": "ISV 鏡鳥 Kyotori, SPX-045, ships apart", "kyotori-cutaway": "ISV 鏡鳥 Kyotori, SPX-045, quarters cut open" };
 
-/** The class table's rows for the ship a variant shows alone (none for a variant that shows the whole station). */
-const classRows = (slots: Readonly<Record<string, string>>): [string, string][] => {
-  const role = Object.values(slots).find((p) => p.startsWith("k-role-"))?.slice(7);
-  const L = LETTERS.find((l) => CLASS_FACTS[l].role === role);
-  return L ? CLASS_TABLE.map((r): [string, string] => [`Class: ${r.row}`, r[L]]) : [];
-};
+function quarterRows(places: Inspector["places"], letter: (typeof LETTERS)[number] | undefined): [string, string][] {
+  const landings = stationLandings.flatMap((s) => {
+    const solo = s.slot === "a-bay" ? places.bay : s.slot === "b-crew" ? places.crew : undefined;
+    const sister = s.slot === "a-bay" ? places["c-bay"] : s.slot === "b-crew" ? places["d-crew"] : undefined;
+    const at = places[s.slot] ?? solo;
+    if (!at && !sister) return [];
+    const docked = KYOTORI_PARTS.find((p) => p.id === s.slot)!;
+    const [x, y, z] = s.at;
+    // The runner's arm faces +X in the class part and −X in the cluster.
+    const dx = x - docked.place.x;
+    const move = (base: typeof at, ship?: string) => ({
+      ...s,
+      deck: ship ? s.deck.replace(/^Ship [AB]/, `Ship ${ship}`) : s.deck,
+      at: [base[0] + (solo && s.slot === "b-crew" ? -dx : dx), base[1] + (y - docked.y0), base[2] + (z - docked.place.z)] as const,
+    });
+    const rooms = at ? [move(at, letter)] : [];
+    if (sister) rooms.push(move(sister, s.slot === "a-bay" ? "C" : "D"));
+    return rooms;
+  });
+  const rooms = [...(places["s-core"] ? stationRooms : []), ...landings];
+  return rooms.map((s) => [roomName(s.kind), `${s.deck} · ${position(s.at)} · ${s.serves}`]);
+}
 
 const inspectorOf = (slots: Readonly<Record<string, string>>): Inspector => {
   const lines = specification();
+  const letter = LETTERS.find((l) => slots.role === `k-role-${CLASS_FACTS[l].role}`);
+  const classRows = letter ? CLASS_TABLE.map((r): [string, string] => [`Class: ${r.row}`, r[letter]]) : [];
+  const places = Object.fromEntries(Object.entries(slots).map(([slot, part]) => {
+    const one = KYOTORI_PARTS.find((p) => p.id === part);
+    return [slot, [one?.place.x ?? 0, one?.y0 ?? 0, one?.place.z ?? 0] as const];
+  }));
   return {
     sections: SECTIONS.filter((sec) => sec.module in slots).map((sec) => ({ id: sec.id, name: sec.name, job: sec.does, slot: sec.module, at: [sec.at[0], sec.y, sec.at[2]] as const, inside: true })),
-    places: Object.fromEntries(Object.entries(slots).map(([slot, part]) => {
-      const one = KYOTORI_PARTS.find((p) => p.id === part);
-      return [slot, [one?.place.x ?? 0, one?.y0 ?? 0, one?.place.z ?? 0] as const];
-    })),
-    spec: [...lines.map((l): [string, string] => [l.name, l.note ? `${l.value} (${l.note})` : l.value]), ...classRows(slots)],
+    places,
+    spec: [...lines.map((l): [string, string] => [l.name, l.note ? `${l.value} (${l.note})` : l.value]), ...classRows, ...quarterRows(places, letter)],
     notes: { propulsion: [ENGINES.note], construction: [], history: [], equipment: lines.filter((l) => ["Docking", "Solar wings", "Mirror", "Quarters"].includes(l.name)).map((l) => `${l.name}: ${l.value}.`) },
     insets: [],
   };

@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-29
+
+- Fly Starship from orbit to the tower and earn a score for the catch. Time the burn, steer through entry and fly the flip. The Flights page also links to Falcon 9's return from separation. / スターシップを軌道からタワーまで操縦でき、キャッチされると点数がつきます。点火のタイミングを決め、大気圏では機体を操縦し、最後に機体を起こします。「飛行」のページから、ファルコン9の第1段を切りはなしから飛ばすこともできます。
+- Watch a landing from space on the Flights page. Follow Starship through re-entry and its flip to the tower, or watch Falcon 9's first stage from separation to the drone ship. / 「飛行」のページで、宇宙から着陸までを見られるようになりました。スターシップなら再突入から機体を起こしてタワーに戻るまで、ファルコン9の第1段なら切りはなしからドローン船への着陸までを追えます。
+- The journey, fleet, compare, builder and embed pages share a ship picker with pictures, search and facts. On the compare page you can choose several craft, follow one or keep them all in view, and orbit them with the camera. A link to a followed craft opens on that craft on a phone. The page explains when the device has room for no more craft. / 「旅」「艦隊」「比べる」「組み立て」「埋め込み」の各ページで、絵、検索、機体の情報がそろった共通の機体選択画面を使えるようになりました。「比べる」のページでは、複数の機体を選び、1機を追いかけたり、全部を画面に収めたり、カメラで機体のまわりを回ったりできます。追いかけている機体のリンクをスマートフォンで開くと、その機体が表示されます。端末の上限に達して機体を追加できないときは、その理由が表示されます。
+- The yard draws up to 30 frames a second while a ship is being built or the free spine moves. Drawing pauses when the yard is out of view. Closing Builder stops the build. / ヤードでは、船を組み立てるときも、外したスパインが動くときも、描画は毎秒30コマまでです。ヤードが画面から外れると描画を休みます。「建造」を閉じると組み立てが止まります。
+- In Journey, choose a departure date and one or more flybys. The map shows the route and the change in speed at each pass. Check the trip time and fuel before you fly. / 「旅」のページで、出発日と通過する惑星を選べます。地図には経路と、惑星を通過するたびに速さがどれだけ変わるかが表示されます。飛ぶ前に所要時間と燃料を確認できます。
+- Watch planets pass by in Journey. Choose their real positions or a clearly marked demo that lines them up along the route. The address keeps your choice. / 「旅」のページで、近くを通る惑星が見られるようになりました。実際の位置で表示するか、経路に沿って惑星を並べた架空のデモで表示するかを選べます。選択はアドレスに残ります。
+- On the inspection page, choose a ship with the ship picker and watch 1 to 100 drones fly around it. They stay close to the hull, stop to light up a spot and move on to the next one. / 点検ページで船を選ぶと、1機から100機のドローンがその周りを飛びます。ドローンは船体の近くで止まって一か所を照らし、次の場所へ進みます。
+- Open a fleet cutaway to see the crew's rooms and the lights in their windows. The specification lists each room, its deck, its position and who uses it. Kaminari, Emiake and Romaryū now have cutaway views. / 艦隊の船の断面図を開くと、乗組員の部屋と窓の明かりが見られます。仕様欄には、各部屋の名前、デッキ、位置、利用する人を載せました。加美鳴、笑明、羅馬龍にも断面図を追加しました。
+- The open arrays on Miyamoto and Kaminari now keep turning toward the Sun even when its direction changes every frame. / 宮本と加美鳴の展開した太陽電池翼は、太陽の方向が毎コマ変わっても、太陽に向きを合わせ続けます。
+- Every page is now the same width, and a Full screen button at the bottom right gives the picture and its choices the whole window. It takes the place of the Wide button. / すべてのページを同じ幅にそろえました。右下の「全画面表示」ボタンを押すと、絵と選択肢が画面いっぱいに広がります。これまでのワイドボタンの代わりです。
+- The rocket page now fits the family layout. Choose a craft, change its look or check its measurements and sources beside the drawing. / ロケットのページのレイアウトを、ファミリー共通のものに合わせました。図の横で機体を選び、見た目を変え、寸法と出典を確認できます。
+
 ## [0.52.0] - 2026-12-28
 
 - On the mission page, fly a Falcon 9 to orbit, release Dragon 2 and bring the capsule back yourself. Brake after one lap, steer the heat shield and open the parachutes for a safe splashdown. / ミッションのページで、ファルコン9を軌道に乗せ、ドラゴン2を切りはなして、カプセルを自分の操縦で地球に帰せるようになりました。地球を1周したら減速し、耐熱シールドの向きを合わせて、パラシュートを開き、海に着水します。

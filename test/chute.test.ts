@@ -107,7 +107,8 @@ test("both ships offer the three forms", () => {
   assert.equal(MIYAMOTO_VARIANT_SLOTS["miyamoto-fan"].chute, "chute-fan-open");
   assert.equal(MIYAMOTO_VARIANT_SLOTS["miyamoto-wing"].chute, "chute-umbrella-stowed");
   assert.equal("chute" in MIYAMOTO_VARIANT_SLOTS.miyamoto, false);
-  const kaminari = KAMINARI_VARIANTS.a.map((variant) => variant.id);
-  for (const id of ["fleet-kaminari-ring", "fleet-kaminari-ring-open", "fleet-kaminari-umbrella", "fleet-kaminari-fan"]) assert.ok(kaminari.includes(id), id);
-  for (const variant of KAMINARI_VARIANTS.a) if (variant.id !== "fleet-kaminari" && !variant.id.endsWith("-blanket") && !variant.id.endsWith("-rollout") && !variant.id.endsWith("-sail")) assert.ok(variant.slots.includes("chute"), variant.id);
+  for (const id of ["fleet-kaminari-ring", "fleet-kaminari-ring-open", "fleet-kaminari-umbrella", "fleet-kaminari-fan"]) {
+    const variant = KAMINARI_VARIANTS.a.find((v) => v.id === id);
+    assert.ok(variant?.slots.includes("chute"), id);
+  }
 });

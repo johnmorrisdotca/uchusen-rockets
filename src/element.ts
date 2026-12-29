@@ -324,7 +324,7 @@ export class UchusenRocket extends HTMLBase {
   }
 
   /** Drones fly around the finished ship. A count of 0 clears them. The ship is not built and does not move. */
-  setInspect(count: number, playing = true, speed = 1): void {
+  setInspect(count: number, playing = !media("(prefers-reduced-motion: reduce)"), speed = 1): void {
     const n = Math.max(0, Math.min(100, Math.round(Number(count)) || 0));
     const rate = Math.max(0.25, Math.min(4, Number(speed) || 1));
     this.inspectNow = { count: n, playing, speed: rate };
@@ -399,7 +399,10 @@ export class UchusenRocket extends HTMLBase {
   };
 
   /** A reader who changes the setting while the page is open is followed at once. */
-  private motionChanged = () => this.queue();
+  private motionChanged = () => {
+    if (this.inspectNow?.playing) this.setInspect(this.inspectNow.count, false, this.inspectNow.speed);
+    this.queue();
+  };
   private motion: MediaQueryList | null = null;
 
   connectedCallback(): void {
@@ -1222,6 +1225,7 @@ export class UchusenRocket extends HTMLBase {
           this.picked = slot;
         },
         orbit: this.hasAttribute("world"),
+        compare: this.hasAttribute("data-compare") ? this : undefined,
         showcase,
       });
       this.viewer = made;

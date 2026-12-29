@@ -211,7 +211,7 @@ export const INSETS: readonly Inset[] = [
   {
     id: "nav-sensors",
     name: "Navigation and sensor suite",
-    slots: ["spine", "command", "command-bridge", "command-crew", "attitude-thrusters", "shield"],
+    slots: ["spine", "command", "command-bridge", "command-crew", "command-medbay", "attitude-thrusters", "shield"],
     cut: 0,
     view: { target: [0, 1735, 10], from: [1, -0.3, 0.3], dist: 330 },
     parts: [

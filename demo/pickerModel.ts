@@ -44,20 +44,47 @@ export function pickerKind(id: string): PickerKind {
 }
 
 /** One row per listed craft, at its default variant, in catalogue order. */
-export function pickerCatalogue(): PickerCraft[] {
-  return Object.values(ROCKETS).filter((rocket) => rocket.status === "built" && isListed(rocket.id)).map((rocket) => {
-    const variant = variantOf(rocket.id, rocket.defaultVariant);
-    return {
-      rocket: rocket.id,
-      variant: rocket.defaultVariant,
-      name: rocket.name,
-      variantName: variant?.name ?? rocket.defaultVariant,
-      kind: pickerKind(rocket.id),
-      family: rocket.maker,
-      familyName: MAKERS[rocket.maker],
-      fact: figureWords(variant?.facts.height, " m"),
-    };
-  });
+export function pickerCatalogue(choices?: readonly { rocket: string; variant: string }[]): PickerCraft[] {
+  if (choices) return choices.map(({ rocket, variant }) => pickerRow(rocket, variant));
+  return Object.values(ROCKETS).filter((rocket) => rocket.status === "built" && isListed(rocket.id)).map((rocket) => pickerRow(rocket.id, rocket.defaultVariant));
+}
+
+export class PickerModel {
+  rows = pickerCatalogue();
+  rocket = "starship";
+  variant = "v3";
+  search = "";
+  kind: PickerKind | "all" = "rocket";
+  family: MakerId | "all" = "all";
+
+  choose(rocket: string, variant: string): void {
+    if (this.rocket !== rocket) {
+      const row = this.rows.find((one) => one.rocket === rocket);
+      if (row) this.kind = row.kind;
+      this.family = "all";
+    }
+    this.rocket = rocket;
+    this.variant = variant;
+  }
+
+  get current(): PickerCraft | undefined {
+    return this.rows.find((one) => one.rocket === this.rocket);
+  }
+}
+
+function pickerRow(id: string, model: string): PickerCraft {
+  const rocket = ROCKETS[id];
+  const variant = variantOf(id, model);
+  return {
+    rocket: rocket.id,
+    variant: model,
+    name: rocket.name,
+    variantName: variant?.name ?? model,
+    kind: pickerKind(rocket.id),
+    family: rocket.maker,
+    familyName: MAKERS[rocket.maker],
+    fact: figureWords(variant?.facts.height, " m"),
+  };
 }
 
 /**

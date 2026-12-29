@@ -11,8 +11,8 @@ interface CopyReport {
   duplicates: { lines: number; firstFile: { name: string }; secondFile: { name: string } }[];
 }
 
-const CLONES = 22;
-const LINES = 393;
+const CLONES = 20;
+const LINES = 377;
 
 const dir = mkdtempSync(join(tmpdir(), "jscpd-"));
 let code = 0;

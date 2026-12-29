@@ -34,6 +34,13 @@ body.journey { --bad: #a1262b; }
 .jr-painted-bar[hidden] { display: none; }
 .jr-note { margin: 0.35rem 0 0; color: var(--muted, #93a6c0); font-size: 0.82rem; }
 .jr-note[hidden] { display: none; }
+#departure-field:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-top: 0.5rem; }
+#departure { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 0.5rem; padding: 0.4rem; min-height: 44px; max-width: 100%; }
+.jr-passes { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.jr-passes[hidden], .jr-passes > [hidden] { display: none; }
+.jr-passes > div { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
+.jr-passes i { width: 6rem; height: 6rem; display: grid; place-items: center; }
+.jr-passes i::before { content: ""; width: var(--span); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 28% 30%, #fff8, transparent 55%, #000a), var(--colour); }
 .jr-craft svg { filter: brightness(1.6) contrast(1.15) saturate(1.2); position: absolute; left: 50%; top: 50%; height: var(--len, 300px); width: calc(var(--len, 300px) * 0.75); transform: translate(calc(-50% + var(--nx, 0px)), calc(-50% + var(--ny, 0px))) rotate(var(--turn, 90deg)) rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg)) rotate(var(--roll, 0deg)); overflow: visible; pointer-events: auto; touch-action: none; }
 .jr-stage[data-view="front"] .jr-craft svg,
 .jr-stage[data-view="rear"] .jr-craft svg,
@@ -90,6 +97,10 @@ body.journey { --bad: #a1262b; }
 
 .jr-views { position: absolute; left: 0.4rem; right: 0.4rem; top: 0.45rem; z-index: 3; gap: 0.25rem; justify-content: flex-end; flex-wrap: nowrap; }
 .jr-views .chip { min-height: 44px; font-size: 0.78rem; padding-inline: 0.5rem; }
+/* The view buttons have the top row, so the ship picker starts under them; on a phone its folded chip sits above the view controls. */
+.jr-stage > .picker-frame { margin-top: 3.4rem; max-height: calc(100% - 4.4rem); }
+.jr-stage > .picker-frame.as-sheet { margin-top: 0; max-height: calc(100% - 16px); }
+.jr-stage > .picker-frame.as-sheet:not([open]) { bottom: 7.5rem; }
 
 .jr-route { width: 100%; height: auto; border: 1px solid #27344c; border-radius: 12px; background: linear-gradient(180deg, #0a1120, #05080f); font-family: inherit; container-type: inline-size; }
 .jr-route text { fill: var(--accent); font-size: 12px; letter-spacing: 0.08em; }

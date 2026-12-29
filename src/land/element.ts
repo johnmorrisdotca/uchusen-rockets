@@ -9,6 +9,7 @@ import { POSE_LIMITS, type RocketPose } from "../pose.ts";
 import { broadside, type Shot, sideAt, sidesOf, UNMOVED } from "../replay/cameras.ts";
 import { Pace, type Timeline, timelineOf } from "../replay/clock.ts";
 import { assetsOf, openView } from "../replay/open.ts";
+import { poseAt } from "../replay/pose.ts";
 import { shotBehind } from "../moon/shot.ts";
 import { add, ease, type Frame, frameAt, mix, outOf, sizeOf, turned } from "../replay/place.ts";
 import type { Ground } from "../moon/ground.ts";
@@ -24,9 +25,10 @@ import { type Deck, type Landing, type LandingId, landingOf, leastOf, placeOf, p
 import { apart, markOn, pin } from "./marks.ts";
 import { awayFromTower, clearance, closedAt, type Field, fieldOf, leftIn, noseOf, type Open, onShip, restOf, standsAt, type Touch, tiltOf, turnOf } from "./places.ts";
 import type { Plain } from "./plain.ts";
+import { type Approach, approachOf, flyHome, handover, RETURN } from "./return.ts";
 import { CSS } from "./styles.ts";
 import { loadWay } from "./way.ts";
-import { adviceText, degreesText, kiloText, type Language, measureText, metresText, paceText, powerText, say, sayAt, secondsText, type WordKey } from "./words.ts";
+import { adviceText, burnText, degreesText, kiloText, type Language, measureText, metresText, paceText, powerText, say, sayAt, secondsText, type WordKey } from "./words.ts";
 
 /**
  * What the computer helps with in a landing flown by hand: it holds the craft upright, it gives the power to stop in time, both or neither.
@@ -107,6 +109,10 @@ const make = (tag: string, text: string, className = ""): HTMLElement => {
   return node;
 };
 
+const set = (node: HTMLElement, text: string): void => {
+  if (node.textContent !== text) node.textContent = text;
+};
+
 const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
 
 /**
@@ -143,6 +149,7 @@ export class UchusenLand extends Base {
   /** The ground of a landing on the Moon, in place of a path. */
   private ground: Ground | null = null;
   private first: Fly | null = null;
+  private approach: Approach | null = null;
   /** The hull that is drawn: how high it is and half its width, metres. */
   private hull = { height: 1, radius: 1 };
   private field: Field | null = null;
@@ -315,6 +322,7 @@ export class UchusenLand extends Base {
     if (!look) return;
     const n = Math.max(0, look.n - LEAD / STEP);
     this.reset();
+    this.approach = null;
     this.take({ ...log, flies: log.flies.slice(0, n + 1), inputs: log.inputs.slice(0, n) }, levers.slice(0, n));
     this.stand = this.fly!.flips;
     this.retried = true;
@@ -342,6 +350,7 @@ export class UchusenLand extends Base {
     this.stand = false;
     this.letGo();
     const help = HELP[this.assist];
+    this.approach = this.path && this.field?.landing === RETURN ? approachOf(this.path, this.field) : null;
     // an engine that already burns starts with the lever where it is, unless the computer has it
     if (this.field && this.first) this.take({ flies: [this.first], inputs: [], help }, this.first.power && !help.power ? [OFF + wayTo(this.field.landing, this.first.power) * (1 - OFF)] : []);
     this.nodes.score.hidden = true;
@@ -430,8 +439,12 @@ export class UchusenLand extends Base {
       if (key === "KeyP" && this.running) this.pause();
       else if (key === "KeyP") this.play();
       else if (key === "KeyR") this.restart();
-      else if (key === "KeyF") this.stand = this.running;
-      else this.keys.add(key);
+      else if (key === "KeyF") this.stand = this.running && !this.approach;
+      else if (key === "KeyW" && this.approach?.fired === null) {
+        if (this.waitingForBurn) this.play();
+        this.lever = Math.max(this.lever, OFF);
+        this.redraw();
+      } else this.keys.add(key);
     });
     stage.addEventListener("keyup", (event) => {
       const key = known(event);
@@ -470,6 +483,7 @@ export class UchusenLand extends Base {
     }, () => undefined);
     held(lever, (_, y) => {
       this.lever = Math.min(1, Math.max(0, 1.04 - y * 1.08));
+      if (this.waitingForBurn && this.lever >= OFF) this.play();
     }, () => undefined);
   }
 
@@ -634,8 +648,25 @@ export class UchusenLand extends Base {
     while (this.spare >= STEP && !this.result) {
       this.spare -= STEP;
       this.lever = Math.min(1, Math.max(0, this.lever + ((this.keys.has("KeyW") ? 1 : 0) - (this.keys.has("KeyS") ? 1 : 0)) * STEP));
-      this.was = this.fly!;
       const input = this.input();
+      if (this.approach) {
+        const way = this.approach;
+        flyHome(way, field, input, HELP[this.assist].power, STEP);
+        if (this.waitingForBurn) {
+          this.pause();
+          this.spare = 0;
+          return;
+        }
+        if (way.state.t >= way.end) {
+          this.approach = null;
+          this.take({ flies: [handover(way, this.first!)], inputs: [], help: HELP[this.assist] }, []);
+          this.keys.delete("KeyW");
+          this.keys.delete("KeyS");
+          this.think();
+        }
+        continue;
+      }
+      this.was = this.fly!;
       this.fly = advance(field, this.was, input, HELP[this.assist]);
       this.log.flies.push(this.fly);
       this.log.inputs.push(input);
@@ -645,6 +676,11 @@ export class UchusenLand extends Base {
       if (!this.dust && field.landing.stands.kind !== "ground" && this.fly.power > 0 && clearance(field, this.fly) < DUST[field.landing.stands.kind].from) this.dust = { from: this.fly.n, until: null, at: this.under() };
       if (this.fly.touch) this.finish();
     }
+  }
+
+  private get waitingForBurn(): boolean {
+    const way = this.approach;
+    return Boolean(way && way.fired === null && way.state.t >= way.burn + 2);
   }
 
   /** Where it will come down, and what to say about it. A new line waits a moment, so that it does not flicker. */
@@ -706,6 +742,10 @@ export class UchusenLand extends Base {
 
   private paint(now: number): void {
     const { nodes, view } = this;
+    if (this.approach) {
+      this.paintApproach(this.approach, now);
+      return;
+    }
     this.write();
     if (!view) return;
     const { clientWidth: width, clientHeight: height } = nodes.stage;
@@ -716,6 +756,64 @@ export class UchusenLand extends Base {
     else {
       nodes.deck.hidden = nodes.lands.hidden = true;
       view.draw({ fly: { ...this.fly!, ...this.now() }, lands: this.lands, sides: this.sides, field: this.field!, length: this.hull.height, language: this.language, lost: this.wreck && remainsOf(this.wreck, this.field!, this.since).lost });
+    }
+  }
+
+  private paintApproach(way: Approach, now: number): void {
+    const { nodes, language, view, field, sides } = this;
+    const { state, fired, entry, end, offset } = way;
+    const { t, height, speed, climb, engines } = state;
+    const { numbers } = nodes;
+    set(numbers.height[0], say(language, "height"));
+    set(numbers.height[1], metresText(height, language));
+    set(numbers.down[0], say(language, climb > 0 ? "up" : "down"));
+    set(numbers.down[1], paceText(Math.abs(climb), language));
+    set(numbers.aside[0], say(language, "speed"));
+    set(numbers.aside[1], paceText(speed, language));
+    set(numbers.tilt[0], say(language, "course"));
+    set(numbers.tilt[1], metresText(Math.hypot(...offset), language));
+    set(numbers.left[0], say(language, "to-landing"));
+    set(numbers.left[1], `${Math.ceil(end - t)} s`);
+    numbers.left[1].classList.remove("low");
+    const steering = t >= entry;
+    const aim = (axis: readonly [number, number]) => Math.round(-(axis[0] * offset[0] + axis[1] * offset[1]));
+    const [right, away] = [aim(sides.right), aim(sides.away)];
+    const steer = [right && `${right < 0 ? "←" : "→"} ${metresText(Math.abs(right), language)}`, away && `${away < 0 ? "↓" : "↑"} ${metresText(Math.abs(away), language)}`].filter(Boolean).join("  ");
+    let line = steer || say(language, "say-good");
+    if (fired === null) line = burnText(way.burn - t, HELP[this.assist].power, language);
+    else if (engines) line = say(language, "deorbit");
+    else if (!steering) line = say(language, "coast");
+    set(nodes.advice, line);
+    nodes.advice.classList.toggle("good", steering && !steer);
+    nodes.advice.classList.toggle("urgent", this.waitingForBurn);
+    set(nodes.said, this.running || this.waitingForBurn ? "" : say(language, this.started ? "paused" : "ready"));
+    nodes.hint.hidden = this.started;
+    nodes.need.hidden = nodes.flip.hidden = nodes.lands.hidden = nodes.deck.hidden = true;
+    nodes.stick.hidden = !steering;
+    nodes.lever.hidden = steering || (!engines && (fired !== null || HELP[this.assist].power));
+    nodes.hold.style.bottom = `${this.lever * 100}%`;
+    nodes.fire.style.height = engines ? "100%" : "0";
+    set(nodes.lever.firstElementChild as HTMLElement, say(language, "power"));
+    const { steer: push } = this.input();
+    const axis = ([a, b]: readonly [number, number]) => Math.max(-1, Math.min(1, a * push[0] + b * push[1]));
+    const [x, y] = [axis(sides.right), axis(sides.away)];
+    nodes.knob.style.transform = `translate(${x * 38}px, ${-y * 38}px)`;
+    if (!view || "moon" in view || !field) return;
+    const { clientWidth: width, clientHeight: heightPx } = nodes.stage;
+    if (!width || !heightPx) return;
+    this.frames++;
+    if ("show" in view) {
+      const pose = poseAt(way.path, "ship", state, false);
+      if (steering) {
+        const pair = (base: number) => [base - x * 15, base + x * 15] as const;
+        pose.flaps = { fore: pair(38 + y * 10), aft: pair(30 - y * 10) };
+      }
+      view.resize(width, heightPx);
+      const hand: ByHand = { state, pose, shot: null, arms: 0, dust: null, legs: null, lost: null };
+      view.draw(this.line!, t, 1, { follow: "ship", camera: "chase", reader: UNMOVED, hand }, now);
+    } else {
+      const fly: Fly = { ...this.first!, position: [offset[0], height, offset[1]], lean: [0, 0], lie: steering ? Math.PI / 2 : 0 };
+      view.draw({ fly, lands: offset, sides, field, length: this.hull.height, language, lost: null });
     }
   }
 
@@ -820,9 +918,9 @@ export class UchusenLand extends Base {
   private write(): void {
     const { nodes, language, field, fly, advice, result } = this;
     if (!field || !fly) return;
-    const set = (node: HTMLElement, text: string) => {
-      if (node.textContent !== text) node.textContent = text;
-    };
+    if (field.landing === RETURN) {
+      for (const key of ["aside", "tilt", "left"] as const) set(nodes.numbers[key][0], this.say(key));
+    }
     // of a craft that is lost they stay as it touched down
     const last = result?.loss ? result.touch : null;
     const [u, climb, v] = last ? [last.side, -last.down, 0] : result ? [0, 0, 0] : fly.velocity;
