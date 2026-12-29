@@ -26,7 +26,7 @@ body:not(.demo) { margin: 0; background: radial-gradient(1200px 700px at 30% -10
 a { color: var(--accent); }
 body.demo:not(.home) main > header a:not([aria-current="page"]), body.demo:not(.home) footer a { color: inherit; }
 body:not(.home) main { max-width: 1240px; margin: 0 auto; padding: 0 1rem 3rem; }
-body:not(.home) section, .home section:not(.fam-page) { margin-top: 2.5rem; }
+:where(body:not(.home)) section, :where(.home) section:where(:not(.fam-page)) { margin-top: 2.5rem; }
 section > h2 { font-size: 1.35rem; margin: 0 0 0.4rem; font-weight: 600; }
 section > p { color: var(--muted); margin: 0 0 1rem; max-width: 70ch; }
 .stage-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 1.5rem; align-items: start; margin-top: 1rem; }
@@ -248,7 +248,7 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 }
 @media (max-width: 820px) {
   #main-view .stage-box:has(uchusen-rocket[data-panel]) { position: relative; }
-  #main-view .panel :is(button, input, select, a) { min-height: 44px; }
+  #main-view .panel :is(button, input, select, a), #main-view #makers { min-height: 44px; }
   #main-view .panel a { display: inline-flex; align-items: center; }
 }
 .page-row > kazoku-page-header { flex: 0 1 auto; }
