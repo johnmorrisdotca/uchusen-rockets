@@ -549,7 +549,7 @@ const stage = byId("stage");
 const picker = mountShipPicker(stage, craftNow(), (choice) => {
   const craft = CRAFTS.find((one) => one.rocket === choice.rocket && one.variant === choice.variant);
   if (craft) change({ craft: craft.id });
-}, { inline: byId("crafts"), choices: CRAFTS });
+}, { inline: byId<HTMLElement>("crafts"), choices: CRAFTS });
 const picture = byId("jr-picture");
 // Ctrl or Command and the wheel zoom the drawing. The painted model has its own bar and zooms with the same wheel, about the same point; a move of the stage that keeps its zoom (the wheel, a drag) carries the model's
 // layer with the picture, and Fit puts it back.

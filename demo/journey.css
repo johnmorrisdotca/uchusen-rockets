@@ -97,6 +97,10 @@ body.journey { --bad: #a1262b; }
 
 .jr-views { position: absolute; left: 0.4rem; right: 0.4rem; top: 0.45rem; z-index: 3; gap: 0.25rem; justify-content: flex-end; flex-wrap: nowrap; }
 .jr-views .chip { min-height: 44px; font-size: 0.78rem; padding-inline: 0.5rem; }
+/* The view buttons have the top row, so the ship picker starts under them; on a phone its folded chip sits above the view controls. */
+.jr-stage > .picker-frame { margin-top: 3.4rem; max-height: calc(100% - 4.4rem); }
+.jr-stage > .picker-frame.as-sheet { margin-top: 0; max-height: calc(100% - 16px); }
+.jr-stage > .picker-frame.as-sheet:not([open]) { bottom: 7.5rem; }
 
 .jr-route { width: 100%; height: auto; border: 1px solid #27344c; border-radius: 12px; background: linear-gradient(180deg, #0a1120, #05080f); font-family: inherit; container-type: inline-size; }
 .jr-route text { fill: var(--accent); font-size: 12px; letter-spacing: 0.08em; }
