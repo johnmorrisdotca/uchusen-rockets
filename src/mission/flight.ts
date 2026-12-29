@@ -55,8 +55,8 @@ function letGo({ path, launch }: Crew, way: Way, up: Rising): Pick<Flight, "way"
   return { way: own, home: homeFrom({ ...fall, position, velocity, lean: [-dot(nose, right), -dot(nose, above)], mass: fall.mass + up.left[0] }) };
 }
 
-/** In orbit, or out of propellant: it goes on with nothing but the Earth's pull. */
-const drifts = (up: Rising): Rising => (up.end === "orbit" || up.end === "dry" ? { ...up, n: up.n + 1, ...fallOn(up, 0) } : up);
+/** In orbit it goes on with nothing but the Earth's pull. */
+const drifts = (up: Rising): Rising => (up.end === "orbit" ? { ...up, n: up.n + 1, ...fallOn(up, 0) } : up);
 
 /** Moves both on by one step. `craft` is the stage that the reader flies: until they part that is the whole rocket. */
 export function goBoth(crew: Crew, was: Flight, craft: Craft, asks: Asks, help: Help, mind: Mind): Flight {

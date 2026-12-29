@@ -61,12 +61,13 @@ const [LAGS, BEHIND] = [0.35, 0.95];
 const BURNS = 0.1;
 
 /** How long a pace that rises from 0 to 1 between two moments has been kept up. */
-const kept = (s: number, [from, to]: readonly [number, number]): number => {
+export const kept = (s: number, [from, to]: readonly [number, number]): number => {
   const x = Math.min(1, Math.max(0, (s - from) / (to - from)));
   return (to - from) * (x ** 3 - x ** 4 / 2) + Math.max(0, s - to);
 };
 /** Seconds of the real fall after so many seconds on the screen. */
-const real = (hurry: number, s: number): number => s + hurry * (kept(s, FASTER) - kept(s, SLOWER));
+export const hurried = (hurry: number, s: number, faster: readonly [number, number], slower: readonly [number, number]): number => s + hurry * (kept(s, faster) - kept(s, slower));
+const real = (hurry: number, s: number): number => hurried(hurry, s, FASTER, SLOWER);
 
 export function breakupOf(fly: Fly, t: number, home: Frame, { tall, radius, pivot, turn }: Pick<Breakup, "tall" | "radius" | "turn"> & { pivot: number }): Breakup {
   const placed = (body: Falling, at: number): Vec3 => into(home, turnBack(body.position, at));

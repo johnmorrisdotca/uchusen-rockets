@@ -6,6 +6,8 @@ import { shotOf, VIEWS } from "../land/camera.ts";
 import { remainsOf, type Wreck } from "../land/crash.ts";
 import { clearance, type Pair, restOf, turnOf, upTo } from "../land/places.ts";
 import { type Breakup, fallingAt, lostAt } from "../launch/breakup.ts";
+import type { Coast } from "../launch/coast.ts";
+import type { Fly as Rising } from "../launch/fly.ts";
 import { between, chase, moved, type Reader, type Shot, sideAt, sidesOf } from "../replay/cameras.ts";
 import { add, ease, frameAt, mix, outOf, turned, turnInto } from "../replay/place.ts";
 import type { Rocket } from "../replay/vehicles.ts";
@@ -17,7 +19,12 @@ export interface Gone {
   since: number;
   wreck: Wreck | null;
   broken: Breakup | null;
+  /** The second stage, out of propellant or stopped too soon: how it falls before the air breaks it, where it is on that way, and when it broke. */
+  coast: Coast | null;
+  low: Rising | null;
+  fell: number;
 }
+export const nothingGone = (): Gone => ({ since: 0, wreck: null, broken: null, coast: null, low: null, fell: 0 });
 
 export interface FirstStage {
   path: FlightPath;
@@ -97,6 +104,9 @@ export function onPath(track: Track, { latitude, longitude, height, turn, engine
   (track as { engines: Track["engines"] }).engines = [[-1e9, engines]];
 }
 
+
+/** The second stage while it falls whole. */
+export const whole = (state: CraftState, tall: number): ByHand => ({ state, pose: { fins: 0, finsOut: 0, legs: 0 }, shot: null, tall: 2.5 * tall, arms: 0, dust: null, legs: null, lost: null });
 
 /** What is left of the rocket or of the second stage, from where it broke up. */
 export function inPieces(state: CraftState, broken: Breakup, since: number): ByHand {

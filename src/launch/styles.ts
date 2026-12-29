@@ -3,6 +3,7 @@ import { CSS as SHARED } from "../land/styles.ts";
 
 export const CSS = `${SHARED}
 .view { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+.ended .view { touch-action: pan-y; }
 .view > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .read .bar { display: block; height: 4px; margin-top: 1px; border-radius: 2px; background: rgb(255 255 255 / .25); overflow: hidden; }
 .read .bar i { display: block; height: 100%; width: 100%; transform-origin: left; background: #6fd08c; }
@@ -62,6 +63,7 @@ export const CSS = `${SHARED}
   .stage:not(.rests) .times { display: none; }
   .times { left: 10px; right: 122px; bottom: 126px; gap: 4px; }
   .stage:has(.dial[hidden]) .times { right: 10px; bottom: 10px; }
+  .stage:has(.score:not([hidden])) .times { right: calc(min(340px, 58%) + 18px); }
   .times button { padding: 0 6px; font-size: 12px; }
   .timed.rests:has(.dial:not([hidden])) .said { top: 37%; }
   .timed.rests .centre { bottom: 178px; }

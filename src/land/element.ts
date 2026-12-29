@@ -429,6 +429,8 @@ export class UchusenLand extends Base {
     stage.addEventListener("keydown", (event) => {
       const key = known(event);
       if (!key || event.altKey || event.ctrlKey || event.metaKey) return;
+      // once it is over, the arrows move the page
+      if (this.result && key !== "KeyP" && key !== "KeyR") return;
       event.preventDefault();
       if (event.repeat) return;
       if (key === "KeyP" && this.running) this.pause();
@@ -713,6 +715,7 @@ export class UchusenLand extends Base {
     this.write();
     if (!view) return;
     const { clientWidth: width, clientHeight: height } = nodes.stage;
+    nodes.stage.classList.toggle("ended", this.result !== null);
     if (!width || !height) return;
     this.frames++;
     if ("show" in view) this.scene(view, width, height, now);

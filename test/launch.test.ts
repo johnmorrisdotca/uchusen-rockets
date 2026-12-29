@@ -6,6 +6,7 @@ import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { EQUATOR_M, metresToPlace, RAD } from "../src/flightpath/earth.ts";
 import { craftAt } from "../src/flightpath/state.ts";
 import { breakupOf, drift, fallingAt, lostAt, onLand, trail } from "../src/launch/breakup.ts";
+import { coastAt, coastOf } from "../src/launch/coast.ts";
 import { advance, begin, type Fly, groundSpeed, type Help, heightOf, type Input, type Launch, launchOf, leftNow, massOf, orbitOf, secondsOf, turnBack } from "../src/launch/fly.ts";
 import { roundAt, wishAt } from "../src/launch/guide.ts";
 import { type Advice, adviceAt, busyAt, MEASURES, POINTS, type Reason, reasonOf, scoreOf } from "../src/launch/judge.ts";
@@ -247,6 +248,30 @@ describe("what goes wrong", () => {
       assert.ok(end === "fell" || (behind > 0.5 * breakup.wide && behind < breakup.wide), `the fire is ${behind} m behind`);
       assert.ok(breakup.wide > 20 && breakup.lasts > 1);
     }
+  });
+});
+
+describe("a rocket with nothing left to burn", () => {
+  test("falls back whole until the air breaks it, and the whole way is shown in a few seconds", () => {
+    const { fly } = flown(HELP.none, (was) => ({ drop: empty(was) }));
+    assert.equal(fly.end, "dry");
+    const coast = coastOf(LAUNCH, fly);
+    const last = coast.falls.at(-1)!;
+    assert.ok(coast.breaks);
+    assert.ok(heightOf(last) > 20_000 && heightOf(last) < 90_000, `${heightOf(last)}`);
+    assert.ok(coast.shown > 3 && coast.shown < 12, `${coast.shown}`);
+    assert.ok(last.strain >= 1 && coastAt(coast, coast.shown / 2).fly.strain === 0, "the air load is what breaks it, and in space there is none");
+    assert.deepEqual(coastAt(coast, 0).fly.position, fly.position);
+    const [end, slow] = [coastAt(coast, coast.shown), coastAt(coast, coast.shown / 2)];
+    assert.ok(Math.abs(end.fly.n - last.n) < 1 && end.pace <= 3 && slow.pace > 20, `${end.pace} ${slow.pace}`);
+    assert.ok(end.fly.top >= heightOf(slow.fly), "how high it got counts the climb after the engine");
+  });
+
+  test("still goes round where its path stays above the thick air", () => {
+    const { fly } = flown(HELP.none, (was) => ({ drop: empty(was) }));
+    const radius = EQUATOR_M + 145_000;
+    const round = { ...fly, position: [radius, 0, 0], velocity: [0, roundAt(145_000), 0] } as unknown as Fly;
+    assert.equal(coastOf(LAUNCH, round).breaks, false);
   });
 });
 

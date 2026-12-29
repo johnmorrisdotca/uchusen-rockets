@@ -4,6 +4,8 @@ export const CSS = `
 :host([hidden]) { display: none; }
 [hidden] { display: none !important; }
 .stage { position: absolute; inset: 0; overflow: hidden; outline: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* once it is over, a swipe up or down moves the page */
+.stage.ended { touch-action: pan-y; }
 .stage:focus-visible::after { content: ""; position: absolute; inset: 0; border: 3px solid #9cc4ff; border-radius: inherit; pointer-events: none; }
 .stage > canvas, .stage > svg.plain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .over { position: absolute; pointer-events: none; text-shadow: 0 1px 3px rgb(0 0 0 / .8), 0 0 12px rgb(0 0 0 / .5); }

@@ -248,6 +248,34 @@ describe("a launch that is lost", () => {
     assert.equal(run(1), 0);
   });
 
+  test("out of propellant it falls back to Earth, and the page has its keys again", async () => {
+    const seen = await open({ assist: "none", speed: "8", slow: "off" });
+    const { launch, inside, part, key, numbers } = seen;
+    launch.play();
+    assert.equal(key("Space").defaultPrevented, true);
+    until_(seen, ({ left, stage }) => {
+      if (stage === 1 && left[0] <= 0) key("Space");
+      return false;
+    });
+    assert.equal(seen.told.at(-1)!.end, "dry");
+    for (const code of ["Space", "ArrowLeft", "KeyW"]) assert.equal(key(code).defaultPrevented, false, `${code} is kept from the page`);
+    const { n } = inside.fly;
+    run(3);
+    assert.equal(part("advice").textContent, WORDS.en["falls-back"]);
+    assert.equal(part("score").hidden, true, "the score comes before the fall is over");
+    const high = Number.parseFloat(numbers().Height!.replace(",", ""));
+    assert.ok(high > 500, `${high}`);
+    run(40);
+    assert.equal(inside.fly.n, n, "the flight itself has ended");
+    assert.equal(part("score").hidden, false);
+    assert.equal(numbers().Height, "0 m");
+    assert.equal(run(1), 0, "it asks for frames when nothing moves");
+    launch.back(30);
+    page.frame();
+    assert.equal(part("score").hidden, true);
+    assert.notEqual(numbers().Height, "0 m", "it cannot go back from there");
+  });
+
   test("a reader who prefers less motion sees how it ended at once", async () => {
     page.media.add("(prefers-reduced-motion: reduce)");
     const seen = await open({ assist: "none", speed: "8", slow: "off" });

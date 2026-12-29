@@ -11,6 +11,8 @@ export interface Hands {
   centre: () => void;
   /** Whether a view bar has the picture in its hands. A picture without this stands inside another: what is done to it goes no further. */
   barred?: () => boolean;
+  /** Whether the flight is over. Then the wheel moves the page again, and a pinch still brings the picture nearer. */
+  over?: () => boolean;
 }
 
 /** One press of a zoom button makes everything so many times larger. */
@@ -18,7 +20,7 @@ export const ZOOM_STEP = 1.4;
 const between = (low: number, value: number, high: number): number => Math.max(low, Math.min(high, value));
 export const zoomBy = (zoom: number, times: number): number => between(0.4, zoom * times, 20);
 
-export function bindHands(node: HTMLElement, { reader, focal, look, centre, barred }: Hands): void {
+export function bindHands(node: HTMLElement, { reader, focal, look, centre, barred, over }: Hands): void {
   const fingers = new Map<number, { x: number; y: number }>();
   /** What a drag with one pointer does. */
   let drag: "turn" | "move" | "roll" = "turn";
@@ -67,6 +69,7 @@ export function bindHands(node: HTMLElement, { reader, focal, look, centre, barr
     if (fingers.size) drag = "move";
   });
   on("wheel", (event: WheelEvent) => {
+    if (over?.() && !event.ctrlKey) return;
     event.preventDefault();
     const dots = (delta: number, line: number): number => delta * [1, line, 800][event.deltaMode]!;
     if (event.shiftKey) look(move(-dots(event.deltaY + event.deltaX, 16), 0));
