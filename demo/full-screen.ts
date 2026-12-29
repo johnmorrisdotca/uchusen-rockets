@@ -9,11 +9,14 @@ const parts = compared.length ? [...compared] : only ? [only, ...(lineupPage ? [
 const desk = matchMedia("(min-width: 901px)");
 
 /** A craft's picture takes the shape of the space it has. */
+const shaped = new WeakSet<HTMLElement>();
 const shape = new ResizeObserver(() => {
   for (const craft of document.querySelectorAll<HTMLElement>(".full-part .view-space > uchusen-rocket")) {
     const space = craft.parentElement;
-    if (root.hasAttribute("data-full") && space?.clientHeight) craft.style.setProperty("--uchusen-aspect", `${space.clientWidth} / ${space.clientHeight}`);
-    else craft.style.removeProperty("--uchusen-aspect");
+    if (root.hasAttribute("data-full") && space?.clientHeight) {
+      shaped.add(craft);
+      craft.style.setProperty("--uchusen-aspect", `${space.clientWidth} / ${space.clientHeight}`);
+    } else if (shaped.delete(craft)) craft.style.removeProperty("--uchusen-aspect");
   }
 });
 

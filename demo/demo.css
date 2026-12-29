@@ -24,11 +24,9 @@ body.demo { --ground: var(--page); --raised: var(--surface); --card: var(--surfa
 * { box-sizing: border-box; }
 body:not(.demo) { margin: 0; background: radial-gradient(1200px 700px at 30% -10%, #16263f 0%, transparent 70%), var(--ground); color: var(--ink); line-height: 1.5; }
 a { color: var(--accent); }
-body.demo:not(.home) main > header a:not([aria-current="page"]), body.demo:not(.home) footer a { color: inherit; }
-/* the front page: the footer's sentence is on the family's dark felt, where the page's link colour cannot be read */
-body.demo.home .fam-one a { color: inherit; }
+body.demo:not(.home) main > header a:not([aria-current="page"]), body.demo footer a { color: inherit; }
 body:not(.home) main { max-width: 1240px; margin: 0 auto; padding: 0 1rem 3rem; }
-body:not(.home) section, .home section:not(.fam-page) { margin-top: 2.5rem; }
+:where(body:not(.home)) section, :where(.home) section:where(:not(.fam-page)) { margin-top: 2.5rem; }
 section > h2 { font-size: 1.35rem; margin: 0 0 0.4rem; font-weight: 600; }
 section > p { color: var(--muted); margin: 0 0 1rem; max-width: 70ch; }
 .stage-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: 1.5rem; align-items: start; margin-top: 1rem; }

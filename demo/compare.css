@@ -33,7 +33,7 @@ body.compare main { max-width: 1560px; }
 #cw-edges-note { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.8rem; }
 .cw-stage uchusen-rocket { --uchusen-aspect: 2.3 / 1; max-width: none; width: 100%; margin: 0; }
 .cw-pickers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem 1.6rem; margin-bottom: 1rem; }
-.cw-craft-chip .chip { margin: 0; max-width: 7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.cw-craft-chip .chip { margin: 0; max-width: 11rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .cw-craft-chip [hidden] { display: none; }
 .cw-picture { background: transparent; border: 0; padding: 0; cursor: pointer; }
 .cw-picture[aria-pressed="true"] { outline: 1px solid var(--accent); }

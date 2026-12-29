@@ -32,6 +32,7 @@ test("the rocket tabs work from the keyboard and the long list can be searched",
   await expect(facts).toBeFocused();
   await expect(page.getByTestId("facts")).toBeVisible();
   await expect(page.getByTestId("makers")).toBeHidden();
+  await expect(page).toHaveURL(/panel=facts/);
   await page.reload();
   await expect(facts).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("makers")).toHaveValue("fleet");

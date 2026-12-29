@@ -20,7 +20,7 @@ test("choosing a maker or rocket below the fold keeps the stage on screen", asyn
 
   const choose = async (id: string) => {
     const control = page.getByTestId(id);
-    await control.evaluate((node) => window.scrollBy(0, node.getBoundingClientRect().top - innerHeight + 2));
+    await control.evaluate((node) => window.scrollBy(0, node.getBoundingClientRect().top - innerHeight - 2));
     const below = await control.evaluate((node) => node.getBoundingClientRect().top >= innerHeight);
     expect(below, "a maker or rocket starts below the fold").toBe(true);
     if (id === "makers") {
