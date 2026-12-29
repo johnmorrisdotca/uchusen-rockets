@@ -8,16 +8,17 @@ test("the fleet record opens on a ship, then a section, and keeps both in the ad
   await page.goto(URL);
   await foldPicker(page);
   const ships = page.getByTestId("db-ships");
-  await expect(ships.getByRole("button", { pressed: true })).toBeVisible();
-  await expect(ships.getByTestId("db-ship-fleet-emiake")).toBeVisible();
-  await expect(ships.getByTestId("db-ship-fleet-romaryu")).toBeVisible();
+  await ships.getByTestId("picker-inline").click();
+  await expect(ships.locator("[aria-selected=true]")).toHaveCount(1);
+  await expect(ships.getByTestId("pick-fleet-emiake")).toBeVisible();
+  await expect(ships.getByTestId("pick-fleet-romaryu")).toBeVisible();
   const width = page.viewportSize()?.width ?? 0;
   if (width >= 1100) {
     const hero = await page.getByTestId("db-hero").boundingBox();
     const row = await ships.boundingBox();
     expect(hero && row && hero.x + hero.width <= row.x + 4).toBe(true);
   }
-  await ships.getByTestId("db-ship-fleet-ship-03").click();
+  await ships.getByTestId("pick-fleet-ship-03").click();
   await expect(page).toHaveURL(/ship=fleet-ship-03/);
   await expect(page.getByTestId("db-hero")).toHaveAttribute("rocket", "fleet-ship-03");
   await expect(page.getByTestId("db-hero")).toHaveAttribute("look", "painted");

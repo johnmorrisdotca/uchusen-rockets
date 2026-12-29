@@ -1,12 +1,8 @@
 // The compare page's picker: which kind a rocket belongs to, how many craft this device can draw, and a small painted picture from the rocket's own drawing.
 import { build } from "../src/build/index.ts";
-import { ROCKETS } from "../src/index.ts";
-import { isSpacecraft } from "./craftKind.ts";
+export { pickerKind as kindOf, type PickerKind } from "./pickerModel.ts";
 
 const thumbs = new Map<string, string>();
-
-/** Real rockets, real spacecraft, real stations, or the SPX fleet. A site stays with the rockets so it can still be chosen. */
-export type PickerKind = "rocket" | "craft" | "station" | "fleet";
 
 /**
  * How many craft this device can draw at once, from its memory. Eight is the most. A small device stops at four.
@@ -20,16 +16,18 @@ export function craftBudget(): number {
   return 4;
 }
 
-/**
- * Which column a rocket belongs in.
- * @param rocketId The rocket's id.
- */
-export function kindOf(rocketId: string): PickerKind {
-  const maker = ROCKETS[rocketId]?.maker;
-  if (maker === "fleet" || rocketId.startsWith("fleet-")) return "fleet";
-  if (isSpacecraft(rocketId)) return "craft";
-  if (rocketId === "iss" || rocketId === "tiangong" || rocketId === "skylab" || rocketId === "mir" || rocketId === "tiangong-1") return "station";
-  return "rocket";
+export type CraftCost = { triangles: number; textures: number; line: boolean };
+
+export function drawingBudget(costs: readonly CraftCost[], textureSize: number, frameMs: number) {
+  const memory = craftBudget();
+  const weights = costs.map(({ triangles, textures, line }) =>
+    triangles / 1_000_000 + (line ? 0 : 0.35 + textures * 0.15));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const capacity = memory * Math.min(1, textureSize / 8192) * Math.min(1, 40 / Math.max(1, frameMs));
+  const limit = Math.min(memory, Math.max(1, costs.length + Math.floor(capacity - total)));
+  const heaviest = weights.reduce((best, weight, index) =>
+    !costs[index].line && (best < 0 || weight > weights[best]) ? index : best, -1);
+  return { limit, heaviest, memory, capacity };
 }
 
 /**

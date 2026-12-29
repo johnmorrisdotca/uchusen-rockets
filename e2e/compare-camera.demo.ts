@@ -71,7 +71,19 @@ test("the camera row keeps the choice, and open space is the start", async ({ pa
   await page.getByTestId("cam-all").click();
   await expect(page).toHaveURL(/camera=all/);
   await expect(page).not.toHaveURL(/edges=wrap/);
+  await expect(page.getByTestId("edges-wrap")).toHaveAttribute("data-unavailable", "");
+  await page.getByTestId("edges-wrap").click();
+  await expect(page.getByTestId("cam-free")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/edges=wrap/);
+  await page.locator("#view-bar").evaluate((node) => {
+    (node as unknown as { set(value: { zoom: number }): void }).set({ zoom: 0.1 });
+  });
   await expect(page.getByTestId("edges-wrap")).toBeDisabled();
+  await expect(page.getByTestId("edges-open")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#view-bar").evaluate((node) => {
+    (node as unknown as { set(value: { zoom: number }): void }).set({ zoom: 1 });
+  });
+  await expect(page.getByTestId("edges-wrap")).toBeEnabled();
   await page.getByTestId("cam-follow").click();
   await expect(page).toHaveURL(/camera=follow/);
   await expect(page).not.toHaveURL(/edges=wrap/);
@@ -96,43 +108,180 @@ test("a marked craft is what Follow selected keeps, and the Moon mark is a dista
   }
 });
 
+test("a phone keeps the followed craft's place in the full list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/uchusen-rockets/compare.html?camera=follow:1&picker=off");
+  const hero = page.locator("#hero");
+  await expect(hero).toHaveAttribute("rocket", "saturn-v");
+  await expect(hero).toHaveAttribute("data-follow", "0");
+  await expect(page).toHaveURL(/camera=follow(?:%3A|:)1/);
+  await page.getByTestId("cw-craft-0").locator(".cw-picture").click();
+  await expect(page).toHaveURL(/camera=follow(?:%3A|:)0/);
+  await page.getByTestId("cw-craft-1").locator(".cw-picture").click();
+  await expect(page).toHaveURL(/camera=follow(?:%3A|:)1/);
+  await page.getByTestId("cam-planet").click();
+  await expect(page).toHaveURL(/follow=1/);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  await expect(hero).toHaveAttribute("rocket", "saturn-v");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(hero).toHaveAttribute("data-follow", "1");
+  await expect(hero).toHaveAttribute("rocket", "starship");
+});
+
+test("the first wheel step out of Follow changes the distance", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/uchusen-rockets/compare.html?spin=still&picker=off&camera=follow:1");
+  const canvas = page.locator("#hero canvas").first();
+  await expect(canvas).toHaveAttribute("data-reach", /\d/, { timeout: 90_000 });
+  await expect(canvas).toHaveAttribute("data-zoom", "1.00");
+  const before = Number(await canvas.getAttribute("data-reach"));
+  await page.locator("#view-bar").evaluate((node) => {
+    node.dispatchEvent(new CustomEvent("kazoku-viewchange", { detail: { zoom: 2, reason: "wheel" } }));
+  });
+  await expect(page.locator("#hero")).toHaveAttribute("data-camera", "free");
+  await expect(canvas).toHaveAttribute("data-zoom", "2.00");
+  expect(Number(await canvas.getAttribute("data-reach")) / before).toBeCloseTo(0.5);
+});
+
 test("turning the camera keeps the craft near the middle and moves the Earth", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");
-  await page.goto(URL);
+  await page.goto("/uchusen-rockets/compare.html?spin=still&picker=off&place=ground");
   await expect(page.locator("#hero")).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
-  const place = () => page.locator("#hero").evaluate((node) => {
-    const canvas = node.shadowRoot?.querySelector("canvas");
-    const raw = canvas?.dataset.craftBoxes ?? "";
-    const part = raw.split(" ").find((item) => item.startsWith("-1:"));
-    if (!canvas || !part) return null;
-    const [, rest] = part.split(":");
-    const [x, y, w, h, on] = (rest ?? "").split(",").map(Number);
-    if (on !== 1 || w < 8) return null;
-    const rect = canvas.getBoundingClientRect();
-    return { dx: x + w / 2 - rect.width / 2, dy: y + h / 2 - rect.height / 2 };
+  const canvas = page.locator("#hero canvas").first();
+  await expect(canvas).toHaveAttribute("data-earth", "painted", { timeout: 90_000 });
+  await expect(canvas).toHaveAttribute("data-reach", /\d/);
+  const seen = new Set<string | null>();
+  const rotation = () => page.locator("#hero").evaluate((node) => {
+    const viewer = (node as unknown as { viewer: { root: { quaternion: { toArray(): number[] } } } }).viewer;
+    return viewer.root.quaternion.toArray();
   });
-  await expect.poll(place, { timeout: 30_000 }).not.toBeNull();
-  await expect.poll(() => page.locator("#hero").evaluate((node) => node.shadowRoot?.querySelector("canvas")?.dataset.earth ?? ""), { timeout: 30_000 }).toBe("painted");
-  const before = await place();
-  await page.locator("#view-bar").evaluate((node) => {
-    (node as unknown as { set(value: { yaw: number }): void }).set({ yaw: 120 });
+  const before = await rotation();
+  for (const yaw of [0, 90, 180, 270, 360]) {
+    const frame = await canvas.getAttribute("data-frames");
+    await page.locator("#view-bar").evaluate((node, value) => {
+      (node as unknown as { set(value: { yaw: number }): void }).set({ yaw: value });
+    }, yaw);
+    if (yaw !== 0) await expect(canvas).not.toHaveAttribute("data-frames", frame!);
+    const offset = await page.locator("#hero").evaluate((node) => {
+      type Point = [number, number, number];
+      const viewer = (node as unknown as { viewer: {
+        craftBoxes(): { min: Point; max: Point }[];
+        screenPoint(point: Point): { x: number; y: number };
+      } }).viewer;
+      const boxes = viewer.craftBoxes();
+      if (boxes.length !== 2) throw new Error("Expected both craft");
+      const middle = (axis: number) => {
+        const low = Math.min(...boxes.map((box) => box.min[axis]));
+        const high = Math.max(...boxes.map((box) => box.max[axis]));
+        return (low + high) / 2;
+      };
+      const point = viewer.screenPoint([middle(0), middle(1), middle(2)]);
+      const frame = node.shadowRoot!.querySelector("canvas")!.getBoundingClientRect();
+      return Math.hypot(point.x - frame.width / 2, point.y - frame.height / 2);
+    });
+    expect(offset).toBeLessThan(2);
+    expect(await rotation()).toEqual(before);
+    seen.add(await canvas.getAttribute("data-limb"));
+  }
+  expect(seen.has("true")).toBe(true);
+  expect(seen.has("false")).toBe(true);
+});
+
+test("three drifting craft can be framed together, separately or with the planet", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/uchusen-rockets/compare.html?spin=still&picker=off&with=saturn-v:saturn-v,space-shuttle:stack");
+  const hero = page.locator("#hero");
+  const canvas = hero.locator("canvas").first();
+  await expect(hero).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
+  await expect(canvas).toHaveAttribute("data-craft-boxes", /1:/, { timeout: 90_000 });
+  await hero.evaluate((node) => {
+    const viewer = (node as unknown as { viewer: {
+      tossOf(id: number): { offset: { set(x: number, y: number, z: number): void } };
+      applyDrift(): void;
+      wake(): void;
+    } }).viewer;
+    viewer.tossOf(-1).offset.set(-10_000, 0, 0);
+    viewer.tossOf(1).offset.set(10_000, 0, 0);
+    viewer.applyDrift();
+    viewer.wake();
   });
-  await expect(page.locator("#earth-back")).toBeHidden();
-  const after = await place();
-  expect(before).not.toBeNull();
-  expect(after).not.toBeNull();
-  expect(Math.abs(after!.dx - before!.dx)).toBeLessThan(2);
-  expect(Math.abs(after!.dy - before!.dy)).toBeLessThan(2);
+  const inside = () => canvas.evaluate((node) => {
+    const boxes = (node.dataset.craftBoxes ?? "").split(" ").filter(Boolean);
+    return boxes.flatMap((box) => {
+      const [id, rect] = box.split(":");
+      const [x, y, w, h, on] = rect.split(",").map(Number);
+      const fits = on === 1 && x > 0 && y > 0 && x + w < node.clientWidth && y + h < node.clientHeight;
+      return fits ? [Number(id) + 1] : [];
+    }).sort();
+  });
+  await page.getByTestId("cam-all").click();
+  await expect.poll(inside).toEqual([0, 1, 2]);
+  await expect(canvas).toHaveAttribute("data-moving", "false");
+  await hero.evaluate((node) => { node.parentElement!.dataset.selected = "0,1"; });
+  await page.getByTestId("cam-selected").click();
+  await expect.poll(inside).toEqual([0, 1]);
+  const arrow = page.getByTestId("edge-2");
+  await expect(arrow).toBeVisible();
+  await expect(arrow.locator("svg")).toHaveCount(1);
+  await expect(hero.locator("[data-beside-label]")).toHaveCount(3);
+  await expect(hero.locator("[data-beside-label]").filter({ hasText: "off screen" })).toHaveCount(1);
+  await arrow.click();
+  await expect(page).toHaveURL(/camera=follow/);
+  await expect.poll(inside).toEqual([2]);
+  await expect(arrow).toHaveCount(0);
+  const frame = await canvas.getAttribute("data-frames");
+  await page.getByTestId("cam-planet").click();
+  await expect(page).toHaveURL(/follow=2/);
+  await expect(canvas).not.toHaveAttribute("data-frames", frame!);
+  await expect.poll(inside).toEqual([2]);
+  await page.getByTestId("cam-all").click();
+  await page.getByTestId("cam-planet").click();
+  await expect.poll(inside).toEqual([0, 1, 2]);
+  await expect(canvas).toHaveAttribute("data-limb", "true");
+  await hero.evaluate((node) => node.dispatchEvent(new PointerEvent("pointerdown")));
+  await expect(page.getByTestId("cam-free")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("cw-camera-back").click();
+  await expect(page.getByTestId("cam-planet")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a new camera pivot eases for about 600 ms", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/uchusen-rockets/compare.html?spin=still&picker=off");
+  const canvas = page.locator("#hero canvas").first();
+  await expect(canvas).toHaveAttribute("data-reach", /\d/, { timeout: 90_000 });
+  await expect(canvas).toHaveAttribute("data-moving", "false");
+  await page.locator("#hero").evaluate((node) => {
+    const canvas = node.shadowRoot!.querySelector("canvas")!;
+    let started: number | undefined;
+    const draw = () => {
+      if (canvas.dataset.moving === "true") started ??= performance.now();
+      else if (started !== undefined) {
+        canvas.dataset.elapsed = String(performance.now() - started);
+        node.removeEventListener("uchusen-draw", draw);
+      }
+    };
+    node.addEventListener("uchusen-draw", draw);
+  });
+  await page.getByTestId("cam-follow").click();
+  await expect(canvas).toHaveAttribute("data-elapsed", /\d/);
+  const elapsed = Number(await canvas.getAttribute("data-elapsed"));
+  expect(elapsed).toBeGreaterThan(450);
+  expect(elapsed).toBeLessThan(1000);
 });
 
 test("Miyamoto with the radiators out is painted when it fills the frame, and every variant chip has a name", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");
   await page.goto("/uchusen-rockets/compare.html?rocket=fleet-ship-03&variant=miyamoto-deployed&look=painted&background=saturn&camera=planet&with=none");
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
-  const labels = page.locator("#variants button");
+  await page.getByTestId("picker-inline").click();
+  const labels = page.locator(".pk-variants button");
   await expect(labels.first()).toBeVisible();
   for (const text of await labels.allTextContents()) expect(text.trim().length).toBeGreaterThan(0);
-  await expect(page.getByTestId("variant-miyamoto-array")).toHaveText("ISV 宮本 Miyamoto, SPX-452, solar array out");
+  await expect(page.getByTestId("pick-variant-miyamoto-array")).toHaveText("ISV 宮本 Miyamoto, SPX-452, solar array out");
   await expect(page.locator("#hero")).toHaveAttribute("data-detail", "full", { timeout: 90_000 });
 });
 

@@ -33,6 +33,7 @@ import { cmbAhead, transferPoint } from "../src/journey/physics.ts";
 import { buildCoast, drawCoast, type CoastArt } from "./journey-coast.ts";
 import { WAKUSEI_SOURCE as SOURCE } from "./journey-bodies.ts";
 import { hidePainted, showPainted } from "./journey-painted.ts";
+import { mountShipPicker } from "./pickerView.ts";
 import { viewOf, stagedSvg } from "./journey-craft.ts";
 import { BODIES } from "@johnmorrisdotca/wakusei-planets";
 import type { WakuseiBody } from "@johnmorrisdotca/wakusei-planets/element";
@@ -134,7 +135,12 @@ function writeAddress(): void {
   if (choice.hold) next.set("hold", "1");
   if (speed !== 1) next.set("speed", String(speed));
   if (held) next.set("play", "0");
-  const wide = new URLSearchParams(location.search).get("wide");
+  const current = new URLSearchParams(location.search);
+  for (const key of ["picker", "picker-at", "layout"]) {
+    const value = current.get(key);
+    if (value !== null) next.set(key, value);
+  }
+  const wide = current.get("wide");
   if (wide !== null) next.set("wide", wide);
   const text = `${location.pathname}?${next.toString()}`;
   history.replaceState(null, "", text);
@@ -312,7 +318,7 @@ function plan(): void {
 function drawPickers(): void {
   byId("from").replaceChildren(...SOURCE.stops.filter((stop) => stop.id !== choice.to).map((stop) => chip(stopName(stop.id), `from-${stop.id}`, stop.id === choice.from, () => change({ from: stop.id }))));
   byId("to").replaceChildren(...SOURCE.stops.filter((stop) => stop.id !== choice.from).map((stop) => chip(stopName(stop.id), `to-${stop.id}`, stop.id === choice.to, () => change({ to: stop.id }))));
-  byId("crafts").replaceChildren(...CRAFTS.map((craft) => chip(craftName(craft), `craft-${craft.id}`, craft.id === choice.craft, () => change({ craft: craft.id }))));
+  picker.sync(craftNow());
   const continuous = craftNow().drive === "continuous";
   byId("pull-field").hidden = !continuous;
   const swingChoice = assistApplies(choice.from, choice.to, craftNow().drive);
@@ -450,6 +456,10 @@ function setSpeed(value: PlaySpeed): void {
 
 // ---- the stage ----
 const stage = byId("stage");
+const picker = mountShipPicker(stage, craftNow(), (choice) => {
+  const craft = CRAFTS.find((one) => one.rocket === choice.rocket && one.variant === choice.variant);
+  if (craft) change({ craft: craft.id });
+}, { inline: byId("crafts"), choices: CRAFTS });
 const picture = byId("jr-picture");
 // Ctrl or Command and the wheel zoom the drawing. The painted model has its own bar and zooms with the same wheel, about the same point; a move of the stage that keeps its zoom (the wheel, a drag) carries the model's
 // layer with the picture, and Fit puts it back.

@@ -137,6 +137,7 @@ export interface ViewerFocus {
 }
 
 export interface ViewerOptions {
+  compare?: HTMLElement;
   label: string;
   reducedMotion: boolean;
   /** Seconds a still view keeps drawing after the last touch. Left out, 90. */
@@ -547,6 +548,7 @@ export class RocketViewer {
   constructor(holder: HTMLElement, options: ViewerOptions) {
     this.holder = holder;
     this.options = options;
+    options.compare?.addEventListener("compare-change", this.compareChanged);
     this.orbitOn = options.orbit === true;
     this.renderer = new WebGLRenderer({ antialias: smoothEdges(), alpha: true, powerPreference: "low-power", logarithmicDepthBuffer: this.orbitOn });
     this.renderer.localClippingEnabled = true;
@@ -904,6 +906,9 @@ export class RocketViewer {
     this.paintFades = [];
     this.disposeParts();
     this.root.clear();
+    this.compareKey = "";
+    this.freeFit = 0;
+    this.costDirty = true;
     this.parts = [];
     for (const lamp of this.lampPoints) {
       lamp.material.dispose();
@@ -1257,13 +1262,18 @@ export class RocketViewer {
   /** One of the three looks. The camera does not move. */
   setLook(look: LookName): void {
     this.look = look;
+    this.lineCraft = this.options.compare?.dataset.line ?? "";
+    this.costDirty = true;
     const spec = LOOKS[look];
     const painted = look === "painted";
     (this.outlineMaterial.uniforms.color.value as Color).set(spec.line);
     this.outlineMaterial.uniforms.width.value = spec.outlinePx * this.renderer.getPixelRatio();
     for (const part of this.parts) {
+      const style = this.isLine(part) ? "line" : look;
+      const painted = style === "painted";
+      const spec = LOOKS[style];
       if (painted) for (const { mesh, name, hasUv } of part.faces) if (skinOf(name, hasUv)) this.placeFace(mesh, part.holder);
-      for (const { mesh, name, hasUv } of part.faces) mesh.material = painted ? this.paintedMaterial(name, hasUv) : this.lineMaterial(name, look, hasUv);
+      for (const { mesh, name, hasUv } of part.faces) mesh.material = painted ? this.paintedMaterial(name, hasUv) : this.lineMaterial(name, style, hasUv);
       for (const outline of part.outlines) outline.visible = !painted;
       for (const lines of part.feature) {
         const material = lines.material as LineMaterial;
@@ -1999,7 +2009,8 @@ export class RocketViewer {
         else this.turnMoves(part);
         part.modelState = "ready";
         // The model is fully there before the canvas fades in, so the fade shows the painted rocket and not a brighter stand-in that then dips.
-        this.useModel(part, this.look === "painted");
+        this.useModel(part, this.look === "painted" && !this.isLine(part));
+        this.costDirty = true;
         // the stand-in was drawn while the model was on its way: its shapes leave the graphics memory until something asks for them again
         part.code.traverse((node) => (node as Mesh).geometry?.dispose());
         void this.prepare(true).then(() => this.reportPainted());
@@ -2007,6 +2018,10 @@ export class RocketViewer {
       })
       .catch(() => {
         part.modelState = "failed";
+        if (this.options.compare && generation === this.generation && !this.disposed) {
+          this.costDirty = true;
+          this.wake();
+        }
         this.reportPainted();
       });
   }
@@ -2373,6 +2388,16 @@ export class RocketViewer {
     const zoom = this.options.orbit ? Math.min(8, Math.max(this.driven?.zoom ?? 1, 1e-8)) : 1;
     const reach = framing.distance / zoom;
     this.orbitFit = framing.distance;
+    if (this.options.compare && this.canvas.dataset.pivot === "craft") {
+      this.pose = null;
+      if (this.lastDistance !== framing.distance) {
+        this.lastDistance = framing.distance;
+        this.limits(framing.distance);
+      }
+      this.showSketch();
+      return;
+    }
+    if (this.options.compare) this.root.quaternion.identity();
     const aim: Vec3 = [framing.target[0] + this.pivot[0], framing.target[1] + this.pivot[1], framing.target[2] + this.pivot[2]];
     const here = this.camera.position.distanceTo(this.controls.target);
     const ratio = here > 0.05 ? reach / here : 1;
@@ -2729,6 +2754,7 @@ export class RocketViewer {
 
   dispose(): void {
     this.disposed = true;
+    this.options.compare?.removeEventListener("compare-change", this.compareChanged);
     this.orbitGone?.();
     this.orbitGone = null;
     this.moonNode = null;
@@ -2950,6 +2976,7 @@ export class RocketViewer {
     const height = this.canvas.clientHeight;
     if (width < 1 || height < 1) return;
     const spots: { el: HTMLElement; footX: number; footY: number }[] = [];
+    const boxes = this.craftBoxes();
     for (const { craft, text } of labels) {
       const foot = this.footScreen(craft);
       let el = this.besideEls.get(craft);
@@ -2960,11 +2987,11 @@ export class RocketViewer {
         this.hostOfMarks().appendChild(el);
         this.besideEls.set(craft, el);
       }
-      const box = this.craftBoxes().find((one) => one.craft === craft);
+      const box = boxes.find((one) => one.craft === craft);
       const screen = box ? this.screenBox(box.min, box.max) : null;
       const footIn = Boolean(foot && foot.visible && foot.x >= 0 && foot.y >= 0 && foot.x <= width && foot.y <= height);
       const boxIn = Boolean(screen && screen.maxX >= 0 && screen.maxY >= 0 && screen.minX <= width && screen.minY <= height);
-      const outside = this.floating && !footIn && !boxIn;
+      const outside = !boxIn && (this.options.compare || (this.floating && !footIn));
       const line = outside && this.offScreen ? `${text} · ${this.offScreen}` : text;
       const note = !this.floating && foot?.flies && names.length ? this.scaleNote : "";
       const caption = note ? `${line}\n${note}` : line;
@@ -2981,7 +3008,7 @@ export class RocketViewer {
         }
       }
       el.style.maxWidth = `${Math.max(40, width - 8)}px`;
-      if (this.clockNow || (!this.floating && (!foot || !foot.visible))) {
+      if (this.clockNow || (!this.options.compare && !this.floating && (!foot || !foot.visible))) {
         el.style.display = "none";
         continue;
       }
@@ -2989,7 +3016,7 @@ export class RocketViewer {
       el.style.transform = "translate(0px,0px)";
       spots.push({ el, footX: foot?.x ?? 0, footY: foot?.y ?? 0 });
     }
-    if (this.floating) {
+    if (this.floating || this.options.compare) {
       let y = 8;
       for (const spot of spots) {
         const w = spot.el.offsetWidth;
@@ -3121,7 +3148,9 @@ export class RocketViewer {
       for (const x of [box.min[0], box.max[0]]) {
         for (const y of [box.min[1], box.max[1]]) {
           for (const z of [box.min[2], box.max[2]]) {
-            const point = this.corner.set(x, y, z).project(this.camera);
+            const point = this.corner.set(x, y, z);
+            if (this.options.compare) point.applyMatrix4(this.root.matrixWorld);
+            point.project(this.camera);
             const sx = ((point.x + 1) / 2) * this.canvas.clientWidth;
             const sy = ((1 - point.y) / 2) * this.canvas.clientHeight;
             minX = Math.min(minX, sx);
@@ -3136,6 +3165,174 @@ export class RocketViewer {
     this.canvas.dataset.lodSpan = String(Math.round(shortest));
     const limit = (this.lodSmall ?? this.lodWas) ? FITTING_ON : FITTING_OFF;
     return shortest < limit;
+  }
+
+  private lineCraft = "";
+  private costDirty = true;
+  private compareKey = "";
+  private compareZoom = 1;
+  private freeFit = 0;
+  private freePivot = new Vector3();
+  private freeAngle = "";
+  private turningCraft = false;
+  private compareMove: { start: number; target: Vector3; offset: Vector3 } | null = null;
+
+  private isLine(part: PartView): boolean {
+    return this.lineCraft.split(",").includes(String(part.craft + 1));
+  }
+
+  private compareChanged = (): void => {
+    if (this.lineCraft !== (this.options.compare?.dataset.line ?? "")) this.setLook(this.look);
+    this.wake();
+  };
+
+  private countCraft(): void {
+    // A stand-in can be much cheaper than the painted model it will give way to.
+    if (this.look === "painted" && this.parts.some((part) => part.modelState === "loading" && !this.isLine(part))) {
+      delete this.canvas.dataset.craftCost;
+      this.costDirty = false;
+      return;
+    }
+    const costs: { triangles: number; pictures: Set<Texture> }[] = [];
+    for (const part of this.parts) {
+      const cost = costs[part.craft + 1] ??= { triangles: 0, pictures: new Set() };
+      part.holder.traverseVisible((node) => {
+        if (!(node instanceof Mesh)) return;
+        const geometry = node.geometry;
+        cost.triangles += (geometry.index?.count ?? geometry.getAttribute("position")?.count ?? 0) / 3;
+        for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+          for (const key of MODEL_PICTURES) {
+            const picture = (material as MeshStandardMaterial)[key];
+            if (picture) cost.pictures.add(picture);
+          }
+        }
+      });
+    }
+    this.canvas.dataset.maxTexture = String(this.renderer.capabilities.maxTextureSize);
+    this.canvas.dataset.craftCost = costs.map((cost) => `${Math.round(cost.triangles)}:${cost.pictures.size}`).join(",");
+    this.costDirty = false;
+  }
+
+  private frameCompare(now: number): boolean {
+    const page = this.options.compare;
+    const angle = this.drivenAngle();
+    if (!page?.dataset.camera || !angle || !this.driven || this.canvas.dataset.pivot !== "craft" || !this.built) return false;
+    const { camera: mode, turn, follow, picks } = page.dataset;
+    const boxes = this.craftBoxes();
+    const selected = new Set((picks ?? "").split(",").filter(Boolean).map(Number));
+    const picked = boxes.filter((box) => selected.has(box.craft + 1));
+    const followed = boxes.find((box) => String(box.craft + 1) === follow);
+    const useSelection = mode === "free" || mode === "selected";
+    const wanted = mode === "all" ? boxes : useSelection && picked.length ? picked : followed ? [followed] : boxes;
+    if (!wanted.length) return false;
+
+    const bounds = new Box3();
+    for (const box of wanted) {
+      bounds.expandByPoint(new Vector3(...box.min));
+      bounds.expandByPoint(new Vector3(...box.max));
+    }
+    const target = bounds.getCenter(new Vector3());
+    const zoom = Math.max(1e-12, this.driven.zoom);
+    const key = `${mode}:${turn}:${wanted.map((box) => box.craft).join(",")}`;
+    if (key !== this.compareKey) {
+      if (mode === "free") {
+        this.freePivot.copy(target);
+        this.freeFit = this.compareKey ? Number(this.canvas.dataset.reach ?? 0) * this.compareZoom : 0;
+      }
+      if (this.compareKey && !this.options.reducedMotion && !(mode === "free" && page.dataset.hand)) {
+        this.compareMove = {
+          start: now,
+          target: this.controls.target.clone(),
+          offset: this.camera.position.clone().sub(this.controls.target),
+        };
+      } else this.compareMove = null;
+      this.compareKey = key;
+      this.pose = null;
+    }
+    const half = MathUtils.degToRad(this.camera.fov / 2);
+    const narrow = Math.atan(Math.tan(half) * Math.min(1, this.camera.aspect) * 0.84);
+    const fit = bounds.getSize(new Vector3()).length() / (2 * Math.sin(narrow));
+    let reach: number;
+    if (mode === "follow") {
+      const one = wanted[0];
+      reach = Math.max(fit, frameFor(one.min, one.max, this.homeDirection, this.camera.aspect).distance) / zoom;
+    } else if (mode !== "free") reach = fit;
+    else {
+      if (!this.freeFit) this.freeFit = boxes.length > 1 ? Math.max(this.orbitFit, fit) : this.orbitFit || fit;
+      reach = this.freeFit / zoom;
+      const angleKey = `${angle.az}:${angle.el}:${this.driven.roll}`;
+      if (turn === "camera" && page.getAttribute("edges") !== "wrap" && this.freeAngle !== angleKey) this.freePivot.copy(target);
+      this.freeAngle = angleKey;
+      target.copy(this.freePivot);
+    }
+
+    const direction = new Vector3(...this.drivenDirection(angle));
+    const up = new Vector3(...rolledUp(asVec(direction), this.driven.roll));
+    const world = this.scene.getObjectByName("orbit-world");
+    const globe = world?.getObjectByName("earth");
+    if (mode === "planet" && globe instanceof Mesh && globe.geometry instanceof SphereGeometry) {
+      const here = target.clone().sub(globe.position);
+      const horizon = Math.acos(Math.min(1, globe.geometry.parameters.radius / here.length()));
+      const vertical = here.normalize();
+      const tangent = direction.clone().projectOnPlane(vertical).normalize();
+      const elevation = horizon - half * 0.65;
+      direction.copy(tangent.multiplyScalar(Math.cos(elevation))).addScaledVector(vertical, Math.sin(elevation));
+      up.copy(vertical);
+    } else if (turn === "camera" && world && reach < 1_000_000) {
+      // An inclined orbit crosses the horizon even when the reader changes only Angle.
+      const axis = new Vector3(0, 1, 0).applyAxisAngle(new Vector3(1, 0, 0), MathUtils.degToRad(22));
+      const yaw = MathUtils.degToRad(-this.driven.yaw);
+      const incline = new Quaternion().setFromAxisAngle(axis, yaw)
+        .multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -yaw));
+      direction.applyQuaternion(incline);
+      up.applyQuaternion(incline);
+    }
+    if (turn === "craft") {
+      this.turningCraft = true;
+      const home = new Vector3(...directionOf(this.homeDirection));
+      const fixed = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(home, new Vector3(), new Vector3(0, 1, 0)));
+      const turned = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(direction, new Vector3(), up));
+      this.root.quaternion.copy(fixed.multiply(turned.invert()));
+      this.root.position.copy(target).sub(target.clone().applyQuaternion(this.root.quaternion));
+      direction.copy(home);
+      up.set(0, 1, 0);
+    } else if (this.turningCraft) {
+      this.turningCraft = false;
+      this.root.quaternion.identity();
+      this.root.position.set(0, 0, 0);
+    }
+    if (this.compareMove) {
+      const from = this.compareMove;
+      const t = Math.min(1, (now - from.start) / 600);
+      const ease = t * t * (3 - 2 * t);
+      target.lerpVectors(from.target, target, ease);
+      const length = from.offset.length();
+      direction.lerpVectors(from.offset.clone().normalize(), direction, ease).normalize();
+      reach = length + (reach - length) * ease;
+      if (t === 1) this.compareMove = null;
+    }
+    this.controls.target.copy(target);
+    this.camera.position.copy(target).addScaledVector(direction, reach);
+    this.camera.up.copy(up);
+    this.camera.lookAt(target);
+    this.camera.zoom = mode === "free" ? this.globeFrame(reach) : 1;
+    const { panX, panY } = this.driven;
+    if (mode === "free" && (panX || panY)) {
+      const width = Math.max(1, this.holder.clientWidth);
+      const height = Math.max(1, this.holder.clientHeight);
+      this.camera.setViewOffset(width, height, -panX, -panY, width, height);
+    } else this.camera.clearViewOffset();
+    this.clip(Math.max(0.01, reach / 1000), reach * 8);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    this.compareZoom = zoom;
+    this.canvas.dataset.reach = String(reach);
+    if (globe instanceof Mesh && globe.geometry instanceof SphereGeometry) {
+      const toEarth = globe.position.clone().sub(this.camera.position);
+      const limb = Math.asin(Math.min(1, globe.geometry.parameters.radius / toEarth.length()));
+      this.canvas.dataset.limb = String(this.orbitOn && toEarth.angleTo(direction.clone().negate()) <= limb + half);
+    }
+    return this.compareMove !== null;
   }
 
   /** The box each visible craft fills, in metres. Each part is looked up once: this runs every frame, and a nested scan of a whole ship made one frame longer than the walk can spare. */
@@ -3419,7 +3616,9 @@ export class RocketViewer {
         this.canvas.dataset.swarmLod = (performance.now() - began).toFixed(3);
         if (this.inspectCount > 0) this.canvas.dataset.drones = this.swarm.shown() ? "ready" : "wait";
       }
+      const moving = this.frameCompare(now);
       this.applyFittingLod(dt * 1000);
+      if (this.options.compare && this.costDirty) this.countCraft();
       const drawn = performance.now();
       if (this.showcaseExhaust && motioning) this.sun.shadow.needsUpdate = true;
       const eye = this.eye();
@@ -3441,13 +3640,13 @@ export class RocketViewer {
         this.options.onNear();
       }
       if (this.options.onZoomedIn && !this.zoomedInSaid && Number.isFinite(span) && span >= DOCKED_FINE_SPAN) this.zoomedInSaid = this.options.onZoomedIn();
-      this.needsDraw = false;
+      this.needsDraw = moving;
       this.frames++;
       this.canvas.dataset.frames = String(this.frames);
       const angle = this.currentAngle();
       this.canvas.dataset.azimuth = angle.az.toFixed(2);
       this.canvas.dataset.elevation = angle.el.toFixed(2);
-      this.canvas.dataset.moving = this.pose ? "true" : "false";
+      this.canvas.dataset.moving = this.pose || moving ? "true" : "false";
       this.canvas.dataset.distance = (this.options.orbit ? this.orbitFit || reached : reached).toFixed(2);
       // The fleet walk never asks for the Earth. Searching the ship for the Moon and projecting every craft is the compare camera's work, and doing it on every module is what pushed that walk into the time limit.
       if (this.options.orbit) {
@@ -3459,6 +3658,13 @@ export class RocketViewer {
         this.canvas.dataset.craftBoxes = this.craftBoxes()
           .map((box) => {
             const screen = this.screenBox(box.min, box.max);
+            if (!screen && this.options.compare) {
+              const centre = new Vector3(...box.min).add(new Vector3(...box.max)).multiplyScalar(0.5);
+              const side = centre.applyMatrix4(this.root.matrixWorld).applyMatrix4(this.camera.matrixWorldInverse);
+              const x = side.x < 0 ? -1 : this.canvas.clientWidth + 1;
+              const y = side.y < 0 ? this.canvas.clientHeight + 1 : -1;
+              return `${box.craft}:${x},${y},0,0,1`;
+            }
             if (!screen) return `${box.craft}:0,0,0,0,0`;
             return `${box.craft}:${Math.round(screen.minX)},${Math.round(screen.minY)},${Math.round(screen.maxX - screen.minX)},${Math.round(screen.maxY - screen.minY)},1`;
           })
@@ -3709,8 +3915,10 @@ export class RocketViewer {
     for (const x of [min[0], max[0]]) {
       for (const y of [min[1], max[1]]) {
         for (const z of [min[2], max[2]]) {
-          const point = this.corner.set(x, y, z).project(this.camera);
-          if (point.z > 1) continue;
+          const point = this.corner.set(x, y, z);
+          if (this.options.compare) point.applyMatrix4(this.root.matrixWorld);
+          point.project(this.camera);
+          if (point.z > 1 || point.z < -1) continue;
           any = true;
           const sx = ((point.x + 1) / 2) * width;
           const sy = ((1 - point.y) / 2) * height;

@@ -1,10 +1,10 @@
 // The wide comparison page: up to eight craft, chosen from one browser, stand in one 3D view at their true size, with the Earth behind them and one set of view controls. What is chosen is kept in the address. A phone shows one craft on the stage and the rest in the line.
-import { BESIDE_MOST, LOOK_NAMES, MAKERS, ROCKETS, spaceLength, variantOf, type LookName, type MakerId, type Variant } from "../src/index.ts";
+import { BESIDE_MOST, LOOK_NAMES, ROCKETS, spaceLength, variantOf, type LookName, type Variant } from "../src/index.ts";
 import { setAssetBase, type UchusenRocket } from "../src/element.ts";
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
 import type { ViewControlsElement } from "@johnmorrisdotca/kazoku-ui/view-controls/element";
 import { hasLaunchStack } from "./craftKind.ts";
-import { isListed } from "./listed.ts";
+import { pickerCatalogue } from "./pickerModel.ts";
 import { fleetSize, isFleetVariant } from "./sizes.ts";
 import { applyTurn, applyWorldTurn, companionsFor, paceFromStep, paceNamed, paceStep, paintThumbs, placeSky, setTurnPace, skyCredit, skyList, type SkyList } from "./sky.ts";
 import { mountCamera } from "./compare-camera.ts";
@@ -12,8 +12,8 @@ import "@johnmorrisdotca/kazoku-ui/speed-buttons/define";
 import { WORDS } from "./words.ts";
 import { chip, fillLooks, PAGE_LOOK } from "./chip.ts";
 import { bindStage } from "./viewBinder.ts";
-import { craftBudget, craftPicture, kindOf, type PickerKind } from "./shipPicker.ts";
-import { mountShipPicker, type ShipChoice, type ShipPickerElement } from "./pickerView.ts";
+import { craftPicture, drawingBudget, type CraftCost } from "./shipPicker.ts";
+import { mountShipPicker, type ShipChoice } from "./pickerView.ts";
 
 setAssetBase(new URL("assets/", document.baseURI).href);
 
@@ -27,7 +27,7 @@ const say = (key: string, values: Record<string, string | number> = {}): string 
   const chooser = (window as unknown as { uchusenLanguage?: Chooser }).uchusenLanguage;
   return (chooser?.word(key) ?? WORDS.en[key] ?? key).replace(/\{(\w+)\}/g, (all, name: string) => String(values[name] ?? all));
 };
-type Craft = { rocket: string; variant: string; form: "stack" | "space" };
+type Craft = { rocket: string; variant: string; line?: boolean; form: "stack" | "space" };
 const MOST = BESIDE_MOST + 1;
 /** What a craft added is, in turn: the first of these that is not on screen yet. */
 const NEXT: readonly Craft[] = [
@@ -108,15 +108,13 @@ const others = (askedWith === null ? "saturn-v:saturn-v" : askedWith).split(",")
   return one ? [one] : [];
 });
 const askedForm = (address.get("form") ?? "").split(",");
-const room = () => Math.min(MOST, craftBudget());
+const lines = new Set(asked.get("line")?.split(","));
+let budget = drawingBudget([], 8192, 0);
 const state = {
-  craft: asked.get("craft") === "0" ? [] : [first, ...others].slice(0, room()).map((craft, index) => ({ ...craft, form: askedForm[index] === "space" ? "space" as const : "stack" as const })),
+  craft: asked.get("craft") === "0" ? [] : [first, ...others].slice(0, Math.min(MOST, budget.limit)).map((craft, index) => ({ ...craft, line: lines.has(String(index)), form: askedForm[index] === "space" ? "space" as const : "stack" as const })),
   editing: 0,
-  maker: ROCKETS[first.rocket].maker as MakerId,
-  kind: kindOf(first.rocket) as PickerKind,
-  query: "",
   asking: null as number | null,
-  refused: "",
+  refused: false,
   chipNames: true,
   glass: null as number | null,
   look: ((LOOK_NAMES as readonly string[]).includes(address.get("look") ?? "") ? address.get("look") : PAGE_LOOK) as LookName,
@@ -127,7 +125,9 @@ const state = {
 };
 // one craft on a phone
 const phone = matchMedia("(max-width: 820px)");
-const shown = (): Craft[] => (phone.matches ? state.craft.slice(0, 1) : state.craft);
+const room = () => Math.min(MOST, phone.matches ? budget.memory : Math.max(state.craft.length, budget.limit));
+const additions = new Set<Craft>();
+const shown = (): Craft[] => (phone.matches ? state.craft.slice(state.editing, state.editing + 1) : state.craft);
 const variantFor = (craft: Craft) => variantOf(craft.rocket, craft.variant) as Variant;
 
 /** The length the table prints: the whole rocket, or, in space, the parts still flying. */
@@ -192,6 +192,7 @@ function keep() {
     address.set("variant", state.craft[0].variant);
     address.set("with", state.craft.slice(1).map((craft) => `${craft.rocket}:${craft.variant}`).join(",") || "none");
   }
+  address.set("line", state.craft.flatMap((craft, index) => craft.line ? [index] : []).join(",") || null);
   address.set("look", state.look);
   address.set("background", state.background);
   address.set("moon", state.moon);
@@ -218,19 +219,30 @@ function magnifierIcon(): SVGSVGElement {
   return svg;
 }
 
+function shortName(craft: Craft): string {
+  return variantFor(craft).name.split(",")[0].replace(/^ISV (?:[^a-zA-Z]+ )?/, "");
+}
+
 function renderCraft() {
   const row = byId("cw-craft");
   const limit = room();
   const chips: HTMLElement[] = [];
   for (const [index, craft] of state.craft.entries()) {
-    const name = variantFor(craft).name;
+    const name = shortName(craft);
     const group = document.createElement("span");
     group.className = "cw-craft-chip";
     group.dataset.testid = `cw-craft-${index}`;
     group.tabIndex = 0;
     const frame = document.createElement("span");
     frame.className = "cw-pic";
-    frame.append(craftPicture(craft.rocket, craft.variant));
+    const picture = document.createElement("button");
+    picture.type = "button";
+    picture.className = "cw-picture";
+    picture.setAttribute("aria-label", name);
+    picture.setAttribute("aria-pressed", String(index === state.editing));
+    picture.append(craftPicture(craft.rocket, craft.variant));
+    picture.addEventListener("click", () => edit(index));
+    frame.append(picture);
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "cw-remove";
@@ -257,6 +269,7 @@ function renderCraft() {
     label.className = "chip fam-chip";
     label.textContent = `${index + 1}. ${name}`;
     label.hidden = !state.chipNames;
+    label.title = variantFor(craft).name;
     label.setAttribute("aria-pressed", String(index === state.editing));
     label.addEventListener("click", () => edit(index));
     group.append(label);
@@ -272,27 +285,40 @@ function renderCraft() {
   const count = document.createElement("p");
   count.dataset.testid = "cw-count";
   count.textContent = say("cmpCount", { n: state.craft.length, limit });
-  const extras: HTMLElement[] = [count];
+  const extras: HTMLElement[] = [count, chip(say("pickerTitle"), "cw-picker", () => {
+    shipPicker.expand();
+    shipPicker.scrollIntoView({ block: "nearest" });
+  })];
   if (state.craft.length < limit) extras.push(chip(say("cmpAdd"), "cw-add", add));
   tools.replaceChildren(...extras);
   const note = byId("cw-budget");
   note.hidden = !state.refused;
-  note.textContent = state.refused ?? "";
+  const full = state.craft.length >= budget.memory;
+  note.textContent = state.refused ? say(full ? "cmpMemory" : "cmpBudget", { limit }) : "";
+  if (state.refused && !full && !phone.matches && budget.heaviest >= 0 && state.look !== "line") {
+    const heavy = state.craft[budget.heaviest];
+    if (heavy) note.append(chip(say("cmpLighten", { name: shortName(heavy) }), "cw-lighten", () => {
+      heavy.line = true;
+      state.refused = false;
+      renderAll();
+    }));
+  }
   const ask = byId("cw-ask");
   const pending = state.asking === null ? undefined : state.craft[state.asking];
   ask.hidden = !pending;
   ask.replaceChildren();
   if (pending && state.asking !== null) {
-    const name = variantFor(pending).name;
+    const name = shortName(pending);
     const actions = document.createElement("span");
     actions.className = "cw-ask-actions";
     actions.append(chip(say("cmpYes"), "cw-remove-yes", confirmRemove), chip(say("cmpNo"), "cw-remove-no", cancelRemove));
+    ask.setAttribute("aria-label", say("cmpAsk", { name }));
     ask.append(document.createTextNode(say("cmpAsk", { name })), actions);
     const anchor = row.querySelector(`[data-testid="cw-craft-${state.asking}"] .cw-pic`);
     if (anchor) {
-      const rect = anchor.getBoundingClientRect();
-      ask.style.left = `${Math.max(8, Math.round(rect.left))}px`;
-      ask.style.top = `${Math.round(rect.bottom + 6)}px`;
+      anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
+      placeAsk(anchor, ask);
+      actions.querySelectorAll("button")[1]?.focus({ preventScroll: true });
     }
   }
   byId("cw-chip-look").replaceChildren(
@@ -324,39 +350,8 @@ function renderGlass() {
 
 function renderPickers() {
   const editing = state.craft[state.editing];
-  const listed = Object.values(ROCKETS).filter((rocket) => isListed(rocket.id));
-  const kinds: PickerKind[] = ["rocket", "craft", "station", "fleet"];
-  const kindWord: Record<PickerKind, string> = { rocket: "cmpKindRocket", craft: "cmpKindCraft", station: "cmpKindStation", fleet: "cmpKindFleet" };
-  byId("kinds").replaceChildren(
-    ...kinds.map((kind) => chip(say(kindWord[kind]), `kind-${kind}`, () => pickKind(kind), kind === state.kind)),
-  );
-  const makers = (Object.keys(MAKERS) as MakerId[]).filter((maker) => listed.some((rocket) => rocket.maker === maker && kindOf(rocket.id) === state.kind));
-  byId("makers").replaceChildren(...makers.map((maker) => chip(say(`maker_${maker}`), `maker-${maker}`, () => pickMaker(maker), maker === state.maker)));
-  const query = state.query.trim().toLowerCase();
-  const rockets = listed.filter((rocket) => rocket.maker === state.maker && kindOf(rocket.id) === state.kind && (query === "" || rocket.name.toLowerCase().includes(query)));
-  byId("rockets").replaceChildren(
-    ...rockets.map((rocket) => {
-      const button = chip(rocket.name, `rocket-${rocket.id}`, () => toggleRocket(rocket.id), state.craft.some((craft) => craft.rocket === rocket.id));
-      button.prepend(craftPicture(rocket.id, rocket.defaultVariant));
-      return button;
-    }),
-  );
-  const facts = byId("cw-facts");
-  facts.replaceChildren();
-  if (editing) {
-    const variant = variantFor(editing);
-    const height = drawnMetres(editing, variant);
-    const name = document.createElement("p");
-    name.textContent = variant.name;
-    const size = document.createElement("p");
-    size.textContent = typeof height === "number" ? `${height.toLocaleString("en-US")} m` : say("noSource");
-    const made = document.createElement("p");
-    made.textContent = ROCKETS[editing.rocket].madeBy.value ?? "";
-    facts.append(name, size, made);
-  }
-  byId("variants").replaceChildren(
-    ...(editing ? ROCKETS[editing.rocket].variants.map((one) => chip(one.name, `variant-${one.id}`, () => pickVariant(one.id), one.id === editing.variant)) : []),
-  );
+  if (editing) shipPicker.sync(editing);
+  shipPicker.refresh();
   byId("places").replaceChildren(
     chip(say("cmpFloat"), "place-float", () => pickPlace("float"), state.place === "float"),
     chip(say("cmpGround"), "place-ground", () => pickPlace("ground"), state.place === "ground"),
@@ -457,8 +452,9 @@ function renderTable() {
 
 /** The view controls tip as far as the first craft allows. */
 function limitTilt() {
-  if (!state.craft[0]) return;
-  const max = variantFor(state.craft[0]).view?.tiltMax ?? 45;
+  const one = shown()[0];
+  if (!one) return;
+  const max = variantFor(one).view?.tiltMax ?? 45;
   if (bar.getAttribute("tilt-max") !== String(max)) bar.setAttribute("tilt-max", String(max));
   if (Math.abs(bar.state.tilt) > max) bar.set({ tilt: Math.sign(bar.state.tilt) * max });
 }
@@ -468,6 +464,8 @@ function renderStage() {
   const list = shown();
   const empty = byId("cw-empty");
   if (list.length === 0) {
+    framed = "";
+    byId("cw-arrows").replaceChildren();
     hero.hidden = true;
     empty.hidden = false;
     return;
@@ -496,12 +494,12 @@ function renderStage() {
     bar.fit();
   }
   syncEarth();
-  const open = state.craft[state.editing];
-  if (open) shipPicker?.sync(open);
+  hero.dataset.line = list.flatMap((craft, index) => craft.line ? [index] : []).join(",");
+  hero.dispatchEvent(new Event("compare-change"));
 }
 
 function renderAll() {
-  if (phone.matches) state.editing = 0;
+  state.asking = null;
   renderCraft();
   renderPickers();
   renderTable();
@@ -512,81 +510,42 @@ function renderAll() {
 // ------------------------------------------------------------- the choices
 function edit(index: number) {
   state.editing = index;
-  const craft = state.craft[index];
-  if (!craft) return;
-  state.maker = ROCKETS[craft.rocket].maker;
-  state.kind = kindOf(craft.rocket);
+  if (!state.craft[index]) return;
   renderAll();
+  hero.dispatchEvent(new Event("compare-choice"));
 }
+
+function placeAsk(anchor: Element, ask: HTMLElement) {
+  const rect = anchor.getBoundingClientRect();
+  ask.style.left = `${Math.max(8, Math.min(innerWidth - ask.offsetWidth - 8, rect.left))}px`;
+  ask.style.top = `${rect.bottom + ask.offsetHeight + 6 < innerHeight ? rect.bottom + 6 : Math.max(8, rect.top - ask.offsetHeight - 6)}px`;
+}
+
 function askRemove(index: number) {
   state.asking = index;
   renderCraft();
 }
 function cancelRemove() {
+  const index = state.asking;
   state.asking = null;
   renderCraft();
+  byId("cw-craft").querySelector<HTMLElement>(`[data-testid="cw-craft-${index}"]`)?.focus();
 }
 function confirmRemove() {
   const index = state.asking;
   if (index === null) return;
-  state.asking = null;
+  additions.delete(state.craft[index]);
   state.craft.splice(index, 1);
-  state.editing = Math.max(0, Math.min(state.editing, state.craft.length - 1));
+  state.editing = Math.max(0, Math.min(state.editing - Number(index < state.editing), state.craft.length - 1));
   state.glass = null;
-  const left = state.craft[state.editing];
-  if (left) {
-    state.maker = ROCKETS[left.rocket].maker;
-    state.kind = kindOf(left.rocket);
-  }
+  state.refused = false;
   renderAll();
+  hero.dispatchEvent(new CustomEvent("compare-remove", { detail: index }));
 }
 function add() {
-  if (state.craft.length >= room()) {
-    state.refused = say("cmpBudget", { limit: room() });
-    renderCraft();
-    return;
-  }
-  state.refused = "";
-  const taken = new Set(state.craft.map((craft) => `${craft.rocket}:${craft.variant}`));
-  const next = NEXT.find((craft) => !taken.has(`${craft.rocket}:${craft.variant}`)) ?? NEXT[0];
-  state.craft.push({ ...next });
-  state.editing = state.craft.length - 1;
-  state.maker = ROCKETS[next.rocket].maker;
-  state.kind = kindOf(next.rocket);
-  renderAll();
-}
-function pickKind(kind: PickerKind) {
-  state.kind = kind;
-  const makers = (Object.keys(MAKERS) as MakerId[]).filter((maker) => Object.values(ROCKETS).some((rocket) => rocket.maker === maker && isListed(rocket.id) && kindOf(rocket.id) === kind));
-  if (!makers.includes(state.maker) && makers[0]) state.maker = makers[0];
-  renderPickers();
-}
-function pickMaker(maker: MakerId) {
-  state.maker = maker;
-  const theirs = Object.values(ROCKETS).filter((rocket) => rocket.maker === maker && isListed(rocket.id) && kindOf(rocket.id) === state.kind);
-  if (theirs.length === 1) return toggleRocket(theirs[0].id);
-  renderPickers();
-}
-function toggleRocket(id: string) {
-  const at = state.craft.findIndex((craft) => craft.rocket === id);
-  if (at >= 0) return askRemove(at);
-  if (state.craft.length >= room()) {
-    state.refused = say("cmpBudget", { limit: room() });
-    renderCraft();
-    return;
-  }
-  state.refused = "";
-  state.craft.push({ rocket: id, variant: ROCKETS[id].defaultVariant, form: "stack" });
-  state.editing = state.craft.length - 1;
-  state.maker = ROCKETS[id].maker;
-  state.kind = kindOf(id);
-  renderAll();
-}
-function pickVariant(id: string) {
-  const craft = state.craft[state.editing];
-  if (!craft) return;
-  state.craft[state.editing] = { rocket: craft.rocket, variant: id, form: craft.form };
-  renderAll();
+  const taken = new Set(state.craft.map((craft) => craft.rocket));
+  const next = [...NEXT, ...pickerCatalogue()].find((craft) => !taken.has(craft.rocket));
+  if (next) chooseFromPicker(next, true);
 }
 function pickForm(form: "stack" | "space") {
   const editing = state.craft[state.editing];
@@ -618,39 +577,96 @@ function pickMoon(moon: string) {
   renderAll();
 }
 
-let shipPicker: ShipPickerElement | undefined;
-function chooseFromPicker(choice: ShipChoice): void {
-  const at = state.craft.findIndex((craft) => craft.rocket === choice.rocket);
-  if (at >= 0) {
-    state.editing = at;
-    state.craft[at] = { rocket: choice.rocket, variant: choice.variant, form: state.craft[at].form };
-    renderAll();
-    return;
-  }
-  if (state.craft.length >= room()) {
-    state.refused = say("cmpBudget", { limit: room() });
+function chooseFromPicker(choice: ShipChoice, toggle: boolean): void {
+  const at = toggle ? state.craft.findIndex((craft) => craft.rocket === choice.rocket) : state.editing;
+  if (at >= 0 && toggle) return askRemove(at);
+  if (at < 0 && state.craft.length >= room()) {
+    state.refused = true;
     renderCraft();
+    byId("cw-budget").scrollIntoView({ block: "nearest" });
     return;
   }
-  state.refused = "";
-  state.craft.push({ rocket: choice.rocket, variant: choice.variant, form: "stack" });
-  state.editing = state.craft.length - 1;
-  state.maker = ROCKETS[choice.rocket].maker;
-  state.kind = kindOf(choice.rocket);
-  renderAll();
+  state.refused = false;
+  if (at >= 0) state.craft[at].variant = choice.variant;
+  else {
+    const craft = { ...choice, line: false, form: "stack" as const };
+    state.craft.push(craft);
+    if (!phone.matches) additions.add(craft);
+  }
+  edit(at >= 0 ? at : state.craft.length - 1);
 }
-const compareStage = document.querySelector<HTMLElement>(".stage-box .view-space");
-if (compareStage) shipPicker = mountShipPicker(compareStage, state.craft[0] ?? { rocket: "starship", variant: "v3" }, chooseFromPicker);
 
-mountCamera({
+const shipPicker = mountShipPicker(hero.parentElement!, state.craft[0] ?? first, chooseFromPicker, {
+  inline: byId("ship-choice"),
+  selected: () => state.craft,
+  count: () => say("cmpCount", { n: state.craft.length, limit: room() }),
+});
+
+let timings: number[] = [];
+let lastCosts = "";
+hero.addEventListener("uchusen-draw", () => {
+  const canvas = hero.shadowRoot?.querySelector("canvas");
+  const raw = canvas?.dataset.craftCost;
+  if (!canvas || !raw || phone.matches) return;
+  const costs: CraftCost[] = raw.split(",").map((item, index) => {
+    const [triangles, textures] = item.split(":").map(Number);
+    return { triangles, textures, line: state.look === "line" || !!state.craft[index]?.line };
+  });
+  if (costs.length !== state.craft.length) return;
+  if (lastCosts !== raw) timings = [];
+  lastCosts = raw;
+  timings.push(Number(canvas.dataset.frameMs));
+  if (timings.length > 7) timings.shift();
+  const measured = timings.length < 5 ? 0 : [...timings].sort((a, b) => a - b)[Math.floor(timings.length / 2)];
+  const before = room();
+  const textureSize = Number(canvas.dataset.maxTexture);
+  budget = drawingBudget(costs, textureSize, measured);
+  // Only a draw of the new list can tell us how much the added craft cost.
+  const count = state.craft.length;
+  while (budget.limit < state.craft.length && additions.has(state.craft[state.craft.length - 1])) {
+    state.craft.pop();
+    costs.pop();
+    budget = drawingBudget(costs, textureSize, measured);
+  }
+  additions.clear();
+  if (state.craft.length < count) {
+    state.editing = state.craft.length - 1;
+    state.glass = null;
+    state.refused = true;
+    renderAll();
+    for (let index = count - 1; index >= state.craft.length; index--) {
+      hero.dispatchEvent(new CustomEvent("compare-remove", { detail: index }));
+    }
+    return;
+  }
+  if (before !== room() && state.asking === null) {
+    renderCraft();
+    shipPicker.refresh();
+  }
+});
+
+const refreshCamera = mountCamera({
   hero,
   bar,
   address,
   say,
-  names: () => shown().map((craft) => variantFor(craft).name),
+  names: () => state.craft.map(shortName),
+  picture: (index) => craftPicture(state.craft[index].rocket, state.craft[index].variant),
   editing: () => state.editing,
+  phone: () => phone.matches,
+  show: (index) => {
+    if (index !== state.editing && state.craft[index]) {
+      state.editing = index;
+      renderAll();
+    }
+  },
+  earth: () => { if (state.background !== "earth") pickBackground("earth"); },
 });
-phone.addEventListener("change", renderAll);
+phone.addEventListener("change", () => {
+  additions.clear();
+  renderAll();
+  refreshCamera();
+});
 document.addEventListener("kazoku-languagechange", () => queueMicrotask(renderAll));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && state.asking !== null) cancelRemove();
@@ -660,15 +676,7 @@ byId("cw-craft").parentElement?.addEventListener("scroll", () => {
   const anchor = document.querySelector(`[data-testid="cw-craft-${state.asking}"] .cw-pic`);
   const ask = byId("cw-ask");
   if (!anchor || ask.hidden) return;
-  const rect = anchor.getBoundingClientRect();
-  ask.style.left = `${Math.max(8, Math.round(rect.left))}px`;
-  ask.style.top = `${Math.round(rect.bottom + 6)}px`;
-});
-const search = byId<HTMLInputElement>("cw-search");
-search.placeholder = say("cmpSearch");
-search.addEventListener("input", () => {
-  state.query = search.value;
-  renderPickers();
+  placeAsk(anchor, ask);
 });
 renderAll();
 document.documentElement.dataset.ready = "true";
