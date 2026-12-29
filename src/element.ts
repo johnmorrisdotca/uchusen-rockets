@@ -439,6 +439,10 @@ export class UchusenRocket extends HTMLBase {
       this.dataset.motion = motionWanted(after, media("(prefers-reduced-motion: reduce)")) ? (motionSpeed(after) === 10 ? "fast" : "on") : "off";
     } else if (name === "lights" || name === "thrusters") {
       if (this.viewer) this.lightViewer(this.viewer);
+      if (name === "lights" && stages.has(this)) {
+        this.drawn.key = "";
+        this.redraw();
+      }
     } else if (name === "showcase-paused") this.viewer?.setShowcasePaused(after !== null);
     else if (name === "scale-note") this.viewer?.setScaleNote(after);
     else if (name === "off-screen") this.viewer?.setOffScreen(after);
@@ -842,6 +846,8 @@ export class UchusenRocket extends HTMLBase {
     const key = `${this.key}|${look}|${show}|${from.az.toFixed(2)}|${from.el.toFixed(2)}|${label}|${flying ? flying.index : ""}|${JSON.stringify(lit)}|${JSON.stringify(moves)}|${part}`;
     let node = this.drawing.firstElementChild;
     if (key !== this.drawn.key || !node) {
+      const stage = stages.get(this);
+      if (stage) stage.lights = lightMode(this.getAttribute("lights"));
       const template = document.createElement("template");
       template.innerHTML = this.builtNow.svg({ look, show, view: from, engines: lit, moves, ...(part ? { part } : {}) });
       node = template.content.firstElementChild;

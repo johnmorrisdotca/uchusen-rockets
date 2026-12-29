@@ -80,6 +80,7 @@ test("a selected craft moves with the drag and stops in reduced motion", async (
   await page.keyboard.press("Tab");
   await expect(page.locator(".cw-stage .view-space")).toHaveAttribute("data-selected", "0");
   const canvas = hero(page).locator("canvas");
+  await expect(canvas).toHaveAttribute("data-craft", /,/);
   const angle = await canvas.evaluate((node) => Number((node as HTMLCanvasElement).dataset.azimuth ?? "0"));
   const dragged = await canvas.evaluate((node) => {
     const spot = (node as HTMLCanvasElement).dataset.craft ?? "";

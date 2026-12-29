@@ -1,5 +1,5 @@
 // The compare page camera: the choice is kept, open space is the default, wrap returns to the free camera, and follow selected waits until a craft is marked.
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
 import { expectStillPicture } from "./still.ts";
 
@@ -82,7 +82,7 @@ test("the camera row keeps the choice, and open space is the start", async ({ pa
 });
 
 test("a marked craft is what Follow selected keeps, and the Moon mark is a distance chip", async ({ page }) => {
-  await page.goto(`${URL}&camera=selected`);
+  await page.goto(`${URL}&camera=selected&poses=20~0~0~0~0~0`);
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
   await page.locator("#hero").focus();
   await page.keyboard.press("Tab");
@@ -91,15 +91,16 @@ test("a marked craft is what Follow selected keeps, and the Moon mark is a dista
   await expect(page.locator("#hero")).toHaveAttribute("edges", "open");
   await expect(page.getByTestId("mark-cmpMarkMoon")).toBeVisible();
   if (test.info().project.name === "chromium-desk") {
+    await expect.poll(async () => {
+      const center = await craftCenter(page);
+      return center ? Math.hypot(center.dx, center.dy) : Infinity;
+    }, { timeout: 90_000 }).toBeLessThan(12);
     await expect(page.getByTestId("cw-distance")).not.toHaveText("");
   }
 });
 
-test("turning the camera keeps the craft near the middle and moves the Earth", async ({ page }, info) => {
-  test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");
-  await page.goto(URL);
-  await expect(page.locator("#hero")).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
-  const place = () => page.locator("#hero").evaluate((node) => {
+function craftCenter(page: Page) {
+  return page.locator("#hero").evaluate((node) => {
     const canvas = node.shadowRoot?.querySelector("canvas");
     const raw = canvas?.dataset.craftBoxes ?? "";
     const part = raw.split(" ").find((item) => item.startsWith("-1:"));
@@ -110,6 +111,13 @@ test("turning the camera keeps the craft near the middle and moves the Earth", a
     const rect = canvas.getBoundingClientRect();
     return { dx: x + w / 2 - rect.width / 2, dy: y + h / 2 - rect.height / 2 };
   });
+}
+
+test("turning the camera keeps the craft near the middle and moves the Earth", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");
+  await page.goto(URL);
+  await expect(page.locator("#hero")).toHaveAttribute("data-state", "3d", { timeout: 90_000 });
+  const place = () => craftCenter(page);
   await expect.poll(place, { timeout: 30_000 }).not.toBeNull();
   await expect.poll(() => page.locator("#hero").evaluate((node) => node.shadowRoot?.querySelector("canvas")?.dataset.earth ?? ""), { timeout: 30_000 }).toBe("painted");
   const before = await place();

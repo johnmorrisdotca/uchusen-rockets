@@ -288,7 +288,7 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
       const edge = edgeOf(item.built, finish);
       for (const place of places.sort((a, b) => b.at[0] * forward[0] + b.at[2] * forward[2] - a.at[0] * forward[0] - a.at[2] * forward[2])) {
         const part = item.built.parts.find((p) => p.slot === place.slot);
-        if (part) body.push(drawPart(litPieces(drawnPieces(part, show === "together"), pose), place.at, cam, finish, 0.7, edge));
+        if (part) body.push(drawPart(litPieces(drawnPieces(part, show === "together"), pose, stage?.lights), place.at, cam, finish, 0.7, edge));
       }
       if (stage) body.push("</g>");
     }

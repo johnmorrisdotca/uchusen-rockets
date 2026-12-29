@@ -67,23 +67,73 @@ test("the keys edit one ship, and a shared address restores its place, angles an
 test("each rotation ring changes its own angle without moving the ship", async ({ page }) => {
   const view = await row(page);
   await page.keyboard.press("Tab");
+  await view.locator('.picker-frame button[data-act="fold"]').click();
+  const rings = view.locator(".craft-rings");
+  await rings.scrollIntoViewIfNeeded();
+  const box = await rings.boundingBox();
+  expect(box).not.toBeNull();
+  const x = box!.x + box!.width / 2;
+  const y = box!.y + box!.height / 2;
   for (const name of ["angle", "tilt", "roll"]) {
-    await view.getByTestId(`ring-${name}`).evaluate((ring) => {
-      const { left, top, width, height } = ring.getBoundingClientRect();
-      const x = left + width / 2;
-      const y = top + height / 2;
-      const r = width / 2 - 2;
-      const send = (type: string, clientX: number, clientY: number) =>
-        ring.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: "mouse", clientX, clientY, bubbles: true }));
-      send("pointerdown", x + r, y);
-      send("pointermove", x, y + r);
-      send("pointerup", x, y + r);
-    });
-    await expect(field(page, name)).toHaveValue("90");
+    const ring = await view.getByTestId(`ring-${name}`).boundingBox();
+    const r = ring!.width / 2 - 4;
+    await page.mouse.move(x + r, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + r);
+    await page.mouse.up();
+    expect(Math.abs(Number(await field(page, name).inputValue()) - 90)).toBeLessThan(4);
   }
   await expect(field(page, "x")).toHaveValue("0");
   await expect(field(page, "y")).toHaveValue("0");
   await expect(view).toHaveAttribute("data-selected", "0");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 10, y);
+  await page.mouse.up();
+  expect(Number(await field(page, "x").inputValue())).toBeGreaterThan(0);
+});
+
+test("a fleet swap carries the edited pose to the other slot", async ({ page }) => {
+  const view = await row(page);
+  await page.keyboard.press("Tab");
+  await field(page, "x").fill("10");
+  await field(page, "name").selectOption("fleet-ship-03");
+  await expect(field(page, "x")).toHaveValue("0");
+  await view.focus();
+  await page.keyboard.press("Tab");
+  await expect(field(page, "name")).toHaveValue("fleet-ship-01");
+  await expect(field(page, "x")).toHaveValue("10");
+});
+
+test("the companion menu leaves out the primary rocket", async ({ page }) => {
+  await page.goto("/uchusen-rockets/?beside=saturn-v:saturn-v");
+  const hero = page.locator("#hero");
+  await expect(hero).toHaveAttribute("beside", "saturn-v:saturn-v");
+  await hero.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(field(page, "name")).toHaveValue("saturn-v");
+  await expect(field(page, "name").locator('option[value="starship"]')).toHaveCount(0);
+});
+
+test("the Card and the Docked panel share one berth through reload", async ({ page }) => {
+  await page.goto("/uchusen-rockets/?rocket=fleet-ship-01&variant=hanabusa");
+  const hero = page.locator("#hero");
+  await expect(hero).toHaveAttribute("docked", "");
+  await hero.focus();
+  await page.keyboard.press("Tab");
+  await field(page, "dock-crew-s").selectOption("dragon");
+  await expect(page.getByTestId("docked-crew-s-dragon")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => new URL(page.url()).searchParams.get("docked")).toBe("dragon@crew-s");
+  await page.keyboard.press("Escape");
+  await page.getByTestId("panel-docked").click();
+  await page.getByTestId("docked-crew-s-none").click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("docked")).toBeNull();
+  await page.reload();
+  await expect(hero).toHaveAttribute("docked", "");
+  await hero.focus();
+  await page.keyboard.press("Tab");
+  await expect(field(page, "dock-crew-s")).toHaveValue("");
 });
 
 test("a tap selects, two fingers roll the ship and a tap on empty space clears it", async ({ page }) => {

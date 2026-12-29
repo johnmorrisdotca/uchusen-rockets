@@ -19,6 +19,7 @@ export type Pose = {
 
 export type Stage = {
   poses: Pose[];
+  lights?: Pose["lights"];
   refresh?: (change: "place" | "finish" | "build") => void;
   move?: (index: number, dx: number, dy: number, seconds?: number) => void;
   stop?: (index: number) => void;
@@ -29,6 +30,13 @@ export type Stage = {
 // Only the interactive pages register a stage. A drawing or an embed has no editor.
 export const stages = new WeakMap<HTMLElement, Stage>();
 export const arrangements = new WeakMap<object, Stage>();
+export const POSE_LIMIT = 1e12;
+
+export function movePose(pose: Pose, at: Vec3): void {
+  for (const axis of [0, 1, 2]) {
+    if (Number.isFinite(at[axis])) pose.at[axis] = Math.max(-POSE_LIMIT, Math.min(POSE_LIMIT, at[axis]));
+  }
+}
 
 export const initialPose = (): Pose => ({ at: [0, 0, 0], turn: [0, 0, 0], spin: "off", speed: 1, phase: 0 });
 
@@ -36,7 +44,7 @@ export function readPose(raw: string, rocket: string): Pose {
   const pose = initialPose();
   const fields = raw.split("~");
   const numbers = fields.slice(0, 6).map(Number);
-  if (numbers.length !== 6 || numbers.some((n) => !Number.isFinite(n) || Math.abs(n) > 1e12)) return pose;
+  if (numbers.length !== 6 || numbers.some((n) => !Number.isFinite(n) || Math.abs(n) > POSE_LIMIT)) return pose;
   pose.at = [numbers[0], numbers[1], numbers[2]];
   pose.turn = [numbers[3], numbers[4], numbers[5]];
   const [, , , , , , spin, speed, look, lights, docked] = fields;
@@ -76,8 +84,8 @@ export function advanceSpin(poses: Pose[], seconds: number): boolean {
   return moving;
 }
 
-export function litPieces(pieces: readonly Piece[], pose?: Pose): readonly Piece[] {
-  const mode = pose?.lights;
+export function litPieces(pieces: readonly Piece[], pose?: Pose, fallback?: Pose["lights"]): readonly Piece[] {
+  const mode = pose?.lights ?? fallback;
   if (!mode || mode === "all") return pieces;
   return pieces.filter((piece) => !("material" in piece) || lampFactor(dutyOf(piece.material), mode, true, 0) > 0);
 }

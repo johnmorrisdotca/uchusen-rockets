@@ -693,6 +693,7 @@ function pick(change: Partial<typeof state>) {
     }
   }
   Object.assign(state, change);
+  if (change.docked !== undefined || change.rocket !== undefined) selection.takeDocked();
   if (change.rocket) state.maker = ROCKETS[change.rocket].maker;
   if (change.rocket !== undefined && change.docked === undefined) state.docked = dockPlan(state.rocket);
   if (change.background !== undefined && change.moon === undefined) state.moon = "";
@@ -878,7 +879,8 @@ const selection = mountSelection({
   },
   pageLook: (look) => pick({ look }),
   pageLights: chooseLights,
-  docked: (index) => index === 0 ? state.docked : undefined,
+  primaryDock: { read: () => state.docked, write: (docked) => pick({ docked }) },
+  canChoose: (index, rocket) => index === 0 || rocket !== state.rocket,
   choose: (index, choice) => {
     if (index === 0) pick(choice);
     else {
@@ -887,6 +889,7 @@ const selection = mountSelection({
     }
   },
 });
+state.docked = selection.takeDocked() ?? state.docked;
 const lightsBox = byId("lights");
 /** `off`, `running` (position lights, the white flash and the red beacon) or `all` (those plus floods and work lights). The same words as the element's `lights` attribute and the address. Left out of the address, it is `all`. */
 let lightsChoice = ["off", "running", "all"].includes(address.get("lights") ?? "") ? (address.get("lights") as string) : "all";
@@ -995,7 +998,7 @@ function showDocked() {
     return row;
   }));
   hero.setAttribute("docked", state.docked);
-  address.set("docked", state.docked ? state.docked : null);
+  address.set("docked", state.docked || (dockPlan(state.rocket) ? "" : null));
 }
 
 function showMotion() {

@@ -62,6 +62,8 @@ export function mountCamera(opts: {
   let edges: "open" | "wrap" = address.get("edges") === "wrap" ? "wrap" : "open";
   let turn: "craft" | "camera" = address.get("turn") === "craft" ? "craft" : "camera";
   let moving = false;
+  let settleFrame = 0;
+  let waitingForBox = false;
   let applying = false;
   let when = Date.now();
   let playing = false;
@@ -134,6 +136,7 @@ export function mountCamera(opts: {
     byId("cw-camera").replaceChildren(...modes.map(([id, key, testid]) => chip(say(key), testid, mode === id, () => choose(id))));
     const waiting = mode === "selected" && selectedIndexes().length === 0;
     stage.dataset.cameraHook = waiting ? "waiting" : "ready";
+    bar.toggleAttribute("free-pan", mode === "selected" && !waiting);
     back.hidden = held === null;
     back.textContent = held ? say("cmpCamBack", { mode: say(labelKey(held)) }) : "";
     const camera = mode === "follow" ? `follow:${follow}` : mode === "free" ? null : mode;
@@ -159,7 +162,10 @@ export function mountCamera(opts: {
   }
 
   function settle(): void {
+    cancelAnimationFrame(settleFrame);
+    moving = false;
     const goal = goalOf();
+    waitingForBox = !goal && mode === "selected" && selectedIndexes().length > 0;
     if (!goal) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const from = { ...bar.state };
@@ -173,10 +179,10 @@ export function mountCamera(opts: {
         panX: from.panX + (goal.panX - from.panX) * ease,
         panY: from.panY + (goal.panY - from.panY) * ease,
       });
-      if (t < 1) requestAnimationFrame(step);
+      if (t < 1) settleFrame = requestAnimationFrame(step);
       else moving = false;
     };
-    requestAnimationFrame(step);
+    settleFrame = requestAnimationFrame(step);
   }
 
   function goalOf(): { zoom: number; panX: number; panY: number } | null {
@@ -185,7 +191,7 @@ export function mountCamera(opts: {
     if (!canvas || boxes.length === 0) return null;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    const wanted = mode === "all" ? boxes : mode === "selected" ? boxes.filter((box) => selectedIndexes().includes(box.craft + 1)) : mode === "follow" || mode === "planet" ? boxes.filter((box) => box.craft === follow - 1) : [];
+    const wanted = mode === "all" ? boxes : mode === "selected" ? boxes.filter((box) => box.on && selectedIndexes().includes(box.craft + 1)) : mode === "follow" || mode === "planet" ? boxes.filter((box) => box.craft === follow - 1) : [];
     if (wanted.length === 0 || mode === "free") return null;
     let minX = Infinity;
     let minY = Infinity;
@@ -199,8 +205,9 @@ export function mountCamera(opts: {
     }
     const span = Math.max((maxX - minX) / (width * 0.84), (maxY - minY) / (height * 0.84), mode === "all" || wanted.length > 1 ? 1 : 0);
     const zoom = span > 1 ? bar.state.zoom / span : bar.state.zoom;
-    const panX = bar.state.panX + (width / 2 - (minX + maxX) / 2);
-    const panY = bar.state.panY + (height / 2 - (minY + maxY) / 2);
+    const scale = mode === "selected" ? zoom / bar.state.zoom : 1;
+    const panX = (bar.state.panX + (width / 2 - (minX + maxX) / 2)) * scale;
+    const panY = (bar.state.panY + (height / 2 - (minY + maxY) / 2)) * scale;
     return { zoom: Math.max(ZOOM_MIN, zoom), panX, panY };
   }
 
@@ -494,9 +501,10 @@ export function mountCamera(opts: {
   hero.addEventListener("uchusen-selection", () => {
     if (mode !== "selected") return;
     paintModes();
-    if (selectedIndexes().length) settle();
+    settle();
   });
   hero.addEventListener("uchusen-draw", () => {
+    if (waitingForBox && mode === "selected") settle();
     paintOverlay();
     if (flown && !flownZoomed) goTo(flown);
   });

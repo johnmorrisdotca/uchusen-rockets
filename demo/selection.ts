@@ -1,7 +1,7 @@
 import "@johnmorrisdotca/kazoku-ui/options-window/define";
 import type { OptionsWindowElement } from "@johnmorrisdotca/kazoku-ui/options-window/element";
 import type { ViewControlsElement } from "@johnmorrisdotca/kazoku-ui/view-controls/element";
-import { advanceSpin, initialPose, type Pose, readPose, type Stage, stages, writePoses } from "../src/element/placement.ts";
+import { advanceSpin, initialPose, movePose, type Pose, POSE_LIMIT, readPose, type Stage, stages, writePoses } from "../src/element/placement.ts";
 import { LOOK_NAMES, ROCKETS, variantOf } from "../src/index.ts";
 import { dockMenu, dockPlan } from "../src/model/fleet/docked.ts";
 import { lightMode } from "../src/model/fleet/lights.ts";
@@ -17,10 +17,11 @@ type Page = {
   craft: () => ShipChoice[];
   visible?: () => number;
   choose: (index: number, choice: ShipChoice) => void;
+  canChoose?: (index: number, rocket: string) => boolean;
   fleet?: boolean;
   pageLook?: (look: NonNullable<Pose["look"]>) => void;
   pageLights?: (lights: string) => void;
-  docked?: (index: number) => string | undefined;
+  primaryDock?: { read: () => string; write: (spec: string) => void };
   pause?: (held: boolean) => void;
 };
 
@@ -225,10 +226,14 @@ export function mountSelection(page: Page) {
     };
     const rocket = ROCKETS[current.rocket];
     if (active) {
-      const catalog = Object.values(ROCKETS).filter((one) => isListed(one.id) && (!page.fleet || one.maker === "fleet"));
+      const catalog = Object.values(ROCKETS).filter((one) => isListed(one.id) && (!page.fleet || one.maker === "fleet") && (page.canChoose?.(editing, one.id) ?? true));
       menu("craftName", "name", catalog.map((one) => [one.id, one.name]), rocket.id, (id) => {
-        pose.docked = undefined;
-        page.choose(editing, { rocket: id, variant: ROCKETS[id].defaultVariant });
+        const other = page.fleet ? list.findIndex((one) => one.rocket === id) : -1;
+        if (other >= 0 && other !== editing) {
+          stage.poses[editing] = stage.poses[other];
+          stage.poses[other] = pose;
+        } else pose.docked = undefined;
+        page.choose(editing, { rocket: id, variant: list[other]?.variant ?? ROCKETS[id].defaultVariant });
       });
       menu("variant", "variant", rocket.variants.map((one) => [one.id, one.name]), current.variant, (variant) => {
         page.choose(editing, { rocket: rocket.id, variant });
@@ -248,7 +253,8 @@ export function mountSelection(page: Page) {
       changed("finish");
     });
     if (active) {
-      const spec = pose.docked ?? page.docked?.(editing) ?? dockPlan(rocket.id);
+      const dock = editing === 0 ? page.primaryDock : undefined;
+      const spec = pose.docked ?? dock?.read() ?? dockPlan(rocket.id);
       const ports = dockMenu(rocket.id);
       const visitors = new Map(spec.split(",").map((pair) => {
         const [name, port] = pair.split("@");
@@ -258,7 +264,12 @@ export function mountSelection(page: Page) {
         const choices: [string, string][] = [["", word("dockedNone")], ...port.craft.map((one): [string, string] => [one.id, one.label])];
         menu(port.name, `dock-${port.id}`, choices, visitors.get(port.id) ?? "", (next) => {
           visitors.set(port.id, next);
-          pose.docked = ports.flatMap((one) => visitors.get(one.id) ? [`${visitors.get(one.id)}@${one.id}`] : []).join(",");
+          const nextSpec = ports.flatMap((one) => visitors.get(one.id) ? [`${visitors.get(one.id)}@${one.id}`] : []).join(",");
+          if (dock) {
+            dock.write(nextSpec);
+            return;
+          }
+          pose.docked = nextSpec;
           changed("build");
         });
       }
@@ -271,7 +282,7 @@ export function mountSelection(page: Page) {
         input.value = number(vector[axis]);
         numbers.set(input, () => vector[axis]);
         input.oninput = () => {
-          if (!Number.isFinite(input.valueAsNumber) || Math.abs(input.valueAsNumber) > 1e12) return;
+          if (!Number.isFinite(input.valueAsNumber) || Math.abs(input.valueAsNumber) > POSE_LIMIT) return;
           stage.stop?.(selected);
           vector[axis] = input.valueAsNumber;
           changed();
@@ -321,8 +332,9 @@ export function mountSelection(page: Page) {
       const local = new DOMPoint(dx, dy, 0, 0).matrixTransform(matrix.inverse());
       const delta = stage.project[selected]?.(local.x, local.y);
       if (!delta) return;
-      const at = stage.poses[selected].at;
-      for (const axis of [0, 1, 2]) at[axis] += delta[axis];
+      const pose = stage.poses[selected];
+      const [x, y, z] = pose.at;
+      movePose(pose, [x + delta[0], y + delta[1], z + delta[2]]);
     }
     changed();
   }
@@ -479,6 +491,12 @@ export function mountSelection(page: Page) {
   sync();
   return {
     sync,
+    takeDocked() {
+      const pose = stage.poses[0];
+      const spec = pose?.docked;
+      if (pose) pose.docked = undefined;
+      return spec;
+    },
     remove(index: number) {
       if (selected >= index) select(-1);
       stage.poses.splice(index, 1);

@@ -50,7 +50,7 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { advanceSpin, spinAxis, stages, type Stage } from "./placement.ts";
+import { advanceSpin, movePose, spinAxis, stages, type Stage } from "./placement.ts";
 import type { Built } from "../build/index.ts";
 import { bellsOf, FLAME_GAP_MS, FLAME_SETTLE_MS, pickBells } from "../engines.ts";
 import { dutyOf, lampFactor } from "../model/fleet/lights.ts";
@@ -563,7 +563,8 @@ export class RocketViewer {
         if (!pose) return;
         toss.offset.set(...pose.at);
         this.shiftCraft(craft, dx, dy);
-        pose.at.splice(0, 3, ...asVec(toss.offset));
+        movePose(pose, asVec(toss.offset));
+        toss.offset.set(...pose.at);
         this.canvas.dataset.hit = String(craft);
         this.canvas.dataset.moves = String(Number(this.canvas.dataset.moves ?? "0") + 1);
         this.canvas.dataset.thrown = toss.offset.length().toFixed(2);
@@ -649,7 +650,7 @@ export class RocketViewer {
     });
     this.canvas.addEventListener("pointerup", (event) => {
       this.releaseCraft(event);
-      if (!this.stage) this.pickSlot(event);
+      this.pickSlot(event);
     });
     this.canvas.addEventListener("pointercancel", (event) => this.releaseCraft(event));
     this.canvas.addEventListener("dblclick", () => {
@@ -1996,11 +1997,11 @@ export class RocketViewer {
     }
   }
 
-  /** The licensed model of a part, fetched the first time the painted look asks for it. Until it is in, and if it fails, this package's own paint shows. */
   private paintedPart(part: PartView): boolean {
     return (this.stage?.poses[part.craft + 1]?.look ?? this.look) === "painted";
   }
 
+  /** The licensed model of a part, fetched the first time the painted look asks for it. Until it is in, and if it fails, this package's own paint shows. */
   private useModel(part: PartView, painted: boolean): void {
     if (!part.modelFile) return;
     if (part.model) {
@@ -3908,7 +3909,8 @@ export class RocketViewer {
       for (const [craft, toss] of this.toss) {
         const pose = this.stage.poses[craft + 1];
         if (!pose || !toss.velocity.lengthSq()) continue;
-        pose.at.splice(0, 3, ...asVec(toss.offset));
+        movePose(pose, asVec(toss.offset));
+        toss.offset.set(...pose.at);
         this.stage.coast?.(craft + 1);
       }
       this.positionCraft();

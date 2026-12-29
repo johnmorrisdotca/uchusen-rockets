@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { build, lineupSvg } from "../src/build/index.ts";
-import { orthographic } from "../src/draw/svg.ts";
-import { advanceSpin, arrangements, initialPose, litPieces, placedCamera, readPose, screenMove, type Stage, writePoses } from "../src/element/placement.ts";
+import { orthographic, perspective } from "../src/draw/svg.ts";
+import { advanceSpin, arrangements, initialPose, litPieces, movePose, placedCamera, POSE_LIMIT, readPose, screenMove, type Stage, writePoses } from "../src/element/placement.ts";
 import { VIEWS } from "../src/framing.ts";
 import { dockMenu } from "../src/model/fleet/docked.ts";
 import type { Piece } from "../src/model/pieces.ts";
@@ -15,8 +15,9 @@ test("the running lights keep the position lights but drop the floods", () => {
   ];
   const pose = initialPose();
   assert.equal(litPieces(pieces, pose), pieces);
+  assert.deepEqual(litPieces(pieces, pose, "off"), pieces.slice(0, 1));
   pose.lights = "running";
-  assert.deepEqual(litPieces(pieces, pose), pieces.slice(0, 2));
+  assert.deepEqual(litPieces(pieces, pose, "off"), pieces.slice(0, 2));
   pose.lights = "off";
   assert.deepEqual(litPieces(pieces, pose), pieces.slice(0, 1));
 });
@@ -80,6 +81,37 @@ test("a screen move follows the camera even when the view is tipped", () => {
   const [x, y] = cam.project(move(16, -8));
   assert.ok(Math.abs(x - 16) < 0.001);
   assert.ok(Math.abs(y + 8) < 0.001);
+});
+
+test("a move at the limit keeps the rest of the pose on reload", () => {
+  const pose = initialPose();
+  pose.spin = "long";
+  pose.look = "line";
+  movePose(pose, [POSE_LIMIT + 1, -POSE_LIMIT - 1, 3]);
+  assert.deepEqual(pose.at, [POSE_LIMIT, -POSE_LIMIT, 3]);
+  assert.deepEqual(readPose(writePoses([pose]) ?? "", "starship"), pose);
+});
+
+test("a perspective drag uses the craft's new depth and stops at the camera", () => {
+  const beside: { rocket: string }[] = [];
+  const pose = initialPose();
+  const stage: Stage = { poses: [pose], project: [] };
+  arrangements.set(beside, stage);
+  const built = build({ rocket: "starship" }, { beside });
+  const frame = built.boundsOf("together");
+  const view = { az: 0, el: 0 };
+  const cam = perspective(frame, view);
+  const center = frame.min.map((n, axis) => (n + frame.max[axis]) / 2) as typeof frame.min;
+  const depth = cam.depth(center);
+  pose.at[2] = depth / 2;
+  built.svg({ frame, view });
+  const placed = placedCamera(cam, center, pose, "starship");
+  const [dx] = stage.project[0](10, 0);
+  const [x, y, z] = center;
+  assert.ok(Math.abs(placed.project([x + dx, y, z])[0] - placed.project(center)[0] - 10) < 0.001);
+  pose.at[2] = depth + 1;
+  built.svg({ frame, view });
+  assert.deepEqual(stage.project[0](10, 0), [0, 0, 0]);
 });
 
 test("only an interactive drawing marks the craft, and moving the second leaves the first alone", () => {

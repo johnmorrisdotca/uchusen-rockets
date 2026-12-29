@@ -335,9 +335,10 @@ function assembled(report: FitReport, others: readonly Built[] = [], naming?: { 
         const { min, max } = boundsOfPlaces(craft);
         const center = min.map((n, axis) => (n + max[axis]) / 2) as Vec3;
         const rocket = parts.find((one) => one.slot === craft[0].slot)?.record.rocket ?? "";
-        cameras.set(index, placedCamera(cam, center, pose, rocket));
-        const depth = cam.depth(center);
-        stage.project[index] = screenMove(angle, PICTURE_H / (2 * depth * Math.tan((FOV_DEG * Math.PI) / 360)));
+        const camera = placedCamera(cam, center, pose, rocket);
+        cameras.set(index, camera);
+        const depth = camera.depth(center);
+        stage.project[index] = depth > 0 ? screenMove(angle, PICTURE_H / (2 * depth * Math.tan((FOV_DEG * Math.PI) / 360))) : () => [0, 0, 0];
       }
       const ordered = places
         .map((place) => {
@@ -357,7 +358,7 @@ function assembled(report: FitReport, others: readonly Built[] = [], naming?: { 
       const body = ordered
         .map(({ place, part: drawn, index, camera }) => {
           const finish = stage?.poses[index]?.look ?? look;
-          const pieces = litPieces(drawnPieces(drawn, together), stage?.poses[index]);
+          const pieces = litPieces(drawnPieces(drawn, together), stage?.poses[index], stage?.lights);
           const markup = drawPart(moved(pieces, moves?.[drawn.slot] ?? {}), place.at, place.turn ? turnedCamera(camera, place.at, place.turn) : camera, finish) + plumeMarkup(flames.filter((bell) => bell.slot === place.slot), place.at, camera, finish, drawn.slot, drawn.flame);
           const slot = part ? `<g data-slot="${place.slot}" opacity="${place.slot === part ? "1" : "0.28"}">${markup}</g>` : markup;
           return stage ? `<g data-craft="${index}">${slot}</g>` : slot;
