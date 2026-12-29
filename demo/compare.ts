@@ -11,7 +11,6 @@ import { mountCamera } from "./compare-camera.ts";
 import "@johnmorrisdotca/kazoku-ui/speed-buttons/define";
 import { WORDS } from "./words.ts";
 import { chip, fillLooks, PAGE_LOOK } from "./chip.ts";
-import { mountSelection } from "./selection.ts";
 import { bindStage } from "./viewBinder.ts";
 import { craftPicture, drawingBudget, type CraftCost } from "./shipPicker.ts";
 import { mountShipPicker, type ShipChoice } from "./pickerView.ts";
@@ -479,9 +478,6 @@ function renderStage() {
   hero.setAttribute("variant", one.variant);
   hero.setAttribute("show", "together");
   hero.setAttribute("look", state.look);
-  const lights = address.get("lights");
-  if (lights) hero.setAttribute("lights", lights);
-  else hero.removeAttribute("lights");
   hero.setAttribute("beside", rest.length ? rest.map((craft) => `${craft.rocket}:${craft.variant}${craft.form === "space" ? ":space" : ""}`).join(",") : "off");
   if (one.form === "space") hero.setAttribute("form", "space");
   else hero.removeAttribute("form");
@@ -495,7 +491,7 @@ function renderStage() {
   const now = list.map((craft) => `${craft.rocket}:${craft.variant}:${craft.form}`).join(",");
   if (now !== framed) {
     framed = now;
-    if (!hero.parentElement?.dataset.selected) bar.fit();
+    bar.fit();
   }
   syncEarth();
   hero.dataset.line = list.flatMap((craft, index) => craft.line ? [index] : []).join(",");
@@ -509,7 +505,6 @@ function renderAll() {
   renderTable();
   renderStage();
   keep();
-  selection.sync();
 }
 
 // ------------------------------------------------------------- the choices
@@ -540,7 +535,6 @@ function confirmRemove() {
   const index = state.asking;
   if (index === null) return;
   additions.delete(state.craft[index]);
-  selection.remove(index);
   state.craft.splice(index, 1);
   state.editing = Math.max(0, Math.min(state.editing - Number(index < state.editing), state.craft.length - 1));
   state.glass = null;
@@ -652,23 +646,6 @@ hero.addEventListener("uchusen-draw", () => {
     renderCraft();
     shipPicker.refresh();
   }
-});
-
-const selection = mountSelection({
-  picture: hero,
-  address,
-  craft: () => state.craft,
-  visible: () => shown().length,
-  pageLook: pickLook,
-  pageLights: (lights) => {
-    address.set("lights", lights === "all" ? null : lights);
-    hero.setAttribute("lights", lights);
-  },
-  choose: (index, choice) => {
-    state.craft[index] = { ...state.craft[index], ...choice };
-    state.editing = index;
-    renderAll();
-  },
 });
 
 const refreshCamera = mountCamera({

@@ -1,5 +1,5 @@
 // The compare page camera: the choice is kept, open space is the default, wrap returns to the free camera, and follow selected waits until a craft is marked.
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { test } from "./base.ts";
 import { expectStillPicture } from "./still.ts";
 
@@ -94,19 +94,16 @@ test("the camera row keeps the choice, and open space is the start", async ({ pa
 });
 
 test("a marked craft is what Follow selected keeps, and the Moon mark is a distance chip", async ({ page }) => {
-  await page.goto(`${URL}&camera=selected&poses=20~0~0~0~0~0`);
+  await page.goto(`${URL}&camera=selected`);
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
-  await page.locator("#hero").focus();
-  await page.keyboard.press("Tab");
-  await expect(page.locator(".cw-stage .view-space")).toHaveAttribute("data-selected", "0");
-  await expect(page.locator(".cw-stage .view-space")).toHaveAttribute("data-camera-hook", "ready");
+  await page.locator("#hero").evaluate((node) => {
+    const stage = node.parentElement;
+    if (stage) stage.dataset.selected = "0";
+  });
+  await page.getByTestId("cam-selected").click();
   await expect(page.locator("#hero")).toHaveAttribute("edges", "open");
   await expect(page.getByTestId("mark-cmpMarkMoon")).toBeVisible();
   if (test.info().project.name === "chromium-desk") {
-    await expect.poll(async () => {
-      const center = await craftCenter(page);
-      return center ? Math.hypot(center.dx, center.dy) : Infinity;
-    }, { timeout: 90_000 }).toBeLessThan(12);
     await expect(page.getByTestId("cw-distance")).not.toHaveText("");
   }
 });
@@ -147,20 +144,6 @@ test("the first wheel step out of Follow changes the distance", async ({ page },
   await expect(canvas).toHaveAttribute("data-zoom", "2.00");
   expect(Number(await canvas.getAttribute("data-reach")) / before).toBeCloseTo(0.5);
 });
-
-function craftCenter(page: Page) {
-  return page.locator("#hero").evaluate((node) => {
-    const canvas = node.shadowRoot?.querySelector("canvas");
-    const raw = canvas?.dataset.craftBoxes ?? "";
-    const part = raw.split(" ").find((item) => item.startsWith("-1:"));
-    if (!canvas || !part) return null;
-    const [, rest] = part.split(":");
-    const [x, y, w, h, on] = (rest ?? "").split(",").map(Number);
-    if (on !== 1 || w < 8) return null;
-    const rect = canvas.getBoundingClientRect();
-    return { dx: x + w / 2 - rect.width / 2, dy: y + h / 2 - rect.height / 2 };
-  });
-}
 
 test("turning the camera keeps the craft near the middle and moves the Earth", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desk", "WebGL is drawn on the desk");

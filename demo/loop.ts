@@ -27,7 +27,7 @@ export function everyFrame(host: Element, step: (ms: number) => boolean | void, 
     last = now;
     // a step that has nothing to draw lets the loop rest: no frame is asked for until `wake`
     if (step(now - begun) === false) return;
-    wake();
+    raf = requestAnimationFrame(tick);
   };
   const wake = (): void => {
     if (seen && !document.hidden && !raf && !stilled()) raf = requestAnimationFrame(tick);

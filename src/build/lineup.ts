@@ -1,5 +1,4 @@
 // Rockets and what to compare them with, side by side on one baseline at one scale, as one drawing with a ruler. Orthographic, so a metre is the same on every one. Pure.
-import { arrangements, litPieces, placedCamera, screenMove } from "../element/placement.ts";
 import { BESIDE_NAME } from "../beside.ts";
 import { build, type Built, drawnPieces } from "./index.ts";
 import { check } from "../fit.ts";
@@ -179,7 +178,6 @@ function comparison(id: CompareId, x: number, base: number, unit: number, line: 
  * ```
  */
 export function lineupSvg(options: LineupOptions): { svg: string; items: LineupItem[]; real: LineupItem[]; width: number; height: number; unit: number } {
-  const stage = arrangements.get(options.items);
   const filter = options.filter ?? "all";
   const stand = options.pose === "stand";
   const keys = options.items.map((raw) => raw.trim()).filter((key) => (isFleet(key) ? filter !== "rockets" : filter !== "fleet" || false));
@@ -187,7 +185,6 @@ export function lineupSvg(options: LineupOptions): { svg: string; items: LineupI
   const rocketKeys = stand ? keys : keys.filter((key) => !isFleet(key));
   // the fleet filter shows ships only: no person, no building. Standing puts those ships upright in the row.
   const standing = filter === "fleet" && !stand ? [] : rocketKeys;
-  if (stage) arrangements.set(standing, stage);
   let unit = options.unit;
   let drawn = draw({ ...options, items: standing }, fleetKeys, unit);
   const room = options.fit;
@@ -226,7 +223,6 @@ export function lyingCamera(axis: "x" | "y", b: Bounds, x0: number, baseY: numbe
 }
 
 function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number, squeeze = 1): { svg: string; items: LineupItem[]; real: LineupItem[]; width: number; height: number } {
-  const stage = arrangements.get(options.items);
   const { items, look = DEFAULT_LOOK, view = "front", ruler = true, labels = true } = options;
   const turn = Number.isFinite(options.turn) ? (options.turn as number) : 0;
   const turned = (named: Angle): Angle => (turn === 0 ? named : { az: named.az + turn, el: named.el });
@@ -244,8 +240,7 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     if (!named) continue;
     const report = check({ rocket, variant: named.id });
     if (!report.ok) continue;
-    const docked = stage?.poses[known.length]?.docked;
-    const built = build({ rocket, variant: named.id }, docked === undefined ? {} : { docked });
+    const built = build({ rocket, variant: named.id });
     const show = options.show && built.shows.includes(options.show) ? options.show : built.shows[0];
     const b = built.boundsOf(show);
     known.push({ key, built, height: b.max[1], width: Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[2]), Math.abs(b.max[2])) * 2, label: named.name });
@@ -274,23 +269,14 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
       const show = options.show && item.built.shows.includes(options.show) ? options.show : item.built.shows[0];
       const faced = cleanView(view) === "front" ? variantOf(item.key.split(":")[0], item.key.split(":")[1])?.lineupView : undefined;
       const facing = faced ? turned(VIEWS[faced]) : angle;
-      const pose = stage?.poses[index];
-      const finish = pose?.look ?? look;
-      const camera = orthographic(facing, unit, cx, base);
-      const { min, max } = item.built.boundsOf(show);
-      const cam = pose ? placedCamera(camera, [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], pose, item.key.split(":")[0]) : camera;
-      if (stage) {
-        stage.project[index] = screenMove(facing, unit);
-        body.push(`<g data-craft="${index}">`);
-      }
+      const cam = orthographic(facing, unit, cx, base);
       const places = item.built.placesOf(show).filter((place) => place.shown);
       const { forward } = axesOf(directionOf(facing));
-      const edge = edgeOf(item.built, finish);
+      const edge = edgeOf(item.built, look);
       for (const place of places.sort((a, b) => b.at[0] * forward[0] + b.at[2] * forward[2] - a.at[0] * forward[0] - a.at[2] * forward[2])) {
         const part = item.built.parts.find((p) => p.slot === place.slot);
-        if (part) body.push(drawPart(litPieces(drawnPieces(part, show === "together"), pose, stage?.lights), place.at, cam, finish, 0.7, edge));
+        if (part) body.push(drawPart(drawnPieces(part, show === "together"), place.at, cam, look, 0.7, edge));
       }
-      if (stage) body.push("</g>");
     }
     if (labels) body.push(`<text x="${n(cx)}" y="${n(base + 16)}" text-anchor="middle" font-size="11" fill="currentColor">${lines[index].map((word, i) => `<tspan x="${n(cx)}" dy="${i ? 13 : 0}">${xmlText(word)}</tspan>`).join("")}</text>`);
     x += cell;

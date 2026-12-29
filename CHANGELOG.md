@@ -13,7 +13,6 @@
 - On the inspection page, choose a ship with the ship picker and watch 1 to 100 drones fly around it. They stay close to the hull, stop to light up a spot and move on to the next one. / 点検ページで船を選ぶと、1機から100機のドローンがその周りを飛びます。ドローンは船体の近くで止まって一か所を照らし、次の場所へ進みます。
 - Open a fleet cutaway to see the crew's rooms and the lights in their windows. The specification lists each room, its deck, its position and who uses it. Kaminari, Emiake and Romaryū now have cutaway views. / 艦隊の船の断面図を開くと、乗組員の部屋と窓の明かりが見られます。仕様欄には、各部屋の名前、デッキ、位置、利用する人を載せました。加美鳴、笑明、羅馬龍にも断面図を追加しました。
 - The open arrays on Miyamoto and Kaminari now keep turning toward the Sun even when its direction changes every frame. / 宮本と加美鳴の展開した太陽電池翼は、太陽の方向が毎コマ変わっても、太陽に向きを合わせ続けます。
-- Select a rocket or ship on the demo, compare or fleet pages. Move it, turn it or set it spinning in place. The link keeps each craft’s position, angles and spin. / デモ、比較、艦隊のページで、ロケットや宇宙船を選んで動かしたり、向きを変えたり、その場で回したりできます。リンクには、機体ごとの位置、角度、自転の設定が残ります。
 
 ## [0.52.0] - 2026-12-28
 

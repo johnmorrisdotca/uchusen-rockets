@@ -22,7 +22,7 @@ const VIEWS: readonly { name: string; page: string; view: string; controls: stri
   // The compare row stays hidden until the address names it. Line art keeps the pictures inside the four minutes. A Meta drag and a Space drag on this row stop after the first step while the rocket's stage shares the page; the wheel and the other drags still move it.
   { name: "the index line-up", page: "index.html?picker=off&look=line#compare", view: "#compare-view", controls: "#compare-bar", lacks: { ...FLAT, "ctrl-drag-pan": "a Meta drag on this row stops after the first step while the rocket's stage shares the page", "space-drag-pan": "a Space drag on this row stops after the first step while the rocket's stage shares the page" } },
   { name: "the yard", page: "yard.html?picker=off", view: "#yard-view", controls: "#view-bar", picture: "#yard-stage" },
-  { name: "the comparison's first view", page: "compare.html?picker=off", view: "#hero", controls: "#view-bar" },
+  { name: "the comparison's first view", page: "compare.html?picker=off", view: "#hero", controls: "#view-bar", lacks: { turn: "a drag that starts on a floating craft throws that craft, and the middle of this view holds one", roll: "the scale scene stays level" } },
   // The middle of this drawing is one flat colour. At the check's zoom a photograph of that middle cannot see a pan, though the controls still have to move.
   { name: "the compare line-up", page: "compare.html?layout=lineup&picker=off&turn=0", view: "#cmp-view", controls: "#cmp-bar", lacks: { ...FLAT, picture: "the middle of this drawing is one flat colour, so a photograph cannot see a pan" } },
   { name: "the journey", page: "journey.html", view: ".jr-stage", controls: "kazoku-view-controls", lacks: FLAT },
