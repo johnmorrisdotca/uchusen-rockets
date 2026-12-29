@@ -132,6 +132,7 @@ export class UchusenBuild extends HTMLBase {
   private watchOn = false;
   private repeatOn = false;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private motion: MediaQueryList | null = null;
   /** The last tick. A late tick counts at most two real seconds, so a stall does not skip the build. */
   private mark = 0;
   private said: Partial<BuildWords> = {};
@@ -199,11 +200,15 @@ export class UchusenBuild extends HTMLBase {
 
   connectedCallback(): void {
     if (!this.shadowRoot) this.build();
+    this.motion = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+    this.motion?.addEventListener("change", this.onMotion);
     this.addEventListener("kazoku-speedchange", this.onSpeed);
     this.draw();
   }
 
   disconnectedCallback(): void {
+    this.motion?.removeEventListener("change", this.onMotion);
+    this.motion = null;
     this.removeEventListener("kazoku-speedchange", this.onSpeed);
     this.stop();
   }
@@ -221,9 +226,10 @@ export class UchusenBuild extends HTMLBase {
     return this.word(key).replace(/\{(\w+)\}/g, (all, name: string) => String(values[name] ?? all));
   }
 
-  private reduced(): boolean {
-    return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
+  private onMotion = (): void => {
+    if (this.motion?.matches && this.timer !== null) this.move(this.place);
+    else this.draw();
+  };
 
   private stop(): void {
     const was = this.timer !== null;
@@ -234,7 +240,7 @@ export class UchusenBuild extends HTMLBase {
   }
 
   private start(): void {
-    if (this.reduced() || !this.order || this.timer) return;
+    if (this.motion?.matches || !this.order || this.timer) return;
     if (this.place >= 1) this.place = 0;
     this.dataset.playing = "true";
     this.mark = globalThis.performance?.now() ?? Date.now();
@@ -314,7 +320,7 @@ export class UchusenBuild extends HTMLBase {
     const parts = this.parts;
     const order = this.order;
     if (!parts || !order) return;
-    const reduced = this.reduced();
+    const reduced = this.motion?.matches ?? false;
     const frame = playFrame(order, this.place);
     const playing = this.dataset.playing === "true";
     const playWord = this.word(playing ? "pause" : "play");

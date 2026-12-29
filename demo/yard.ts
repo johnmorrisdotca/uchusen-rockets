@@ -30,7 +30,7 @@ const canvas = document.querySelector<HTMLCanvasElement>("#yard-view")!;
 const earthHolder = document.querySelector<HTMLElement>("#yard-earth")!;
 const buildRow = document.querySelector<HTMLElement>("#yard-build")!;
 const bar = document.querySelector<UchusenBuild>("#build-bar")!;
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const dragon = DRAGON_DRAWS["dragon-2"];
 const dragonNose = dragon.trunk + dragon.capsule - dragon.nest;
@@ -160,7 +160,7 @@ let looseGoal = 0;
 let looseNow = 0;
 let sky: "day" | "night" = "day";
 let building = false;
-let ship: BayId = "hall";
+let ship: BayId | undefined;
 let dirty = false;
 let wake: (() => void) | null = null;
 const forward = new Vector3();
@@ -311,9 +311,9 @@ function frame(): boolean {
   dirty = false;
   if (looseNow !== looseGoal) slide();
   let where: readonly [number, number, number] | null = null;
-  if (playing) {
+  if (playing && ship) {
     const age = performance.now() / 1000;
-    where = bays.paint(ship, along[ship] ?? 0, reduce, age);
+    where = bays.paint(ship, along[ship] ?? 0, motion.matches, age);
     bays.step(ship, age);
     if (where) stage.dataset.drone = where.map((n) => n.toFixed(2)).join(",");
     playFrames += 1;
@@ -331,7 +331,7 @@ function setPlaying(on: boolean): void {
 }
 
 function slide(): void {
-  if (reduce || Math.abs(looseNow - looseGoal) < 0.5) {
+  if (motion.matches || Math.abs(looseNow - looseGoal) < 0.5) {
     looseNow = looseGoal;
     stage.dataset.loose = looseGoal === 0 ? "home" : "out";
     return;
@@ -343,12 +343,13 @@ const bays = mountBays(root, addMesh, poke);
 const along: Partial<Record<ShotId, number>> = { hall: bays.rest("hall"), spine: bays.rest("spine"), dock: bays.rest("dock") };
 
 function showShip(): void {
-  const bay = ship;
+  const bay = ship ?? "hall";
   buildRow.hidden = !building;
   stage.dataset.build = building ? "on" : "off";
   stage.dataset.ship = bays.variant(bay);
   placeDrone(null);
   if (building) {
+    ship = bay;
     bar.lead = `${bays.name(bay)}, ${bayWord(bay)}`;
     bar.steps = bays.steps(bay);
     bar.at = along[bay] ?? bays.rest(bay);
@@ -356,23 +357,23 @@ function showShip(): void {
       along[bay] = at;
       if (playing && at < 1) return;
       placeDrone(null);
-      bays.paint(bay, at, reduce);
+      bays.paint(bay, at, motion.matches);
       poke();
     };
     bar.onPlay = setPlaying;
     bar.onRepeat = () => undefined;
   } else bar.steps = null;
-  bays.paint(building ? bay : null, along[bay] ?? 0, reduce);
+  bays.paint(building ? bay : null, along[bay] ?? 0, motion.matches);
 }
 
-function pressShot(id: ShotId): void {
+function pressShot(id: ShotId, replaced = false): void {
   shot = id;
   stage.dataset.shot = id;
   if (id === "loose") {
     looseGoal = looseGoal === 0 ? -160 : 0;
-    if (reduce) slide();
+    if (motion.matches) slide();
   }
-  if (id === "hall" || id === "spine" || id === "dock") {
+  if ((id === "hall" || id === "spine" || id === "dock") && (id !== ship || replaced)) {
     ship = id;
     if (building) showShip();
   }
@@ -424,6 +425,9 @@ canvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
 });
 canvas.addEventListener("webglcontextrestored", poke);
+motion.addEventListener("change", () => {
+  if (motion.matches && looseNow !== looseGoal) poke();
+});
 
 const watch = document.querySelector<HTMLButtonElement>("[data-testid=yard-watch]");
 watch?.addEventListener("click", () => {
@@ -443,14 +447,14 @@ new ResizeObserver(() => {
 }).observe(stage);
 
 applySky();
-mountYardChoice((id, rocket, variant) => {
+mountYardChoice(() => ship, (id, rocket, variant) => {
   if (!bays.place(id, rocket, variant)) return;
   along[id] = 0;
   building = true;
   const framed = bays.frame(id);
   if (framed) shots[id] = { at: framed.at, eye: [framed.at[0] + framed.span, framed.at[1], framed.at[2] + framed.span * 0.3], fov: 32 };
   document.querySelector("[data-testid=yard-build]")!.setAttribute("aria-pressed", "true");
-  pressShot(id);
+  pressShot(id, true);
 });
 showShip();
 size();

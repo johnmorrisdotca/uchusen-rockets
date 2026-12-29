@@ -2212,10 +2212,12 @@ test.describe("the six pages that open moving", () => {
     const stage = page.getByTestId("yard-stage");
     await expect(stage).toHaveAttribute("data-playing", "yes");
     await expect.poll(async () => Number(await stage.getAttribute("data-frames"))).toBeGreaterThan(0);
+    await forget(page, 2);
     await page.getByTestId("yard-loose").click();
     await expect(stage).toHaveAttribute("data-playing", "yes");
+    await expect(stage).toHaveAttribute("data-loose", "out", { timeout: 60_000 });
+    expect((await paceOf(page)).crowded, "frames with more than two callbacks during the slide").toBeLessThanOrEqual(3);
     await expectPaced(page, { schedulers: 2 });
-    await expect(stage).toHaveAttribute("data-loose", "out");
     await expect(stage).toHaveAttribute("data-playing", "yes");
     await pause(page);
     await turned(page);
