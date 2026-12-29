@@ -54,9 +54,9 @@
   content: "";
   position: absolute;
   inset: 100% 0 auto;
-  height: 21cqh;
-  background: linear-gradient(to bottom right, transparent 49%, white 50%, transparent 51%),
-    linear-gradient(to bottom left, transparent 49%, white 50%, transparent 51%);
+  height: 26cqh;
+  background: linear-gradient(to top right, transparent 49%, white 50%, transparent 51%) left / 50% 100% no-repeat,
+    linear-gradient(to top left, transparent 49%, white 50%, transparent 51%) right / 50% 100% no-repeat;
 }
 #rt-readings {
   position: absolute;

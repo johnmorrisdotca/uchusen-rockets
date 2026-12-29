@@ -119,7 +119,9 @@ export async function showReturn(): Promise<void> {
     write("power-text", `${say(lang, "power")} ${power.value}%`);
     write("tilt-text", entry ? `${words.shield} ${tilt.value}°` : say(lang, "tilt"));
     write("clock", clockText(body.t));
-    write("height", `${say(lang, "height")} ${pointText(Math.max(0, height(trip)), lang)}`);
+    const h = Math.max(0, height(trip));
+    // Rounded up, so that "3 km" never still means a little above the height where the parachutes may open.
+    write("height", `${say(lang, "height")} ${h >= 1_000 && h < 10_000 ? `${(Math.ceil(h / 100) / 10).toLocaleString(lang)} km` : pointText(h, lang)}`);
     write("speed", `${say(lang, "speed")} ${Math.round(groundSpeed(body))} m/s`);
     write("low", `${say(lang, "low")} ${fly.held ? "—" : pointText(low, lang)}`);
     get("low").classList.toggle("rt-good", ready);
