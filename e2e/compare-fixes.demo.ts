@@ -47,7 +47,7 @@ test("on a phone the drawing never makes the page scroll sideways, and its frame
   const now = await read();
   expect(now.page).toBeLessThanOrEqual(0);
   if (now.frame > 0) {
-    expect(await frame.evaluate((node) => getComputedStyle(node).overflowX)).toBe("auto");
+    expect(await frame.evaluate((node) => getComputedStyle(node).overflowX)).toBe("scroll");
     await frame.evaluate((node) => node.scrollTo({ left: node.scrollWidth }));
     expect(await frame.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
   }

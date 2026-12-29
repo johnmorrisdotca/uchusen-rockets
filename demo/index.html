@@ -248,15 +248,17 @@
             <kazoku-view-controls id="compare-bar" data-testid="compare-bar" for="compare-view" flat address address-keys="zoom:cz,panX:cx,panY:cy,pace:cp" theme="dark" controls="basic"></kazoku-view-controls>
           </div>
           <div class="lineup-side">
-            <input type="search" class="lineup-search" id="compare-search" data-testid="compare-search" autocomplete="off" aria-controls="compare-picks" />
+            <div class="lineup-find">
+              <input type="search" class="lineup-search" id="compare-search" data-testid="compare-search" autocomplete="off" aria-controls="compare-picks" />
+              <div class="chips" id="compare-clear"></div>
+            </div>
             <div class="chips" id="compare-filter" role="group" aria-label="Kind to show" data-say-label="compareFilter"></div>
             <div class="chips" id="compare-real" role="group" aria-label="Real craft for scale" data-say-label="compareRealLabel"></div>
-            <div class="chips lineup-chosen" id="compare-chosen" data-testid="compare-chosen" role="group" aria-label="Chosen, press to remove" data-say-label="compareChosen"></div>
             <div class="lineup-picks" id="compare-picks" data-testid="compare-picks" role="group" aria-label="Variants to compare" data-say-label="comparePicks"></div>
             <p class="lineup-none" id="compare-none" data-say="compareNoMatch" role="status" hidden>Nothing matches.</p>
           </div>
         </div>
-        <p data-say="compareIntro">Everything is at the same scale, with a ruler, a person, a ten-storey building, the Statue of Liberty, a 747-400 and the Eiffel Tower. The person and the building are round numbers. The other three use sourced heights.</p>
+        <p data-say="compareIntro">Everything is at the same scale, with a ruler, a person, a ten-storey building, the Statue of Liberty, a 747-400 and the Eiffel Tower. The person and the building are round numbers. The other three use sourced heights. More towers and buildings can be chosen from the list.</p>
         <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable table needs to receive keyboard focus. -->
         <div class="table-wrap" role="group" aria-labelledby="compare-title" tabindex="0"><table id="compare-table" data-testid="compare-table"></table></div>
       </div>

@@ -1347,7 +1347,7 @@ const loadTowers = (): Promise<void> =>
       // not installed
     }
   })());
-const FROM_TOWERS = /^(person|building|liberty|tower)$/;
+const FROM_TOWERS = /^(person|building|liberty|tower|landmark:.*)$/;
 
 const LINEUP_CSS = `
 :host { display: block; overflow-x: auto; color: inherit; }
@@ -1369,7 +1369,7 @@ svg { display: block; }
  * ```
  */
 export class UchusenLineup extends HTMLBase {
-  static readonly observedAttributes = ["items", "unit", "look", "view", "show", "ruler", "labels", "filter", "fit", "real", "pose", "turn", "wide", "contain", "lang"];
+  static readonly observedAttributes = ["items", "unit", "look", "view", "show", "ruler", "labels", "filter", "fit", "fill", "real", "pose", "turn", "wide", "contain", "lang"];
 
   private watch: IntersectionObserver | null = null;
 
@@ -1425,6 +1425,8 @@ export class UchusenLineup extends HTMLBase {
       ...(this.getAttribute("pose") === "stand" ? { pose: "stand" as const } : {}),
       ...(Number.isFinite(Number.parseFloat(this.getAttribute("turn") ?? "")) ? { turn: Number.parseFloat(this.getAttribute("turn") ?? "") } : {}),
       ...((room) => (room.length === 2 && room.every((v) => Number.isFinite(v) && v > 0) ? { fit: { width: room[0], height: room[1] } } : {}))((this.getAttribute("fit") ?? "").split(",").map(Number)),
+      // fill="width,height" or "width,height,head": the drawing is as high as that frame, with the ground near its foot
+      ...(([width = 0, height = 0, head = 0]) => (width > 0 && height > 0 && head >= 0 ? { fill: { width, height, head } } : {}))((this.getAttribute("fill") ?? "").split(",").map(Number)),
     });
     this.dataset.unit = String(Math.round(drawnUnit * 100) / 100);
     const template = document.createElement("template");

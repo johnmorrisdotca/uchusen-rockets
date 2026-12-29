@@ -17,7 +17,7 @@ test("the chart and the search are on the first screen, and the names scroll ins
   expect(block.page).toBeLessThanOrEqual(1);
 });
 
-test("a search narrows the list, a name is added and pressed away again, and Starbase is a group", async ({ page }) => {
+test("a search narrows the list, a tap adds or takes away, chosen names come first, and Starbase is a group", async ({ page }) => {
   await page.goto(`${URL}?cmp=starbase#compare`);
   const shown = page.getByTestId("compare-picks").locator("button:visible");
   await expect(shown).toHaveCount(6);
@@ -25,18 +25,49 @@ test("a search narrows the list, a name is added and pressed away again, and Sta
   await page.getByTestId("compare-search").fill("hubble");
   await expect(shown).toHaveText(["Hubble Space Telescope"]);
   await shown.click();
-  const chosen = page.getByTestId("chosen-hubble:hubble");
-  await expect(chosen).toHaveAttribute("aria-label", "Remove Hubble Space Telescope");
-  await chosen.click();
-  await expect(chosen).toHaveCount(0);
+  await expect(shown).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("compare-search").fill("");
+  // the ten chosen at the start and the one added now, above the first that is not
+  const pressed = await page.getByTestId("compare-picks").locator("button").evaluateAll((all) => all.map((node) => node.getAttribute("aria-pressed") === "true"));
+  expect(pressed.indexOf(false)).toBe(11);
+  expect(pressed.lastIndexOf(true)).toBe(10);
+  await page.getByTestId("compare-hubble:hubble").click();
   await expect(page.getByTestId("compare-hubble:hubble")).toHaveAttribute("aria-pressed", "false");
   await page.getByTestId("compare-search").fill("no such craft");
   await expect(page.locator("#compare-none")).toBeVisible();
 });
 
-test("in Japanese the list and the chosen names are Japanese, and the search reads them", async ({ page }) => {
+test("Clear takes everything away, and every tower of the package can be chosen", async ({ page }) => {
+  await page.goto(`${URL}?cmp=towers#compare`);
+  const lineup = page.getByTestId("lineup");
+  const burj = page.getByTestId("compare-landmark:burj-khalifa");
+  await expect(burj).toHaveText("Burj Khalifa, 829.8 m");
+  await page.getByTestId("compare-clear").click();
+  await expect(page.getByTestId("compare-clear")).toBeDisabled();
+  await expect(lineup).toHaveAttribute("data-count", "0");
+  await burj.click();
+  await page.getByTestId("compare-person").click();
+  await expect(lineup).toHaveAttribute("data-count", "2");
+});
+
+test("the chart is as high as its frame and scrolls sideways in it, never the page", async ({ page }) => {
+  await page.goto(`${URL}#compare`);
+  await expect(page.getByTestId("lineup").locator('g[data-compare="tower"]')).toBeAttached();
+  const size = () => page.getByTestId("compare-view").evaluate((node) => {
+    const svg = node.querySelector("uchusen-lineup")!.shadowRoot!.querySelector("svg")!;
+    return { frame: node.clientHeight, drawing: svg.getBoundingClientRect().height, wide: node.scrollWidth - node.clientWidth, down: node.scrollHeight - node.clientHeight, page: document.documentElement.scrollWidth - innerWidth };
+  });
+  await expect.poll(async () => Math.abs((await size()).drawing - (await size()).frame)).toBeLessThanOrEqual(1);
+  const at = await size();
+  expect(at.wide).toBeGreaterThan(0);
+  expect(at.down).toBeLessThanOrEqual(1);
+  expect(at.page).toBeLessThanOrEqual(1);
+});
+
+test("in Japanese the list is Japanese, and the search reads it", async ({ page }) => {
   await page.goto(`${URL}?lang=ja#compare`);
   await page.getByTestId("compare-search").fill("ハッブル");
   await expect(page.getByTestId("compare-picks").locator("button:visible")).toHaveText(["ハッブル宇宙望遠鏡"]);
-  await expect(page.getByTestId("chosen-starship:v3")).toHaveText("スターシップ V3");
+  await page.getByTestId("compare-search").fill("ブルジュ");
+  await expect(page.getByTestId("compare-landmark:burj-khalifa")).toBeVisible();
 });

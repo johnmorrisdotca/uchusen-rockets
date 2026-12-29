@@ -110,16 +110,17 @@ async function shots() {
   await settled(page);
   await hero("ship-back-line.jpg");
   await page.locator("#tab-compare").click();
+  // the chart alone across the card, low enough that the whole row is in the frame
+  await page.addStyleTag({ content: ".lineup-top { display: block } .lineup-stage > .compare-frame { height: 440px; overflow: hidden }" });
   // the lineup's person and buildings are loaded once it is in sight
   await page.locator('[data-testid="lineup"]').scrollIntoViewIfNeeded();
   await page.locator('[data-testid="lineup"] g[data-compare="tower"]').waitFor();
   await page.waitForTimeout(300);
-  await page.locator('[data-testid="lineup"]').screenshot({ path: join(out, "compare.jpg"), type: "jpeg", quality: 84 });
+  await page.locator("#compare-view").screenshot({ path: join(out, "compare.jpg"), type: "jpeg", quality: 84 });
   // every rocket at one scale
-  await page.addStyleTag({ content: ".lineup-top { display: block }" });
   for (const key of ["starship:v1-flight1", "starship:v1", "starship:v2", "starship:v4", "falcon-9:block-5", "falcon-9:block-5-dragon-2", "falcon-heavy:falcon-heavy", "grasshopper:grasshopper", "dragon:dragon-2"]) await press(page, `compare-${key}`);
   await page.waitForTimeout(300);
-  await page.locator('[data-testid="lineup"]').screenshot({ path: join(out, "family.jpg"), type: "jpeg", quality: 84 });
+  await page.locator("#compare-view").screenshot({ path: join(out, "family.jpg"), type: "jpeg", quality: 84 });
   await page.locator("#tab-rockets").click();
   await page.locator("#main-view").scrollIntoViewIfNeeded();
   await press(page, "rocket-falcon-heavy");

@@ -17,6 +17,7 @@ import { hasLaunchStack, isSpacecraft } from "./craftKind.ts";
 import { isListed } from "./listed.ts";
 import { fleetSize, isFleetVariant, keyOf } from "./sizes.ts";
 import { englishName, japaneseName } from "../src/build/lineupNames.ts";
+import { COMPARES, type CompareId } from "../src/build/lineup.ts";
 import { catalogueMatches } from "../src/data/tagSearch.ts";
 import { descriptionOf } from "../src/attrs.ts";
 import type { Description } from "../src/fit.ts";
@@ -1095,71 +1096,92 @@ renderMain();
 // ------------------------------------------------------------- compare
 const lineup = byId<UchusenLineup>("lineup");
 const every = Object.values(ROCKETS).flatMap((rocket) => rocket.variants);
-const compared = new Set(["starship:v1-flight1", "starship:v1", "starship:v2", "starship:v3", "starship:v4"]);
+/** The people, aircraft and buildings that stand in every chart until they are taken away. */
+const SCALE: readonly CompareId[] = ["tower", "liberty", "jet", "building", "person"];
+const compared = new Set<string>(["starship:v1-flight1", "starship:v1", "starship:v2", "starship:v3", "starship:v4", ...SCALE]);
 const comparePicks = byId("compare-picks");
-const compareChosen = byId("compare-chosen");
 const compareSearch = byId<HTMLInputElement>("compare-search");
-type CompareFilter = "all" | "rockets" | "fleet" | "starbase";
-const FILTERS: readonly CompareFilter[] = ["all", "rockets", "fleet", "starbase"];
+type CompareFilter = "all" | "rockets" | "fleet" | "starbase" | "towers";
+const FILTERS: readonly CompareFilter[] = ["all", "rockets", "fleet", "starbase", "towers"];
 const askedFilter = new URLSearchParams(location.search).get("cmp") ?? "all";
 let compareFilter: CompareFilter = (FILTERS as readonly string[]).includes(askedFilter) ? (askedFilter as CompareFilter) : "all";
 // real craft for scale lie in the fleet band: on unless the address says `real=off`
 let compareReal = new URLSearchParams(location.search).get("real") !== "off";
 const compareFrame = byId("compare-view");
-// the family's controls zoom and pan the whole lineup; Fit is the lineup fitted to the frame
-bindStage(compareFrame, (detail) => placeZoom(lineup, detail));
+const compareBar = byId("compare-bar");
+// the family's controls zoom and pan the whole lineup; a finger scrolls it until it is zoomed
+bindStage(compareFrame, (detail) => placeZoom(lineup, detail), { touch: "pan-x pan-y" });
+// on a phone the bar puts More alone on a first row; lying over the chart it has to be one row
+void customElements.whenDefined("kazoku-view-controls").then(() => compareBar.shadowRoot?.querySelector<HTMLElement>(".bar")?.style.setProperty("grid-template-areas", '"zoom zoom more" "pan pan pan"'));
 const listed = every.filter((variant) => isListed(variant.rocket));
 const inFilter = (variant: Variant): boolean => {
   if (compareFilter === "all") return true;
+  if (compareFilter === "towers") return false;
   if (compareFilter === "starbase") return variant.rocket === "starbase" || variant.rocket === "launch-tower";
   return (compareFilter === "fleet") === isFleetVariant(variant);
 };
 /** The name the chart, the list and the table give a craft, in the page's language. */
 const compareName = (variant: Variant): string => (japanese() ? japaneseName(keyOf(variant), variant.name).replaceAll("\u200b", "") : englishName(keyOf(variant), variant.name));
-function renderNames() {
-  const found = new Set(
-    catalogueMatches(listed.filter(inFilter), compareSearch.value, (variant) => ({
-      words: [variant.name, englishName(keyOf(variant), variant.name), japaneseName(keyOf(variant), variant.name).replaceAll("\u200b", ""), ROCKETS[variant.rocket].name, MAKERS[ROCKETS[variant.rocket].maker]],
-      tags: ROCKETS[variant.rocket].tags ?? [],
-    })).map(keyOf),
-  );
-  for (const button of comparePicks.querySelectorAll("button")) {
-    const key = (button.dataset.testid as string).slice(8);
-    button.setAttribute("aria-pressed", String(compared.has(key)));
-    button.hidden = !found.has(key);
-    button.textContent = compareName(listed.find((variant) => keyOf(variant) === key) as Variant);
+/** A tower, a building or another thing to measure by. The tallest comes first. */
+interface Standing {
+  key: string;
+  height: number;
+  name: () => string;
+  words: string[];
+}
+let standing: Standing[] = SCALE.map((id) => ({ key: id, height: COMPARES[id].height, name: () => (japanese() ? COMPARES[id].ja.replaceAll("\u200b", "") : COMPARES[id].name), words: [COMPARES[id].name, COMPARES[id].ja.replaceAll("\u200b", "")] })).sort((a, b) => b.height - a.height);
+const pickButtons = new Map<string, HTMLButtonElement>();
+function pickButton(key: string): HTMLButtonElement {
+  let button = pickButtons.get(key);
+  if (!button) {
+    const made = chip("", `compare-${key}`, () => {
+      if (compared.has(key)) compared.delete(key);
+      else compared.add(key);
+      renderCompare();
+      // the list has moved it: it keeps the focus, and a keyboard sees where it went
+      made.focus({ preventScroll: true });
+      if (made.matches(":focus-visible")) made.scrollIntoView({ block: "nearest" });
+    });
+    pickButtons.set(key, made);
+    button = made;
   }
+  return button;
+}
+/** The chosen ones first, in the order of the chart, then the rest. */
+function renderNames() {
+  const craft = listed.filter(inFilter);
+  const things = compareFilter === "all" || compareFilter === "towers" ? standing : [];
+  const names = [...craft.map((variant) => ({ key: keyOf(variant), name: compareName(variant), words: [variant.name, englishName(keyOf(variant), variant.name), japaneseName(keyOf(variant), variant.name).replaceAll("\u200b", ""), ROCKETS[variant.rocket].name, MAKERS[ROCKETS[variant.rocket].maker]], tags: ROCKETS[variant.rocket].tags ?? [] })), ...things.map((thing) => ({ key: thing.key, name: thing.name(), words: thing.words, tags: [] }))];
+  const found = new Set(catalogueMatches(names, compareSearch.value, (one) => ({ words: one.words, tags: one.tags })).map((one) => one.key));
+  const order = [...names.filter((one) => compared.has(one.key)), ...names.filter((one) => !compared.has(one.key))];
+  const shown = new Set(order.map((one) => one.key));
+  for (const one of order) {
+    const button = pickButton(one.key);
+    button.textContent = one.name;
+    button.setAttribute("aria-pressed", String(compared.has(one.key)));
+    button.hidden = !found.has(one.key);
+  }
+  for (const [key, button] of pickButtons) if (!shown.has(key)) button.remove();
+  comparePicks.append(...order.map((one) => pickButton(one.key)));
   byId("compare-none").hidden = found.size > 0;
 }
 function renderCompare() {
   renderNames();
   compareSearch.placeholder = say("compareSearch");
   compareSearch.setAttribute("aria-label", say("compareSearch"));
-  compareChosen.replaceChildren(
-    ...every.filter((variant) => compared.has(keyOf(variant)) && inFilter(variant)).map((variant, at) => {
-      const button = chip(compareName(variant), `chosen-${keyOf(variant)}`, () => {
-        compared.delete(keyOf(variant));
-        renderCompare();
-        // the pressed button is gone: the one now in its place takes the focus
-        const rest = compareChosen.querySelectorAll("button");
-        (rest[Math.min(at, rest.length - 1)] ?? compareSearch).focus();
-      });
-      button.setAttribute("aria-label", say("compareRemove", { name: compareName(variant) }));
-      return button;
-    }),
-  );
+  (byId("compare-clear").firstElementChild as HTMLButtonElement).disabled = compared.size === 0;
   press(byId("compare-filter"), `compare-filter-${compareFilter}`);
   // they lie in the fleet band, which Rockets and Starbase do not have
   byId("compare-real").hidden = compareFilter === "rockets" || compareFilter === "starbase";
   press(byId("compare-real"), compareReal ? "compare-real" : "");
   lineup.setAttribute("real", compareReal ? "on" : "off");
   lineup.setAttribute("lang", japanese() ? "ja" : "en");
-  const chosen = every.filter((variant) => compared.has(keyOf(variant)) && inFilter(variant));
-  lineup.setAttribute("items", [...chosen.map(keyOf), ...(compareFilter === "fleet" ? [] : ["tower", "liberty", "jet", "building", "person"])].join(","));
-  lineup.setAttribute("filter", compareFilter === "starbase" ? "all" : compareFilter);
-  // rockets alone keep today's scale; with the fleet in, the scale fits whatever is shown into the frame
-  if (compareFilter === "rockets") lineup.removeAttribute("fit");
-  else lineup.setAttribute("fit", `${Math.max(200, Math.floor(compareFrame.clientWidth) - 16)},${Math.max(200, Math.floor(compareFrame.clientHeight) - 12)}`);
+  const chosen = every.filter((variant) => compared.has(keyOf(variant)) && (compareFilter === "towers" || inFilter(variant)));
+  lineup.setAttribute("items", [...chosen.map(keyOf), ...(compareFilter === "fleet" ? [] : standing.filter((thing) => compared.has(thing.key)).map((thing) => thing.key))].join(","));
+  lineup.setAttribute("filter", compareFilter === "rockets" || compareFilter === "fleet" ? compareFilter : "all");
+  // the drawing is as high as the frame; under a bar that lies over the frame, the ruler's unit and the tallest thing start below it (the drawing has room of its own above them)
+  const covered = getComputedStyle(compareBar).position === "absolute" ? Math.max(0, compareBar.offsetHeight + 8 - 16) : 0;
+  if (compareFrame.clientWidth) lineup.setAttribute("fill", `${compareFrame.clientWidth},${compareFrame.clientHeight},${covered}`);
   lineup.setAttribute("look", state.look === "painted" ? "painted" : "line");
   const table = byId("compare-table");
   const head = el("tr", {}, el("th", { textContent: "" }), ...chosen.map((variant) => el("th", { scope: "col", textContent: compareName(variant) })));
@@ -1210,18 +1232,30 @@ byId("compare-real").replaceChildren(
     renderCompare();
   }, "compareReal"),
 );
-new ResizeObserver(() => renderCompare()).observe(compareFrame);
-compareSearch.addEventListener("input", renderNames);
-comparePicks.append(
-  ...listed.map((variant) =>
-    chip(variant.name, `compare-${keyOf(variant)}`, () => {
-      if (compared.has(keyOf(variant))) compared.delete(keyOf(variant));
-      else compared.add(keyOf(variant));
-      renderCompare();
-    }),
-  ),
+byId("compare-clear").replaceChildren(
+  chip("", "compare-clear", () => {
+    compared.clear();
+    renderCompare();
+    compareSearch.focus();
+  }, "compareClear"),
 );
+new ResizeObserver(() => renderCompare()).observe(compareFrame);
+new ResizeObserver(() => renderCompare()).observe(compareBar);
+compareSearch.addEventListener("input", renderNames);
 renderCompare();
+// every other tower and building, from the package's own list, so that one added there appears here by itself
+void import("@johnmorrisdotca/tatemono-towers").then(({ LANDMARKS }) => {
+  const own: Readonly<Record<string, string>> = { "eiffel-tower": "tower", "statue-of-liberty": "liberty", "ten-storey-building": "building" };
+  const added: Standing[] = [];
+  for (const one of LANDMARKS) {
+    const words = [one.name.en, one.name.ja, one.place.en, one.place.ja, ...one.tags];
+    const there = standing.find((thing) => thing.key === own[one.id]);
+    if (there) there.words.push(...words);
+    else added.push({ key: `landmark:${one.id}`, height: one.height, name: () => `${japanese() ? one.name.ja : one.name.en}${japanese() ? "、" : ", "}${one.height.toLocaleString("en-US")} m`, words });
+  }
+  standing = [...standing, ...added].sort((a, b) => b.height - a.height);
+  renderCompare();
+}, () => undefined);
 
 // ------------------------------------------------------------- builder
 const builderRocket = byId<UchusenRocket>("builder-rocket");

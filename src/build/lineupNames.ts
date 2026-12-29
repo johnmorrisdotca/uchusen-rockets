@@ -202,3 +202,33 @@ export function englishName(key: string, name: string): string {
   const rocket = key.slice(0, key.indexOf(":"));
   return Object.hasOwn(KINDS_EN, rocket) ? `${KINDS_EN[rocket]} ${name}` : name;
 }
+
+/** Short names for under the chart, where the list has the whole one: what the craft is, then what sets this one apart. */
+const SHORT_EN: Readonly<Record<string, string>> = {
+  "starship:v1-flight1": "Starship Block 1\nfirst flight",
+  "starship:v1": "Starship Block 1\nvented ring",
+  "starship:v2": "Starship Block 2",
+  "starship:v3": "Starship Block 3",
+  "starship:v4": "Starship Block 4\nannounced",
+  "starship:2019": "Starship 2019\ndesign model",
+  "falcon-heavy:test-flight": "Falcon Heavy\ntest flight",
+  "falcon-heavy:test-flight-second-generation": "Falcon Heavy\ntest, Roadster 2",
+  "falcon-heavy:test-flight-second-generation-2": "Falcon Heavy\ntest, Roadster 2b",
+  "space-shuttle:discovery": "Space Shuttle\nDiscovery",
+  "roadster:first-generation": "Roadster\nfirst generation",
+  "roadster:second-generation": "Roadster 2\nnot flown",
+  "roadster:second-generation-2": "Roadster 2\nanother model",
+  "launch-tower:tower": "Launch tower",
+  "launch-tower:stack": "Launch tower\nBlock 3 stacked",
+  "launch-tower:catch": "Launch tower\ncatching",
+};
+
+/** A craft's whole label as two parts with a line break between them: its name, and what sets this one apart. */
+export function shortName(key: string, label: string, ja: boolean): string {
+  // what a Japanese label says in brackets goes under the name, and so does a ship's own name after its kind
+  if (ja) return label.replace(/^(?!ISV )(.*?)\u200b（(.*)）$/, "$1\n$2").replace(/船 \u200b/, "船\n");
+  if (Object.hasOwn(SHORT_EN, key)) return SHORT_EN[key];
+  const kind = KINDS_EN[key.slice(0, key.indexOf(":"))];
+  if (kind) return label.replace(`${kind} `, `${kind}\n`);
+  return / \(.*\)$/.test(label) ? label.replace(/ \((.*)\)$/, "\n$1") : label.replace(/, | (?=with )/, "\n");
+}

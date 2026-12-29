@@ -1748,7 +1748,7 @@ test("the wheel over the element's own 3D view zooms it, and a wheel that starts
   expect(problems).toEqual([]);
 });
 
-test("the comparison with the fleet in it: ships lie lengthwise on a scale that fits, the switch picks rockets, the fleet or all, and the view controls zoom and keep it in the address", async ({ page, browserName }, info) => {
+test("the comparison with the fleet in it: ships lie lengthwise on a scale as high as the frame, the switch picks rockets, the fleet or all, and the view controls zoom and keep it in the address", async ({ page, browserName }, info) => {
   test.skip(!is3d(browserName) || info.project.name !== "chromium-desk", "Once");
   await page.goto(URL);
   await foldPicker(page);
@@ -1758,7 +1758,6 @@ test("the comparison with the fleet in it: ships lie lengthwise on a scale that 
   const frame = page.locator('[data-testid="compare-view"]');
   const fits = async () => {
     const [box, svg] = await Promise.all([frame.boundingBox(), lineup.locator("svg").evaluate((node) => node.getBoundingClientRect().toJSON())]);
-    expect(svg.width).toBeLessThanOrEqual(box!.width + 1);
     expect(svg.height).toBeLessThanOrEqual(box!.height + 1);
   };
   await fits();
@@ -1768,7 +1767,7 @@ test("the comparison with the fleet in it: ships lie lengthwise on a scale that 
   await expect(page.locator('[data-testid="compare-table"]')).toContainText("Height (stowed)");
   await press(page, "compare-filter-rockets");
   await expect(lineup).toHaveAttribute("filter", "rockets");
-  await expect(lineup).toHaveAttribute("data-unit", "3.4");
+  await fits();
   await expect(page).toHaveURL(/cmp=rockets/);
   await press(page, "compare-filter-fleet");
   await expect(lineup).toHaveAttribute("filter", "fleet");

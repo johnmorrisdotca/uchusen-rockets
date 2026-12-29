@@ -9,7 +9,7 @@ import { MATERIALS } from "../model/materials.ts";
 import type { Bounds } from "../model/pieces.ts";
 import { variantOf } from "../rockets.ts";
 import { jetDrawing } from "./jet.ts";
-import { englishName, japaneseName, REAL_JA } from "./lineupNames.ts";
+import { englishName, japaneseName, REAL_JA, shortName } from "./lineupNames.ts";
 
 /**
  * Comparison shapes for scale. The person and building use round sizes. The three landmarks use published heights. The 747 is this package's own drawing; the others are drawn by the optional peer `@johnmorrisdotca/tatemono-towers` (see `LandmarkDrawings`).
@@ -110,6 +110,8 @@ const rimOf = (drawn: string, look: LookName): string => {
  */
 export interface LandmarkDrawings {
   svgGroupOf(id: string, options: { x: number; y: number; unit: number; detail: "light" }): { svg: string; left: number; right: number };
+  /** Its own list of what it draws. An item `landmark:<id>` is named and sized from it. */
+  LANDMARKS?: readonly { id: string; name: { en: string; ja: string }; height: number }[];
 }
 
 /**
@@ -139,6 +141,8 @@ export interface LineupOptions {
   filter?: "all" | "rockets" | "fleet";
   /** Shrinks the scale, never grows it, until the whole drawing fits this many pixels across and down (either may be left out). Without it the scale is `unit`, as it always was. */
   fit?: { width?: number; height?: number };
+  /** The drawing is this many pixels high and at least this wide, with the ground near its foot: the tallest thing fills the height, and a row wider than the frame is for the frame to scroll. `head` keeps that many pixels clear at the top. It takes the place of `fit`. */
+  fill?: { width: number; height: number; head?: number };
   /** `stand` draws each fleet ship upright in the row, beside the others, at the same scale, and `view` turns it. Left out, a fleet ship lies in its own band, as it always has. */
   pose?: "stand";
   /** Degrees added to the view's turn about the ship's own upright axis, so a standing ship can be drawn at any angle and not only the named views. 0 (the default) is the view as named. A nonsense value is 0. */
@@ -183,20 +187,16 @@ interface Comparison {
   right: number;
 }
 let jet: Comparison | undefined;
-const fromTowers = new WeakMap<LandmarkDrawings, Map<CompareId, Comparison>>();
+const fromTowers = new WeakMap<LandmarkDrawings, Map<string, Comparison>>();
 
 /** A comparison's drawing, made once: a fitted lineup is laid out many times over, and a landmark is a large one. */
-function comparison(id: CompareId, towers: LandmarkDrawings | undefined): Comparison | undefined {
-  if (id === "jet") {
-    jet ??= { ...jetDrawing(), unit: 1 };
-    return jet;
-  }
+function comparison(id: string, towers: LandmarkDrawings | undefined): Comparison | undefined {
   if (!towers) return undefined;
-  const made = fromTowers.get(towers) ?? new Map<CompareId, Comparison>();
+  const made = fromTowers.get(towers) ?? new Map<string, Comparison>();
   fromTowers.set(towers, made);
   let one = made.get(id);
   if (!one) {
-    const { svg, left, right } = towers.svgGroupOf(TOWERS[id], { x: 0, y: 0, unit: DRAWN_AT, detail: "light" });
+    const { svg, left, right } = towers.svgGroupOf(id, { x: 0, y: 0, unit: DRAWN_AT, detail: "light" });
     one = { svg, unit: DRAWN_AT, left: left / DRAWN_AT, right: right / DRAWN_AT };
     made.set(id, one);
   }
@@ -224,6 +224,7 @@ export function lineupSvg(options: LineupOptions): { svg: string; items: LineupI
   const rocketKeys = stand ? keys : keys.filter((key) => !isFleet(key));
   // the fleet filter shows ships only: no person, no building. Standing puts those ships upright in the row.
   const standing = filter === "fleet" && !stand ? [] : rocketKeys;
+  if (options.fill) return filled({ ...options, items: standing }, fleetKeys, options.fill);
   let unit = options.unit;
   let drawn = draw({ ...options, items: standing }, fleetKeys, unit);
   const room = options.fit;
@@ -252,6 +253,25 @@ export function lineupSvg(options: LineupOptions): { svg: string; items: LineupI
   return { ...drawn, unit };
 }
 
+/** A lineup as high as its frame: the scale is whatever makes it so. */
+function filled(options: LineupOptions, fleetKeys: readonly string[], { width, height, head = 0 }: NonNullable<LineupOptions["fill"]>): ReturnType<typeof lineupSvg> {
+  const room = Math.max(120, height - head);
+  const at = (unit: number) => ({ unit, drawn: draw(options, fleetKeys, unit, 1, width) });
+  // the height grows with the scale in all but a straight line: two drawings give the line, and a few steps along it settle the labels
+  let before = at(0.5);
+  let now = at(1);
+  for (let i = 0; i < 6 && Math.abs(room - now.drawn.height) >= 2 && now.drawn.height !== before.drawn.height; i++) {
+    const unit = Math.min(100, Math.max(0.02, now.unit + ((room - now.drawn.height) * (now.unit - before.unit)) / (now.drawn.height - before.drawn.height)));
+    before = now;
+    now = at(unit);
+  }
+  while (now.drawn.height > room + 0.5 && now.unit > 0.02) now = at(now.unit * 0.97);
+  const { drawn, unit } = now;
+  const tall = Math.max(height, drawn.height);
+  const svg = drawn.svg.replace(`viewBox="0 0 ${n(drawn.width)} ${n(drawn.height)}" width="${n(drawn.width)}" height="${n(drawn.height)}"`, `viewBox="0 ${n(drawn.height - tall)} ${n(drawn.width)} ${n(tall)}" width="${n(drawn.width)}" height="${n(tall)}"`);
+  return { ...drawn, svg, height: tall, unit };
+}
+
 /** The pieces' extent, front to back and side to side and up and down, in metres, of a ship lying lengthwise (its long axis y drawn across the page, z up). */
 function lying(built: Built): { length: number; beam: number; height: number; from: number; low: number } {
   const b = built.boundsOf("together");
@@ -272,19 +292,30 @@ export function lyingCamera(axis: "x" | "y", b: Bounds, x0: number, baseY: numbe
   };
 }
 
-function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number, squeeze = 1): { svg: string; items: LineupItem[]; real: LineupItem[]; width: number; height: number } {
+function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number, squeeze = 1, least = 0): { svg: string; items: LineupItem[]; real: LineupItem[]; width: number; height: number } {
   const { items, look = DEFAULT_LOOK, view = "front", ruler = true, labels = true } = options;
   const ja = options.lang?.startsWith("ja") ?? false;
   const turn = Number.isFinite(options.turn) ? (options.turn as number) : 0;
   const turned = (named: Angle): Angle => (turn === 0 ? named : { az: named.az + turn, el: named.el });
   const angle = turned(VIEWS[cleanView(view)]);
-  const known: { key: string; built?: Built; compare?: CompareId; drawing?: Comparison; height: number; width: number; label: string }[] = [];
+  const known: { key: string; built?: Built; compare?: string; drawing?: Comparison; height: number; width: number; label: string; short: string }[] = [];
   for (const raw of items) {
     const key = raw.trim();
     if (Object.hasOwn(COMPARES, key)) {
       const c = COMPARES[key as CompareId];
-      const drawing = comparison(key as CompareId, options.landmarks);
-      known.push({ key, compare: key as CompareId, drawing, height: c.height, width: drawing ? drawing.left + drawing.right : c.width, label: ja ? c.ja : c.name });
+      if (key === "jet") jet ??= { ...jetDrawing(), unit: 1 };
+      const drawing = key === "jet" ? jet : comparison(TOWERS[key as keyof typeof TOWERS], options.landmarks);
+      const label = ja ? c.ja : c.name;
+      known.push({ key, compare: key, drawing, height: c.height, width: drawing ? drawing.left + drawing.right : c.width, label, short: label.replace(/, |、\u200b?/, "\n") });
+      continue;
+    }
+    if (key.startsWith("landmark:")) {
+      const one = options.landmarks?.LANDMARKS?.find((landmark) => `landmark:${landmark.id}` === key);
+      const drawing = one && comparison(one.id, options.landmarks);
+      if (!one || !drawing) continue;
+      const name = ja ? one.name.ja : one.name.en;
+      const metres = `${one.height.toLocaleString("en-US")} m`;
+      known.push({ key, compare: key, drawing, height: one.height, width: drawing.left + drawing.right, label: `${name}${ja ? "、\u200b" : ", "}${metres}`, short: `${name}\n${metres}` });
       continue;
     }
     const [rocket, variant] = key.split(":");
@@ -295,16 +326,19 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     const built = build({ rocket, variant: named.id });
     const show = options.show && built.shows.includes(options.show) ? options.show : built.shows[0];
     const b = built.boundsOf(show);
-    known.push({ key, built, height: b.max[1], width: Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[2]), Math.abs(b.max[2])) * 2, label: (ja ? japaneseName : englishName)(`${rocket}:${named.id}`, named.name) });
+    const label = (ja ? japaneseName : englishName)(`${rocket}:${named.id}`, named.name);
+    known.push({ key, built, height: b.max[1], width: Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[2]), Math.abs(b.max[2])) * 2, label, short: shortName(`${rocket}:${named.id}`, label, ja) });
   }
   // a narrow frame shrinks the room between the craft along with the craft
-  const gap = 28 * squeeze;
+  // a filled frame packs the row: a cell is as wide as its craft, or as the first line of a craft's name, or as the longest word of anything else
+  const tight = options.fill !== undefined && options.pose !== "stand";
+  const gap = (tight ? 12 : 28) * squeeze;
   const top = 26;
-  const minCell = (options.pose === "stand" ? 220 : 96) * squeeze;
+  const minCell = (options.pose === "stand" ? 220 : tight ? 56 : 96) * squeeze;
   // a label is wrapped to its own cell, so neighbours never run into each other. A standing ship's name is long, and 11px type is wider than the 5.5 estimate.
-  const per = options.pose === "stand" ? 8 : 5.5;
-  const cells = known.map((item) => Math.max(minCell, item.width * unit + gap));
-  const lines = known.map((item, i) => wrapWords(item.label, Math.floor((cells[i] - 12) / per)));
+  const per = options.pose === "stand" ? 8 : tight ? 6 : 5.5;
+  const cells = known.map((item) => Math.max(minCell, item.width * unit + gap, tight ? Math.min(Math.max(...(item.compare ? item.short.split(/[ \n\u200b]/) : [plain(item.short.split("\n")[0])]).map(widthOf)), 18) * per + 8 : 0));
+  const lines = known.map((item, i) => item.short.split("\n").flatMap((part) => wrapWords(part, Math.floor((cells[i] - (tight ? 8 : 12)) / per))));
   const labelRoom = labels ? Math.max(44, 18 + 13 * Math.max(...lines.map((one) => one.length))) : 0;
   const rulerRoom = ruler ? 46 : 8;
   const tallest = known.length ? Math.max(10, ...known.map((item) => item.height)) : 0;
@@ -346,10 +380,14 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     const built = build({ rocket, variant: named.id });
     ships.push({ key, label: (ja ? japaneseName : englishName)(`${rocket}:${named.id}`, named.name), built, size: lying(built) });
   }
-  let fleetY = bandHeight + (known.length && ships.length ? 12 : 0);
+  // in a filled frame the fleet stands beside the row and not under it, so that the two heights do not add up
+  const beside = options.fill !== undefined && known.length > 0 && ships.length > 0;
+  const rowEnd = width;
+  let fleetY = beside ? 0 : bandHeight + (known.length && ships.length ? 12 : 0);
   const fleetBody: string[] = [];
   let longest = 0;
   const fleetBase: number[] = [];
+  let realEnd = 0;
   for (const ship of ships) {
     const { length, height: tall, from, low } = ship.size;
     const baseY = fleetY + 8 + tall * unit;
@@ -366,13 +404,13 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     fleetBody.push(edge ? "" : rimOf(drawn, look), drawn);
     fleetBody.push(`<path d="M${n(x0)} ${n(baseY)}H${n(x0 + length * unit)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>`);
     if (labels) fleetBody.push(`<text x="${n(x0)}" y="${n(baseY + 15)}" font-size="11" fill="currentColor">${xmlText(plain(ship.label))}</text>`);
+    if (labels && options.fill) realEnd = Math.max(realEnd, x0 + widthOf(plain(ship.label)) * 6.2);
     fleetBase.push(baseY);
     longest = Math.max(longest, length);
     fleetY = baseY + (labels ? 26 : 12);
   }
   // the real craft for scale lie in the same band, one row each, at the same scale: a rocket nose right, the station along its long axis
   const real: LineupItem[] = [];
-  let realEnd = 0;
   if (ships.length && options.real)
     for (const craft of REAL_CRAFT) {
       const [rocket, variant] = craft.key.split(":");
@@ -420,15 +458,21 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
       fleetY = yy + 24;
     }
   }
-  const height = known.length || ships.length ? Math.max(bandHeight, 0) + (ships.length ? fleetY - bandHeight : 0) : 36;
+  let height = known.length || ships.length ? Math.max(bandHeight, 0) + (ships.length ? fleetY - bandHeight : 0) : 36;
+  const shift = rowEnd + 16 - rulerRoom;
+  if (beside) {
+    width = rowEnd + 16 - rulerRoom + Math.max(rulerRoom + longest * unit + (ruler ? 34 : 8), realEnd + 8);
+    height = Math.max(bandHeight, fleetY);
+  }
+  width = Math.max(width, least);
   let rule = "";
   if (ruler && known.length) {
     // a number every 24 pixels at the least, so the numbers never lie on each other
     const step = [10, 20, 50, 100, 200, 500, 1000, 2000].find((v) => v * unit >= 24) ?? 2000;
     rule += `<path d="M${rulerRoom - 8} ${n(base)}V${n(base - tallest * unit)}" stroke="currentColor" stroke-width="1" opacity=".7"/>`;
     for (let m = 0; m <= tallest + 0.001; m += step) rule += `<path d="M${rulerRoom - 8} ${n(base - m * unit)}h-5" stroke="currentColor" stroke-width="1" opacity=".7"/><text x="${rulerRoom - 16}" y="${n(base - m * unit + 3.5)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".85">${m}</text>`;
-    rule += `<text x="${rulerRoom - 16}" y="${n(base - tallest * unit - 10)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".85">m</text><path d="M${rulerRoom - 8} ${n(base)}H${n(width)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>`;
+    rule += `<text x="${rulerRoom - 16}" y="${n(base - tallest * unit - 10)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".85">m</text><path d="M${rulerRoom - 8} ${n(base)}H${n(beside ? rowEnd : width)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" role="img" aria-label="${xmlText(plain(`${ja ? "同じ縮尺で並べた図：" : "To scale: "}${[...known.map((item) => item.label), ...ships.map((ship) => ship.label)].join(ja ? "、" : ", ")}`))}">${defsOf(look)}${rule}${body.join("")}${fleetBody.join("")}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" role="img" aria-label="${xmlText(plain(`${ja ? "同じ縮尺で並べた図：" : "To scale: "}${[...known.map((item) => item.label), ...ships.map((ship) => ship.label)].join(ja ? "、" : ", ")}`))}">${defsOf(look)}${beside ? `<g transform="translate(0 ${n(height - bandHeight)})">${rule}${body.join("")}</g><g transform="translate(${n(shift)} ${n(height - fleetY)})">${fleetBody.join("")}</g>` : `${rule}${body.join("")}${fleetBody.join("")}`}</svg>`;
   return { svg, width, height, real, items: [...known.map(({ key, label, height: h }) => ({ key, label: plain(label), height: h })), ...ships.map((ship) => ({ key: ship.key, label: plain(ship.label), height: ship.size.length }))] };
 }

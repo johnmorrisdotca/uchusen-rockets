@@ -117,22 +117,31 @@ select:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-off
 /* Compare: the chart first, its choices beside it (under it where it is narrow) */
 .lineup-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .lineup-top { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 12px; margin-bottom: 1rem; }
-.lineup-stage { min-width: 0; }
-.lineup-stage > .compare-frame { height: clamp(340px, 100dvh - 25rem, 620px); justify-content: safe center; }
+.lineup-stage { min-width: 0; position: relative; }
+/* the frame is the dark chart: the drawing is as high as it is, and scrolls sideways in it */
+.lineup-stage > .compare-frame { height: clamp(340px, 100dvh - 25rem, 620px); justify-content: flex-start; align-items: flex-start; overflow: scroll hidden; overscroll-behavior-x: contain; background: #0d1729 linear-gradient(180deg, #0d1729, #070c17); border-color: var(--line); border-radius: 14px; }
+.lineup-stage > .compare-frame uchusen-lineup { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+/* a bar that stays in sight says that the row goes on */
+.lineup-stage > .compare-frame::-webkit-scrollbar { height: 10px; }
+.lineup-stage > .compare-frame::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: #6b7689 padding-box; }
 /* the choices are as tall as the chart and its controls, and no taller: the list of names scrolls */
 .lineup-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; contain: size; }
 .lineup-side > * { flex: none; }
 .lineup-search { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
 .lineup-side .chips > button { min-height: 44px; }
-.lineup-side > .lineup-chosen { flex: 0 1 auto; min-height: 44px; max-height: 8rem; overflow: auto; }
-.lineup-side > .lineup-chosen > button::after { content: " \00d7"; }
+.lineup-find { display: flex; gap: 8px; align-items: center; }
+.lineup-find > .lineup-search { flex: 1 1 0; min-width: 0; }
+.lineup-find > .chips { flex: none; margin: 0; }
 .lineup-side > .lineup-picks { flex: 1 1 0; min-height: 8rem; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 8px; }
 .lineup-picks > button { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; border-width: 0 0 1px; border-radius: 0; text-align: left; white-space: normal; }
 .lineup-picks > button[hidden] { display: none; }
+.lineup-picks > button[aria-pressed="true"]::before { content: "\2713\00a0" / ""; }
 .lineup-none { margin: 0; }
 @media (max-width: 820px) {
   .lineup-top { grid-template-columns: minmax(0, 1fr); }
-  .lineup-stage > .compare-frame { height: clamp(180px, 25dvh, 420px); }
+  .lineup-stage > .compare-frame { height: clamp(280px, 100dvh - 33rem, 340px); }
+  /* the view bar lies over the top of the chart, and the drawing keeps clear of it: so the search stays on the first screen */
+  .lineup-stage > kazoku-view-controls { position: absolute !important; top: 4px; right: 6px; left: 6px; border-radius: 10px; overflow: hidden; }
   .lineup-side { contain: none; height: 27rem; }
 }
 uchusen-lineup { background: linear-gradient(180deg, #0d1729, #070c17); border: 1px solid var(--line); border-radius: 14px; padding: 0.5rem; }

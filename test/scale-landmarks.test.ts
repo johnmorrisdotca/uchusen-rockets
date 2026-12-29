@@ -4,7 +4,7 @@ import * as landmarks from "@johnmorrisdotca/tatemono-towers";
 import { test } from "vitest";
 import { isListed } from "../demo/listed.ts";
 import { COMPARES, lineupSvg } from "../src/build/index.ts";
-import { englishName, japaneseName } from "../src/build/lineupNames.ts";
+import { englishName, japaneseName, shortName } from "../src/build/lineupNames.ts";
 import { ROCKETS } from "../src/index.ts";
 
 test("the Statue of Liberty, a 747 and the Eiffel Tower stand at sourced heights", () => {
@@ -68,6 +68,45 @@ test("in the painted look a black part has a light edge under it, and no other l
   const painted = lineupSvg({ items: ["starship:v3"], unit: 2, look: "painted" }).svg;
   assert.ok(painted.indexOf('<path data-rim=""') > 0 && painted.indexOf('<path data-rim=""') < painted.indexOf('fill="url(#tile)"'));
   assert.ok(!lineupSvg({ items: ["starship:v3"], unit: 2 }).svg.includes("data-rim"));
+});
+
+test("a filled frame is as high as asked, the tallest thing fills it, and the ground is near its foot", () => {
+  for (const [width, height, head] of [[718, 500, 0], [328, 340, 44]]) {
+    const picture = lineupSvg({ items: ["starship:v3", "tower", "person"], unit: 3.4, ruler: true, labels: true, landmarks, fill: { width, height, head } });
+    assert.equal(picture.height, height);
+    assert.ok(picture.width >= width);
+    assert.ok(picture.unit * 330 > height - head - 110, `the tower is ${picture.unit * 330} of ${height} pixels`);
+    assert.ok(picture.unit * 330 < height - head - 26);
+  }
+});
+
+test("in a filled frame the fleet stands beside the row, so the tallest thing keeps the height", () => {
+  const items = ["tower", "fleet-ship-01:hanabusa"];
+  const beside = lineupSvg({ items, unit: 3.4, ruler: true, labels: true, landmarks, real: true, fill: { width: 700, height: 500 } });
+  assert.equal(beside.height, 500);
+  // under the row the band would leave the tower under half of that
+  assert.ok(beside.unit * 330 > 300, `the tower is ${beside.unit * 330} of 500 pixels`);
+  assert.match(beside.svg, /<g transform="translate\([\d.]+ [\d.]+\)">/);
+});
+
+test("any landmark in the package's list stands in a lineup, named and sized by the package", () => {
+  for (const one of landmarks.LANDMARKS) {
+    const picture = lineupSvg({ items: [`landmark:${one.id}`], unit: 1, landmarks });
+    assert.deepEqual(picture.items, [{ key: `landmark:${one.id}`, height: one.height, label: `${one.name.en}, ${one.height.toLocaleString("en-US")} m` }]);
+  }
+  assert.deepEqual(lineupSvg({ items: ["landmark:nothing"], unit: 1, landmarks }).items, []);
+  assert.deepEqual(lineupSvg({ items: ["landmark:eiffel-tower"], unit: 1 }).items, []);
+});
+
+test("under the chart a long name is two short parts, and the item keeps the whole one", () => {
+  const under = (key: string, ja = false) => shortName(key, (ja ? japaneseName : englishName)(key, listed.find(([one]) => one === key)![1]), ja);
+  assert.equal(under("starship:v1-flight1"), "Starship Block 1\nfirst flight");
+  assert.equal(under("falcon-9:block-5-dragon-2"), "Falcon 9 Block 5\nwith Dragon 2");
+  assert.equal(under("droneship:jacklyn"), "Drone ship\nJacklyn");
+  assert.equal(under("starship:v1-flight1", true), "スター\u200bシップ V1\n初飛行");
+  const picture = lineupSvg({ items: ["starship:v1-flight1"], unit: 2, labels: true });
+  assert.ok(picture.svg.includes(">first flight</tspan>"));
+  assert.ok(!picture.svg.includes(">(Ship"));
 });
 
 const listed = Object.values(ROCKETS).filter((rocket) => isListed(rocket.id)).flatMap((rocket) => rocket.variants.map((variant) => [`${rocket.id}:${variant.id}`, variant.name] as const));
