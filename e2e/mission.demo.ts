@@ -42,6 +42,7 @@ test("the return flight waits for the reader to drop the first stage and can sta
   await page.clock.runFor(2_000);
   await button(page, "rt-go").click();
   const clock = page.locator("#rt-clock");
+  const seconds = async () => (await clock.innerText()).split(":").reduce((total, part) => 60 * total + Number(part), 0);
   const paused = await clock.innerText();
   expect(paused).not.toBe("0:00");
   await page.clock.runFor(1_000);
@@ -50,9 +51,13 @@ test("the return flight waits for the reader to drop the first stage and can sta
   await page.clock.runFor(24_000);
   await expect(button(page, "rt-act")).toHaveText("Drop stage");
   await expect(button(page, "rt-go")).toBeDisabled();
+  const droppedAt = await seconds();
   await button(page, "rt-act").click();
   await page.clock.runFor(1_000);
   await expect(button(page, "rt-act")).toBeHidden();
+  await expect(button(page, "rt-go")).toBeEnabled();
+  await expect(button(page, "rt-go")).toHaveText("Pause");
+  expect(await seconds()).toBeGreaterThan(droppedAt);
   await button(page, "rt-again").click();
   await expect(clock).toHaveText("0:00");
   await page.goto(`${URL}?flight=return&lang=ja`);

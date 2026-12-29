@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import { act, canOpen, type Hand, height, start, tick, type Trip } from "../demo/return-flight.ts";
 import { RETURN } from "../demo/return-words.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
+import { EARTH, EQUATOR_M, SPIN } from "../src/flightpath/earth.ts";
 import { craftAt } from "../src/flightpath/state.ts";
 import { groundSpeed, launchOf, orbitOf, secondsOf } from "../src/launch/fly.ts";
 import { LAUNCH_ROCKETS } from "../src/launch/rockets.ts";
@@ -62,6 +63,18 @@ describe("from the pad to the sea", () => {
     assert.deepEqual(entry.body, aim.body);
   });
 
+  test("the last bit of fuel ends the burn just like stopping by hand", () => {
+    const radius = EQUATOR_M + 200_000;
+    const speed = Math.sqrt((2 * EARTH[0]!.gm * EQUATOR_M) / (radius * (radius + EQUATOR_M)));
+    const last: Trip = { ...braking, fuel: 0.25, body: { t: 0, position: [radius, 0, 0], velocity: [0, speed, 0] } };
+    assert.ok(Math.abs(orbitOf(last.body).low) < 1);
+    const spent = tick(launch, last, hand);
+    assert.equal(spent.fuel, 0);
+    assert.equal(spent.phase, "entry");
+    assert.equal(spent.angle, 45);
+    assert.equal(tick(launch, { ...braking, fuel: 0.25 }, hand).phase, "miss");
+  });
+
   test("steer the shield, open the chutes and touch the water slowly", () => {
     const low = until(entry, canOpen);
     assert.equal(low.phase, "entry");
@@ -74,6 +87,17 @@ describe("from the pad to the sea", () => {
     assert.ok(height(down) <= 0);
     assert.equal(tick(launch, down, hand), down);
     assert.equal(press(down), down);
+  });
+
+  test("opening at 199 m/s slows the capsule without sending it back up", () => {
+    const radius = EQUATOR_M + 2_900;
+    const falling: Trip = { ...entry, body: { t: 0, position: [radius, 0, 0], velocity: [-199, SPIN * radius, 0] } };
+    assert.ok(canOpen(falling));
+    const next = tick(launch, press(falling), hand);
+    assert.equal(next.phase, "chute");
+    assert.equal(next.body.t, 0.25);
+    assert.ok(height(next) < 2_900 && height(next) > 2_900 - 199 * 0.25);
+    assert.ok(next.body.velocity[0] < 0 && groundSpeed(next.body) < 199);
   });
 
   test("the shield, the time of opening and the speed at the water each matter", () => {

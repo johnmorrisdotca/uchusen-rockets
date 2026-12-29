@@ -135,8 +135,10 @@ export async function showReturn(): Promise<void> {
     last = ms;
     while (steps >= 1 && playing) {
       steps--;
+      const wasBraking = trip.phase === "brake";
       const count = trip.phase === "launch" ? 8 : 1;
       for (let i = 0; i < count && moving(trip.phase); i++) trip = tick(launch, trip, hand());
+      if (wasBraking && trip.phase === "entry") tilt.value = String(trip.angle);
       playing = moving(trip.phase);
     }
     paint();
@@ -145,7 +147,8 @@ export async function showReturn(): Promise<void> {
 
   function run(on: boolean): void {
     playing = on;
-    steps = last = 0;
+    steps = 0;
+    last = 0;
     paint();
     if (playing) wake?.();
   }
@@ -160,10 +163,11 @@ export async function showReturn(): Promise<void> {
   action.onclick = () => {
     trip = act(launch, trip, hand());
     if (trip.phase === "brake") power.value = "100";
-    tilt.value = trip.phase === "entry" ? "45" : "0";
+    tilt.value = String(trip.angle);
     run(moving(trip.phase));
   };
-  power.oninput = tilt.oninput = paint;
+  power.oninput = paint;
+  tilt.oninput = paint;
   tilt.onchange = () => {
     if (trip.phase === "launch") tilt.value = "0";
     paint();
