@@ -121,7 +121,7 @@ export async function showReturn(): Promise<void> {
     write("clock", clockText(body.t));
     write("height", `${say(lang, "height")} ${pointText(Math.max(0, height(trip)), lang)}`);
     write("speed", `${say(lang, "speed")} ${Math.round(groundSpeed(body))} m/s`);
-    write("low", `${say(lang, "low")} ${fly.held ? "—" : Math.round(low / 1_000) + " km"}`);
+    write("low", `${say(lang, "low")} ${fly.held ? "—" : pointText(low, lang)}`);
     get("low").classList.toggle("rt-good", ready);
     write("fuel", capsule ? `${words.fuel} ${Math.round(trip.fuel)} m/s` : `${say(lang, "left")} ${kiloText(leftNow(fly), lang)}`);
     const angle = capsule ? `${words.shield} ${Math.round(trip.angle)}°` : `${say(lang, "power")} ${partText(fly.power)} · ${Math.round(fly.tilt / RAD)}°`;
