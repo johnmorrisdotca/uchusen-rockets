@@ -2,7 +2,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
 import { ROCKETS } from "../src/rockets.ts";
-import { foldPicker } from "./picker.ts";
+import { foldPicker, selectMaker } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
 const SHIPS = ["fleet-ship-01", "fleet-kyotori", "fleet-ship-03", "fleet-ship-ariake", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"] as const;
@@ -12,8 +12,8 @@ const names = LISTED.map((id) => ROCKETS[id].name);
 
 const listed = (page: Page) => page.locator('#rocket-choices button:visible').allTextContents();
 
-/** The Maker row's pressed button, waited for: the row is built after the page's load event, so a read straight after `goto` or a click can come before it holds this ship. */
-const makerIsSpx = (page: Page) => expect(page.locator('#makers button[aria-pressed="true"]')).toHaveText(["SPX"], { timeout: 30_000 });
+/** The selected maker, waited for: the row is built after the page's load event, so a read straight after `goto` or a click can come before it holds this ship. */
+const makerIsSpx = (page: Page) => expect(page.locator('#makers option:checked')).toHaveText(["SPX"], { timeout: 30_000 });
 
 for (const id of SHIPS) {
   test(`the Maker row and the Made by line read SPX for ${id} opened by address`, async ({ page }) => {
@@ -27,7 +27,7 @@ for (const id of SHIPS) {
 test("the Maker row and the Made by line read SPX for every fleet ship chosen from the list", async ({ page }) => {
   await page.goto(URL);
   for (const id of SHIPS) {
-    await page.locator('[data-testid="maker-fleet"]').click();
+    await selectMaker(page, "fleet");
     await page.locator(`[data-testid="rocket-${id}"]`).click();
     await makerIsSpx(page);
     await expect(page.locator("#facts"), id).toContainText(/Made by\s*SPX/i);
@@ -38,7 +38,7 @@ test("the Maker row and the Made by line read SPX for every fleet ship chosen fr
 test("the Rocket list under SPX holds the fleet ships by their registry names, and no placeholder, on the demo and on the code builder", async ({ page }) => {
   await page.goto(URL);
   await foldPicker(page);
-  await page.locator('[data-testid="maker-fleet"]').click();
+  await selectMaker(page, "fleet");
   const got = await listed(page);
   expect(got.every((name) => !name.startsWith("Fleet "))).toBe(true);
   expect(got).toEqual(names);

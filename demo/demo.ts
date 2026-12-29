@@ -9,7 +9,6 @@ import { PICTURE_H, PICTURE_W } from "../src/framing.ts";
 import { setAssetBase, setFlagLoader, type UchusenLineup, type UchusenRocket } from "../src/element.ts";
 import { downloadBlob, svgToPng } from "@johnmorrisdotca/kazoku-ui/save-image";
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
-import "@johnmorrisdotca/kazoku-ui/wide-layout/define";
 import "@johnmorrisdotca/kazoku-ui/speed-buttons/define";
 import { bindStage, placeZoom } from "./viewBinder.ts";
 import "@johnmorrisdotca/kazoku-ui/embed-panel/define";
@@ -27,6 +26,7 @@ import { aimOrbit, applyTurn, companionsFor, frameSky, orbitCatalogue, paceFromS
 import { EARTH_ORBIT, groupKm, nearestOrbit, orbitOpen, orbitQuery, parseOrbitKm, type OrbitStep } from "./orbit.ts";
 import { defineUchusenBuild, type UchusenBuild } from "../src/buildbar.ts";
 import { WORDS } from "./words.ts";
+import { byId, rocketPanels, tabs } from "./rocket-panels.ts";
 import { chip, fillEngines, fillLooks, fillParts, fillViews, PAGE_LOOK, partLabel } from "./chip.ts";
 import { mountShipPicker, type ShipPickerElement } from "./pickerView.ts";
 import { hasThrusters } from "../src/thrusters.ts";
@@ -41,11 +41,6 @@ defineUchusenBuild();
 setAssetBase(new URL("assets/", document.baseURI).href);
 setFlagLoader(() => import("./flags.ts"));
 
-const byId = <T extends HTMLElement>(id: string): T => {
-  const node = document.getElementById(id);
-  if (!node) throw new Error(`no #${id}`);
-  return node as T;
-};
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] => {
   const node = document.createElement(tag);
   Object.assign(node, props);
@@ -138,50 +133,7 @@ function setScale(on: boolean): void {
 }
 scaleButton.addEventListener("click", () => setScale(hero.getAttribute("scale") !== "true"));
 setScale(address.get("scale") === "true");
-const PANELS = ["look", "background", "motion", "aboard", "build", "lights", "thrusters", "docked"] as const;
-type PanelName = (typeof PANELS)[number];
-
-/** A tab is offered when its group has something for this craft. Lights stays hidden until a choice is put in `#lights-field`. Thrusters share that panel when Lights is already there, so the tab row does not grow a line. */
-function panelOffered(name: PanelName): boolean {
-  if (name === "motion" || name === "aboard") return !byId(`${name}-field`).hidden;
-  if (name === "build") return !byId("build-field").hidden;
-  if (name === "lights" || name === "docked" || name === "thrusters") {
-    const field = byId(name === "lights" ? "lights-field" : name === "thrusters" ? "thrusters-field" : "docked-field");
-    const shown = !field.hidden && [...field.children].some((node) => !node.hasAttribute("hidden"));
-    if (name === "thrusters" && shown && !byId("lights-field").hidden) return false;
-    return shown;
-  }
-  return true;
-}
-
-/** One group at a time. The choice is `panel` in the address, and Look is left off it. Thrusters live in the lights group. */
-function showPanels(): void {
-  const asked = address.get("panel") ?? "look";
-  const current: PanelName = (PANELS as readonly string[]).includes(asked) && panelOffered(asked as PanelName) ? (asked as PanelName) : "look";
-  for (const name of PANELS) {
-    const tab = document.querySelector(`[data-testid="panel-${name}"]`);
-    const group = document.querySelector(`[data-panel="${name}"]`);
-    const offered = panelOffered(name);
-    if (tab instanceof HTMLButtonElement) {
-      tab.hidden = !offered;
-      tab.setAttribute("aria-selected", String(name === current));
-      tab.dataset.lit = String(name === current);
-    }
-    if (group instanceof HTMLElement) group.hidden = name !== current && !(name === "lights" && current === "thrusters");
-  }
-  if (asked !== current) address.set("panel", current === "look" ? null : current);
-}
-
-for (const name of PANELS) {
-  document.querySelector(`[data-testid="panel-${name}"]`)?.addEventListener("click", () => {
-    if (!panelOffered(name)) return;
-    address.set("panel", name === "look" ? null : name);
-    showPanels();
-  });
-}
-new MutationObserver(() => showPanels()).observe(byId("lights-field"), { attributes: true, attributeFilter: ["hidden"], childList: true });
-new MutationObserver(() => showPanels()).observe(byId("thrusters-field"), { attributes: true, attributeFilter: ["hidden"], childList: true });
-new MutationObserver(() => showPanels()).observe(byId("docked-field"), { attributes: true, attributeFilter: ["hidden"], childList: true });
+const showPanels = rocketPanels(address);
 const askedRocket = address.get("rocket") ?? "starship";
 const firstRocket = Object.hasOwn(ROCKETS, askedRocket) ? askedRocket : "starship";
 const askedMaker = new URLSearchParams(location.search).get("maker") ?? "";
@@ -655,7 +607,7 @@ function renderMain() {
 
 /** The maker's row, and in the rocket's row only that maker's rockets. */
 function drawMakers() {
-  press(byId("makers"), `maker-${state.maker}`);
+  makers.value = state.maker;
   press(byId("rocket-choices"), `rocket-${state.rocket}`);
   press(byId("crafts"), `rocket-${state.rocket}`);
   // the lone spacecraft have their own row under the Rocket row, so a launcher is never mistaken for one
@@ -666,6 +618,19 @@ function drawMakers() {
     }
   }
   byId("craft-field").hidden = [...byId("crafts").querySelectorAll("button")].every((button) => button.hidden);
+  for (const id of ["rocket-choices", "crafts", "variants"]) {
+    const row = byId(id);
+    const choices = [...row.querySelectorAll<HTMLButtonElement>("button:not([hidden])")];
+    if (row.previousElementSibling instanceof HTMLInputElement) row.previousElementSibling.remove();
+    row.classList.toggle("long-list", choices.length > 8);
+    if (choices.length <= 8) continue;
+    const search = el("input", { type: "search", placeholder: say("pickerSearch"), ariaLabel: say("pickerSearch") });
+    search.addEventListener("input", () => {
+      const query = search.value.trim().toLowerCase();
+      for (const button of choices) button.hidden = !button.textContent?.toLowerCase().includes(query);
+    });
+    row.before(search);
+  }
   // the address has the rocket, and the maker only when it is not that rocket's own
   address.set("maker", state.maker === ROCKETS[state.rocket].maker ? null : state.maker);
 }
@@ -724,21 +689,29 @@ function pick(change: Partial<typeof state>) {
 
 /** A maker with one rocket has one answer, and it is chosen for the reader; otherwise the rocket on screen stays until another is pressed. */
 function pickMaker(maker: MakerId) {
+  state.maker = maker;
   const theirs = Object.values(ROCKETS).filter((rocket) => rocket.maker === maker && isListed(rocket.id));
   if (theirs.length === 1) {
     if (state.rocket !== theirs[0].id) pick({ rocket: theirs[0].id, variant: theirs[0].defaultVariant });
+    else drawMakers();
     return;
   }
-  state.maker = maker;
   drawMakers();
 }
 
 let shipPicker: ShipPickerElement | undefined;
 const stageBox = document.querySelector<HTMLElement>(".stage-box .view-space");
 if (stageBox) shipPicker = mountShipPicker(stageBox, { rocket: state.rocket, variant: state.variant }, (choice) => pick(choice));
-byId("makers").append(...(Object.keys(MAKERS) as MakerId[]).map((maker) => chip(MAKERS[maker], `maker-${maker}`, () => pickMaker(maker), `maker_${maker}`)));
+const makers = byId<HTMLSelectElement>("makers");
+for (const maker of Object.keys(MAKERS) as MakerId[]) {
+  const option = el("option", { value: maker, textContent: say(`maker_${maker}`) });
+  option.dataset.say = `maker_${maker}`;
+  makers.append(option);
+}
+makers.addEventListener("change", () => pickMaker(makers.value as MakerId));
 for (const rocket of Object.values(ROCKETS)) byId(isSpacecraft(rocket.id) ? "crafts" : "rocket-choices").append(chip(rocket.name, `rocket-${rocket.id}`, () => pick({ rocket: rocket.id, variant: rocket.defaultVariant })));
 byId("forms").append(chip(WORDS.en.cmpStack, "form-stack", () => pick({ form: "stack" }), "cmpStack"), chip(WORDS.en.cmpSpace, "form-space", () => pick({ form: "space" }), "cmpSpace"));
+for (const button of byId("forms").querySelectorAll("button")) button.classList.remove("chip", "fam-chip");
 fillLooks(byId("looks"), state.look, (look) => pick({ look: look as LookName }));
 fillViews(byId("views"), state.view, (view) => pick({ view: view as ViewName }));
 const skyButton = (id: string, testid: string, on: () => void): HTMLButtonElement => {
@@ -991,7 +964,6 @@ function showMotion() {
   press(motionBox, motionChoice === "off" ? "motion-off" : "motion-on");
   press(speedBox, motionChoice === "fast" ? "motion-fast" : "motion-real");
   address.set("motion", motionChoice === "on" ? null : motionChoice);
-  showPanels();
 }
 function chooseMotion(choice: string) {
   motionChoice = choice;
@@ -1280,31 +1252,33 @@ byId("source-list").append(...sourceItems());
 byId("credit-list").append(...(Object.keys(MODEL_CREDITS) as CreditId[]).map((id) => el("li", { textContent: creditLine(id) })));
 
 // ------------------------------------------------------------- one section at a time, chosen in a row, and kept in the address
-const MORE: readonly (readonly [string, string])[] = ["compare", "builder", "details", "planned", "sources"].map((id) => [id, WORDS.en[`more_${id}`]] as const);
+const MORE = ["compare", "builder", "details", "planned", "sources"];
 const moreTabs = byId("more-tabs");
-function showMore(chosen: string) {
-  for (const [id] of MORE) {
-    byId(id).hidden = id !== chosen;
-    const tab = moreTabs.querySelector<HTMLElement>(`[data-testid="more-${id}"]`);
-    tab?.setAttribute("aria-selected", String(id === chosen));
-    if (tab) tab.dataset.lit = String(id === chosen);
-  }
-}
-for (const [id, words] of MORE) {
-  const tab = chip(words, `more-${id}`, () => {
-    showMore(id);
-    history.replaceState(history.state, "", `${location.pathname}${location.search}#${id}`);
-  }, `more_${id}`);
+for (const id of MORE) {
+  const tab = el("button", { type: "button", className: "chip fam-chip", textContent: say(`more_${id}`) });
+  tab.dataset.say = `more_${id}`;
+  tab.dataset.testid = `more-${id}`;
   tab.setAttribute("role", "tab");
-  tab.setAttribute("aria-controls", id);
   moreTabs.append(tab);
 }
+const showMore: (id: string) => void = tabs("more-tabs", (id) => {
+  showMore(id);
+  history.replaceState(history.state, "", `${location.pathname}${location.search}#${id}`);
+});
 const askedTab = location.hash.slice(1);
-showMore(MORE.some(([id]) => id === askedTab) ? askedTab : MORE[0][0]);
+showMore(MORE.includes(askedTab) ? askedTab : MORE[0]);
+const anchor = document.getElementById(askedTab);
+const anchoredPanel = anchor?.closest<HTMLElement>("#main-view [data-panel]")?.dataset.panel;
+if (anchoredPanel) {
+  address.set("panel", anchoredPanel === "parts" ? null : anchoredPanel);
+  showPanels();
+  anchor?.scrollIntoView({ block: "nearest" });
+}
 
 // ------------------------------------------------------------- the language: the family's chooser has filled every data-say; what the page draws itself is drawn again
 const flightBar = byId<HTMLElement & { words: Record<string, string> }>("flight");
 function setWords() {
+  for (const option of makers.options) option.textContent = say(`maker_${option.value}`);
   byId("data-note").hidden = !japanese();
   flightBar.words = Object.fromEntries(["play", "pause", "again", "back", "next", "leave", "range", "none", "sourced", "reduced", "from"].map((key) => [key, say(`flight${key[0].toUpperCase()}${key.slice(1)}`)]));
   byId<UchusenBuild>("build-bar").words = {

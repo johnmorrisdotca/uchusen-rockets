@@ -9,7 +9,7 @@ import { build } from "../src/build/index.ts";
 import { MAX_PIXELS, MAX_SIDE } from "../src/pixels.ts";
 import { ROCKETS } from "../src/rockets.ts";
 import { isListed } from "../demo/listed.ts";
-import { foldPicker } from "./picker.ts";
+import { foldPicker, openControl, openPanel, selectMaker } from "./picker.ts";
 
 // these draw in software, and a page building a painted material can be busy for many seconds
 const expect = plainExpect.configure({ timeout: 30_000 });
@@ -34,7 +34,9 @@ const activate = async (page: Page, button: Locator): Promise<void> => {
 const press = async (page: Page, id: string) => {
   if (!resourceDriver.has(page)) await foldPicker(page);
   const rocket = /^rocket-(.+)$/.exec(id)?.[1];
-  if (rocket) await activate(page, page.locator(`[data-testid="maker-${ROCKETS[rocket].maker}"]`));
+  if (id.startsWith("maker-")) return selectMaker(page, id.slice(6));
+  if (rocket) await selectMaker(page, ROCKETS[rocket].maker);
+  else await openControl(page, id);
   const button = page.locator(`[data-testid="${id}"]`);
   if (rocket && !isListed(rocket)) await button.dispatchEvent("click");
   else await activate(page, button);
@@ -908,6 +910,7 @@ test.describe("a played timeline", () => {
     await page.goto(URL);
     await pause(page);
     await reach3d(page);
+    await openPanel(page, "flight");
     await flightButton(page, "flight-play").click();
     await expect.poll(async () => (await state(page)).playing).toBe(true);
     await expect.poll(async () => (await state(page)).ended, { timeout: 180_000 }).toBe(true);
@@ -921,6 +924,7 @@ test.describe("a played timeline", () => {
     await page.goto(URL);
     await pause(page);
     await reach3d(page);
+    await openPanel(page, "flight");
     await flightButton(page, "flight-play").click();
     await expect.poll(async () => (await state(page)).ended, { timeout: 180_000 }).toBe(true);
     await expectDrawLoopFailsRest(page);
@@ -932,6 +936,7 @@ test.describe("a played timeline", () => {
     await page.goto(URL);
     await pause(page);
     await reach3d(page);
+    await openPanel(page, "flight");
     await flightButton(page, "flight-play").click();
     await expect.poll(async () => (await state(page)).position, { timeout: 60_000 }).toBeGreaterThan(0.5);
     await page.evaluate(() => {
@@ -962,6 +967,7 @@ test.describe("a played timeline", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await expect.poll(async () => (await state(page)).position, { timeout: 60_000 }).toBeGreaterThan(hidden.at);
+    await openPanel(page, "flight");
     await flightButton(page, "flight-play").click();
     expect((await state(page)).playing).toBe(false);
     await expectIdle(page);

@@ -45,11 +45,11 @@ for (const name of VIEW_NAMES) console.log(name, VIEWS[name], directionOf(VIEWS[
 
 Dragging or the arrow keys turn the view from the chosen angle. Zoom with the mouse wheel over the view, a pinch, or `+` and `-`. Home or a double-click resets it. `spin` sets an automatic spin: `off`, `slow`, `medium`, `fast` or seconds per turn, and `way` is `cw` or `ccw`. With the family's view controls, they control the turning instead: their speed buttons (0.5×, 1× and 2×) set the speed, and `spin` is ignored while they drive the element.
 
-## Zoom and Wide in the demo
+## Zoom and Full screen in the demo
 
 The demo's view bar shows the zoom level between the minus and plus buttons (1×, 2.4×, 19×), in the family's format. It updates with the buttons, the wheel and pinches, and a polite live region announces it once the zoom settles. The poster's zoom slider shows the same readout.
 
-The Wide button (or the T key) widens the view to the full page, at 16:9 and at most 80% of the window height, and moves the side panel below it as a row of boxes. It is on every demo page with a side panel (the rocket, the fleet record, the yard, the journey, the code builder and the embed page). The setting is saved in the URL as `?wide=on` and on the device. Phones already use one column, so the button is hidden there.
+Every page keeps the same 1,100 pixel column. The Full screen button floats at the bottom right of each page with a picture or a game: the picture takes the height of the window, its choices scroll beside it, and the browser goes to full screen where it can. The button or Escape goes back. Phones already use one column, so the button is hidden there.
 
 ## Motion in the demo
 

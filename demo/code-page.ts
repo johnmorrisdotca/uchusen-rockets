@@ -1,6 +1,5 @@
 // The builder and the Embed page share this screen: the same rows, the same live rocket and the same embed panel.
 // Both pages keep the choice in the address. The copied code still points at the bare frame, embed.html.
-import "@johnmorrisdotca/kazoku-ui/wide-layout/define";
 import "@johnmorrisdotca/kazoku-ui/embed-panel/define";
 import type { EmbedPanelElement } from "@johnmorrisdotca/kazoku-ui/embed-panel/element";
 import { embedCode, embedNote, LOOK_NAMES, OPTION_ATTRIBUTES, ROCKETS, VIEW_NAMES, attributesFromOptions, paintedCredit, rocketFromParams, rocketToParams, showsOf, variantOf, type LookName, type RocketOptions } from "../src/index.ts";

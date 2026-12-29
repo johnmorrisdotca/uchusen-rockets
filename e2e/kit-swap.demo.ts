@@ -1,6 +1,7 @@
 // A kit ship swaps modules by collar, the choice stays in the address, and every fleet ship with an assembly names its flights. Run under CPU_THROTTLE=4 for the slow-machine check.
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
+import { openPanel } from "./picker.ts";
 
 const hauler = "/uchusen-rockets/?rocket=fleet-samples&variant=hauler&look=line";
 const box = "container-12-5";
@@ -18,6 +19,7 @@ const partIn = (page: Page, slot: string) =>
 
 test("a place on a kit ship takes only the modules whose collar mates, and the choice stays in the address", async ({ page }) => {
   await page.goto(hauler);
+  await openPanel(page, "choose");
   await expect(page.getByTestId("swap-field")).toBeVisible();
   await expect(page.getByTestId(`swap-${box}-container-12`)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId(`swap-${box}-container-12-cold`)).toBeVisible();
@@ -41,6 +43,7 @@ test("an address that names a module that does not mate is dropped", async ({ pa
 
 test("the modules are buttons in one wrapping row, with no fold", async ({ page }) => {
   await page.goto(hauler);
+  await openPanel(page, "choose");
   await expect(page.getByTestId("swap-field")).toBeVisible();
   expect(await page.getByTestId("swap-field").locator("details, summary, [aria-expanded]").count()).toBe(0);
   const row = await page.locator("#swaps").evaluate((node) => ({ display: getComputedStyle(node).display, direction: getComputedStyle(node).flexDirection, wrap: getComputedStyle(node).flexWrap }));
