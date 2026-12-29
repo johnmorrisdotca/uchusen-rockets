@@ -494,6 +494,72 @@ test("a rocket to Saturn can swing past Jupiter, and the path says it is an assi
   await expect(page.getByTestId("via-field")).toBeHidden();
 });
 
+test("plan a departure, choose a launch window and fly the route shown on the map", async ({ page }) => {
+  await open(page, `${URL}&look=line&play=0`);
+  await page.getByTestId("plan-flight").click();
+  await expect(page.getByTestId("stage")).toHaveAttribute("data-view", "map");
+  await page.getByTestId("departure").fill("2030-01-01");
+  await page.getByTestId("when-1").click();
+  await expect(page.getByTestId("trip-time")).toContainText("est.");
+  await expect(page.getByTestId("trip-fuel")).toContainText("Departure fuel unknown");
+  await expect(page.getByTestId("plan-preview")).toContainText("Trip time");
+  const leaves = await page.getByTestId("trip-leaves").innerText();
+  expect(page.url()).toContain("date=2030-01-01");
+  await open(page, page.url());
+  await expect(page.getByTestId("when-1")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("trip-leaves")).toHaveText(leaves);
+  await page.getByTestId("play").click();
+  await expect(page.getByTestId("play")).toHaveAttribute("data-lit", "true");
+});
+
+test("closing the planner keeps a newly chosen date in the link", async ({ page }) => {
+  await open(page, "/uchusen-rockets/journey.html?plan=1&look=line");
+  await page.getByTestId("departure").fill("2030-01-01");
+  await page.getByTestId("plan-flight").click();
+  expect(page.url()).not.toContain("plan=1");
+  expect(page.url()).toContain("date=2030-01-01");
+  await open(page, page.url());
+  await page.getByTestId("plan-flight").click();
+  await expect(page.getByTestId("departure")).toHaveValue("2030-01-01");
+});
+
+test("the planner keeps flybys in order and direct clears them", async ({ page }) => {
+  await open(page, "/uchusen-rockets/journey.html?date=2109-10-01&look=line&plan=1&to=uranus");
+  await page.getByTestId("via-saturn").click();
+  await page.getByTestId("via-jupiter").click();
+  expect(page.url()).toContain("via=jupiter%2Csaturn");
+  await expect(page.getByTestId("via-saturn")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("when-0")).toContainText("27 Oct 2109");
+  await expect(page.getByTestId("play")).toBeEnabled();
+  const markers = page.getByTestId("map").locator("[data-assist]");
+  await expect(markers).toHaveCount(2);
+  await expect(markers.nth(0)).toHaveAttribute("data-assist", "jupiter");
+  await expect(markers.nth(1)).toHaveAttribute("data-assist", "saturn");
+  await page.getByTestId("via-direct").click();
+  expect(page.url()).not.toContain("via=");
+  await expect(page.getByTestId("play")).toBeEnabled();
+  await expect(markers).toHaveCount(0);
+});
+
+test("the demo lines up the other planets and keeps the flight and the choice in the address", async ({ page }) => {
+  await open(page, `${URL}&look=line&view=map&play=0`);
+  await expect(page.getByTestId("planets-real")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("scrub").fill("520");
+  const date = await page.getByTestId("now-date").innerText();
+  await page.getByTestId("planets-demo").click();
+  await expect(page.getByTestId("now-date")).toHaveText(date);
+  await expect(page.getByTestId("demo-note")).toContainText("made up");
+  await expect(page.getByTestId("map").locator("[data-demo-planet]")).toHaveCount(6);
+  await expect(page.getByTestId("passes")).toBeVisible();
+  expect(page.url()).toContain("planets=demo");
+  await open(page, page.url());
+  await expect(page.getByTestId("planets-demo")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("planets-real").click();
+  await expect(page.getByTestId("demo-note")).toBeHidden();
+  await expect(page.getByTestId("map").locator("[data-demo-planet]")).toHaveCount(0);
+  expect(page.url()).toContain("planets=real");
+});
+
 test("perceived size is the default and the destination grows through the trip; true size is a choice", async ({ page }) => {
   await open(page, URL);
   await expect(page.getByTestId("size-perceived")).toHaveAttribute("aria-pressed", "true");

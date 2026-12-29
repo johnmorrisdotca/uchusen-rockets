@@ -71,6 +71,9 @@
             </div>
           </div>
           <div id="painted-bar" class="jr-painted-bar" data-testid="painted-bar" hidden></div>
+          <p class="jr-note" id="plan-preview" data-testid="plan-preview" hidden></p>
+          <p class="jr-note" id="demo-note" data-testid="demo-note" data-say="jDemoNote" hidden>Demo · The planets are lined up for viewing. Their places and distances are made up.</p>
+          <div id="passes" class="jr-passes" data-testid="passes" hidden></div>
           <svg class="jr-route" id="route" data-testid="route" viewBox="0 0 1000 138" role="img" aria-label="The route from start to destination" data-say-label="jRouteLabel" preserveAspectRatio="xMidYMid meet"></svg>
           <div class="jr-controls" id="controls">
             <button type="button" class="chip fam-chip jr-play" id="play" data-testid="play"><svg class="jr-ico" viewBox="0 0 16 16" aria-hidden="true"><path id="play-icon" d="M4 2.2 13 8 4 13.8z" /></svg><span id="play-label" data-say="jPlay">Play</span></button>
@@ -86,6 +89,17 @@
           <p class="jr-note" id="painted-note" data-testid="painted-note" hidden></p>
         </div>
         <div class="jr-side">
+          <div class="field">
+            <h2 id="planet-title" data-say="jPlanets">Passing planets</h2>
+            <div class="chips" id="planet-modes" role="group" aria-labelledby="planet-title"></div>
+          </div>
+          <div class="field">
+            <div class="chips" id="planner"></div>
+            <label id="departure-field" hidden>
+              <span data-say="jFromDate">From this date (UTC)</span>
+              <input type="date" id="departure" data-testid="departure" min="1800-01-01" max="2199-12-31" required />
+            </label>
+          </div>
           <div class="field">
             <h2 id="from-title" data-say="jFrom">View</h2>
             <div class="chips" id="from" role="group" aria-labelledby="from-title"></div>
@@ -106,10 +120,12 @@
           <div class="field" id="via-field" data-testid="via-field" hidden>
             <h2 id="via-title" data-say="jVia">Route</h2>
             <div class="chips" id="vias" role="group" aria-labelledby="via-title"></div>
+            <p class="jr-note" id="via-note" data-say="jViaNote" hidden>Choose one or more planets in order from Earth. Each pass uses gravity alone.</p>
           </div>
           <div class="field">
             <h2 id="when-title" data-say="jWhen">Departure date</h2>
             <div class="chips" id="when" role="group" aria-labelledby="when-title"></div>
+            <p class="jr-note" id="no-route" data-say="jNoRoute" hidden>No route found in the next 18 windows. Try another date or change the flybys.</p>
           </div>
           <div class="jr-verdict" id="verdict" data-testid="verdict" data-level="rated">
             <span class="jr-level" id="verdict-level"></span>
