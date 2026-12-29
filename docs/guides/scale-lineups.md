@@ -24,7 +24,13 @@ description: Draw rockets on one baseline at one scale beside a ruler, a person 
 | `lang` | `ja` puts the labels in Japanese, for the comparisons and each craft the package has a Japanese name for. Left out, the page's own `lang` is used. |
 | `real` | `on` adds Starship with Super Heavy, Saturn V, SLS and the ISS, lying sideways in the fleet band at the same scale as the ships, each labelled with its name and length. Without it, or with `off`, they are not drawn. They appear only when the lineup includes a fleet ship. |
 
+Each label says what the craft is: where a variant's own name does not, the craft's name goes with it, as in "Starship Block 2 (V2)".
+
 It shows the front unless `view` says otherwise. The stacked Space Shuttle is turned to show its orbiter, and in the painted look black parts get a thin light edge so that they stay visible on a dark background.
+
+## On the demo page
+
+The demo's [Compare tab](https://johnmorrisdotca.github.io/uchusen-rockets/#compare) has the chart first. Beside it, or under it on a phone, are a search field, the groups (All, Rockets, SPX fleet, Starbase), the chosen craft and the list of every name. Press a name in the list to add or remove it. Press a chosen name to remove it. A table of figures is below, and Full screen on a desk gives the chart and its choices the whole window.
 
 ## As SVG text
 

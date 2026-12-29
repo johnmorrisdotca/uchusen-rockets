@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import * as landmarks from "@johnmorrisdotca/tatemono-towers";
 import { test } from "vitest";
+import { isListed } from "../demo/listed.ts";
 import { COMPARES, lineupSvg } from "../src/build/index.ts";
+import { englishName, japaneseName } from "../src/build/lineupNames.ts";
+import { ROCKETS } from "../src/index.ts";
 
 test("the Statue of Liberty, a 747 and the Eiffel Tower stand at sourced heights", () => {
   assert.equal(COMPARES.liberty.height, 93);
@@ -65,4 +68,27 @@ test("in the painted look a black part has a light edge under it, and no other l
   const painted = lineupSvg({ items: ["starship:v3"], unit: 2, look: "painted" }).svg;
   assert.ok(painted.indexOf('<path data-rim=""') > 0 && painted.indexOf('<path data-rim=""') < painted.indexOf('fill="url(#tile)"'));
   assert.ok(!lineupSvg({ items: ["starship:v3"], unit: 2 }).svg.includes("data-rim"));
+});
+
+const listed = Object.values(ROCKETS).filter((rocket) => isListed(rocket.id)).flatMap((rocket) => rocket.variants.map((variant) => [`${rocket.id}:${variant.id}`, variant.name] as const));
+
+test("a label says what the craft is where the variant's own name does not", () => {
+  const picture = lineupSvg({ items: ["starship:v1-flight1", "droneship:jacklyn", "roadster:first-generation"], unit: 1, labels: true });
+  assert.deepEqual(picture.items.map((item) => item.label), ["Starship Block 1, first flight (Ship 24, Booster 7)", "Drone ship Jacklyn", "Roadster, first generation, the one in space"]);
+  for (const [key, name] of listed) if (key.startsWith("starship:")) assert.match(englishName(key, name), /^Starship /);
+});
+
+test("every SPX ship's form and every spacecraft has Japanese", () => {
+  // what is left in Latin letters is a ship's own name, a maker's designation or an abbreviation
+  const left = listed.filter(([key]) => key.startsWith("fleet-")).map(([key, name]) => japaneseName(key, name).replace(/Kyotori|ISV|SPX|ATC/g, "")).filter((label) => /[a-z]{2}/i.test(label));
+  assert.deepEqual(left, []);
+  for (const key of ["hubble:hubble", "voyager:voyager", "jwst:jwst", "soyuz-ms:soyuz-ms", "lunar-module:lunar-module", "sputnik-1:sputnik-1"]) {
+    const name = listed.find(([one]) => one === key)![1];
+    assert.notEqual(japaneseName(key, name), name, key);
+  }
+});
+
+test("the only listed names that stay the same in Japanese are designations", () => {
+  const same = listed.filter(([key, name]) => !key.startsWith("fleet-") && japaneseName(key, name) === name).map(([, name]) => name);
+  assert.deepEqual(same, ["H3-22S", "H3-24L", "N1", "H-IIA 202", "H-IIB", "LVM3", "PSLV-XL", "LAGEOS-1"]);
 });

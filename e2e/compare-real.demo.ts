@@ -6,7 +6,7 @@ const URL = "/uchusen-rockets/";
 
 test("real craft lie in the fleet band, the switch is in the address, and the band fits the frame", async ({ page }) => {
   await page.goto(URL);
-  await page.locator('[data-testid="more-compare"]').click();
+  await page.locator("#tab-compare").click();
   const lineup = page.locator('[data-testid="lineup"]');
   const frame = page.locator('[data-testid="compare-view"]');
   await lineup.scrollIntoViewIfNeeded();

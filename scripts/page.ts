@@ -144,7 +144,7 @@ export function renderIndex(file: keyof typeof TITLES = "index.html"): string {
   if (file !== "index.html") return page;
   return withFamilyTabs(page.replace("<!--explore-->", explore), {
     id,
-    own: [{ id: "rockets", en: said.en.pageRockets!, ja: said.ja.pageRockets! }, { id: "explore", en: said.en.pageExplore!, ja: said.ja.pageExplore! }],
+    own: [{ id: "rockets", en: said.en.pageRockets!, ja: said.ja.pageRockets! }, { id: "compare", en: said.en.pageCompare!, ja: said.ja.pageCompare! }, { id: "explore", en: said.en.pageExplore!, ja: said.ja.pageExplore! }],
     cards,
   });
 }

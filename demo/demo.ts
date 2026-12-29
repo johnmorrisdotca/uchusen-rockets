@@ -16,6 +16,8 @@ import type { EmbedPanelElement } from "@johnmorrisdotca/kazoku-ui/embed-panel/e
 import { hasLaunchStack, isSpacecraft } from "./craftKind.ts";
 import { isListed } from "./listed.ts";
 import { fleetSize, isFleetVariant, keyOf } from "./sizes.ts";
+import { englishName, japaneseName } from "../src/build/lineupNames.ts";
+import { catalogueMatches } from "../src/data/tagSearch.ts";
 import { descriptionOf } from "../src/attrs.ts";
 import type { Description } from "../src/fit.ts";
 import { FLEET_KIT_ROCKETS } from "../src/data/fleet.ts";
@@ -1095,8 +1097,10 @@ const lineup = byId<UchusenLineup>("lineup");
 const every = Object.values(ROCKETS).flatMap((rocket) => rocket.variants);
 const compared = new Set(["starship:v1-flight1", "starship:v1", "starship:v2", "starship:v3", "starship:v4"]);
 const comparePicks = byId("compare-picks");
-type CompareFilter = "all" | "rockets" | "fleet";
-const FILTERS: readonly CompareFilter[] = ["all", "rockets", "fleet"];
+const compareChosen = byId("compare-chosen");
+const compareSearch = byId<HTMLInputElement>("compare-search");
+type CompareFilter = "all" | "rockets" | "fleet" | "starbase";
+const FILTERS: readonly CompareFilter[] = ["all", "rockets", "fleet", "starbase"];
 const askedFilter = new URLSearchParams(location.search).get("cmp") ?? "all";
 let compareFilter: CompareFilter = (FILTERS as readonly string[]).includes(askedFilter) ? (askedFilter as CompareFilter) : "all";
 // real craft for scale lie in the fleet band: on unless the address says `real=off`
@@ -1104,28 +1108,61 @@ let compareReal = new URLSearchParams(location.search).get("real") !== "off";
 const compareFrame = byId("compare-view");
 // the family's controls zoom and pan the whole lineup; Fit is the lineup fitted to the frame
 bindStage(compareFrame, (detail) => placeZoom(lineup, detail));
-function renderCompare() {
+const listed = every.filter((variant) => isListed(variant.rocket));
+const inFilter = (variant: Variant): boolean => {
+  if (compareFilter === "all") return true;
+  if (compareFilter === "starbase") return variant.rocket === "starbase" || variant.rocket === "launch-tower";
+  return (compareFilter === "fleet") === isFleetVariant(variant);
+};
+/** The name the chart, the list and the table give a craft, in the page's language. */
+const compareName = (variant: Variant): string => (japanese() ? japaneseName(keyOf(variant), variant.name).replaceAll("\u200b", "") : englishName(keyOf(variant), variant.name));
+function renderNames() {
+  const found = new Set(
+    catalogueMatches(listed.filter(inFilter), compareSearch.value, (variant) => ({
+      words: [variant.name, englishName(keyOf(variant), variant.name), japaneseName(keyOf(variant), variant.name).replaceAll("\u200b", ""), ROCKETS[variant.rocket].name, MAKERS[ROCKETS[variant.rocket].maker]],
+      tags: ROCKETS[variant.rocket].tags ?? [],
+    })).map(keyOf),
+  );
   for (const button of comparePicks.querySelectorAll("button")) {
     const key = (button.dataset.testid as string).slice(8);
     button.setAttribute("aria-pressed", String(compared.has(key)));
-    const fleet = key.startsWith("fleet-");
-    (button as HTMLElement).hidden = (compareFilter === "rockets" && fleet) || (compareFilter === "fleet" && !fleet);
+    button.hidden = !found.has(key);
+    button.textContent = compareName(listed.find((variant) => keyOf(variant) === key) as Variant);
   }
+  byId("compare-none").hidden = found.size > 0;
+}
+function renderCompare() {
+  renderNames();
+  compareSearch.placeholder = say("compareSearch");
+  compareSearch.setAttribute("aria-label", say("compareSearch"));
+  compareChosen.replaceChildren(
+    ...every.filter((variant) => compared.has(keyOf(variant)) && inFilter(variant)).map((variant, at) => {
+      const button = chip(compareName(variant), `chosen-${keyOf(variant)}`, () => {
+        compared.delete(keyOf(variant));
+        renderCompare();
+        // the pressed button is gone: the one now in its place takes the focus
+        const rest = compareChosen.querySelectorAll("button");
+        (rest[Math.min(at, rest.length - 1)] ?? compareSearch).focus();
+      });
+      button.setAttribute("aria-label", say("compareRemove", { name: compareName(variant) }));
+      return button;
+    }),
+  );
   press(byId("compare-filter"), `compare-filter-${compareFilter}`);
-  // they lie in the fleet band, which Rockets alone does not have
-  byId("compare-real").hidden = compareFilter === "rockets";
+  // they lie in the fleet band, which Rockets and Starbase do not have
+  byId("compare-real").hidden = compareFilter === "rockets" || compareFilter === "starbase";
   press(byId("compare-real"), compareReal ? "compare-real" : "");
   lineup.setAttribute("real", compareReal ? "on" : "off");
   lineup.setAttribute("lang", japanese() ? "ja" : "en");
-  const chosen = every.filter((variant) => compared.has(keyOf(variant)) && (compareFilter === "all" || (compareFilter === "fleet") === isFleetVariant(variant)));
+  const chosen = every.filter((variant) => compared.has(keyOf(variant)) && inFilter(variant));
   lineup.setAttribute("items", [...chosen.map(keyOf), ...(compareFilter === "fleet" ? [] : ["tower", "liberty", "jet", "building", "person"])].join(","));
-  lineup.setAttribute("filter", compareFilter);
+  lineup.setAttribute("filter", compareFilter === "starbase" ? "all" : compareFilter);
   // rockets alone keep today's scale; with the fleet in, the scale fits whatever is shown into the frame
   if (compareFilter === "rockets") lineup.removeAttribute("fit");
   else lineup.setAttribute("fit", `${Math.max(200, Math.floor(compareFrame.clientWidth) - 16)},${Math.max(200, Math.floor(compareFrame.clientHeight) - 12)}`);
   lineup.setAttribute("look", state.look === "painted" ? "painted" : "line");
   const table = byId("compare-table");
-  const head = el("tr", {}, el("th", { textContent: "" }), ...chosen.map((variant) => el("th", { scope: "col", textContent: variant.name })));
+  const head = el("tr", {}, el("th", { textContent: "" }), ...chosen.map((variant) => el("th", { scope: "col", textContent: compareName(variant) })));
   const slots = [...new Set(chosen.flatMap((variant) => variant.slots))];
   const anyFleet = chosen.some(isFleetVariant);
   const rows: [string, (variant: Variant) => Figure<number | string> | undefined][] = [
@@ -1160,7 +1197,7 @@ byId("compare-filter").replaceChildren(
       else params.set("cmp", filter);
       history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
       renderCompare();
-    }, `compare${filter === "all" ? "All" : filter === "rockets" ? "Rockets" : "Fleet"}`),
+    }, `compare${filter[0].toUpperCase()}${filter.slice(1)}`),
   ),
 );
 byId("compare-real").replaceChildren(
@@ -1174,8 +1211,9 @@ byId("compare-real").replaceChildren(
   }, "compareReal"),
 );
 new ResizeObserver(() => renderCompare()).observe(compareFrame);
+compareSearch.addEventListener("input", renderNames);
 comparePicks.append(
-  ...every.filter((variant) => isListed(variant.rocket)).map((variant) =>
+  ...listed.map((variant) =>
     chip(variant.name, `compare-${keyOf(variant)}`, () => {
       if (compared.has(keyOf(variant))) compared.delete(keyOf(variant));
       else compared.add(keyOf(variant));
@@ -1276,7 +1314,7 @@ byId("source-list").append(...sourceItems());
 byId("credit-list").append(...(Object.keys(MODEL_CREDITS) as CreditId[]).map((id) => el("li", { textContent: creditLine(id) })));
 
 // ------------------------------------------------------------- one section at a time, chosen in a row, and kept in the address
-const MORE = ["compare", "builder", "details", "planned", "sources"];
+const MORE = ["builder", "details", "planned", "sources"];
 const moreTabs = byId("more-tabs");
 for (const id of MORE) {
   const tab = el("button", { type: "button", className: "chip fam-chip", textContent: say(`more_${id}`) });

@@ -490,10 +490,11 @@ test("the page itself is in Japanese when asked, and the language picker switche
   await expect(text("show-booster")).toHaveText("Super Heavy（1 段目）");
   await expect(text("facts").locator("tr[data-row='Whole height'] th")).toHaveText("全体の高さ");
   // each section, said in Japanese
-  await press(page, "more-compare");
+  await page.locator("#tab-compare").click();
   await expect(page.locator("#compare-title")).toHaveText("大きさを比べる");
   await expect(text("compare-table").locator("th").nth(1)).not.toHaveText("");
   await expect(text("compare-table").locator("tbody th").first()).toHaveText("全体の高さ");
+  await page.locator("#tab-rockets").click();
   await press(page, "more-builder");
   await expect(page.locator("#builder-title")).toHaveText("部品から組み立てる");
   await expect(text("builder-report")).toContainText("描いた高さは");
@@ -535,7 +536,7 @@ test("the comparison draws the variants at one scale, and lets a reader choose t
   const problems = watch(page);
   await page.goto(URL);
   await foldPicker(page);
-  await press(page, "more-compare");
+  await page.locator("#tab-compare").click();
   const lineup = page.locator('[data-testid="lineup"]');
   // Five Starship variants, plus the person, the building and the three sourced landmarks.
   await expect(lineup).toHaveAttribute("data-count", "10");
@@ -613,17 +614,17 @@ test("the sections under the rocket are one at a time, in a row of tabs, and the
   await page.goto(URL);
   await foldPicker(page);
   const shown = () => page.locator("#rockets > section:not(#main-view):visible").evaluateAll((nodes) => nodes.map((node) => node.id));
-  expect(await shown()).toEqual(["compare"]);
+  expect(await shown()).toEqual(["builder"]);
   await page.locator("#tab-use").click();
   await expect(page.locator("#embed")).toBeVisible();
   expect(await shown()).toEqual([]);
   await page.locator("#tab-rockets").click();
   await expect(page.locator("#embed")).toBeHidden();
-  await press(page, "more-builder");
-  expect(await shown()).toEqual(["builder"]);
-  await expect(page.locator('[data-testid="more-builder"]')).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('[data-testid="more-compare"]')).toHaveAttribute("aria-selected", "false");
-  expect(new globalThis.URL(page.url()).hash).toBe("#builder");
+  await press(page, "more-details");
+  expect(await shown()).toEqual(["details"]);
+  await expect(page.locator('[data-testid="more-details"]')).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('[data-testid="more-builder"]')).toHaveAttribute("aria-selected", "false");
+  expect(new globalThis.URL(page.url()).hash).toBe("#details");
   await page.goto(`${URL}#sources`);
   await foldPicker(page);
   // WebKit reports a module the page was still importing as a failure when the page is reloaded under it: let the imports end first
@@ -1751,7 +1752,7 @@ test("the comparison with the fleet in it: ships lie lengthwise on a scale that 
   test.skip(!is3d(browserName) || info.project.name !== "chromium-desk", "Once");
   await page.goto(URL);
   await foldPicker(page);
-  await press(page, "more-compare");
+  await page.locator("#tab-compare").click();
   await press(page, "compare-fleet-kaminari:fleet-kaminari");
   const lineup = page.locator('[data-testid="lineup"]');
   const frame = page.locator('[data-testid="compare-view"]');

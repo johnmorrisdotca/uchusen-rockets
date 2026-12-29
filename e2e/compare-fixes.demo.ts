@@ -1,6 +1,7 @@
 // The comparison page and the picker, cleaned: the Starship versions band reads (numbers apart, labels in their own cells, the unit inside the picture), a phone's frame scrolls the drawing by itself and the page never scrolls sideways, the kit's sample modules are not offered as craft, a fleet ship's panel says Length, Beam and Height and "SPX" plainly, no part chip shows a raw id, and the viewer's panel is compact enough for a wide font.
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
+import { foldPicker, openPanel } from "./picker.ts";
 import { FLEET_KIT_ROCKETS } from "../src/data/fleet.ts";
 import { ROCKETS } from "../src/rockets.ts";
 
@@ -8,7 +9,7 @@ const URL = "/uchusen-rockets/";
 const lineup = (page: Page) => page.locator('[data-testid="lineup"]');
 const openCompare = async (page: Page) => {
   await page.goto(URL);
-  await page.locator('[data-testid="more-compare"]').click();
+  await page.locator("#tab-compare").click();
   await lineup(page).scrollIntoViewIfNeeded();
   await expect(lineup(page)).toHaveAttribute("data-count", /^[1-9]/);
 };
@@ -75,6 +76,9 @@ test("a fleet ship's panel says Length, Beam and Height, and its maker plainly a
     expect(heads.map((text) => text.trim().toLowerCase())).not.toContain("whole height");
     expect(heads.map((text) => text.trim().toLowerCase())).not.toContain("diameter");
     const made = page.locator('#facts tr[data-row="Made by"] td');
+    // the facts are under their own tab of the panel: only what is on screen reads with its line breaks
+    await foldPicker(page);
+    await openPanel(page, "facts");
     // SPX, and for Kaminari its own note; never a source's name or a date it was read
     expect((await made.innerText()).trim()).toMatch(/^SPX(\n|$)/);
     expect(await made.innerText()).not.toMatch(/read|20\d\d/);

@@ -9,7 +9,7 @@ import { MATERIALS } from "../model/materials.ts";
 import type { Bounds } from "../model/pieces.ts";
 import { variantOf } from "../rockets.ts";
 import { jetDrawing } from "./jet.ts";
-import { japaneseName, REAL_JA } from "./lineupNames.ts";
+import { englishName, japaneseName, REAL_JA } from "./lineupNames.ts";
 
 /**
  * Comparison shapes for scale. The person and building use round sizes. The three landmarks use published heights. The 747 is this package's own drawing; the others are drawn by the optional peer `@johnmorrisdotca/tatemono-towers` (see `LandmarkDrawings`).
@@ -228,7 +228,7 @@ export function lineupSvg(options: LineupOptions): { svg: string; items: LineupI
   let drawn = draw({ ...options, items: standing }, fleetKeys, unit);
   const room = options.fit;
   if (room) {
-    // A row with the comparisons, on a phone, is wider than its frame even with every cell at its narrowest, so it scrolls. Shrinking the landmarks' wide cells further would only make everything unreadable: the tallest keeps half the frame.
+    // A row with the comparisons can be wider than its frame even with every cell at its narrowest. Shrinking the landmarks' wide cells further would only make everything unreadable: the tallest keeps half the frame.
     const scrolls = !stand && !fleetKeys.length && drawn.items.some((item) => Object.hasOwn(COMPARES, item.key)) && room.width !== undefined && room.width < drawn.items.length * 96 * 0.75;
     const least = scrolls ? (room.height ?? 0) / 2 / Math.max(...drawn.items.map((item) => item.height)) : 0;
     for (let i = 0; i < 40; i++) {
@@ -240,6 +240,13 @@ export function lineupSvg(options: LineupOptions): { svg: string; items: LineupI
       if (!tooTall && next.width >= drawn.width - 0.5) break;
       unit *= 0.88;
       drawn = next;
+    }
+    // a desk's frame does not scroll by itself: a row still wider than it is drawn smaller as a whole, so that nothing is cut off
+    if (room.width !== undefined && room.width >= 600 && drawn.width > room.width && drawn.width * 0.75 <= room.width) {
+      const k = room.width / drawn.width;
+      const width = room.width;
+      const height = drawn.height * k;
+      return { ...drawn, svg: drawn.svg.replace(`width="${n(drawn.width)}" height="${n(drawn.height)}"`, `width="${n(width)}" height="${n(height)}"`), width, height, unit: unit * k };
     }
   }
   return { ...drawn, unit };
@@ -288,7 +295,7 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     const built = build({ rocket, variant: named.id });
     const show = options.show && built.shows.includes(options.show) ? options.show : built.shows[0];
     const b = built.boundsOf(show);
-    known.push({ key, built, height: b.max[1], width: Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[2]), Math.abs(b.max[2])) * 2, label: ja ? japaneseName(`${rocket}:${named.id}`, named.name) : named.name });
+    known.push({ key, built, height: b.max[1], width: Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[2]), Math.abs(b.max[2])) * 2, label: (ja ? japaneseName : englishName)(`${rocket}:${named.id}`, named.name) });
   }
   // a narrow frame shrinks the room between the craft along with the craft
   const gap = 28 * squeeze;
@@ -337,7 +344,7 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     const named = variantOf(rocket, variant);
     if (!named || !check({ rocket, variant: named.id }).ok) continue;
     const built = build({ rocket, variant: named.id });
-    ships.push({ key, label: ja ? japaneseName(`${rocket}:${named.id}`, named.name) : named.name, built, size: lying(built) });
+    ships.push({ key, label: (ja ? japaneseName : englishName)(`${rocket}:${named.id}`, named.name), built, size: lying(built) });
   }
   let fleetY = bandHeight + (known.length && ships.length ? 12 : 0);
   const fleetBody: string[] = [];
