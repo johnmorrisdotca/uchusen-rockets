@@ -153,14 +153,15 @@ export function bundle(b: Bundle, half: number, y: number, seed: number, detail 
 }
 
 /** The kit's modules stood end to end from y0, each at its own length: where each stands and the pieces. */
-export function stackOf(ids: readonly string[], y0: number, detail: number, seed = "s"): { pieces: Piece[]; end: number; at: Map<string, number> } {
+export function stackOf(ids: readonly string[], y0: number, detail: number, seed = "s", section?: (id: string, y: number, i: number) => Piece[] | undefined): { pieces: Piece[]; end: number; at: Map<string, number> } {
   const pieces: Piece[] = [];
   const at = new Map<string, number>();
   let y = y0;
   ids.forEach((id, i) => {
     const m = KIT[id];
     if (!m) throw new Error(`no module ${id}`);
-    pieces.push(...place(m.pieces({ detail, seed: `${seed}${i}` }), { at: [0, y, 0] }));
+    const built = section?.(id, y, i) ?? m.pieces({ detail, seed: `${seed}${i}` });
+    pieces.push(...place(built, { at: [0, y, 0] }));
     at.set(id, y);
     y += m.length;
   });

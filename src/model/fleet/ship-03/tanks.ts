@@ -1,3 +1,5 @@
+import { furnishings } from "../crew.ts";
+import { classLandings } from "./company.ts";
 // Fuel and water shielding, station 90 to 250 m: the narrow spine with four propellant barrels under it, two to a side, each 22 m across and 72 m long, in a water jacket, on cradles, with its own isolation valves and a
 // feed line to the spine so the four draw down symmetrically. The aft pair stands in the aft module, the fore pair in the fore module with the keyed dorsal collar's base and the ventral keel. A cutaway opens the
 // starboard barrel to show its baffles, its pumps and the propellant. Pure: no three.js and no DOM.
@@ -135,6 +137,7 @@ export function fuelSection(which: "aft" | "fore", cut: boolean, detail = 1, xAb
   const [Y0, Y1] = which === "aft" ? STATION.fuelAft : STATION.fuelFore;
   const span = which === "aft" ? BARREL.aft : BARREL.fore;
   const out: Piece[] = [...spine(Y0, Y1, detail)];
+  if (cut && which === "fore") out.push(...furnishings(classLandings, [0, 0, 0], "keel", 90));
   for (const side of [-1, 1] as const) out.push(...barrel(side, span[0], span[1], cut, detail, xAbs));
   out.push(...collar("L", Y0, -1), ...collar("L", Y1, 1));
   if (which === "aft") {

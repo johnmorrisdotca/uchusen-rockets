@@ -421,7 +421,7 @@ test("life aboard: a porthole with a burn shutter open and closed, an observatio
   assert.ok(dome.filter((piece) => piece.kind === "lathe" && piece.arc).length >= 6, "six meridian ribs");
   assert.ok(closed.some((piece) => piece.kind === "lathe" && piece.material === "hull-grey" && piece.arc), "six armoured petals over the glass");
   const { ROOMS } = await import("../src/index.ts");
-  assert.equal(Object.keys(ROOMS).length, 16);
+  assert.equal(Object.keys(ROOMS).length, 19);
   for (const spec of Object.values(ROOMS)) {
     assert.ok(spec.name.length > 4 && spec.job.length > 20, spec.id);
     const pieces = room(spec.id, "t");

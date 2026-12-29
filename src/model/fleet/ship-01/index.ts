@@ -142,7 +142,7 @@ const section = (): HanabusaPart => {
     place: { x: 0, z: 0 },
     height: r.depth,
     diameter: r.rOut * 2 + 3,
-    note: `The living ring opened for a section view, drawn flat in the line look: the glass cut away over a hundred and sixteen degrees, the section lines of the floor, the terraces and the canal at each cut, and no furnishing. Descends from ${ANCESTORS.halls}.`,
+    note: `The living ring opened for a section view, with the school and canal plaza beside the terraces. The line look shows the floor and canal at each cut. Descends from ${ANCESTORS.halls}.`,
     pieces: (o) => local(sectionPieces(r), 0, r.y - r.depth / 2, 0, o?.level),
   };
 };

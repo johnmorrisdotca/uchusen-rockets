@@ -178,7 +178,7 @@ The kit starts from real engineering and says so: every module names its real an
 | `blanketPanel`, `framedPanel`, `bolts`, `grabHandle` | The plating's parts: one quilted blanket, one framed panel with its bolt heads, hexagonal bolt heads, a grab handle |
 | `foilBand` | Crinkled foil on a cylinder: a skin of flat triangles with each corner pushed in or out, every facet lit on its own (`Plate.facets` in `pieces.ts`) |
 | `glazing`, `porthole`, `observationDome` | A window in a frame with mullions and a reflective pane that glows when lit; an armoured porthole with a burn shutter, open or closed; an armoured observation dome (the ISS Cupola's descendant) with six shutter petals, open or closed |
-| `room` and `ROOMS` | Ten furnished rooms with names and jobs (cabin, mess, exercise room, green room, observation lounge, medical bay, storm shelter, recreation room, school room, plaza) to place in a cutaway |
+| `room` and `ROOMS` | Nineteen furnished rooms for a cutaway, from the bridge and crew cabins to the airlock and suit room |
 | `navLight`, `floodlight` | A red or green navigation light or a white strobe; a floodlight with its housing and lens, all lit with the engines |
 | `separationJoint` | Where a ship is planned to come apart in flight: a split collar with a groove, hooked latches, pyrotechnic bolt caps and umbilical plates with sockets and strobes (`separation` on a place or a module's options) |
 | `hatch` | An access hatch (square door with hinges, latch, hazard strips) or a round pressure door with a handwheel |
@@ -215,6 +215,8 @@ Ships are built in the visitor's browser, so every module has two levels (`piece
 - **fine**: all the detail. The detail pass is only the pieces that are not coarse: `shipLevels(list, options, order)` gives the coarse pieces of the whole ship and a generator of fine batches, one for each module, in the order asked for (nearest the camera first). A viewer draws the coarse level, then adds a batch a frame, so the picture never waits for the detail. The two together are exactly `shipPieces` at the fine level (a test holds it).
 - **detail by `detail`**: 0.25 to 1 scales how many small things a module has, so a ship far away asks for 0.25 and one close up for 1.
 - **repeated detail is stamped**: `stamp(template, poses)` writes a template once and puts every copy in the batch of its module; GPU instancing of the stamps (one draw of many copies) is the next step and is ticketed.
+
+**Ship's company.** Give each new ship, including Ayanagi, a room plan from the start. Record the name, deck, position and crew served. Use the plan for the cutaway and specification. Give every port an airlock and a suit room. Include quarantine and a garden on long voyages and a radiation shelter for interstellar travel.
 
 **Build time is measured.** `timeBuild(list, level, options)` builds a ship at a level and returns the milliseconds, the pieces and the triangles. The budget is `BUILD_BUDGET_MS`: the first picture within 1 000 ms and full detail within 3 000 ms on a normal laptop. `test/fleet-kit.test.ts` builds the kit's sample ships and the registered hauler (pieces, mesh and the bytes of its file) and fails when a build goes over, so a module that grows slow fails `pnpm check`. Here the whole hauler (217 000 triangles) builds in about 50 ms, so the budget has room for the browser's own parse and upload.
 

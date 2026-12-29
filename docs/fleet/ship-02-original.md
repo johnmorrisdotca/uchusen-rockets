@@ -65,6 +65,12 @@ Every module and every deck is its own part, so each can be shown alone from the
 
 ![Exploded assembly](ship-02-exploded.png)
 
+## Ship's company
+
+The first Kaminari has 640 crew on a normal voyage. The citadel holds the bridge, crew cabins, galley and mess, gym, recreation room, storm shelter and air and water recycling. The sick bay has a quarantine room. The homes on ring A hold the resident quarters. The garden is on the first farm terrace.
+
+The works hall holds reactor and drive control, a workshop and stores. Each of the four dock arms has an airlock and a suit room. Open the hangar, works hall, command decks and ring and farm interiors to see these rooms. The specification lists the position of each room.
+
 ## What each module descends from
 
 Real hardware is the starting point, not a cage: every module names the real thing it grew from and what it adds a few centuries on. The silhouette is unchanged; the surfaces are white blanket and foil with colour kept small and functional (orange only on removable shields and shutters, yellow only on service access and handrails, a stripe only where something has to be found), and every pipe, strut and rail is a round tube.

@@ -1,5 +1,7 @@
 // ISV Kyotori (SPX-045), the fleet's explorer of two ships and a station: planned interstellar exploration vessel, this package's own design. Four variants of one design: the two ships docked into the station with its wings out, the same with the wings
 // folded, the ships apart from the station, and the station's four quarters cut open to show their decks. Every figure is blank and says it is a design: no source gives them. The ship's own numbers are in `src/model/fleet/ship-kyotori/specs.ts`.
+import { position, roomName } from "./company.ts";
+import { stationLandings, stationRooms } from "../model/fleet/ship-kyotori/company.ts";
 import { KYOTORI_PARTS, KYOTORI_VARIANT_SLOTS } from "../model/fleet/ship-kyotori/variants.ts";
 import { CLASS_FACTS, CLASS_TABLE, ENGINES, LETTERS, SECTIONS, specification } from "../model/fleet/ship-kyotori/specs.ts";
 import { blank, type Inspector, type Variant } from "./types.ts";
@@ -29,6 +31,12 @@ const classRows = (slots: Readonly<Record<string, string>>): [string, string][] 
   return L ? CLASS_TABLE.map((r): [string, string] => [`Class: ${r.row}`, r[L]]) : [];
 };
 
+function quarterRows(slots: Readonly<Record<string, string>>): [string, string][] {
+  if (!("s-core" in slots)) return [];
+  const rooms = [...stationRooms, ...stationLandings.filter((s) => s.slot in slots)];
+  return rooms.map((s) => [roomName(s.kind), `${s.deck} · ${position(s.at)} · ${s.serves}`]);
+}
+
 const inspectorOf = (slots: Readonly<Record<string, string>>): Inspector => {
   const lines = specification();
   return {
@@ -37,7 +45,7 @@ const inspectorOf = (slots: Readonly<Record<string, string>>): Inspector => {
       const one = KYOTORI_PARTS.find((p) => p.id === part);
       return [slot, [one?.place.x ?? 0, one?.y0 ?? 0, one?.place.z ?? 0] as const];
     })),
-    spec: [...lines.map((l): [string, string] => [l.name, l.note ? `${l.value} (${l.note})` : l.value]), ...classRows(slots)],
+    spec: [...lines.map((l): [string, string] => [l.name, l.note ? `${l.value} (${l.note})` : l.value]), ...classRows(slots), ...quarterRows(slots)],
     notes: { propulsion: [ENGINES.note], construction: [], history: [], equipment: lines.filter((l) => ["Docking", "Solar wings", "Mirror", "Quarters"].includes(l.name)).map((l) => `${l.name}: ${l.value}.`) },
     insets: [],
   };

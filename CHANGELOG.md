@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Open a fleet cutaway to see the crew's rooms and the lights in their windows. The specification lists each room, its deck, its position and who uses it. Kaminari, Emiake and Romaryū now have cutaway views. / 艦隊の断面図で、乗組員の部屋と窓の明かりが見られます。仕様欄には、各部屋の名前、デッキ、位置、利用する人を載せました。加美鳴、笑明、羅馬龍にも断面図を追加しました。
+
 ## [0.51.1] - 2026-12-28
 
 - The site has the family's new header, tabs, buttons and footer, from Kazoku UI 2.1. The Explore tab lists every page with a picture, and the code builder is now in Japanese too. / サイトのヘッダー、タブ、ボタン、フッターを、Kazoku UI 2.1 の新しいものにしました。「見てまわる」のタブに、すべてのページが絵つきで並びます。コードを作るページは日本語でも使えます。
