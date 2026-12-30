@@ -2,6 +2,7 @@
 import { BufferGeometry, ClampToEdgeWrapping, DataTexture, DataUtils, Float32BufferAttribute, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix3, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SRGBColorSpace, type Texture, Vector2, Vector3, Vector4 } from "three";
 import { AIR_KM, airTable, EARTH_KM, MIE, MIE_KM, RAYLEIGH, RAYLEIGH_KM, TABLE_ANGLES, TABLE_HEIGHTS } from "./air.ts";
 import { NEAR_REACH, SITE_REACH } from "./ground.ts";
+import { airReachKm } from "./weather.ts";
 
 /** Half the drone ship's length and width where the water meets it, metres. */
 const HULL = [42.4, 15.25] as const;
@@ -52,6 +53,7 @@ uniform vec3 uFromLow;
 uniform mat3 uLowTurn;
 uniform float uLow;
 uniform bool uGroundOnly;
+uniform float uGroundFade;
 uniform float uTime;
 // where a craft comes down on the sea, metres from the low clouds' middle; how far the foam reaches there and how much of it there is
 uniform vec2 uSpot;
@@ -184,6 +186,7 @@ void main() {
   round /= stretch;
   float b = dot(uEye, round);
   float hit = b * b - uOver;
+  float rimWidth = max(fwidth(hit) * uGroundFade, 1e-9);
   float ground = b < 0.0 && hit > 0.0 ? uOver / (-b + sqrt(hit)) : -1.0;
   float topOver = uOver - TOP * (2.0 * R + TOP);
   float topHit = b * b - topOver;
@@ -366,6 +369,10 @@ void main() {
   colour += least;
   gl_FragColor = vec4(colour, 1.0);
 #ifndef ROUND
+  if (uGroundFade > 0.0) {
+    float distant = smoothstep(${(airReachKm * 0.75).toFixed(1)}, ${airReachKm.toFixed(1)}, ground / stretch);
+    gl_FragColor.a = (1.0 - uGroundFade * distant) * smoothstep(0.0, rimWidth, hit);
+  }
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 #endif
@@ -429,6 +436,7 @@ function uniformsOf() {
     uLowTurn: { value: new Matrix3() },
     uLow: { value: 0 },
     uGroundOnly: { value: false },
+    uGroundFade: { value: 0 },
     uTime: { value: 0 },
     uSpot: { value: new Vector2() },
     uFoam: { value: new Vector2() },

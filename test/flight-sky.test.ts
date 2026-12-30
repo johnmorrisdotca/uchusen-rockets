@@ -52,9 +52,11 @@ describe("the sky on a flight or at the yard", () => {
     };
     const create = vi.fn<FlightWeather["createSky"]>(() => sky);
     const weather = new FlightSky(renderer, create, { sky: "clear", time: "day" });
+    expect(weather.groundFade(1.2)).toBe(0);
     expect(create).toHaveBeenCalledWith(renderer, skySettings({ sky: "clear", time: "day" }));
     weather.drift(0.05, false);
     weather.set({ sky: "clouds", time: "dusk" });
+    expect([0.3, 0.7, 0.8, 1.2, 6, 15, 24, 400].map((km) => weather.groundFade(km))).toEqual([0, 0, 0.5, 1, 1, 0.5, 0, 0]);
     weather.set({ sky: "clouds", time: "dusk" });
     expect(sky.set).toHaveBeenCalledTimes(1);
     expect(sky.set).toHaveBeenCalledWith(skySettings({ sky: "clouds", time: "dusk" }));

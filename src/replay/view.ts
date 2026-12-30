@@ -1,5 +1,5 @@
 // The picture of the flight view. Two passes: what is far (the Earth, the air, the Sun, stars and the track, in kilometres from the eye), and then, over it, what is near (the craft, the tower, flames, in metres from the followed craft). Every place is worked out in double precision first and only differences go to the graphics card, so nothing shakes. It draws when it is told to and never by itself.
-import { ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Scene, ShaderMaterial, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type WebGLRenderTarget } from "three";
+import { ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, Color, CustomBlending, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, MeshBasicMaterial, NormalBlending, type Object3D, OneFactor, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Scene, ShaderMaterial, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type WebGLRenderTarget } from "three";
 import { PartPlumes, PlumeKit } from "../element/plumes.ts";
 import { pickBells } from "../engines.ts";
 import { carrierAt, craftAt, craftOf, emptyState } from "../flightpath/state.ts";
@@ -23,7 +23,7 @@ import { droneShip, LaunchTower, ON_DECK, stand, tanks } from "./site.ts";
 import { Sky, wrapEarth } from "./sky.ts";
 import { Stars, Way } from "./track.ts";
 import { type CraftDraw, drawOf, type Rocket } from "./vehicles.ts";
-import { cloudBase, type FlightWeather } from "./weather.ts";
+import { airReachKm, cloudBase, type FlightWeather } from "./weather.ts";
 import type { Lost, Remains } from "./wreck.ts";
 
 /** The layer the flames are on while there is a sky. */
@@ -321,7 +321,7 @@ export class ReplayView {
     if (starbase && !this.tower) {
       const tower = new LaunchTower(wardrobe);
       this.tower = tower;
-      this.tanks = tanks(wardrobe);
+      this.tanks = tanks(wardrobe, this.options.weather);
       this.site.add(tower.group, this.tanks);
       this.shadows(this.site);
       void tower.paint(`${this.options.assets}models/`).then(
@@ -640,7 +640,7 @@ export class ReplayView {
     const eyeKm = Math.max(0.002, heightOf(eye) / 1000);
     // Beyond the reach of the local air, the orbital picture takes over.
     const weather = this.weather;
-    const groundOnly = !!weather && eyeKm < 24;
+    const groundOnly = !!weather && eyeKm < airReachKm;
     const local = weather?.sky.sun;
     const away = sizeOf(shot.eye);
     const reach = away < 1_500 ? 170 : 90;
@@ -676,6 +676,10 @@ export class ReplayView {
     this.look(eye, here, sun);
     uniforms.uHigh.value = groundOnly ? 0 : ease(6, 60, eyeKm);
     uniforms.uGroundOnly.value = groundOnly;
+    uniforms.uGroundFade.value = weather?.groundFade(eyeKm) ?? 0;
+    const groundMaterial = this.sky.screen.material;
+    groundMaterial.blending = uniforms.uGroundFade.value > 0 ? CustomBlending : NormalBlending;
+    groundMaterial.blendSrcAlpha = OneFactor;
     uniforms.uLow.value = weather ? 0 : ease(62, 28, eyeKm);
     uniforms.uLight.value = local ? local.intensity : SUN;
     uniforms.uTime.value = Math.abs(t) % 5_000;

@@ -1,6 +1,7 @@
 import type { Sky } from "@johnmorrisdotca/tatemono-towers/three";
 import { AlwaysDepth, Color, DepthTexture, HalfFloatType, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, type WebGLRenderer, WebGLRenderTarget } from "three";
-import { cloudBase, type FlightWeather, skySettings, type WeatherChoice } from "./weather.ts";
+import { ease } from "./place.ts";
+import { airReachKm, cloudBase, cloudTop, type FlightWeather, skySettings, type WeatherChoice } from "./weather.ts";
 
 // The main picture and the inset can have different sizes. Keep their depth maps between draws.
 function picture() {
@@ -85,6 +86,12 @@ export class FlightSky {
 
   drift(seconds: number, still: boolean): void {
     if (!still && seconds > 0 && this.choice.sky === "clouds") this.sky.drift(Math.min(seconds, 0.1));
+  }
+
+  // Let the dome show through distant ground before the near pass clears the globe's depth.
+  groundFade(eyeKm: number): number {
+    if (this.choice.sky !== "clouds") return 0;
+    return ease(cloudTop, cloudTop + 200, eyeKm * 1000) * ease(airReachKm, 6, eyeKm);
   }
 
   begin(width: number, height: number, main = true): void {
