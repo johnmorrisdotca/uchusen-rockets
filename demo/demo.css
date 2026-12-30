@@ -41,8 +41,8 @@ body:not(.embed) uchusen-rocket[data-panel] { display: flex; flex-direction: col
 .turn-row { justify-content: center; margin-top: 0.3rem; }
 .view-space { position: relative; isolation: isolate; overflow: hidden; border-radius: 10px; }
 .view-space[data-ground="grey"] { background: linear-gradient(180deg, #7d8794, #5c6672); }
-.view-space[data-ground="sky"] { background: linear-gradient(180deg, #5d9fd6, #b9dcf2); }
-.view-space[data-ground="light"] { background: linear-gradient(180deg, #f6f7f9, #d9dee5); }
+.view-space[data-ground="sky"], .lineup-stage > .compare-frame[data-ground="sky"] { background: linear-gradient(180deg, #5d9fd6, #b9dcf2); }
+.view-space[data-ground="light"], .lineup-stage > .compare-frame[data-ground="light"] { background: linear-gradient(180deg, #f6f7f9, #d9dee5); }
 /* lines and words over a light colour are dark */
 .view-space:is([data-ground="sky"], [data-ground="light"]) > uchusen-rocket { color: #14213a; }
 .earth-back { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -119,8 +119,55 @@ select:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-off
 .lineup-top { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 12px; margin-bottom: 1rem; }
 .lineup-stage { min-width: 0; position: relative; }
 /* the frame is the dark chart: the drawing is as high as it is, and scrolls sideways in it */
-.lineup-stage > .compare-frame { height: clamp(340px, 100dvh - 25rem, 620px); justify-content: flex-start; align-items: flex-start; overflow: scroll hidden; overscroll-behavior-x: contain; background: #0d1729 linear-gradient(180deg, #0d1729, #070c17); border-color: var(--line); border-radius: 14px; }
-.lineup-stage > .compare-frame uchusen-lineup { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.lineup-stage > .compare-frame { height: clamp(340px, 100dvh - 29rem, 620px); justify-content: flex-start; align-items: flex-start; overflow: scroll hidden; overscroll-behavior-x: contain; background: #0d1729 linear-gradient(180deg, #0d1729, #070c17); border-color: var(--line); border-radius: 14px; }
+.lineup-stage > .compare-frame { color: #f1f6ff; }
+.lineup-stage > .compare-frame[data-ground="grey"] { background: linear-gradient(#687381, #505965); }
+.lineup-stage > .compare-frame:is([data-ground="sky"], [data-ground="light"]) { color: #101d32; }
+.lineup-stage > .compare-frame uchusen-lineup { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; }
+.lineup-stage > .compare-frame:has(#compare-scene:not([hidden])) { overflow: clip; }
+#lineup[hidden], #compare-scene[hidden], #compare-pace[hidden], .lineup-label[hidden] { display: none; }
+.lineup-tools, #compare-dim { display: flex; align-items: center; background: #0d1729; }
+.lineup-tools { padding-inline: 6px; flex-wrap: wrap; }
+.lineup-stage > .compare-frame:is([data-ground="light"], [data-ground="sky"]) { --uchusen-cloud-opacity: .7; }
+#compare-dim { flex: none; gap: 3px; }
+/* the show and what is in the sky: a row of its own under the chart, with room at its end for more switches */
+.lineup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 6px; background: #0d1729; color: #f1f6ff; }
+/* one bar under the chart where it fits; what does not fit takes a second line of it */
+.lineup-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; background: #0d1729; border-radius: 10px; }
+.lineup-bar > .lineup-tools { flex: 1 1 22rem; min-width: 0; }
+.lineup-bar > .lineup-actions { flex: 0 1 auto; margin-left: auto; }
+.lineup-show:not([hidden]) { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; }
+.lineup-sky { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+#compare-caption { flex: 1; min-width: 0; margin-left: 4px; font-size: 0.875rem; line-height: 1.2; overflow-wrap: anywhere; }
+.lineup-tools button, .lineup-actions button { cursor: pointer; min-width: 44px; min-height: 36px; padding: 0 8px; font: 600 0.9rem system-ui, sans-serif; border: 1px solid #606a78; border-radius: 8px; background: #182234; color: #f1f6ff; }
+.lineup-tools button[aria-pressed="true"], .lineup-actions button[aria-pressed="true"] { background: #c0e3ff; color: #10213b; }
+#compare-bar { flex: 1; min-width: 0; }
+.lineup-actions button:disabled { opacity: 0.65; cursor: default; }
+@media (max-width: 455px) { .lineup-actions button { padding-inline: 4px; font-size: 0.8125rem; } }
+.lineup-turn:not([hidden]), .lineup-colour { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.lineup-turn { padding-top: 8px; }
+.lineup-turn .chips, .lineup-colour .chips { margin: 0; gap: 4px; }
+.lineup-turn .chips > button, .lineup-colour .chips > button { min-height: 44px; }
+.lineup-turn #compare-hint { flex: 1 1 14rem; }
+#compare-hint { font-size: 0.875rem; }
+/* the ground under what stands: haze above the horizon, then the land running into it */
+.lineup-land { position: absolute; right: 0; bottom: 0; left: 0; pointer-events: none; background: linear-gradient(var(--land-far, #17222a), var(--land-near, #0f161a)); border-top: 1px solid var(--land-haze, #2b415e); }
+.lineup-land[hidden] { display: none; }
+.lineup-land::before { content: ""; position: absolute; right: 0; bottom: 100%; left: 0; height: 34px; background: linear-gradient(transparent, var(--land-haze, #2b415e)); opacity: 0.85; }
+.compare-frame[data-ground="sky"] { --land-haze: #e3eef2; --land-far: #b3c1b0; --land-near: #8c9b86; }
+.compare-frame[data-ground="light"] { --land-haze: #f6f7f7; --land-far: #d2d3cc; --land-near: #b6b7af; }
+.compare-frame[data-ground="grey"] { --land-haze: #949da9; --land-far: #686e68; --land-near: #4d534c; }
+#compare-scene, #compare-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#compare-scene { overflow: clip; }
+#compare-scene canvas { cursor: grab; }
+#compare-scene canvas:active { cursor: grabbing; }
+.lineup-mark { pointer-events: none; position: absolute; top: 0; left: 4px; right: 4px; display: flex; align-items: center; gap: 5px; font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; }
+.lineup-mark::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: 0.18; }
+.lineup-label { position: absolute; left: 0; top: 0; width: max-content; max-width: min(200px, 32%); word-break: keep-all; padding: 4px 6px; background: #0d1729ed; color: #fff; border-radius: 6px; border: 1px solid #ffffff40; font: 500 12px/1.2 system-ui, sans-serif; white-space: pre-line; overflow-wrap: anywhere; cursor: pointer; }
+@media (max-width: 640px) { .lineup-label { padding: 2px 4px; font-size: 11px; } }
+.lineup-label small { display: block; font-size: 0.85em; font-weight: 400; opacity: 0.85; }
+.lineup-leads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; stroke: currentColor; stroke-width: 1; opacity: 0.6; }
+.lineup-label:hover, .lineup-label:focus-visible { background: #154d7c; outline: 2px solid #8ad2ff; }
 /* a bar that stays in sight says that the row goes on */
 .lineup-stage > .compare-frame::-webkit-scrollbar { height: 10px; }
 .lineup-stage > .compare-frame::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: #6b7689 padding-box; }
@@ -144,8 +191,20 @@ select:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-off
   .lineup-top { grid-template-columns: minmax(0, 1fr); }
   .lineup-stage > .compare-frame { height: clamp(280px, 100dvh - 33rem, 340px); }
   /* the view bar lies over the top of the chart, and the drawing keeps clear of it: so the search stays on the first screen */
-  .lineup-stage > kazoku-view-controls { position: absolute !important; top: 4px; right: 6px; left: 6px; border-radius: 10px; overflow: hidden; }
-  .lineup-side { contain: none; height: 27rem; }
+  .lineup-tools { position: absolute; top: 4px; right: 4px; left: 4px; border-radius: 10px; overflow: hidden; }
+  .lineup-tools button, .lineup-actions button { min-height: 44px; }
+  /* one column, with the search straight under the chart: so it stays on the first screen */
+  .lineup-top { display: flex; flex-direction: column; position: relative; gap: 8px; }
+  .lineup-stage, .lineup-side { display: contents; }
+  .lineup-find { order: 1; }
+  .lineup-bar { display: contents; }
+  .lineup-actions { order: 2; margin-top: 0; border-radius: 10px; }
+  .lineup-bar > .lineup-actions { margin-left: 0; }
+  .lineup-turn, #compare-error { order: 3; }
+  /* while a show plays, its buttons are straight under the chart */
+  .lineup-top:has(#compare-playback:not([hidden])) .lineup-find { order: 3; }
+  .lineup-side > :not(.lineup-find) { order: 4; }
+  .lineup-side > .lineup-picks { flex: none; height: 17rem; }
 }
 uchusen-lineup { background: linear-gradient(180deg, #0d1729, #070c17); border: 1px solid var(--line); border-radius: 14px; padding: 0.5rem; }
 .builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 1.5rem; align-items: start; }

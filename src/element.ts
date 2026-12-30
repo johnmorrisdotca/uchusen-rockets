@@ -15,6 +15,7 @@ import { motionsOf, motionSpeed, motionWanted } from "./model/fleet/motion.ts";
 import { engineChart } from "./draw/plume.ts";
 import { burnsOf, FlightClock, flightOf, frameAt, phaseAt, phasePosition, type Flight } from "./flight.ts";
 import { defineUchusenFlight, UchusenFlight } from "./flightbar.ts";
+import { CLOUD_CSS } from "./build/clouds.ts";
 import { type LandmarkDrawings, lineupSvg } from "./build/lineup.ts";
 import { CROSSFADE_MS, REDUCED_FADE_MS, revealDelay } from "./crossfade.ts";
 import type { Description, FitReport } from "./fit.ts";
@@ -1350,11 +1351,15 @@ const loadTowers = (): Promise<void> =>
 const FROM_TOWERS = /^(person|building|liberty|tower|landmark:.*)$/;
 
 const LINEUP_CSS = `
+${CLOUD_CSS}
+:host(:not([data-awake])) [data-clouds] { animation-play-state: paused; }
+
 :host { display: block; overflow-x: auto; color: inherit; }
 svg { display: block; }
 `;
 
 /**
+ * The optional `clouds` attribute draws low clouds. They drift only on screen with motion allowed.
  * Rockets side by side on one baseline at one scale: `<uchusen-lineup items="starship:v1,starship:v3,person,building" unit="4" ruler labels>`. `pose="stand"` draws a fleet ship upright in that row, and `view` turns it; without it a fleet ship still lies in its own band. `turn` adds degrees to the view's angle, about the upright axis, so a page can turn the row by itself.
  *
  * @example
@@ -1369,9 +1374,30 @@ svg { display: block; }
  * ```
  */
 export class UchusenLineup extends HTMLBase {
-  static readonly observedAttributes = ["items", "unit", "look", "view", "show", "ruler", "labels", "filter", "fit", "fill", "real", "pose", "turn", "wide", "contain", "lang"];
+  static readonly observedAttributes = ["items", "unit", "look", "view", "show", "ruler", "labels", "clouds", "filter", "fit", "fill", "real", "pose", "turn", "wide", "contain", "lang"];
 
   private watch: IntersectionObserver | null = null;
+  private sky: IntersectionObserver | undefined;
+  private visible = false;
+  private readonly wakeClouds = () => this.toggleAttribute("data-awake", this.visible && !document.hidden);
+
+  private watchClouds(on: boolean): void {
+    if (on) {
+      if (this.sky || typeof IntersectionObserver === "undefined") return;
+      this.sky = new IntersectionObserver((entries) => {
+        this.visible = entries[entries.length - 1].isIntersecting;
+        this.wakeClouds();
+      });
+      this.sky.observe(this);
+      document.addEventListener("visibilitychange", this.wakeClouds);
+    } else if (this.sky) {
+      this.sky.disconnect();
+      this.sky = undefined;
+      document.removeEventListener("visibilitychange", this.wakeClouds);
+      this.visible = false;
+      this.wakeClouds();
+    }
+  }
 
   connectedCallback(): void {
     if (!this.shadowRoot) adopt(this.attachShadow({ mode: "open" }), LINEUP_CSS, lineupSheet);
@@ -1381,6 +1407,7 @@ export class UchusenLineup extends HTMLBase {
   disconnectedCallback(): void {
     this.watch?.disconnect();
     this.watch = null;
+    this.watchClouds(false);
   }
 
   /** Fetches the drawings when this lineup is first seen, and draws it again with them. */
@@ -1409,7 +1436,10 @@ export class UchusenLineup extends HTMLBase {
     const raw = Number.parseFloat(this.getAttribute("unit") ?? "3");
     const unit = Number.isFinite(raw) && raw > 0 && raw <= 100 ? raw : 3;
     const items = (this.getAttribute("items") ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+    const clouds = this.hasAttribute("clouds");
+    this.watchClouds(clouds && this.isConnected);
     const { svg, items: shown, real: shownReal, unit: drawnUnit } = lineupSvg({
+      clouds,
       real: this.getAttribute("real") === "on",
       landmarks: towers,
       // Japanese labels on a Japanese page: the element's own `lang`, or the nearest one above it
@@ -1431,6 +1461,7 @@ export class UchusenLineup extends HTMLBase {
     this.dataset.unit = String(Math.round(drawnUnit * 100) / 100);
     const template = document.createElement("template");
     template.innerHTML = svg;
+    if (clouds) template.content.querySelector("style")?.remove();
     const node = template.content.firstElementChild;
     if (!node) return;
     // wide: the picture uses the width of its frame and grows taller than the frame, which scrolls. Left out, the picture keeps the pixel size it was drawn at.
@@ -1446,7 +1477,7 @@ export class UchusenLineup extends HTMLBase {
       node.setAttribute("height", "100%");
       node.setAttribute("preserveAspectRatio", "xMidYMid meet");
     }
-    for (const child of [...root.childNodes]) child.remove();
+    root.querySelector("svg")?.remove();
     root.appendChild(node);
     this.dataset.count = String(shown.length);
     this.dataset.real = String(shownReal.length);

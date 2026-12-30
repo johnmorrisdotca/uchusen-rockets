@@ -8,6 +8,7 @@ import { type Camera, defsOf, drawPart, orthographic } from "../draw/svg.ts";
 import { MATERIALS } from "../model/materials.ts";
 import type { Bounds } from "../model/pieces.ts";
 import { variantOf } from "../rockets.ts";
+import { cloudSvg } from "./clouds.ts";
 import { jetDrawing } from "./jet.ts";
 import { englishName, japaneseName, REAL_JA, shortName } from "./lineupNames.ts";
 
@@ -135,6 +136,8 @@ export interface LineupOptions {
   show?: string;
   ruler?: boolean;
   labels?: boolean;
+  /** Low clouds around the lineup at 600–2,000 m, or distant clouds in a shorter view. Off by default. */
+  clouds?: boolean;
   /** Real craft for scale: Starship with Super Heavy, Saturn V, SLS and the ISS lie sideways in the fleet band, at the same scale as the fleet ships, nose right, each labelled with its name and length. One of a rocket that already stands in the row is left out. Left out: not drawn. Only where the fleet band is. */
   real?: boolean;
   /** `rockets` or `fleet` leaves out the other kind; `all` (the default) draws both. A fleet ship (a rocket whose id starts with `fleet-`) lies lengthwise in its own band below the rockets, unless `pose` is `stand`. */
@@ -366,9 +369,11 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
   const base = top + tallest * unit;
   let x = rulerRoom;
   const body: string[] = [];
+  let towerX: number | null = null;
   for (const [index, item] of known.entries()) {
     const cell = cells[index];
     const cx = x + cell / 2;
+    if (item.height === tallest && tallest >= 600) towerX = cx;
     if (item.drawing) body.push(`<g data-compare="${item.compare}" transform="translate(${n(cx + ((item.drawing.left - item.drawing.right) * unit) / 2)} ${n(base)}) scale(${Number((unit / item.drawing.unit).toFixed(5))})">${item.drawing.svg}</g>`);
     // without the drawings, only a mark as high as the thing: no shape that might be taken for it
     else if (item.compare) body.push(`<path data-compare="${item.compare}" d="M${n(cx)} ${n(base)}v${n(-item.height * unit)}m-5 0h10" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>`);
@@ -415,9 +420,10 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
   let longest = 0;
   const fleetBase: number[] = [];
   let realEnd = 0;
+  const compact = options.fill && labels && options.fill.height - (options.fill.head ?? 0) - 28 < 42 * ships.length;
   for (const ship of ships) {
     const { length, height: tall, from, low } = ship.size;
-    const baseY = fleetY + 8 + tall * unit;
+    const baseY = fleetY + (compact ? 2 : 8) + tall * unit;
     const x0 = rulerRoom;
     const cam: Camera = { project: (p) => [x0 + (p[1] - from) * unit, baseY - (p[2] - low) * unit], depth: (p) => -p[0], toward: () => [1, 0, 0], above: false };
     const show = options.show && ship.built.shows.includes(options.show) ? options.show : ship.built.shows[0];
@@ -430,11 +436,11 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     }
     fleetBody.push(edge ? "" : rimOf(drawn, look), drawn);
     fleetBody.push(`<path d="M${n(x0)} ${n(baseY)}H${n(x0 + length * unit)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>`);
-    if (labels) fleetBody.push(`<text x="${n(x0)}" y="${n(baseY + 15)}" font-size="11" fill="currentColor">${xmlText(plain(ship.label))}</text>`);
+    if (labels) fleetBody.push(`<text x="${n(x0)}" y="${n(baseY + (compact ? 11 : 15))}" font-size="11" fill="currentColor">${xmlText(plain(ship.label))}</text>`);
     if (labels && options.fill) realEnd = Math.max(realEnd, x0 + widthOf(plain(ship.label)) * 6.2);
     fleetBase.push(baseY);
     longest = Math.max(longest, length);
-    fleetY = baseY + (labels ? 26 : 12);
+    fleetY = baseY + (compact ? 15 : labels ? 26 : 12);
   }
   // the real craft for scale lie in the same band, one row each, at the same scale: a rocket nose right, the station along its long axis
   const real: LineupItem[] = [];
@@ -501,6 +507,9 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     for (let m = 0; m <= tallest + 0.001; m += step) rule += `<path d="M${rulerRoom - 8} ${n(base - m * unit)}h-5" stroke="currentColor" stroke-width="1" opacity=".7"/><text x="${rulerRoom - 16}" y="${n(base - m * unit + 3.5)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".85">${m}</text>`;
     rule += `<text x="${rulerRoom - 16}" y="${n(base - tallest * unit - 10)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".85">m</text><path d="M${rulerRoom - 8} ${n(base)}H${n(beside ? rowEnd : width)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" role="img" aria-label="${xmlText(plain(`${ja ? "同じ縮尺で並べた図：" : "To scale: "}${[...known.map((item) => item.label), ...ships.map((ship) => ship.label)].join(ja ? "、" : ", ")}`))}">${defsOf(look)}${beside ? `<g transform="translate(0 ${n(height - bandHeight)})">${rule}${body.join("")}</g><g transform="translate(${n(shift)} ${n(height - fleetY)})">${fleetBody.join("")}</g>` : `${rule}${body.join("")}${fleetBody.join("")}`}</svg>`;
+  const ground = known.length ? base + (beside ? height - bandHeight : 0) : height;
+  const clouds = options.clouds && (known.length || ships.length) ? cloudSvg(width, ground, unit, towerX) : "";
+  const front = clouds && towerX !== null ? cloudSvg(width, ground, unit, towerX, { left: rulerRoom, right: rowEnd }) : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" role="img" aria-label="${xmlText(plain(`${ja ? "同じ縮尺で並べた図：" : "To scale: "}${[...known.map((item) => item.label), ...ships.map((ship) => ship.label)].join(ja ? "、" : ", ")}`))}">${defsOf(look)}${clouds}${beside ? `<g transform="translate(0 ${n(height - bandHeight)})">${rule}${body.join("")}</g><g transform="translate(${n(shift)} ${n(height - fleetY)})">${fleetBody.join("")}</g>` : `${rule}${body.join("")}${fleetBody.join("")}`}${front}</svg>`;
   return { svg, width, height, real, items: [...known.map(({ key, label, height: h }) => ({ key, label: plain(label), height: h })), ...ships.map((ship) => ({ key: ship.key, label: plain(ship.label), height: ship.size.length }))] };
 }
