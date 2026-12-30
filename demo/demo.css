@@ -177,11 +177,20 @@ select:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-off
 .lineup-check > input { width: 20px; height: 20px; margin: 0; }
 @media (max-width: 820px) {
   .lineup-top { grid-template-columns: minmax(0, 1fr); }
-  .lineup-stage > .compare-frame { height: clamp(250px, 100dvh - 36rem, 340px); }
+  .lineup-stage > .compare-frame { height: clamp(280px, 100dvh - 33rem, 340px); }
   /* the view bar lies over the top of the chart, and the drawing keeps clear of it: so the search stays on the first screen */
   .lineup-tools { position: absolute; top: 4px; right: 4px; left: 4px; border-radius: 10px; overflow: hidden; }
   .lineup-tools button, .lineup-actions button { min-height: 44px; }
-  .lineup-side { contain: none; height: 27rem; }
+  /* one column, with the search straight under the chart: so it stays on the first screen */
+  .lineup-top { display: flex; flex-direction: column; position: relative; gap: 8px; }
+  .lineup-stage, .lineup-side { display: contents; }
+  .lineup-find { order: 1; }
+  .lineup-actions { order: 2; margin-top: 0; }
+  .lineup-turn, #compare-error { order: 3; }
+  /* while a show plays, its buttons are straight under the chart */
+  .lineup-top:has(#compare-playback:not([hidden])) .lineup-find { order: 3; }
+  .lineup-side > :not(.lineup-find) { order: 4; }
+  .lineup-side > .lineup-picks { flex: none; height: 17rem; }
 }
 uchusen-lineup { background: linear-gradient(180deg, #0d1729, #070c17); border: 1px solid var(--line); border-radius: 14px; padding: 0.5rem; }
 .builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 1.5rem; align-items: start; }
