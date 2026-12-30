@@ -236,7 +236,7 @@ export function berthArm(): Piece[] {
     const at: Vec3 = [4.3, 0.5 * Math.cos(a), 0.5 * Math.sin(a)];
     out.push({ ...rod("engine-metal", at, add(at, [0.045, 0, 0]), 0.035, 6), move: wrist });
     if (k % 4) continue;
-    const cam: Move = { name: "berth-cams", pivot: at, axis: [1, 0, 0], parent: wrist.name };
+    const cam: Move = { name: "berth-cams", pivot: at, axis: [-1, 0, 0], parent: wrist.name };
     const jaw: Vec3 = [4.35, 0.22 * Math.cos(a + 0.4), 0.22 * Math.sin(a + 0.4)];
     out.push({ ...beam("hull-orange", at, jaw, 0.12, 0.09), move: cam });
   }
@@ -257,7 +257,7 @@ export function carried(pieces: readonly Piece[], pin: Vec3, axis: Vec3, root?: 
 }
 
 /** Twin insulated feeds, separate seals and a keyed pair of disconnects on the same frame. */
-export function transferCoupling(): Piece[] {
+export function transferCoupling(reverseFeeds = false): Piece[] {
   const out: Piece[] = [
     box("hull-grey-dark", [0, 0.22, 0], 2.8, 2.4, 0.22),
     box("engine-metal", [0, 0.92, 0], 2.8, 2.4, 0.16),
@@ -266,7 +266,7 @@ export function transferCoupling(): Piece[] {
     out.push(rod("hull-grey", [x, 0, z], [x, 1.1, z], 0.13, 12), disc("hull-yellow", [x, z], 0.19, 1.08, 0.12, 6));
   }
   for (const x of [-0.62, 0.62]) {
-    const band = x < 0 ? "hull-orange" : "hull-blue";
+    const band = (x < 0) !== reverseFeeds ? "hull-orange" : "hull-blue";
     const line: Vec3[] = [[x, 0, -1.2], [x, 0.1, -0.7], [x, 0.46, -0.32], [x, 0.64, 0], [x, 1.12, 0]];
     for (let i = 1; i < line.length; i++) out.push(rod("hull-white", line[i - 1], line[i], 0.19, 16));
     out.push(

@@ -166,7 +166,10 @@ export function dockingPieces(): Piece[] {
   out.push(...tube([0, mid, b.z - b.radius - 1.2], [0, mid, keelR(mid) + 0.2], 1.0), box("lamp-amber", [0, mid, keelR(mid) + 0.5], 0.5, 0.5, 0.4, 0, { only: "mesh", plain: true }));
   const tail = b.y0 - 1.2;
   out.push(...place(transferCoupling(), { at: [0, tail, b.z] }));
-  out.push(...deepTruss([0, tail, keelR(tail)], [0, tail, b.z - 1.2], 3));
+  // Keep the plate supports above the ten-metre clearance over the booms.
+  for (const x of [-1.2, 1.2]) {
+    out.push(...ibeam("hull-grey", [x, tail, keelR(tail)], [x, tail, b.z - 1.2], 1.2, 0.7, [0, 1, 0]));
+  }
   out.push(...deepTruss([0, b.y0 + 18, keelR(b.y0 + 18)], [0, b.y0 + 18, b.z - 9], 3));
   out.push(...place(berthArm(), { at: [0, b.y0 + 18, b.z - 9], yaw: -90 }));
   // the bow dust shield, a whipple stack of three solid plates: a tile bumper, a gold blanket layer and an aluminium rear wall, spaced 1.6 m apart on posts and held by eight stays from the dome, with a rim bumper and tile seams, so the whole crown and the berth sit in its shadow

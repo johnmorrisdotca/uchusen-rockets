@@ -226,9 +226,8 @@ export const motionNote = (rocket: string): string => {
   const seen = new Set<string>();
   const lines: string[] = [];
   for (const m of motionsOf(rocket)) {
-    const key = `${m.kind}/${m.note}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    if (seen.has(m.note)) continue;
+    seen.add(m.note);
     lines.push(m.note);
   }
   return lines.join(" ");

@@ -300,6 +300,21 @@ interface MovingGroup {
   home: Vector3 | null;
 }
 
+export function linkMoves(moves: Pick<MovingGroup, "name" | "group" | "parent">[], parentNames: ReadonlyMap<Group, string>): void {
+  // Packed pivots share the part's frame. Each joint follows the preceding joint on its own arm.
+  const pivots = new Map(moves.map((move) => [move.group, move.group.position.clone()]));
+  const parents = new Map<string, Group>();
+  for (const move of moves) {
+    const name = parentNames.get(move.group);
+    const parent = name && parents.get(name);
+    parents.set(move.name, move.group);
+    if (!parent) continue;
+    move.parent = parent;
+    move.group.position.sub(pivots.get(parent)!);
+    parent.add(move.group);
+  }
+}
+
 /** A node of a licensed model that turns: its hinge comes from the file. `rest` is the angle the file has it drawn at. A strut has a `tip`, the point of the node `on` that it reaches for, and is as long as the way there. */
 interface PaintedTurn {
   id: string;
@@ -989,18 +1004,7 @@ export class RocketViewer {
         view.moves.push(move);
       }
       if (this.shipPose) this.turnMoves(view);
-      // Packed pivots share the part's frame. Each joint follows the preceding joint on its own arm.
-      const pivots = new Map(view.moves.map((move) => [move.group, move.group.position.clone()]));
-      const parents = new Map<string, MovingGroup>();
-      for (const move of view.moves) {
-        const name = parentNames.get(move.group);
-        const parent = name && parents.get(name);
-        parents.set(move.name, move);
-        if (!parent) continue;
-        move.parent = parent.group;
-        move.group.position.sub(pivots.get(parent.group)!);
-        parent.group.add(move.group);
-      }
+      linkMoves(view.moves, parentNames);
       for (const move of view.moves) {
         if (move.angle) move.group.quaternion.setFromAxisAngle(move.axis, MathUtils.degToRad(move.angle));
         if (move.tiltAxis && move.tilt) move.group.rotateOnAxis(move.tiltAxis, MathUtils.degToRad(move.tilt));

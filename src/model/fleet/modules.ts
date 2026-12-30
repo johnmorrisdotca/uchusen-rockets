@@ -1173,6 +1173,7 @@ function portModule(cls: "S" | "M"): KitModule {
   });
 }
 
+const armService: Vec3 = [-3.5, 1.5, 0];
 const list: KitModule[] = [
   engineCluster(1, "engine-fusion-1", "Fusion engine, single", 360),
   engineCluster(3, "engine-fusion-3", "Fusion engine cluster, 3", 780),
@@ -1252,9 +1253,12 @@ const list: KitModule[] = [
   define({
     id: "berth-arm", name: JOINT_NAMES.arm.join(" / "), kind: "node", livery: "industrial",
     note: "Seven joints carry a three-cam socket and a wrist camera. The elbow folds as the visitor settles.",
-    mass: 6, length: 2.9, width: 6, depth: 3.6, bottom: "S",
-    ports: [{ id: "service", collar: "S", at: [0, 1.5, 0] }],
+    mass: 6, length: 2.9, width: 9.4, depth: 3.6, bottom: "S",
+    ports: [{ id: "service", collar: "S", at: armService }],
     build: () => [...mount("S", 1.5), ...place(berthArm(), { at: [0, 2.1, 0] }),
+      beam("hull-grey-dark", [-3.5, 0.75, 0], [0, 0.75, 0], 0.8, 0.4),
+      disc("engine-metal", [-3.5, 0], 1.5, 0.75, 0.15, 24, { body: true }),
+      ...place(collar("S", 0, 1), { at: armService }),
       rod("engine-metal", [0, 1.5, 0], [0, 2.1, 0], 0.39, 16)],
   }),
   define({

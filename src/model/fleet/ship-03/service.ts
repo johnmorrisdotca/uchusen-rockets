@@ -134,7 +134,7 @@ function stackAt(x: number, y0: number, z: number): Piece[] {
     ...place(shipBody(), { at: [x, y0 + gap, z] }),
     ...place(aboutTail(shipBody()), { at: [x, y0 - gap, z] }),
     ...place(transferCoupling(), { at: [x, y0, z], yaw: x === 0 ? 180 : -90 }),
-    ...place(aboutTail(transferCoupling()), { at: [x, y0, z], yaw: x === 0 ? 0 : 90 }),
+    ...place(aboutTail(transferCoupling(true)), { at: [x, y0, z], yaw: x === 0 ? 0 : 90 }),
   ];
 }
 

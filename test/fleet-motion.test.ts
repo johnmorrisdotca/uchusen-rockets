@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
+import { Group, Vector3 } from "three";
 import { test } from "vitest";
+import { build } from "../src/build/index.ts";
+import { linkMoves } from "../src/element/scene.ts";
 import { angleAt, MOTIONS, motionNote, motionsOf, motionSpeed, motionWanted, slideAt, type Motion } from "../src/index.ts";
 import { parts as hanabusa } from "../src/model/fleet/ship-01/index.ts";
 import { parts as miyamoto } from "../src/model/fleet/ship-03/index.ts";
 import { rpmFor } from "../src/model/fleet/ship-01/spin.ts";
-import { meshOf, moveGroups } from "../src/model/pieces.ts";
+import { boundsOf, meshOf, moveGroups, pointOf } from "../src/model/pieces.ts";
 import { berthArm, ARM_LINK } from "../src/model/fleet/dockJoints.ts";
 import { dockedCraft } from "../src/model/fleet/docked.ts";
 import { berthSlot } from "../src/model/fleet/kaminari-concepts/berth.ts";
@@ -146,22 +149,43 @@ test("a sweep stays between its angles", () => {
 });
 
 test("the wrist meets the pin before the cams close and stays on it while the arm sets the visitor down", () => {
-  const motion = (group: string) => motionsOf("fleet-ship-01").find((m) => m.group === group)!;
-  const cams = motion("berth-cams");
-  const visitor = motion("berth-visitor");
+  const motions = motionsOf("fleet-ship-01");
+  const cams = motions.find((m) => m.group === "berth-cams");
+  const visitor = motions.find((m) => m.group === "berth-visitor");
+  assert.ok(cams && visitor);
+  assert.equal(motionNote("fleet-ship-01").split(visitor.note).length, 2);
   near(angleAt(cams, 8), 60);
   near(angleAt(cams, 12), 0);
   near(slideAt(visitor, 8), 2 * ARM_LINK * (Math.SQRT2 - 1));
   near(slideAt(visitor, 20), 0);
+  const built = build({ rocket: "fleet-ship-01", variant: "hanabusa" }, { docked: "starship@starship" });
+  const docks = built.parts.find((p) => p.slot === "docks")!;
+  const parentNames = new Map<Group, string>();
+  const moves = docks.mesh.moves.map((m) => {
+    const group = new Group();
+    group.position.set(...m.pivot);
+    if (m.parent) parentNames.set(group, m.parent);
+    return { ...m, group, parent: null };
+  });
+  linkMoves(moves, parentNames);
+  const wrist = moves.find((m) => m.name === "berth-arm-7")!;
+  const pin = moves.find((m) => m.name === "berth-visitor")!;
+  const rim = wrist.mesh.faces.get("hull-grey")!;
+  const { min, max } = boundsOf({ ...wrist.mesh, faces: new Map([["hull-grey", rim] as const]) });
+  const socket = new Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, max[2]);
+  const shaft = docks.pieces.find((p) => p.kind === "plate" && p.move?.name === pin.name && p.material === "engine-metal" && Math.abs(p.thickness - 0.38) < 1e-6);
+  assert.ok(shaft && shaft.kind === "plate");
+  const base = new Vector3(...pointOf(shaft.frame, 0, 0, -shaft.thickness / 2)).sub(new Vector3(...pin.pivot));
   for (const t of [12, 14, 16, 18, 20, 24, 28, 30, 32, 34, 36]) {
-    const shoulder = angleAt(motion("berth-arm-3"), t);
-    const elbow = angleAt(motion("berth-arm-4"), t);
-    const wrist = angleAt(motion("berth-arm-5"), t);
-    near(shoulder + elbow + wrist, 0);
-    near(elbow, -2 * shoulder);
+    for (const joint of moves) {
+      const turn = motions.find((m) => m.group === joint.name);
+      if (turn && turn.kind !== "slide") {
+        joint.group.quaternion.setFromAxisAngle(new Vector3(...joint.axis).normalize(), angleAt(turn, t) * Math.PI / 180);
+      }
+    }
+    pin.group.position.set(...pin.pivot).addScaledVector(new Vector3(...pin.axis).normalize(), slideAt(visitor, t));
+    near(wrist.group.localToWorld(socket.clone()).distanceTo(pin.group.localToWorld(base.clone())), 0, 1e-6);
     near(angleAt(cams, t), 0);
-    const reach = 2 * ARM_LINK * (Math.cos(shoulder * Math.PI / 180) + Math.sin(shoulder * Math.PI / 180) - 1);
-    near(slideAt(visitor, t), reach);
   }
   near(angleAt(cams, 38), 60);
   near(slideAt(visitor, 38), slideAt(visitor, 0));

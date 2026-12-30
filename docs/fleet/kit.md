@@ -74,7 +74,7 @@ Sizes are length x width x depth in metres, mass in tonnes (dry), propellant in 
 | `port-m` | Docking port / ドッキングポート · M | node | M / - | 3.24 x 6.5 x 7.55 | 8 | - | face | - | ISS International Docking Adapter and the IDSS capture ring |
 | `cradle-stage` | Berthing cradle / 係留受け台 · Upper stage / 上段 | truss | L / - | 52.1 x 13.8 x 12 | 64 | - | service | - | ISS truss bays and the Common Berthing Mechanism |
 | `cradle-small` | Berthing cradle / 係留受け台 · Small craft / 小型機 | truss | M / - | 12 x 9.4 x 8.4 | 18 | - | service | - | ISS truss bays and the Common Berthing Mechanism |
-| `berth-arm` | Berthing arm / 係留アーム | node | S / - | 2.9 x 6 x 3.6 | 6 | - | service | - | Canadarm2 and its latching end effector |
+| `berth-arm` | Berthing arm / 係留アーム | node | S / - | 2.9 x 9.4 x 3.6 | 6 | - | service | - | Canadarm2 and its latching end effector |
 | `transfer-coupling` | Transfer coupling / 移送継手 | node | M / - | 2.4 x 6 x 6 | 4 | - | tail | - | NASA's Starship depot concept and the ISS umbilical plates |
 | `docking-aids` | Docking aids / ドッキング支援装置 | node | S / - | 1.6 x 3.5 x 4.55 | 2 | - | service | - | ISS International Docking Adapter and its alignment target |
 | `truss-m-12` | Truss segment, M, 12 m | truss | M / M | 12 x 6.3 x 6.3 | 18 | - | - | - | ISS Integrated Truss Structure segments |

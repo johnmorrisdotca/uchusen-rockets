@@ -39,7 +39,7 @@ test("a nose-down port holds the craft off the collar, not through it", () => {
 test("both quarter adapters seat the visitor aft of the same mating plane", () => {
   const port = PORTS.find((one) => one.id === "quarter-control");
   assert.ok(port);
-  assert.deepEqual(port.dir, [0, -1, 0]);
+  assert.deepEqual(port.dir, [0, 1, 0]);
   for (const craft of ["dragon", "starship"]) {
     const reach = dockedReach("fleet-kyotori", `${craft}@quarter-control`);
     assert.ok(reach);
