@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Open Fleet docking hardware for close views of the ports, cradles, arm, transfer plate and approach aids. On the ships, turn on Motion to see the arm catch a visitor and set it in place. / 「艦隊のドッキング装置」で、ポート、係留受け台、アーム、移送継手、接近支援装置を間近で見られます。船の画面で「動き」をオンにすると、アームが訪問機をつかんで所定の位置に運びます。
+
 ## [0.54.0] - 2026-12-29
 
 - Compare is a tab of its own with the chart first, as high as its frame. Beside it, or under it on a phone, are a search field, Clear, the groups (All, Rockets, SPX fleet and the new Starbase and Towers and buildings) and one list of names, the chosen ones ticked and first. Every tower and building of Tatemono Towers can be chosen, and Full screen works there too. The first view is a mix that fits without scrolling: Starship, Saturn V, Falcon Heavy, the Statue of Liberty, the Eiffel Tower and a person. A real craft already in the chart is not drawn again beside the fleet. / 「比べる」が独立したタブになり、枠の高さいっぱいの図が最初に表示されます。図の横（スマートフォンでは下）には、検索欄、「すべて外す」、種類（すべて、ロケット、SPX 艦隊、新しく追加した「スターベース」と「タワーと建物」）、選んだものを先頭に並べた名前の一覧があります。Tatemono Towers のタワーと建物は、どれでも選べます。全画面表示も使えます。最初の表示は、横スクロールなしで収まる組み合わせです（スターシップ、サターンV、ファルコンヘビー、自由の女神像、エッフェル塔、人）。図にある実在の機体は、艦隊の横にもう一度描きません。

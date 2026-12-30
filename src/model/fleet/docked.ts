@@ -6,6 +6,7 @@ import { boundsOfPieces, type Piece, type Vec3 } from "../pieces.ts";
 import { orionDocked, ORION_DOCKED_LENGTH } from "../sls.ts";
 import { shipPieces, STARSHIP_DRAWS } from "../starship.ts";
 import { place } from "./detail.ts";
+import { carried } from "./dockJoints.ts";
 import { aimCraft } from "./dockedAim.ts";
 import { dockedNow, setVisitors } from "./dockedState.ts";
 import { DOCK, PORTS as HANABUSA } from "./ship-01/docking.ts";
@@ -32,6 +33,7 @@ const FACES: Readonly<Record<string, readonly DockFace[]>> = {
   "fleet-ship-01": HANABUSA,
   "fleet-kyotori": KYOTORI,
   "fleet-ship-03": MIYAMOTO,
+  "fleet-ship-ariake": MIYAMOTO,
   "fleet-02": KAMINARI,
   "fleet-02-original": KAMINARI,
   "fleet-kaminari": choicePorts("a"),
@@ -91,6 +93,42 @@ function noseDown(pieces: readonly Piece[], nose: number): Piece[] {
 export function dockedCraft(rocket: string, spec: string | null = dockedNow.spec): Piece[] {
   if (spec === null || spec === "") return [];
   const ports = FACES[rocket] ?? [];
+  const chosen = visitorChoices(rocket, spec);
+  const out: Piece[] = [];
+  for (const [port, craft] of chosen) {
+    const face = ports.find((one) => one.id === port) as DockFace;
+    const model = made(craft);
+    if (face.seat) {
+      const [x, y, z] = face.seat;
+      const hull = place(model.pieces, { at: [x, y, z] });
+      if (port === "starship") out.push(...carried(hull, [x, y + 18, z - 4.7], [0, 0, 1]));
+      else if (port === "stack") out.push(...carried(hull, [x - 4.7, y + 18, z], [1, 0, 0]));
+      else out.push(...hull);
+      continue;
+    }
+    const alongKeel = Math.abs(face.dir[1]) > 0.99 && Math.hypot(face.dir[0], face.dir[2]) < 0.01;
+    if (!alongKeel) {
+      const hull = aimCraft(model.pieces, model.nose, face.at, face.dir);
+      const [x, y, z] = face.at;
+      if (port === "dragon-ventral") out.push(...carried(hull, [x, y + 2.6, z - 2.55], [0, 0, -1], [x, y, z - 2.55]));
+      else if (port === "starboard-26") out.push(...carried(hull, [x + 2.55, y, z + 2.6], [1, 0, 0], [x + 2.55, y, z]));
+      else out.push(...hull);
+      continue;
+    }
+    const down = face.dir[1] < 0;
+    const pieces = down ? noseDown(model.pieces, model.nose) : model.pieces;
+    const origin: Vec3 = down ? [face.at[0], face.at[1], face.at[2]] : [face.at[0], face.at[1] - model.nose, face.at[2]];
+    const hull = place(pieces, { at: origin });
+    if (port === "quarter-control" && craft === "dragon") {
+      out.push(...carried(hull, [face.at[0] + 2.6, face.at[1] - 2.55, face.at[2]], [0, -1, 0], [face.at[0], face.at[1] - 2.55, face.at[2]]));
+    } else out.push(...hull);
+  }
+  return out;
+}
+
+/** The station uses the same choice to fit the adapter and to seat the craft. */
+export function visitorChoices(rocket: string, spec: string): Map<string, CraftId> {
+  const ports = FACES[rocket] ?? [];
   const chosen = new Map<string, CraftId>();
   for (const pair of spec.split(",")) {
     const [craft, port] = pair.split("@");
@@ -99,25 +137,7 @@ export function dockedCraft(rocket: string, spec: string | null = dockedNow.spec
     if (!face?.models?.includes(craft)) continue;
     chosen.set(port, craft);
   }
-  const out: Piece[] = [];
-  for (const [port, craft] of chosen) {
-    const face = ports.find((one) => one.id === port) as DockFace;
-    const model = made(craft);
-    if (face.seat) {
-      out.push(...place(model.pieces, { at: [face.seat[0], face.seat[1], face.seat[2]] }));
-      continue;
-    }
-    const alongKeel = Math.abs(face.dir[1]) > 0.99 && Math.hypot(face.dir[0], face.dir[2]) < 0.01;
-    if (!alongKeel) {
-      out.push(...aimCraft(model.pieces, model.nose, face.at, face.dir));
-      continue;
-    }
-    const down = face.dir[1] < 0;
-    const pieces = down ? noseDown(model.pieces, model.nose) : model.pieces;
-    const origin: Vec3 = down ? [face.at[0], face.at[1], face.at[2]] : [face.at[0], face.at[1] - model.nose, face.at[2]];
-    out.push(...place(pieces, { at: origin }));
-  }
-  return out;
+  return chosen;
 }
 
 /** The highest and lowest point of the craft mated by `spec`, or none when it mates nothing. */

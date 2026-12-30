@@ -230,7 +230,12 @@ test("Download 3D model: the full-detail .glb is made on demand, opens, and its 
   for (const mesh of doc.getRoot().listMeshes()) for (const primitive of mesh.listPrimitives()) if (primitive.getMode() === 4) triangles += primitive.getIndices()!.getCount() / 3;
   assert.equal(triangles, glb.triangles, "the file holds exactly the triangles the writer counted");
   let expected = 0;
-  for (const slot of SHIP_02_SLOTS) for (const b of meshOf(slot.pieces()).faces.values()) expected += b.indices.length / 3;
+  for (const slot of SHIP_02_SLOTS) {
+    const mesh = meshOf(slot.pieces());
+    for (const part of [mesh, ...mesh.moves.map((group) => group.mesh)]) {
+      for (const b of part.faces.values()) expected += b.indices.length / 3;
+    }
+  }
   assert.equal(glb.triangles, expected, "and those are the parts' own triangles");
   const part = (await import("../src/build/index.ts")).buildPart("fleet-02-fleet-02-propellant-lines").glb();
   assert.ok(part.bytes.byteLength > 1000 && part.triangles > 0);

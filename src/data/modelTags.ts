@@ -31,7 +31,7 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   habitat: ["fleet-habitats"],
   "cargo-module": ["fleet-cargo"],
   part: [
-    "fleet-decks", "fleet-labs", "fleet-systems", "fleet-structure", "fleet-tanks", "fleet-markings",
+    "fleet-decks", "fleet-labs", "fleet-systems", "fleet-structure", "fleet-docking", "fleet-tanks", "fleet-markings",
     "fleet-insets", "fleet-insets-ship-01", "fleet-insets-ship-03",
   ],
 };

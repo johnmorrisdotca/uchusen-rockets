@@ -1,8 +1,8 @@
 // What the hangar boxes and the service berths hold: the package's own Starship ship, on cradles, with the racks and the ports. Super Heavy is not carried in space. The bodies are not redrawn. Pure: no three.js and no DOM.
 import { STARSHIP_DRAWS, shipPieces } from "../../starship.ts";
-import { aimedPort, berthArm, deepTruss, transferCoupling } from "../dockJoints.ts";
+import { aimedPort, berthArm, berthCradle, deepTruss, transferCoupling } from "../dockJoints.ts";
 import { moving } from "../motion.ts";
-import { cub, ibeam, type Piece, place, rod, roundStrut } from "./adapter.ts";
+import { cub, ibeam, type Piece, place, rod } from "./adapter.ts";
 import type { Vec3 } from "../../pieces.ts";
 import { type BayId, bayBox } from "./dims.ts";
 
@@ -32,6 +32,9 @@ const cradle = (x: number, y0: number, len: number, floor: number): Piece[] => {
   const out: Piece[] = [];
   for (const s of [-1, 1]) out.push(...ibeam("hull-grey", [x + s * 5, y0, floor + 0.8], [x + s * 5, y0 + len, floor + 0.8], 1, 0.6, [0, 0, 1]));
   for (let k = 0; k <= 4; k++) out.push(...ibeam("hull-grey-dark", [x - 5, y0 + (k * len) / 4, floor + 0.8], [x + 5, y0 + (k * len) / 4, floor + 0.8], 0.7, 0.4, [0, 0, 1]));
+  for (const k of [0.2, 0.5, 0.8]) {
+    out.push(...place(berthCradle([0, 0, 0], 1), { at: [x, y0 + k * len, floor + 1.92], yaw: -90 }));
+  }
   return out;
 };
 
@@ -73,9 +76,11 @@ export function exteriorSaddles(bay: BayId): Piece[] {
   for (const [n, len] of [[0, BODY.booster], [1, BODY.ship]] as const) {
     const sx = outer + dir * (10 + n * (FIN_HALF * 2 + GAP));
     out.push(...ibeam("hull-yellow", [sx, a.y0, a.floor + 4], [sx, a.y0 + len, a.floor + 4], 0.8, 0.5, [0, 0, 1]));
-    // the outer joint is the ship's beam, so the coarse level keeps it
-    out.push(...roundStrut("hull-grey", [outer, a.y0 + 6, a.floor + 4], [sx, a.y0 + 6, a.floor + 4], 0.45, { outline: true }));
-    out.push(...roundStrut("hull-grey", [outer, a.y0 + len - 6, a.floor + 4], [sx, a.y0 + len - 6, a.floor + 4], 0.45, { outline: true }));
+    for (const k of [0.2, 0.5, 0.8]) {
+      const y = a.y0 + k * len;
+      out.push(...deepTruss([outer, y, a.floor + 2], [sx, y, a.floor + 2], 3));
+      out.push(...place(berthCradle([0, 0, 0], 1), { at: [sx, y, a.floor + 1.92], yaw: -90 }));
+    }
   }
   return out;
 }
@@ -118,10 +123,18 @@ function aboutTail(pieces: readonly Piece[]): Piece[] {
 /** A Starship ship and a tanker, tails together at the transfer coupling. The tanker is the same ship turned end for end. Super Heavy is not berthed. */
 function stackAt(x: number, y0: number, z: number): Piece[] {
   const gap = 1.2;
+  const support = (y: number): Piece[] => {
+    const flank: Vec3 = x === 0 ? [0, y, z + 4.7] : [x + 4.7, y, z];
+    const root: Vec3 = x === 0 ? [0, y, -10] : [-8, y, 0];
+    return [...deepTruss(root, flank), ...place(berthCradle([0, 0, 0], 1), { at: flank, yaw: x === 0 ? 90 : 180 })];
+  };
   return [
+    ...support(y0 - 18), ...support(y0 + 18),
+    ...deepTruss(x === 0 ? [0, y0, -10] : [-8, y0, 0], x === 0 ? [0, y0, z + 1.2] : [x + 1.2, y0, 0], 3),
     ...place(shipBody(), { at: [x, y0 + gap, z] }),
     ...place(aboutTail(shipBody()), { at: [x, y0 - gap, z] }),
-    ...place(transferCoupling(), { at: [x, y0, z] }),
+    ...place(transferCoupling(), { at: [x, y0, z], yaw: x === 0 ? 180 : -90 }),
+    ...place(aboutTail(transferCoupling()), { at: [x, y0, z], yaw: x === 0 ? 0 : 90 }),
   ];
 }
 
@@ -144,7 +157,8 @@ export function miyamotoPorts(): Piece[] {
   out.push(...aimedPort("M", 2, [8, y, z], [0, 0, -1]));
   out.push(...deepTruss([-8, y, -10], [-8, y, z + 2], 3));
   out.push(...deepTruss([8, y, -10], [8, y, z + 2], 3));
-  out.push(...place(berthArm(), { at: [0, y, -8], yaw: 90 }));
+  out.push(rod("hull-grey", [8, y + 1.4, z + 2], [8, y + 2.6, z + 1.75], 0.35, 16));
+  out.push(...place(berthArm(), { at: [8, y + 2.6, z + 1.75], yaw: 90 }));
   return out;
 }
 

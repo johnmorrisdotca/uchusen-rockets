@@ -4,7 +4,11 @@ import { angleAt, MOTIONS, motionNote, motionsOf, motionSpeed, motionWanted, sli
 import { parts as hanabusa } from "../src/model/fleet/ship-01/index.ts";
 import { parts as miyamoto } from "../src/model/fleet/ship-03/index.ts";
 import { rpmFor } from "../src/model/fleet/ship-01/spin.ts";
-import { meshOf } from "../src/model/pieces.ts";
+import { meshOf, moveGroups } from "../src/model/pieces.ts";
+import { berthArm, ARM_LINK } from "../src/model/fleet/dockJoints.ts";
+import { dockedCraft } from "../src/model/fleet/docked.ts";
+import { berthSlot } from "../src/model/fleet/kaminari-concepts/berth.ts";
+import { dockPieces } from "../src/model/fleet/ship-02/dock.ts";
 import { KYOTORI_PARTS } from "../src/model/fleet/ship-kyotori/variants.ts";
 import { kaminariChute } from "../src/model/fleet/kaminari-concepts/chutes.ts";
 import { FOLD_SLOTS, SAIL_DEPLOYED_SLOTS } from "../src/model/fleet/kaminari-concepts/sails.ts";
@@ -141,11 +145,51 @@ test("a sweep stays between its angles", () => {
   near(angleAt(dish, dish.period! / 2), dish.to!);
 });
 
+test("the wrist meets the pin before the cams close and stays on it while the arm sets the visitor down", () => {
+  const motion = (group: string) => motionsOf("fleet-ship-01").find((m) => m.group === group)!;
+  const cams = motion("berth-cams");
+  const visitor = motion("berth-visitor");
+  near(angleAt(cams, 8), 60);
+  near(angleAt(cams, 12), 0);
+  near(slideAt(visitor, 8), 2 * ARM_LINK * (Math.SQRT2 - 1));
+  near(slideAt(visitor, 20), 0);
+  for (const t of [12, 14, 16, 18, 20, 24, 28, 30, 32, 34, 36]) {
+    const shoulder = angleAt(motion("berth-arm-3"), t);
+    const elbow = angleAt(motion("berth-arm-4"), t);
+    const wrist = angleAt(motion("berth-arm-5"), t);
+    near(shoulder + elbow + wrist, 0);
+    near(elbow, -2 * shoulder);
+    near(angleAt(cams, t), 0);
+    const reach = 2 * ARM_LINK * (Math.cos(shoulder * Math.PI / 180) + Math.sin(shoulder * Math.PI / 180) - 1);
+    near(slideAt(visitor, t), reach);
+  }
+  near(angleAt(cams, 38), 60);
+  near(slideAt(visitor, 38), slideAt(visitor, 0));
+});
+
 test("every motion names a group that a part of its ship really carries, so none moves nothing", () => {
   const groups = (list: { pieces: (o?: { detail?: number }) => Parameters<typeof meshOf>[0] }[]) => new Set(list.flatMap((p) => meshOf(p.pieces({ detail: 0.3 })).moves.map((g) => g.name)));
   const sails = new Set(FOLD_SLOTS.flatMap((slot) => meshOf(slot.pieces()).moves.map((g) => g.name)));
   const chutes = new Set(meshOf(kaminariChute("ring", "stowed").pieces()).moves.map((group) => group.name));
-  const have: Record<string, Set<string>> = { "fleet-kyotori": groups(KYOTORI_PARTS.filter((p) => p.id.startsWith("s-wings") || p.id.includes("-bay") || p.id === "s-core")), "fleet-emiake": sails, "fleet-kaminari": chutes, "fleet-ship-01": groups(hanabusa()), "fleet-ship-03": groups(miyamoto()), "fleet-ship-ariake": groups(miyamoto()) };
+  const have: Record<string, Set<string>> = { "fleet-kyotori": groups(KYOTORI_PARTS.filter((p) => p.id.startsWith("s-wings") || p.id.includes("-bay") || p.id === "s-core" || p.id === "s-visitors")), "fleet-emiake": sails, "fleet-kaminari": chutes, "fleet-ship-01": groups(hanabusa()), "fleet-ship-03": groups(miyamoto()), "fleet-ship-ariake": groups(miyamoto()) };
+  have["fleet-docking"] = groups([{ pieces: berthArm }]);
+  have["fleet-02"] = groups([{ pieces: dockPieces }]);
+  have["fleet-02-original"] = new Set(have["fleet-02"]);
+  have["fleet-romaryu"] = new Set();
+  for (const key of ["a", "b", "c"] as const) {
+    const ship = { a: "fleet-kaminari", b: "fleet-emiake", c: "fleet-romaryu" }[key];
+    for (const group of moveGroups(berthSlot(key).pieces())) have[ship].add(group.name);
+  }
+  const visitors = {
+    "fleet-ship-01": "starship@starship",
+    "fleet-ship-03": "dragon@dragon-ventral",
+    "fleet-ship-ariake": "dragon@dragon-ventral",
+    "fleet-02": "dragon@starboard-26",
+    "fleet-02-original": "dragon@starboard-26",
+  };
+  for (const [ship, spec] of Object.entries(visitors)) {
+    for (const group of moveGroups(dockedCraft(ship, spec))) have[ship].add(group.name);
+  }
   for (const m of MOTIONS) assert.ok(have[m.ship]?.has(m.group), `${m.ship}: ${m.group}`);
 });
 

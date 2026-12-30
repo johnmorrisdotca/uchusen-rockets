@@ -2,7 +2,7 @@
 import { DRAGON_DRAWS, capsule, trunk } from "../../falcon.ts";
 import type { Piece, Vec3 } from "../../pieces.ts";
 import { STARSHIP_DRAWS, shipPieces } from "../../starship.ts";
-import { berthArm, berthCradle, deepTruss, dockingPort, transferCoupling } from "../dockJoints.ts";
+import { berthArm, berthCradle, carried, deepTruss, dockingPort, transferCoupling } from "../dockJoints.ts";
 import { dockedNow, visitorsOf } from "../dockedState.ts";
 import { place } from "./adapter.ts";
 import type { ConceptSlot } from "./common.ts";
@@ -53,7 +53,8 @@ function saddle(hullX: number, craft: readonly [number, number, number], yUp: nu
 
 /** The craft the berth draws when nobody has chosen: a ship, two tankers and a Dragon, in the berth's own frame. */
 function parked(plan: BerthPlan): Piece[] {
-  const out: Piece[] = [...place(stackTemplate(), { at: atOf(plan.stack) })];
+  const [x, y, z] = plan.stack;
+  const out = carried(place(stackTemplate(), { at: atOf(plan.stack) }), [x - SADDLE_REACH, y + 18, z], [1, 0, 0]);
   for (const at of plan.tankers) out.push(...place(tankerTemplate(), { at: atOf(at) }));
   out.push(...place(dragonTemplate(), { at: atOf(plan.dragon) }));
   return out;
@@ -64,8 +65,11 @@ export function berthPieces(plan: BerthPlan, craft: Piece[] = parked(plan)): Pie
   const out: Piece[] = [...craft];
   out.push(...saddle(plan.hullX, plan.stack, 10), ...saddle(plan.hullX, plan.stack, 26), ...saddle(plan.hullX, plan.stack, 42));
   for (const at of plan.tankers) {
-    out.push(...saddle(plan.hullX, at, 18));
-    out.push(...place(transferCoupling(), { at: [at[0], at[1], at[2]] }));
+    for (const y of [10, 26, 42]) out.push(...saddle(plan.hullX, at, y));
+    const sign = Math.sign(at[0]);
+    const y = at[1] - 1.2;
+    out.push(...place(transferCoupling(), { at: [at[0], y, at[2]], yaw: sign * 90 }));
+    out.push(...deepTruss([sign * plan.hullX, y, at[2]], [at[0] - sign * 1.2, y, at[2]], 3));
   }
   const nose: Vec3 = [plan.dragon[0], plan.dragon[1] + DRAGON_M, plan.dragon[2]];
   const dragonSkin = plan.dragon[0] < 0 ? -Math.abs(plan.hullX) : Math.abs(plan.hullX);

@@ -2,6 +2,7 @@
 // spins at its stated rpm, a door leaf that rides up its tracks and comes back, an array or a dish that sweeps. It moves only parts that exist: no geometry is made here, and nothing is rebuilt; the viewer turns or slides each tagged group. A
 // `Move` turns about its axis, and a slide moves along that same axis. A hangar leaf slides up its tracks. An array that unfolds is still two parts. Pure: no three.js and no DOM.
 import type { Move, Piece } from "../pieces.ts";
+import { ARM_LINK } from "./dockJoints.ts";
 import { EMIAKE_FOLDS } from "./kaminari-concepts/folding.ts";
 import { rpmFor } from "./ship-01/spin.ts";
 
@@ -68,6 +69,16 @@ export const moving = (pieces: readonly Piece[], move: Move): Piece[] => pieces.
 
 const smooth = (u: number): number => u * u * (3 - 2 * u);
 
+// Reach, close the cams, draw in, hold, then put the craft back and release it.
+function armReach(u: number): number {
+  if (u < 0.2) return smooth(u / 0.2);
+  if (u < 0.3) return 1;
+  if (u < 0.5) return smooth((0.5 - u) / 0.2);
+  if (u < 0.7) return 0;
+  if (u < 0.9) return smooth((u - 0.7) / 0.2);
+  return u < 0.95 ? 1 : smooth((1 - u) / 0.05);
+}
+
 /** A swing's cycle: 20% shut, 25% opening, 25% held open, 25% closing, 5% shut. */
 const swingShape = (u: number): number => (u < 0.2 ? 0 : u < 0.45 ? smooth((u - 0.2) / 0.25) : u < 0.7 ? 1 : u < 0.95 ? smooth(1 - (u - 0.7) / 0.25) : 0);
 
@@ -94,6 +105,12 @@ export function angleAt(motion: Motion, seconds: number, speed: MotionSpeed = 1)
   const u = (((t / period + (motion.phase ?? 0)) % 1) + 1) % 1;
   const from = motion.from ?? 0;
   const to = motion.to ?? 0;
+  if (motion.group.startsWith("berth-arm-")) return to * armReach(u);
+  if (motion.group === "berth-cams") {
+    if (u < 0.2 || u >= 0.95) return to;
+    if (u < 0.3) return to * smooth((0.3 - u) / 0.1);
+    return u < 0.9 ? 0 : to * smooth((u - 0.9) / 0.05);
+  }
   return motion.kind === "swing" ? from + (to - from) * swingShape(u) : from + (to - from) * (0.5 - 0.5 * Math.cos(2 * Math.PI * u));
 }
 
@@ -119,6 +136,11 @@ export function slideAt(motion: Motion, seconds: number, speed: MotionSpeed = 1)
   const u = (((t / period + (motion.phase ?? 0)) % 1) + 1) % 1;
   const from = motion.from ?? 0;
   const travel = motion.travel ?? 0;
+  if (motion.group === "berth-visitor") {
+    if (u < 0.3 || u > 0.9) return travel;
+    // The elbow's two equal links cancel their sideways travel.
+    return 2 * ARM_LINK * (Math.SQRT2 * Math.cos((1 - armReach(u)) * Math.PI / 4) - 1);
+  }
   return from + (travel - from) * swingShape(u);
 }
 
@@ -165,6 +187,13 @@ export const MOTIONS: readonly Motion[] = [
   { ship: "fleet-kaminari", group: "chute-deploy", kind: "swing", from: 0, to: 70, period: 48, note: "A chute array, ribs folded along the mast, swings out about the hub. The open variants are the ring, the umbrella and the fan already spread. Drawn faster than a radial-rib antenna opening." },
   { ship: "fleet-ship-03", group: "dish-track", kind: "sweep", from: -35, to: 35, period: 60, note: "The command tower's dishes sweep slowly on their mounts, as a Deep Space Network dish tracks a spacecraft across the sky (a degree or so a minute); drawn faster so it can be seen." },
   { ship: "fleet-ship-ariake", group: "dish-track", kind: "sweep", from: -35, to: 35, period: 60, note: "The command tower's dishes sweep slowly on their mounts, as a Deep Space Network dish tracks a spacecraft across the sky." },
+  ...["fleet-ship-01", "fleet-ship-03", "fleet-ship-ariake", "fleet-02", "fleet-02-original", "fleet-kyotori", "fleet-kaminari", "fleet-emiake", "fleet-romaryu", "fleet-docking"].flatMap((ship): Motion[] => {
+    const note = "The arm reaches, closes its cams, sets the visitor down and returns it in 40 s. Drawn faster than a real berth. / アームが伸びてカムで機体をつかみ、受け台に載せてから元の位置に戻します。実際より速い40秒の動きです。";
+    const joints = [45, -90, 45].map((to, i): Motion => ({ ship, group: `berth-arm-${i + 3}`, kind: "swing", to, period: 40, note }));
+    joints.push({ ship, group: "berth-cams", kind: "swing", to: 60, period: 40, note });
+    if (ship !== "fleet-docking") joints.push({ ship, group: "berth-visitor", kind: "slide", travel: 2 * ARM_LINK * (Math.SQRT2 - 1), period: 40, note });
+    return joints;
+  }),
 ];
 
 /**

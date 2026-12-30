@@ -3,6 +3,7 @@
 // The drive is the flank-pod kind LESSONS 29 allows: four outrigger pods of seven magnetic-nozzle thrusters each, and one large thruster on the axis in a stack of fusion coil rings. Real ancestors: the Space Shuttle on
 // its carrier aircraft and the ISS's docking ports, Gateway's visiting vehicles, the Saturn V's four outboard engines on their outriggers, Soyuz's strap-on boosters and Nautilus-X's docked modules. Pure: no three.js and no DOM.
 import { detail as sceneDetail } from "../../detail.ts";
+import { berthCradle, deepTruss } from "../dockJoints.ts";
 import { dockedNow } from "../dockedState.ts";
 import { lampHalo } from "../lights.ts";
 import { parts as miyamotoParts } from "../ship-03/index.ts";
@@ -117,7 +118,10 @@ function cradle(az: number, y0: number): Piece[] {
   const h = C.truss.half;
   for (const x of [-8, 8]) local0.push(cub("hull-grey-dark", [x - 1.6, x + 1.6], [y0 + 14, y0 + 366], [rk - 2.4, rk + 0.4], { only: undefined }), rod("hull-yellow", [x, y0 + 14, rk - 2.6], [x, y0 + 366, rk - 2.6], 0.4, 8));
   for (const dy of [20, 100, 190, 280, 360]) {
-    for (const x of [-8, 8]) local0.push(rod("hull-grey", [x * 0.8, y0 + dy, h], [x, y0 + dy, rk - 2.4], 1.2, 10, { only: undefined }));
+    local0.push(...deepTruss([0, y0 + dy, h], [0, y0 + dy, rk - 2.4], 12));
+    for (const x of [-8, 8]) {
+      local0.push(...place(berthCradle([0, 0, 0], 1, 3.8), { at: [x, y0 + dy, rk - 2.4], yaw: -90 }));
+    }
     local0.push(rod("hull-grey-dark", [-8, y0 + dy, rk - 2.4], [8, y0 + dy, rk - 2.4], 0.9, 8), cub("hull-orange", [-3, 3], [y0 + dy - 3, y0 + dy + 3], [h - 0.4, h + 3.6]), rod("lamp-amber", [-6, y0 + dy, rk - 3], [-6, y0 + dy + 1.2, rk - 3], 0.5, 8), rod("lamp-blue", [6, y0 + dy, rk - 3], [6, y0 + dy + 1.2, rk - 3], 0.5, 8));
   }
   for (const x of [-3, 3]) local0.push(rod(x < 0 ? "coolant" : "copper", [x, y0 + 30, h + 1], [x, y0 + 350, h + 1], 0.45, 8));

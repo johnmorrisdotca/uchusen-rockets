@@ -989,14 +989,16 @@ export class RocketViewer {
         view.moves.push(move);
       }
       if (this.shipPose) this.turnMoves(view);
-      // The packed nodes are siblings, with pivots in the part's frame. A petal's gimbal rides the disc joint.
+      // Packed pivots share the part's frame. Each joint follows the preceding joint on its own arm.
+      const pivots = new Map(view.moves.map((move) => [move.group, move.group.position.clone()]));
+      const parents = new Map<string, MovingGroup>();
       for (const move of view.moves) {
         const name = parentNames.get(move.group);
-        if (!name) continue;
-        const parent = view.moves.find((one) => one.name === name && !parentNames.has(one.group));
+        const parent = name && parents.get(name);
+        parents.set(move.name, move);
         if (!parent) continue;
         move.parent = parent.group;
-        move.group.position.sub(parent.group.position);
+        move.group.position.sub(pivots.get(parent.group)!);
         parent.group.add(move.group);
       }
       for (const move of view.moves) {

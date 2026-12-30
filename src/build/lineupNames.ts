@@ -152,6 +152,13 @@ const ROCKETS_JA: Readonly<Record<string, string>> = {
   "fleet-atc:survey-lander": "ATC \u200b探査着陸機",
   "fleet-atc:survey-drone": "ATC \u200b探査ドローン",
   "fleet-atc:eva-pod": "ATC \u200b船外作業ポッド",
+  "fleet-docking:port-s": "ドッキングポート（S）",
+  "fleet-docking:port-m": "ドッキングポート（M）",
+  "fleet-docking:cradle-stage": "上段用の係留受け台",
+  "fleet-docking:cradle-small": "小型機用の係留受け台",
+  "fleet-docking:berth-arm": "係留アーム",
+  "fleet-docking:transfer-coupling": "移送継手",
+  "fleet-docking:docking-aids": "ドッキング支援装置",
   "fleet-drone:repair-drone": "SPX \u200b修理ドローン",
 };
 

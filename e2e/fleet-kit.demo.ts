@@ -92,6 +92,7 @@ test.describe("the fleet's pictures are not blank or flat", () => {
     ["fleet-systems", "mast-sensor-40", "side"],
     ["fleet-systems", "reactor-fusion-cutaway", "three-quarter"],
     ["fleet-structure", "shield-forward", "side"],
+    ["fleet-docking", "port-m", "three-quarter"],
     ["fleet-insets", "reactor-core", "three-quarter"],
     ["fleet-samples", "hauler", "side"],
   ];
