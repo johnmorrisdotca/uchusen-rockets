@@ -1,9 +1,10 @@
 // The yard on a page: one mesh for the bays and one for the spine that can leave. A still view draws once. While the build player plays, the frame loop stays running so the drones keep working.
-import { ACESFilmicToneMapping, AmbientLight, BackSide, BufferGeometry, CanvasTexture, Color, DirectionalLight, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PMREMGenerator, PerspectiveCamera, RepeatWrapping, Scene, SphereGeometry, Vector3, WebGLRenderer, SRGBColorSpace } from "three";
+import { ACESFilmicToneMapping, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, RepeatWrapping, Scene, Vector3, WebGLRenderer, SRGBColorSpace } from "three";
+import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
 import "@johnmorrisdotca/kazoku-ui/speed-buttons/define";
+import { createSky } from "@johnmorrisdotca/tatemono-towers/three";
 import { bindStage } from "./viewBinder.ts";
 import { defineUchusenBuild, type UchusenBuild } from "../src/buildbar.ts";
-import { paintSky } from "../src/element/paint.ts";
 import { setAssetBase } from "../src/element.ts";
 import type { ViewChoice } from "../src/framing.ts";
 import { DRAGON_DRAWS, capsule, trunk } from "../src/model/falcon.ts";
@@ -13,9 +14,11 @@ import { MATERIALS, type MaterialName, type MaterialSpec } from "../src/model/ma
 import { meshOf, type PartMesh } from "../src/model/pieces.ts";
 import { BAYS, yardFixed, yardLoose } from "../src/model/fleet/shipyard-concepts/multibay.ts";
 import { MAX_PIXELS, MAX_SIDE } from "../src/pixels.ts";
+import { FlightSky } from "../src/replay/flight-sky.ts";
 import { earthWithPan } from "./earth-model.ts";
 import { mountStillEarth } from "./earth.ts";
 import { everyFrame } from "./loop.ts";
+import { readSky, skyAddress } from "./sky-address.ts";
 import { bayWord, buildBarWords, mountYardChoice } from "./yardChoose.ts";
 import { mountBays, type BayId } from "./yardShips.ts";
 setAssetBase(new URL("assets/", document.baseURI).href);
@@ -40,18 +43,13 @@ const looseMesh = meshOf([...yardLoose(), ...place(miyamoto, { at: [...BAYS.loos
 const scene = new Scene();
 const camera = new PerspectiveCamera(38, 1, 1, 16_000);
 camera.up.set(0, 0, 1);
-const sun = new DirectionalLight("#fff6e6", 1.45);
-sun.position.set(400, -900, 700);
-const rim = new DirectionalLight("#cfe2ff", 0.85);
-rim.position.set(-700, 400, 500);
-const ambient = new AmbientLight("#ffffff", 0.3);
-scene.add(sun, rim, ambient);
+const upright = new Matrix4().makeRotationX(-Math.PI / 2);
 const root = new Group();
 const loose = new Group();
+root.rotation.x = -Math.PI / 2;
 scene.add(root);
 
 const glow: { material: MeshStandardMaterial; color: string; amount: number }[] = [];
-const lit: MeshStandardMaterial[] = [];
 
 /** Bare aluminium, anodised fittings and painted white, so a truss is not one flat grey. */
 const SKIN: Record<string, { color: string; metal: number; rough: number }> = {
@@ -132,7 +130,6 @@ function addMesh(mesh: PartMesh, parent: Group, station = false): void {
       opacity: spec.opacity ?? 1,
       depthWrite: (spec.opacity ?? 1) > 0.5,
     });
-    lit.push(material);
     if (spec.glow) glow.push({ material, color: spec.glowColor ?? spec.color, amount: spec.glow });
     parent.add(new Mesh(geometry, material));
   }
@@ -157,7 +154,9 @@ let shot: ShotId = "whole";
 let choice: ViewChoice = { yaw: 0, tilt: 0, zoom: 1, panX: 0, panY: 0 };
 let looseGoal = 0;
 let looseNow = 0;
-let sky: "day" | "night" = "day";
+const address = createAddressState();
+let sky = readSky(address);
+address.setMany(skyAddress(sky));
 let building = false;
 let ship: BayId | undefined;
 let dirty = false;
@@ -169,23 +168,21 @@ const up = new Vector3();
 const painted = mountStillEarth(earthHolder, "placed");
 
 function frameEarth(): void {
-  painted.setNight(sky === "night");
+  painted.setNight(sky.time === "night");
 }
 
 function applySky(): void {
-  const night = sky === "night";
-  sun.intensity = night ? 0.08 : 1.45;
-  rim.intensity = night ? 0.12 : 0.85;
-  ambient.intensity = night ? 0.14 : 0.3;
-  scene.environmentIntensity = night ? 0.35 : 1;
-  sun.position.set(night ? -40 : 400, night ? -30 : -900, night ? 8 : 700);
-  scene.background = null;
+  const night = sky.time === "night";
+  for (const button of skyButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.sky === sky.sky || button.dataset.time === sky.time));
+  }
   frameEarth();
   for (const lamp of glow) {
     lamp.material.emissive = new Color(night ? lamp.color : "#000000");
     lamp.material.emissiveIntensity = night ? lamp.amount * 0.55 : 0;
   }
-  stage.dataset.sky = sky;
+  stage.dataset.sky = sky.time;
+  stage.dataset.weather = sky.sky;
 }
 
 function aim(): void {
@@ -211,6 +208,7 @@ function aim(): void {
     camera.up.copy(up);
   }
   camera.lookAt(here.at[0], here.at[1], here.at[2]);
+  camera.applyMatrix4(upright);
   const w = canvas.clientWidth || 1;
   const h = canvas.clientHeight || 1;
   if (choice.panX || choice.panY) camera.setViewOffset(w, h, -choice.panX, -choice.panY, w, h);
@@ -226,20 +224,12 @@ renderer.outputColorSpace = SRGBColorSpace;
 renderer.toneMapping = ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.setClearColor(0x000000, 0);
-const pmrem = new PMREMGenerator(renderer);
-const skyPicture = new CanvasTexture(paintSky());
-skyPicture.colorSpace = SRGBColorSpace;
-const skyScene = new Scene();
-const skyDome = new Mesh(new SphereGeometry(50, 48, 24), new MeshBasicMaterial({ map: skyPicture, side: BackSide }));
-skyScene.add(skyDome);
-const environment = pmrem.fromScene(skyScene, 0.012).texture;
-pmrem.dispose();
-skyDome.geometry.dispose();
-(skyDome.material as MeshBasicMaterial).dispose();
-skyPicture.dispose();
+renderer.autoClear = false;
+const weather = new FlightSky(renderer, createSky, sky, true);
+const { dome, sun, environment } = weather.sky;
+scene.add(dome, sun, sun.target);
 scene.environment = environment;
-scene.environmentIntensity = 1;
-for (const material of lit) material.envMap = environment;
+weather.sky.aim(new Vector3(760, 40, -1000), 2200);
 
 function size(): void {
   const w = canvas.clientWidth || 1;
@@ -260,7 +250,10 @@ function size(): void {
 function draw(): void {
   loose.position.x = looseNow;
   aim();
+  weather.set(sky);
+  weather.begin(canvas.width, canvas.height);
   renderer.render(scene, camera);
+  weather.finish(camera, camera.position.y);
 }
 
 function poke(): void {
@@ -290,7 +283,7 @@ function placeDrone(where: readonly [number, number, number] | null): void {
     droneMark.hidden = true;
     return;
   }
-  droneSpot.set(where[0], where[1], where[2]).project(camera);
+  droneSpot.set(where[0], where[1], where[2]).applyMatrix4(upright).project(camera);
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   const x = ((droneSpot.x + 1) / 2) * w;
@@ -304,10 +297,13 @@ function placeDrone(where: readonly [number, number, number] | null): void {
   droneMark.style.top = `${y}px`;
 }
 
-function frame(): boolean {
+let lastFrame = 0;
+function frame(ms: number): boolean {
   if (renderer.getContext().isContextLost()) return false;
   if (!dirty && !playing && looseNow === looseGoal) return false;
   dirty = false;
+  weather.drift((ms - lastFrame) / 1000, motion.matches);
+  lastFrame = ms;
   if (looseNow !== looseGoal) slide();
   let where: readonly [number, number, number] | null = null;
   if (playing && ship) {
@@ -386,20 +382,15 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("[data-shot]")
   button.addEventListener("click", () => pressShot(button.dataset.shot as ShotId));
 }
 
-document.querySelector<HTMLButtonElement>("[data-testid=yard-day]")!.addEventListener("click", () => {
-  sky = "day";
-  applySky();
-  document.querySelector("[data-testid=yard-day]")!.setAttribute("aria-pressed", "true");
-  document.querySelector("[data-testid=yard-night]")!.setAttribute("aria-pressed", "false");
-  poke();
-});
-document.querySelector<HTMLButtonElement>("[data-testid=yard-night]")!.addEventListener("click", () => {
-  sky = "night";
-  applySky();
-  document.querySelector("[data-testid=yard-night]")!.setAttribute("aria-pressed", "true");
-  document.querySelector("[data-testid=yard-day]")!.setAttribute("aria-pressed", "false");
-  poke();
-});
+const skyButtons = document.querySelectorAll<HTMLButtonElement>("button[data-sky], button[data-time]");
+for (const button of skyButtons) {
+  button.addEventListener("click", () => {
+    sky = readSky({ get: (key) => button.dataset[key] ?? address.get(key) });
+    address.setMany(skyAddress(sky));
+    applySky();
+    poke();
+  });
+}
 document.querySelector<HTMLButtonElement>("[data-testid=yard-build]")!.addEventListener("click", () => {
   building = !building;
   document.querySelector("[data-testid=yard-build]")!.setAttribute("aria-pressed", String(building));
@@ -424,6 +415,9 @@ canvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
 });
 canvas.addEventListener("webglcontextrestored", poke);
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) weather.dispose();
+});
 motion.addEventListener("change", () => {
   if (motion.matches && looseNow !== looseGoal) poke();
 });

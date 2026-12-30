@@ -1,6 +1,20 @@
 // Opens the 3D view for an element of this package, with what its attributes and the reader's device ask for.
 import { glProbe } from "../element/probe.ts";
 import type { ReplayView } from "./view.ts";
+import type { FlightWeather, WeatherChoice } from "./weather.ts";
+
+// The demo opts in before the view opens. A short mission can replace its player between flights.
+const skies = new WeakMap<HTMLElement, { choice: WeatherChoice; load: () => Promise<FlightWeather["createSky"]>; changed: Set<() => void> }>();
+
+export function chooseSky(node: HTMLElement, choice: WeatherChoice, load: () => Promise<FlightWeather["createSky"]>): void {
+  const sky = skies.get(node);
+  if (!sky) {
+    skies.set(node, { choice, load, changed: new Set() });
+    return;
+  }
+  sky.choice = choice;
+  for (const changed of sky.changed) changed();
+}
 
 export const media = (query: string): boolean => typeof matchMedia === "function" && matchMedia(query).matches;
 
@@ -35,7 +49,10 @@ export async function openView(node: HTMLElement, changed: () => void, lost: (vi
   const { ReplayView: View } = await import("./view.ts");
   const { software } = glProbe();
   try {
-    const view = new View({ assets: assetsOf(node), earth: folder(node, "earth-texture"), light: software || media("(pointer: coarse), (max-width: 600px)"), still: media("(prefers-reduced-motion: reduce)"), changed });
+    const root = node.getRootNode?.();
+    const sky = skies.get(node) ?? (root && "host" in root && root.host instanceof HTMLElement ? skies.get(root.host) : undefined);
+    const weather = sky && Object.assign(sky, { createSky: await sky.load() });
+    const view = new View({ weather, assets: assetsOf(node), earth: folder(node, "earth-texture"), light: software || media("(pointer: coarse), (max-width: 600px)"), still: media("(prefers-reduced-motion: reduce)"), changed });
     view.canvas.addEventListener("webglcontextlost", () => lost(view));
     return view;
   } catch {

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Choose clear skies or clouds and the time of day for launches, landings, missions, replays and the yard. In Compare, a name that moves during a turn stays put for two seconds unless it would cover a model or another name. / 打ち上げ、着陸、ミッション、リプレイ、造船所で、快晴か雲ありかを選び、時間帯も選べるようにしました。「比べる」で回転中に名前の位置が変わると、モデルや別の名前に重ならない限り、2秒間その位置にとどまります。
+
 ## [0.55.0] - 2026-12-29
 
 - Compare takes Tatemono Towers 0.3.0, so the Taj Mahal, the Colosseum, the Chrysler Building, the Sydney Opera House and the rest of the new buildings can be chosen, in 2D and 3D. / 「比べる」で Tatemono Towers 0.3.0 を使うようにしました。タージ・マハル、コロッセオ、クライスラービル、シドニー・オペラハウスなど、新しい建物も2Dと3Dで選べます。

@@ -98,6 +98,26 @@ describe("the comparison in metres", () => {
   };
   const place = (models: Point[][], boxes: { w: number; h: number }[], held: (Point | undefined)[], width: number, height: number) => placeLabels(models, models.map(middle), boxes, held, width, height, 0);
 
+  it("holds a moved name for two seconds even when its line crosses a model", () => {
+    const held: Point = [0, -80];
+    const at = (now: number, other: Point[]) => {
+      const models = [block(270, 150, 60, 20), other];
+      return placeLabels(models, models.map(middle), [{ w: 60, h: 20 }, { w: 40, h: 20 }], [held], 600, 320, 0, true, now, [1000])[0]!;
+    };
+    const across = block(285, 115, 30, 10);
+    expect(at(2999, across).held).toEqual(held);
+    expect(at(3000, across).held).not.toEqual(held);
+    expect(at(1001, block(290, 75, 20, 10)).held).not.toEqual(held);
+  });
+
+  it("gives a recently moved name first claim when two names meet", () => {
+    const models = [block(100, 100, 40, 20), block(220, 100, 40, 20)];
+    const held: Point[] = [[60, 0], [-60, 0]];
+    const names = placeLabels(models, models.map(middle), [{ w: 50, h: 20 }, { w: 50, h: 20 }], held, 600, 320, 0, true, 2000, [0, 1500]);
+    expect(names[1]!.held).toEqual(held[1]);
+    expect(names[0]!.held).not.toEqual(held[0]);
+  });
+
   it("gives all seven ships a name of their own, clear of every ship, name and line", () => {
     const names = place(fleet, sizes, [], 714, 500);
     for (const [i, name] of names.entries()) {

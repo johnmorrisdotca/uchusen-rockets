@@ -37,9 +37,19 @@
           <button type="button" class="chip fam-chip" data-testid="yard-latch" data-shot="latch" data-say="yardLatch">Latch</button>
           <button type="button" class="chip fam-chip" data-testid="yard-loose" data-shot="loose" data-say="yardLoose" aria-pressed="false">Free spine</button>
         </div>
-        <div class="chips" id="yard-modes" data-testid="yard-modes" role="group" aria-labelledby="yard-title">
-          <button type="button" class="chip fam-chip" data-testid="yard-day" data-sky="day" data-say="yardDay" aria-pressed="true">Day</button>
-          <button type="button" class="chip fam-chip" data-testid="yard-night" data-sky="night" data-say="yardNight" aria-pressed="false">Night</button>
+        <div class="chips" role="group" aria-labelledby="yard-sky">
+          <span id="yard-sky" data-say="sky">Sky</span>
+          <button type="button" class="chip fam-chip" data-testid="yard-clear" data-sky="clear" data-say="sky_clear" aria-pressed="true">Clear</button>
+          <button type="button" class="chip fam-chip" data-testid="yard-clouds" data-sky="clouds" data-say="sky_clouds" aria-pressed="false">Clouds</button>
+        </div>
+        <div class="chips" role="group" aria-labelledby="yard-time">
+          <span id="yard-time" data-say="time">Time of day</span>
+          <button type="button" class="chip fam-chip" data-testid="yard-day" data-time="day" data-say="time_day" aria-pressed="true">Day</button>
+          <button type="button" class="chip fam-chip" data-testid="yard-golden" data-time="golden" data-say="time_golden" aria-pressed="false">Golden hour</button>
+          <button type="button" class="chip fam-chip" data-testid="yard-dusk" data-time="dusk" data-say="time_dusk" aria-pressed="false">Dusk</button>
+          <button type="button" class="chip fam-chip" data-testid="yard-night" data-time="night" data-say="time_night" aria-pressed="false">Night</button>
+        </div>
+        <div class="chips" id="yard-modes" data-testid="yard-modes">
           <button type="button" class="chip fam-chip" data-testid="yard-build" data-say="yardBuild" aria-pressed="false">Builder</button>
         </div>
         <kazoku-view-controls id="view-bar" data-testid="view-bar" for="yard-view" autoplay autoplay-for="60" speed="5" paces="0.5 1 2" controls="advanced" zoom-min="0.25"></kazoku-view-controls>

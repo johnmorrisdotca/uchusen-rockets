@@ -51,6 +51,7 @@ uniform sampler2D uRegion;
 uniform vec3 uFromLow;
 uniform mat3 uLowTurn;
 uniform float uLow;
+uniform bool uGroundOnly;
 uniform float uTime;
 // where a craft comes down on the sea, metres from the low clouds' middle; how far the foam reaches there and how much of it there is
 uniform vec2 uSpot;
@@ -132,7 +133,7 @@ vec3 land(vec3 on, vec3 up, vec3 way, float far, out float wet, out float cloud)
   float closer = 1.0 - smoothstep(2.0, 14.0, pixel);
   if (closer > 0.0) colour *= 1.0 + closer * mix(0.9, 0.12, wet) * (rough(km * 0.045) - 0.5) * 1.3;
   cloud = 0.0;
-  if (uHas.z > 0.5) {
+  if (uHas.z > 0.5 && !uGroundOnly) {
     float c = textureGrad(uCloud, uv, dx, dy).r;
     c = mix(c, clamp(c * (0.35 + 1.3 * rough(km * 0.06 + 3.0)) , 0.0, 1.0), closer);
     cloud = smoothstep(0.08, 0.85, c) * uHigh;
@@ -186,6 +187,7 @@ void main() {
   float ground = b < 0.0 && hit > 0.0 ? uOver / (-b + sqrt(hit)) : -1.0;
   float topOver = uOver - TOP * (2.0 * R + TOP);
   float topHit = b * b - topOver;
+  if (uGroundOnly && ground < 0.0) discard;
   float sunWay = dot(round, uSun);
   float sunEye = dot(uEye, uSun);
   vec3 colour = vec3(0.0);
@@ -305,7 +307,7 @@ void main() {
   }
 
   vec3 through = vec3(1.0);
-  if (end > start) {
+  if (!uGroundOnly && end > start) {
     vec3 gained = vec3(0.0);
     vec3 last = vec3(0.0);
     float cosine = sunWay;
@@ -426,6 +428,7 @@ function uniformsOf() {
     uFromLow: { value: new Vector3() },
     uLowTurn: { value: new Matrix3() },
     uLow: { value: 0 },
+    uGroundOnly: { value: false },
     uTime: { value: 0 },
     uSpot: { value: new Vector2() },
     uFoam: { value: new Vector2() },
