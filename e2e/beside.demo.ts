@@ -101,6 +101,9 @@ test("Beside it: Starship stands beside the craft, the toggle is in the address 
   await expect(hero(page)).toHaveAttribute("data-beside", "off");
   await expect.poll(() => param(page, "beside")).toBeNull();
   if (is3d(browserName)) await expect(hero(page).locator("[data-beside-label]")).toHaveCount(0);
+  // the painted models' pictures are read in the background: a page left before they are in reports each as an error in WebKit
+  await expect(hero(page)).toHaveAttribute("data-state", /^(3d|fallback)$/, { timeout: 90_000 });
+  if ((await hero(page).getAttribute("data-state")) === "3d") await expect(hero(page)).toHaveAttribute("data-painted", /^(model|mixed|code)$/, { timeout: 90_000 });
   await page.goto(`${URL}?rocket=starship&beside=on`);
   await foldPicker(page);
   await expect(toggle(page)).toBeHidden();

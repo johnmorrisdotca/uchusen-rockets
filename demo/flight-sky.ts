@@ -23,7 +23,10 @@ function skyRows(after: HTMLElement, update: (choice: WeatherChoice) => void) {
     }) as EventListener);
     return row;
   });
-  after.after(...rows);
+  const line = document.createElement("div");
+  line.className = "sky-line";
+  line.append(...rows);
+  after.after(line);
   const speak = () => {
     const lang = (window as Window & { uchusenLanguage?: { lang?: string } }).uchusenLanguage?.lang === "ja" ? "ja" : "en";
     for (const row of rows) {

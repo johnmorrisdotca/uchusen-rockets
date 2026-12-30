@@ -14,7 +14,10 @@ body.land main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
   --kazoku-line: var(--rule);
   --kazoku-accent: var(--felt);
 }
-.ld #time::part(button) { flex: 1 1 auto; min-width: 0; padding-inline: 2px; font-size: 0.8rem; }
+/* the sky and the time of day share a line */
+.ld .sky-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.6rem; }
+.ld .sky-line:not(:has(> :not([hidden]))) { display: none; }
+.ld .sky-line > *::part(button) { flex: 1 1 auto; min-width: 0; padding-inline: 2px; font-size: 0.8rem; white-space: nowrap; }
 /* two by two, not three and one */
 .ld #assist::part(button) { flex-basis: 34%; }
 .ld #ship::part(button) { flex-basis: 40%; padding-inline: 4px; font-size: 0.8rem; }
