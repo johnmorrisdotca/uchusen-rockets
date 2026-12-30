@@ -589,32 +589,38 @@
    "hash": "e7d97c4242510dc1c722da42"
   },
   "dock": {
-   "pieces": 25423,
-   "triangles": 331892,
+   "pieces": 25618,
+   "triangles": 368040,
    "bounds": [
-    -159.7,
+    -159.32,
     -18.5,
     -90,
-    159.7,
+    160.81,
     166.5,
     112
    ],
    "materials": [
     "black",
     "coolant",
+    "copper",
     "dark",
     "engine-metal",
     "engine-pale",
+    "hazard",
     "hull-grey",
     "hull-grey-dark",
     "hull-orange",
     "hull-white",
     "hull-white-worn",
     "hull-yellow",
+    "kapton",
     "lamp-blue",
-    "lamp-red"
+    "lamp-red",
+    "light-pool",
+    "panel-dark",
+    "window"
    ],
-   "hash": "9cafa7db1d71a99f98c8ba0e"
+   "hash": "2780e8ed00764c0a4c45bb0c"
   },
   "farm": {
    "pieces": 291,
@@ -842,19 +848,21 @@
    "hash": "858513db3cf332219702f564"
   },
   "dock-hangar": {
-   "pieces": 185,
-   "triangles": 2948,
+   "pieces": 1013,
+   "triangles": 26548,
    "bounds": [
     -157.33,
     4,
     -2.03,
     157.3,
     112,
-    66.1
+    66.38
    ],
    "materials": [
     "bell",
+    "black",
     "deck",
+    "engine-metal",
     "glass",
     "hazard",
     "hull-grey",
@@ -862,12 +870,12 @@
     "hull-orange",
     "hull-white",
     "hull-white-worn",
-    "hull-yellow",
     "lamp-amber",
     "lamp-blue",
+    "panel-dark",
     "window"
    ],
-   "hash": "b582eb7181bd6390da6fb6ea"
+   "hash": "fe01f085b6cb7af2bddce595"
   },
   "dock-works": {
    "pieces": 213,
@@ -1291,12 +1299,12 @@
    ]
   },
   "fuel-fore": {
-   "pieces": 3962,
-   "triangles": 127232,
+   "pieces": 4040,
+   "triangles": 149246,
    "bounds": [
     -35.51,
     -1.05,
-    -42,
+    -42.92,
     35.51,
     81.05,
     13.4
@@ -1305,6 +1313,7 @@
     "black",
     "coolant",
     "copper",
+    "engine-metal",
     "fuel",
     "glass",
     "gold",
@@ -1316,10 +1325,13 @@
     "hull-white",
     "hull-white-worn",
     "hull-yellow",
+    "kapton",
     "lamp-amber",
     "lamp-blue",
     "lamp-red",
-    "panel-dark"
+    "light-pool",
+    "panel-dark",
+    "window"
    ]
   },
   "habitat": {
@@ -1548,12 +1560,12 @@
    ]
   },
   "fuel-fore-cutaway": {
-   "pieces": 4125,
-   "triangles": 128772,
+   "pieces": 4203,
+   "triangles": 150786,
    "bounds": [
     -35.51,
     -1.05,
-    -42,
+    -42.92,
     32.98,
     81.05,
     13.4
@@ -1577,11 +1589,14 @@
     "hull-white",
     "hull-white-worn",
     "hull-yellow",
+    "kapton",
     "lamp-amber",
     "lamp-blue",
     "lamp-red",
+    "light-pool",
     "panel-dark",
-    "tile-plain"
+    "tile-plain",
+    "window"
    ]
   },
   "habitat-cutaway": {
@@ -1705,13 +1720,13 @@
    ]
   },
   "hangar-starboard": {
-   "pieces": 5779,
-   "triangles": 88740,
+   "pieces": 6639,
+   "triangles": 114260,
    "bounds": [
     -38.22,
     -1.71,
     -1.17,
-    53.97,
+    58.18,
     100.79,
     30
    ],
@@ -1749,10 +1764,10 @@
    ]
   },
   "hangar-port": {
-   "pieces": 6299,
-   "triangles": 92536,
+   "pieces": 7159,
+   "triangles": 118056,
    "bounds": [
-    -53.97,
+    -58.18,
     -1.99,
     -1.17,
     38.23,
@@ -1793,13 +1808,13 @@
    ]
   },
   "hangar-starboard-cutaway": {
-   "pieces": 4764,
-   "triangles": 74292,
+   "pieces": 5624,
+   "triangles": 99812,
    "bounds": [
     -38.22,
     -1.71,
     -1.17,
-    53.97,
+    58.18,
     100.79,
     30
    ],
@@ -1820,6 +1835,7 @@
     "hull-blue",
     "hull-grey",
     "hull-grey-dark",
+    "hull-orange",
     "hull-white",
     "hull-white-worn",
     "hull-yellow",
@@ -1835,10 +1851,10 @@
    ]
   },
   "hangar-port-cutaway": {
-   "pieces": 5940,
-   "triangles": 87940,
+   "pieces": 6800,
+   "triangles": 113460,
    "bounds": [
-    -53.97,
+    -58.18,
     -1.99,
     -1.17,
     38.23,
@@ -2114,13 +2130,13 @@
    ]
   },
   "hangar-starboard-ariake": {
-   "pieces": 5913,
-   "triangles": 90052,
+   "pieces": 6773,
+   "triangles": 115572,
    "bounds": [
     -38.22,
     -1.95,
     -1.17,
-    53.97,
+    58.18,
     101.44,
     29.71
    ],
@@ -2159,10 +2175,10 @@
    ]
   },
   "hangar-port-ariake": {
-   "pieces": 6070,
-   "triangles": 88532,
+   "pieces": 6930,
+   "triangles": 114052,
    "bounds": [
-    -53.97,
+    -58.18,
     -0.79,
     -1.17,
     38.23,
@@ -2204,13 +2220,13 @@
    ]
   },
   "hangar-starboard-fore-ariake": {
-   "pieces": 6203,
-   "triangles": 90428,
+   "pieces": 7063,
+   "triangles": 115948,
    "bounds": [
     -38.22,
     -1.68,
     -1.17,
-    53.97,
+    58.18,
     96.79,
     29.78
    ],
@@ -2249,10 +2265,10 @@
    ]
   },
   "hangar-port-aft-ariake": {
-   "pieces": 5886,
-   "triangles": 89476,
+   "pieces": 6746,
+   "triangles": 114996,
    "bounds": [
-    -53.97,
+    -58.18,
     -1.62,
     -1.17,
     38.23,
@@ -2853,10 +2869,10 @@
    ]
   },
   "hangar-port-ariake-moved": {
-   "pieces": 6070,
-   "triangles": 88532,
+   "pieces": 6930,
+   "triangles": 114052,
    "bounds": [
-    -53.97,
+    -58.18,
     -0.79,
     -1.17,
     38.23,
@@ -2898,10 +2914,10 @@
    ]
   },
   "hangar-port-aft-ariake-moved": {
-   "pieces": 5886,
-   "triangles": 89476,
+   "pieces": 6746,
+   "triangles": 114996,
    "bounds": [
-    -53.97,
+    -58.18,
     -1.62,
     -1.17,
     38.23,
@@ -2976,12 +2992,12 @@
    ]
   },
   "fuel-fore-inboard": {
-   "pieces": 3838,
-   "triangles": 120768,
+   "pieces": 3825,
+   "triangles": 128814,
    "bounds": [
     -31.51,
     -1.05,
-    -42,
+    -42.92,
     31.51,
     81.05,
     13.4
@@ -2990,6 +3006,7 @@
     "black",
     "coolant",
     "copper",
+    "engine-metal",
     "fuel",
     "glass",
     "gold",
@@ -3001,10 +3018,13 @@
     "hull-white",
     "hull-white-worn",
     "hull-yellow",
+    "kapton",
     "lamp-amber",
     "lamp-blue",
     "lamp-red",
-    "panel-dark"
+    "light-pool",
+    "panel-dark",
+    "window"
    ]
   },
   "exterior-load": {
@@ -3031,26 +3051,32 @@
    ]
   },
   "stack-berth-keel": {
-   "pieces": 88,
-   "triangles": 11536,
+   "pieces": 428,
+   "triangles": 24160,
    "bounds": [
     -8.1,
     0.7,
     -36.55,
     8.1,
     107.3,
-    -27.45
+    -9.89
    ],
    "materials": [
     "bell",
     "bell-inside",
-    "copper",
+    "black",
     "dark",
     "engine-metal",
+    "hazard",
+    "hull-blue",
+    "hull-grey",
     "hull-grey-dark",
     "hull-orange",
     "hull-white",
+    "hull-yellow",
+    "kapton",
     "lines",
+    "panel-dark",
     "soot",
     "steel",
     "tile",
@@ -3058,26 +3084,32 @@
    ]
   },
   "stack-berth-port": {
-   "pieces": 88,
-   "triangles": 11536,
+   "pieces": 340,
+   "triangles": 21696,
    "bounds": [
     -24.1,
     0.7,
-    -4.55,
-    -7.9,
+    -4.88,
+    -7.89,
     107.3,
-    4.55
+    4.88
    ],
    "materials": [
     "bell",
     "bell-inside",
-    "copper",
+    "black",
     "dark",
     "engine-metal",
+    "hazard",
+    "hull-blue",
+    "hull-grey",
     "hull-grey-dark",
     "hull-orange",
     "hull-white",
+    "hull-yellow",
+    "kapton",
     "lines",
+    "panel-dark",
     "soot",
     "steel",
     "tile",

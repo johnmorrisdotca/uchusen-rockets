@@ -10,10 +10,10 @@ import { keelBerth, portBerth } from "../src/model/fleet/ship-03/service.ts";
 import { boundsOfPieces, meshOf, pointOf } from "../src/model/pieces.ts";
 
 const adapterLength = (asked: number): number => {
-  const tube = dockingPort("M", asked).find((piece) => piece.kind === "lathe" && piece.material === "hull-white");
+  const tube = dockingPort("M", asked).find((piece) => piece.kind === "lathe" && piece.material === "kapton");
   assert.ok(tube && tube.kind === "lathe");
   const ys = tube.profile.map((point) => point[1]);
-  return Math.max(...ys) - Math.min(...ys);
+  return Math.max(...ys) - Math.min(...ys) + 2 * 0.18; // the sleeve stops 0.18 m short of each face
 };
 
 test("a docking port's adapter stays between 1 and 3 m", () => {

@@ -223,7 +223,7 @@ test("Download 3D model: the full-detail .glb is made on demand, opens, and its 
   const doc = await new NodeIO().registerExtensions([KHRMeshQuantization]).readBinary(glb.bytes);
   const nodes = doc.getRoot().listNodes();
   assert.equal(built.parts.length, SHIP_02_SLOTS.length);
-  assert.equal(nodes.filter((n) => n.getMesh()).length, built.parts.length, "one mesh to a part");
+  assert.equal(nodes.filter((n) => n.getMesh() && !n.getName().includes("~")).length, built.parts.length, "one mesh to a part, beside its moving groups");
   const names = new Set(nodes.map((n) => n.getName()));
   for (const slot of SHIP_02_SLOTS) assert.ok(names.has(slot.slot), `${slot.slot} is a node`);
   let triangles = 0;

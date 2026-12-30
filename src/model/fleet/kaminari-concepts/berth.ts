@@ -90,7 +90,7 @@ const PLANS: Record<"a" | "b" | "c", BerthPlan> = {
     methane: [25, 58, 0],
     oxygen: [25, 116, 0],
     height: 168,
-    diameter: 70,
+    diameter: 62,
     note: "Open berths a few metres off the starboard hull, and a Dragon port the same distance off the port side. A Starship ship sits in clamp saddles. Two Starship tankers meet transfer couplings. Nothing is inside the truss. Descends from the ISS visiting vehicles and the common berthing mechanism.",
   },
   b: {

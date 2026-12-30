@@ -71,7 +71,7 @@ export function dockInside(which: "hangar" | "works"): Piece[] {
   out.push(span("hull-grey", -26, 26, 40, 66, cz - 1, cz + 1), span("hull-orange", -26, -22, 52, 66, cz - 1.2, cz + 1.2), span("hull-orange", 22, 26, 52, 66, cz - 1.2, cz + 1.2));
   for (let k = 0; k < 3; k++) out.push(revolve("bell", [(k - 1) * 6, cz], [[3, 36], [1.4, 42]], 12));
   for (const sx of [-1, 1] as const) for (const y of [72, 84]) {
-    const face = [sx * 11.2, y, cz] as const;
+    const face: [number, number, number] = [sx * 11.2, y, cz];
     out.push(...deepTruss([sx * 30, 6, cz - 20], face));
     out.push(...berthCradle(face, sx === 1 ? -1 : 1, 11));
     out.push(span("hull-grey", sx * 30 - 2, sx * 30 + 2, 4, 8, cz - 24, cz - 16));

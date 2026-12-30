@@ -190,7 +190,7 @@ export const MOTIONS: readonly Motion[] = [
   ...["fleet-ship-01", "fleet-ship-03", "fleet-ship-ariake", "fleet-02", "fleet-02-original", "fleet-kyotori", "fleet-kaminari", "fleet-emiake", "fleet-romaryu", "fleet-docking"].flatMap((ship): Motion[] => {
     const note = "The arm reaches, closes its cams, sets the visitor down and returns it in 40 s. Drawn faster than a real berth. / アームが伸びてカムで機体をつかみ、受け台に載せてから元の位置に戻します。実際より速い40秒の動きです。";
     const joints = [45, -90, 45].map((to, i): Motion => ({ ship, group: `berth-arm-${i + 3}`, kind: "swing", to, period: 40, note }));
-    joints.push({ ship, group: "berth-cams", kind: "swing", to: 60, period: 40, note });
+    joints.push({ ship, group: "berth-cams", kind: "swing", to: 72, period: 40, note });
     if (ship !== "fleet-docking") joints.push({ ship, group: "berth-visitor", kind: "slide", travel: 2 * ARM_LINK * (Math.SQRT2 - 1), period: 40, note });
     return joints;
   }),

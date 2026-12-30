@@ -95,7 +95,7 @@ export function dockingPort(cls: CollarClass, length = 2, facing: 1 | -1 = 1): P
   const face = facing === 1 ? L : 0;
   const back = L - face;
   const out: Piece[] = [
-    annulus("hull-white", COLLARS[cls].bore / 2, R * 0.82, 0, L, 24, { body: true }),
+    annulus("hull-white", (COLLARS[cls].bore / 2) * 1.03, R * 0.82, COLLARS[cls].thick * 1.5, L - COLLARS[cls].thick * 1.5, 24, { body: true }),
     ...collar(cls, face, facing),
     ...place(captureHead(cls, facing), { at: [0, face, 0] }),
     ...collar(cls, back, facing === 1 ? -1 : 1),

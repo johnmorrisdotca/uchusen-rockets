@@ -154,7 +154,7 @@ test("the wrist meets the pin before the cams close and stays on it while the ar
   const visitor = motions.find((m) => m.group === "berth-visitor");
   assert.ok(cams && visitor);
   assert.equal(motionNote("fleet-ship-01").split(visitor.note).length, 2);
-  near(angleAt(cams, 8), 60);
+  near(angleAt(cams, 8), 72);
   near(angleAt(cams, 12), 0);
   near(slideAt(visitor, 8), 2 * ARM_LINK * (Math.SQRT2 - 1));
   near(slideAt(visitor, 20), 0);
@@ -187,7 +187,7 @@ test("the wrist meets the pin before the cams close and stays on it while the ar
     near(wrist.group.localToWorld(socket.clone()).distanceTo(pin.group.localToWorld(base.clone())), 0, 1e-6);
     near(angleAt(cams, t), 0);
   }
-  near(angleAt(cams, 38), 60);
+  near(angleAt(cams, 38), 72);
   near(slideAt(visitor, 38), slideAt(visitor, 0));
 });
 
