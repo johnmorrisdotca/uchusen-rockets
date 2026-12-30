@@ -1110,11 +1110,101 @@ let compareFilter: CompareFilter = (FILTERS as readonly string[]).includes(asked
 let compareReal = new URLSearchParams(location.search).get("real") !== "off";
 const compareRealBox = byId<HTMLInputElement>("compare-real");
 const compareFrame = byId("compare-view");
-const compareBar = byId("compare-bar");
-// the family's controls zoom and pan the whole lineup; a finger scrolls it until it is zoomed
-bindStage(compareFrame, (detail) => placeZoom(lineup, detail), { touch: "pan-x pan-y" });
-// on a phone the bar puts More alone on a first row; lying over the chart it has to be one row
-void customElements.whenDefined("kazoku-view-controls").then(() => compareBar.shadowRoot?.querySelector<HTMLElement>(".bar")?.style.setProperty("grid-template-areas", '"zoom zoom more" "pan pan pan"'));
+const compareBar = byId<ViewControlsElement>("compare-bar");
+const compareTools = byId("compare-tools");
+const compareScene = byId("compare-scene");
+const compareMotion = byId<HTMLSelectElement>("compare-motion");
+const comparePace = byId<HTMLElement & { value: number }>("compare-pace");
+const compareColour = byId<HTMLSelectElement>("compare-colour");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let chart: ReturnType<typeof import("./compare-3d.ts").compare3d> | undefined;
+let wants3d = address.get("dim") === "3d";
+let loading = false;
+const turn = address.get("turn");
+compareMotion.value = turn === "row" || turn === "spin" ? turn : "off";
+compareColour.replaceChildren(...GROUNDS.map((id) => {
+  const option = new Option(say(`ground_${id}`), id);
+  option.dataset.say = `ground_${id}`;
+  return option;
+}));
+compareColour.value = GROUNDS.find((id) => id === address.get("cg")) ?? "dark";
+compareFrame.dataset.ground = compareColour.value;
+compareColour.addEventListener("change", () => {
+  compareFrame.dataset.ground = compareColour.value;
+  address.set("cg", compareColour.value === "dark" ? null : compareColour.value);
+});
+function setCompareTurn() {
+  if (reduced.matches) compareMotion.value = "off";
+  compareMotion.disabled = reduced.matches;
+  comparePace.hidden = compareMotion.value === "off";
+  if ((address.get("turn") ?? "off") !== compareMotion.value) address.set("turn", compareMotion.value === "off" ? null : compareMotion.value);
+  chart?.turn(compareMotion.value, comparePace.value);
+}
+compareMotion.addEventListener("change", setCompareTurn);
+reduced.addEventListener("change", setCompareTurn);
+comparePace.addEventListener("kazoku-speedchange", setCompareTurn);
+function showDimension() {
+  const active = wants3d && !!chart;
+  lineup.hidden = active;
+  compareScene.hidden = !active;
+  byId("compare-turn").hidden = !active;
+  compareBar.toggleAttribute("flat", !active);
+  compareBar.toggleAttribute("immersive", active);
+  press(byId("compare-dim"), wants3d ? "compare-3d" : "compare-2d");
+  compareFrame.style.setProperty("touch-action", compareBar.state.zoom > 1.01 ? "none" : active ? "pan-y" : "pan-x pan-y", "important");
+  if (active) {
+    setCompareTurn();
+    chart?.view({});
+  } else placeZoom(lineup, compareBar.state);
+  renderCompare();
+}
+function fallback() {
+  wants3d = false;
+  address.set("dim", null);
+  byId("compare-error").hidden = false;
+  showDimension();
+}
+async function dimension(three: boolean) {
+  wants3d = three;
+  byId("compare-error").hidden = true;
+  if (three !== (address.get("dim") === "3d")) address.set("dim", three ? "3d" : null);
+  if (three && !chart) {
+    if (loading) return;
+    loading = true;
+    press(byId("compare-dim"), "compare-3d");
+    try {
+      const { compare3d } = await import("./compare-3d.ts");
+      if (wants3d) chart = compare3d(compareScene, compareBar, fallback);
+    } catch {
+      if (wants3d) fallback();
+      return;
+    } finally {
+      loading = false;
+    }
+  }
+  showDimension();
+}
+byId("compare-dim").replaceChildren(...["2d", "3d"].map((id) => chip("", `compare-${id}`, () => void dimension(id === "3d"), `compare${id}`)));
+bindStage(compareFrame, (detail) => {
+  if (compareScene.hidden) placeZoom(lineup, detail);
+  else {
+    if ((detail.zoom ?? 1) <= 1.01) compareFrame.style.setProperty("touch-action", "pan-y", "important");
+    chart?.view(detail);
+  }
+}, { touch: "pan-x pan-y" });
+const controls = new CSSStyleSheet();
+controls.replaceSync(`
+  .bar > :is(.field, .axes, .play, .pacing, .pace-now, .front) { display: none; }
+  @media (max-width: 640px) {
+    :host([data-layout="classic"]) .bar { grid-template-areas: "zoom zoom more" "pan pan pan"; padding: 0 4px; column-gap: 4px; }
+  }
+  @media (max-width: 455px) {
+    .zoom .level { display: none; }
+    :host([data-layout="classic"]) .zoom [data-b="fit"] { padding: 0 4px; font-size: 13px; }
+  }
+  @media (max-width: 380px) { .bar .more { display: none; } :host([data-layout="classic"]) .bar { grid-template-areas: "zoom zoom zoom" "pan pan pan"; } }
+`);
+compareBar.shadowRoot?.adoptedStyleSheets.push(controls);
 const listed = every.filter((variant) => isListed(variant.rocket));
 const inFilter = (variant: Variant): boolean => {
   if (compareFilter === "all") return true;
@@ -1174,17 +1264,21 @@ function renderCompare() {
   (byId("compare-clear").firstElementChild as HTMLButtonElement).disabled = compared.size === 0;
   press(byId("compare-filter"), `compare-filter-${compareFilter}`);
   compareRealBox.checked = compareReal;
-  lineup.setAttribute("real", compareReal ? "on" : "off");
-  lineup.setAttribute("lang", japanese() ? "ja" : "en");
   const chosen = every.filter((variant) => compared.has(keyOf(variant)) && (compareFilter === "towers" || inFilter(variant)));
   // they lie in the fleet band, which there is only with a fleet ship in the chart
   byId("compare-real-row").hidden = !chosen.some(isFleetVariant);
-  lineup.setAttribute("items", [...chosen.map(keyOf), ...(compareFilter === "fleet" ? [] : standing.filter((thing) => compared.has(thing.key)).map((thing) => thing.key))].join(","));
-  lineup.setAttribute("filter", compareFilter === "rockets" || compareFilter === "fleet" ? compareFilter : "all");
-  // the drawing is as high as the frame; under a bar that lies over the frame, the ruler's unit and the tallest thing start below it (the drawing has room of its own above them)
-  const covered = getComputedStyle(compareBar).position === "absolute" ? Math.max(0, compareBar.offsetHeight + 14 - 16) : 0;
-  if (compareFrame.clientWidth) lineup.setAttribute("fill", `${compareFrame.clientWidth},${compareFrame.clientHeight},${covered}`);
-  lineup.setAttribute("look", state.look === "painted" ? "painted" : "line");
+  const things = compareFilter === "fleet" ? [] : standing.filter((thing) => compared.has(thing.key));
+  const headRoom = getComputedStyle(compareTools).position === "absolute" ? compareTools.offsetHeight + 14 : 0;
+  if (chart && !compareScene.hidden) {
+    chart.show(chosen.map((variant) => ({ key: keyOf(variant), name: compareName(variant), height: variant.facts.height.value })), things.map((thing) => ({ key: thing.key, name: thing.name() })), compareReal, japanese(), headRoom);
+  } else {
+    lineup.setAttribute("real", compareReal ? "on" : "off");
+    lineup.setAttribute("lang", japanese() ? "ja" : "en");
+    lineup.setAttribute("items", [...chosen.map(keyOf), ...things.map((thing) => thing.key)].join(","));
+    lineup.setAttribute("filter", compareFilter === "rockets" || compareFilter === "fleet" ? compareFilter : "all");
+    if (compareFrame.clientWidth) lineup.setAttribute("fill", `${compareFrame.clientWidth},${compareFrame.clientHeight},${Math.max(0, headRoom - 16)}`);
+    lineup.setAttribute("look", state.look === "painted" ? "painted" : "line");
+  }
   const table = byId("compare-table");
   const head = el("tr", {}, el("th", { textContent: "" }), ...chosen.map((variant) => el("th", { scope: "col", textContent: compareName(variant) })));
   const slots = [...new Set(chosen.flatMap((variant) => variant.slots))];
@@ -1240,9 +1334,9 @@ byId("compare-clear").replaceChildren(
   }, "compareClear"),
 );
 new ResizeObserver(() => renderCompare()).observe(compareFrame);
-new ResizeObserver(() => renderCompare()).observe(compareBar);
+new ResizeObserver(() => renderCompare()).observe(compareTools);
 compareSearch.addEventListener("input", renderNames);
-renderCompare();
+void dimension(wants3d);
 // every other tower and building, from the package's own list, so that one added there appears here by itself
 void import("@johnmorrisdotca/tatemono-towers").then(({ LANDMARKS }) => {
   const own: Readonly<Record<string, string>> = { "eiffel-tower": "tower", "statue-of-liberty": "liberty", "ten-storey-building": "building" };

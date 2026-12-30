@@ -244,8 +244,22 @@
             <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable comparison needs to receive keyboard focus. -->
             <div class="compare-frame" id="compare-view" data-testid="compare-view" role="group" aria-labelledby="compare-title" tabindex="0">
               <uchusen-lineup id="lineup" data-testid="lineup" unit="3.4" ruler labels view="front"></uchusen-lineup>
+              <div id="compare-scene" hidden></div>
             </div>
-            <kazoku-view-controls id="compare-bar" data-testid="compare-bar" for="compare-view" flat address address-keys="zoom:cz,panX:cx,panY:cy,pace:cp" theme="dark" controls="basic"></kazoku-view-controls>
+            <div class="lineup-tools" id="compare-tools">
+              <div id="compare-dim" role="group" aria-labelledby="compare-title"></div>
+              <kazoku-view-controls id="compare-bar" data-testid="compare-bar" for="compare-view" ignore=".lineup-label" flat address address-keys="zoom:cz,panX:cx,panY:cy,yaw:cyaw,tilt:ctilt,roll:croll,speed:cbar" theme="dark" controls="basic"></kazoku-view-controls>
+            </div>
+            <div class="lineup-turn" id="compare-turn" hidden>
+              <label><span data-say="compareTurn">Auto-turn</span><select id="compare-motion" data-testid="compare-motion">
+                <option value="off" data-say="compareOff">Off</option>
+                <option value="spin" data-say="compareSpin">Each on its spot</option>
+                <option value="row" data-say="compareRow">Round the row</option>
+              </select></label>
+              <kazoku-speed-buttons id="compare-pace" data-testid="compare-pace" steps="0.5 1 2" value="1" address address-key="cp"></kazoku-speed-buttons>
+              <span id="compare-hint" data-say="compareHint">Drag to look around. Tap a model or its name for a closer look. Fit shows them all.</span>
+            </div>
+            <p id="compare-error" role="status" data-say="compareError" hidden>3D is unavailable. The chart is still in 2D.</p>
           </div>
           <div class="lineup-side">
             <div class="lineup-find">
@@ -253,6 +267,7 @@
               <div class="chips" id="compare-clear"></div>
             </div>
             <div class="chips" id="compare-filter" role="group" aria-label="Kind to show" data-say-label="compareFilter"></div>
+            <label class="lineup-colour"><span data-say="ground">Colour</span><select id="compare-colour" data-testid="compare-colour"></select></label>
             <div class="lineup-picks" id="compare-picks" data-testid="compare-picks" role="group" aria-label="Variants to compare" data-say-label="comparePicks"></div>
             <p class="lineup-none" id="compare-none" data-say="compareNoMatch" role="status" hidden>Nothing matches.</p>
             <label class="lineup-check" id="compare-real-row" hidden><input type="checkbox" id="compare-real" data-testid="compare-real" /><span data-say="compareReal">Real craft for scale</span></label>
