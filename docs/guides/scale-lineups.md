@@ -23,6 +23,7 @@ description: Draw rockets on one baseline at one scale beside a ruler, a person 
 | `look`, `view`, `show` | As on `<uchusen-rocket>`. |
 | `ruler`, `labels` | Boolean attributes: a scale ruler, and a name under each item. |
 | `lang` | `ja` puts the labels in Japanese, for the comparisons and each craft the package has a Japanese name for. Left out, the page's own `lang` is used. |
+| `clouds` | Draws pale clouds at 600–2,000 m. In a shorter view, small clouds appear in the distance. They drift only while visible and stay still with reduced motion. Off by default. Use `clouds: true` in `lineupSvg`. |
 | `real` | `on` adds Starship with Super Heavy, Saturn V, SLS and the ISS, lying sideways in the fleet band at the same scale as the ships, each labelled with its name and length. Without it, or with `off`, they are not drawn. They appear only when the lineup includes a fleet ship. |
 
 Each label says what the craft is: where a variant's own name does not, the craft's name goes with it, as in "Starship Block 2 (V2)". Under the chart a long name is cut into two short parts, such as "Starship Block 1" and "first flight".

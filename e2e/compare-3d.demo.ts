@@ -97,3 +97,119 @@ test("without WebGL the drawing stays available", async ({ page }) => {
   await expect(page.getByTestId("compare-2d")).toHaveAttribute("aria-pressed", "true");
   await expect(page).not.toHaveURL(/[?&]dim=/);
 });
+
+test("Show keeps a paused set, Back wraps, and Stop restores the selection and filter", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(`${home}?cmp=towers&show=apart#compare`);
+  const lineup = page.getByTestId("lineup");
+  const show = page.getByTestId("compare-show");
+  const play = page.getByTestId("compare-play");
+  await page.getByTestId("compare-search").fill("747");
+  await page.getByTestId("compare-jet").click();
+  const saved = await lineup.getAttribute("items");
+  await show.click();
+  await expect(play).toHaveText("Pause");
+  await expect(lineup).toHaveAttribute("data-count", "2");
+  await expect(page).toHaveURL(/[?&]cshow=rockets\b/);
+  await play.click();
+  await expect(play).toHaveText("Play");
+  await page.getByTestId("compare-back").click();
+  await expect(lineup).toHaveAttribute("data-count", "4");
+  await expect(page).toHaveURL(/[?&]cshow=person\b/);
+  await play.click();
+  await lineup.locator('[data-compare="jet"]').click();
+  await expect(play).toHaveText("Play");
+  await play.click();
+  await page.getByTestId("compare-person").click();
+  await expect(play).toHaveText("Play");
+  await expect(lineup).toHaveAttribute("data-count", "3");
+  await expect(page.getByTestId("compare-caption")).toHaveText("Your selection");
+  await show.click();
+  await expect(lineup).toHaveAttribute("items", saved!);
+  await expect(page.getByTestId("compare-filter-towers")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("compare-search")).toHaveValue("747");
+  await expect(page).toHaveURL(/[?&]show=apart\b/);
+  await expect(play).toBeHidden();
+});
+
+test("the show and cloud drift rest in a hidden tab and out of sight", async ({ page }) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(`${home}?clouds=on#compare`);
+  const sky = page.getByTestId("lineup").locator("g[data-clouds]");
+  const caption = page.getByTestId("compare-caption");
+  await page.getByTestId("compare-show").click();
+  await expect(sky).toHaveCSS("animation-play-state", "running");
+  await page.clock.fastForward(6500);
+  await expect(caption).toHaveText("Tallest towers");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(sky).toHaveCSS("animation-play-state", "paused");
+  await page.clock.fastForward(7000);
+  await expect(caption).toHaveText("Tallest towers");
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    document.getElementById("compare-page")!.hidden = true;
+  });
+  await expect(page.getByTestId("lineup")).not.toHaveAttribute("data-awake", "");
+  await page.clock.fastForward(7000);
+  await expect(caption).toHaveText("Tallest towers");
+  await page.evaluate(() => { document.getElementById("compare-page")!.hidden = false; });
+  await expect(sky).toHaveCSS("animation-play-state", "running");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(sky).toHaveCSS("animation-name", "none");
+  await expect(page.getByTestId("compare-play")).toBeDisabled();
+  await page.clock.fastForward(7000);
+  await expect(caption).toHaveText("Tallest towers");
+});
+
+test("a shared show stays still on a phone and keeps clouds across dimensions and colours", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${home}?lang=ja&cshow=towers#compare`);
+  const clouds = page.getByTestId("compare-clouds");
+  const lineup = page.getByTestId("lineup");
+  const canvas = page.getByTestId("compare-canvas");
+  await expect(page.getByTestId("compare-caption")).toHaveText("高いタワー");
+  await expect(page.getByTestId("compare-play")).toBeDisabled();
+  await expect(lineup.locator('g[data-compare="landmark:burj-khalifa"]')).toBeAttached();
+  await expect(clouds).toHaveAttribute("aria-pressed", "false");
+  await clouds.click();
+  await expect(lineup.locator("g[data-clouds]")).toHaveCSS("animation-name", "none");
+  await expect(page).toHaveURL(/[?&]clouds=on\b/);
+  await page.getByTestId("compare-3d").click();
+  await expect(canvas).toHaveAttribute("data-clouds", /^[1-7]$/);
+  await page.reload();
+  await expect(canvas).toHaveAttribute("data-items", /^landmark:burj-khalifa,.*person$/);
+  await expect(clouds).toHaveAttribute("aria-pressed", "true");
+  for (const ground of ["light", "sky", "grey", "dark"]) {
+    await page.getByTestId("compare-colour").selectOption(ground);
+    await expect(page.getByTestId("compare-view")).toHaveAttribute("data-ground", ground);
+    await expect(page.locator(".lineup-mark").first()).toBeVisible();
+  }
+  await page.getByTestId("compare-back").click();
+  await expect(canvas).toHaveAttribute("data-clouds", "3");
+  await expect(page.getByTestId("compare-caption")).toHaveText("スターシップとサターンV");
+  await page.getByTestId("compare-next").click();
+  await expect(page).toHaveURL(/[?&]cshow=towers\b/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  await clouds.click();
+  await expect(canvas).toHaveAttribute("data-clouds", "0");
+  await expect(page).not.toHaveURL(/[?&]clouds=/);
+});
+
+test("picking a 3D model pauses the show and Next fits the new row", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(`${home}?dim=3d&cshow=rockets#compare`);
+  const canvas = page.getByTestId("compare-canvas");
+  await expect(page.getByTestId("compare-play")).toHaveText("Pause");
+  await page.locator('.lineup-label[data-item="starship:v3"]').click();
+  await expect(canvas).toHaveAttribute("data-focus", "starship:v3");
+  await expect(page.getByTestId("compare-play")).toHaveText("Play");
+  await page.getByTestId("compare-next").click();
+  await expect(canvas).toHaveAttribute("data-focus", "");
+  await page.getByTestId("compare-next").click();
+  await expect(canvas).toHaveAttribute("data-items", /^(fleet-[^,]+,){6}fleet-[^,]+$/);
+});

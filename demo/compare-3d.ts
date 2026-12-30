@@ -1,6 +1,7 @@
 import type { ViewControlsElement } from "@johnmorrisdotca/kazoku-ui/view-controls/element";
 import { objectOf } from "@johnmorrisdotca/tatemono-towers/three";
-import { ACESFilmicToneMapping, Box3, CircleGeometry, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, OrthographicCamera, PCFShadowMap, PlaneGeometry, Raycaster, Scene, ShadowMaterial, Vector2, Vector3, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, Box3, CanvasTexture, CircleGeometry, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, OrthographicCamera, PCFShadowMap, PlaneGeometry, Raycaster, Scene, ShadowMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from "three";
+import { cloudPlaces, PUFFS } from "../src/build/clouds.ts";
 import { build } from "../src/build/index.ts";
 import { REAL_CRAFT } from "../src/build/lineup.ts";
 import { REAL_JA, shortName } from "../src/build/lineupNames.ts";
@@ -110,7 +111,44 @@ function daylight(scene: Scene, renderer: WebGLRenderer) {
   };
 }
 
-export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () => void) {
+function cloudLayer(camera: OrthographicCamera) {
+  const tile = document.createElement("canvas");
+  tile.width = 240;
+  tile.height = 72;
+  const ctx = tile.getContext("2d")!;
+  for (const [x, y, rx, ry] of PUFFS) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(rx, ry);
+    const mist = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    mist.addColorStop(0, "white");
+    mist.addColorStop(0.55, "rgba(232,238,247,.8)");
+    mist.addColorStop(1, "rgba(158,179,204,0)");
+    ctx.fillStyle = mist;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  const map = new CanvasTexture(tile);
+  map.colorSpace = SRGBColorSpace;
+  const material = new MeshBasicMaterial({ map, transparent: true, opacity: 0.32, depthWrite: false, toneMapped: false });
+  const geometry = new PlaneGeometry(1, 0.3);
+  const layer = new Group();
+  camera.add(layer);
+  return (places: ReturnType<typeof cloudPlaces>, unit: number, head: number, drift: number, opacity: number) => {
+    material.opacity = opacity;
+    for (const plane of layer.children) plane.visible = false;
+    places.forEach(({ x, y, width }, i) => {
+      if (!layer.children[i]) layer.add(new Mesh(geometry, material));
+      const plane = layer.children[i];
+      plane.visible = true;
+      plane.renderOrder = -2;
+      plane.scale.setScalar(width / unit);
+      plane.position.set(camera.left + (x + drift) / unit, camera.top - (head + y) / unit, -camera.far * 0.75);
+    });
+  };
+}
+
+export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () => void, onPick: () => void) {
   const canvas = document.createElement("canvas");
   canvas.dataset.testid = "compare-canvas";
   const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
@@ -120,7 +158,12 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
   const camera = new OrthographicCamera();
   const ruler = document.createElement("div");
   ruler.setAttribute("aria-hidden", "true");
-  host.replaceChildren(ruler, canvas);
+  host.replaceChildren(canvas, ruler);
+  scene.add(camera);
+  let sky: ReturnType<typeof cloudLayer> | undefined;
+  let clouds = 0;
+  let drift = 0;
+  let lastDraw = 0;
   let light: ReturnType<typeof daylight> | undefined;
   let models: Model[] = [];
   let priority: Model[] = [];
@@ -181,6 +224,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
   }
 
   function select(key: string) {
+    if (key) onPick();
     if (key === focus) return;
     bar.set({ zoom: 1, panX: 0, panY: 0 });
     focus = key;
@@ -245,23 +289,36 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     camera.far = distance * 3;
     camera.updateProjectionMatrix();
     for (const one of priority) one.pivot.rotation.y = spin;
+    if (clouds && priority.length) sky ??= cloudLayer(camera);
+    if (sky) {
+      const per = unit * Math.cos(elevation);
+      const base = height / 2 + dy + centre * per;
+      const places = clouds && priority.length ? cloudPlaces(width, base - head, per) : [];
+      sky(places, unit, head, width * 0.025 * (1 - Math.cos(drift * Math.PI / 26000)), clouds);
+      if (canvas.dataset.clouds !== String(places.length)) canvas.dataset.clouds = String(places.length);
+    }
     renderer.render(scene, camera);
     overlay(unit, elevation);
   }
 
   const wake = everyFrame(host, (ms) => {
     if (!seen || host.hidden || !width || height <= head) return false;
-    const moving = mode !== "off" && priority.length > 0 && !reduced.matches;
-    if (moving) {
-      const delta = (last ? Math.min(80, ms - last) : 0) * pace * rad * 0.012;
+    const awake = priority.length > 0 && !reduced.matches;
+    const turning = awake && mode !== "off";
+    const moving = turning || (awake && clouds > 0);
+    const elapsed = last ? Math.min(80, ms - last) : 0;
+    last = moving ? ms : 0;
+    if (awake && clouds) drift += elapsed;
+    if (turning) {
+      const delta = elapsed * pace * rad * 0.012;
       if (mode === "spin") {
         spin += delta;
         renderer.shadowMap.needsUpdate = true;
       } else orbit -= delta;
-      last = ms;
     }
-    if (dirty || moving) {
+    if (dirty || turning || (moving && ms - lastDraw >= 100)) {
       dirty = false;
+      lastDraw = ms;
       try {
         draw();
       } catch {
@@ -314,7 +371,12 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
   });
 
   return {
-    show(craftItems: Item[], things: Item[], real: boolean, japanese: boolean, covered: number) {
+    show(craftItems: Item[], things: Item[], real: boolean, japanese: boolean, covered: number, opacity: number) {
+      if (clouds !== opacity) {
+        clouds = opacity;
+        if (!clouds) drift = 0;
+        invalidate();
+      }
       const standing = craftItems.filter((one) => !one.key.startsWith("fleet-"));
       const ships = craftItems.filter((one) => one.key.startsWith("fleet-")).map((one): Item => ({ key: one.key, name: one.name, pose: "fleet" }));
       const beside = ships.length && real ? REAL_CRAFT.filter(({ key }) => !standing.some((one) => one.key.split(":")[0] === key.split(":")[0])).map(({ key, name, axis }) => {
@@ -326,7 +388,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
       const w = host.clientWidth;
       const h = host.clientHeight;
       if (!w || !h) return;
-      if (width === w && height === h && head === covered && ja === japanese && JSON.stringify(next) === JSON.stringify(items)) return;
+      if (canvas.dataset.focus === focus && width === w && height === h && head === covered && ja === japanese && JSON.stringify(next) === JSON.stringify(items)) return;
       if (width !== w || height !== h) renderer.setDrawingBufferSize(w, h, pixelRatioFor(w, h, devicePixelRatio));
       width = w;
       height = h;
@@ -339,6 +401,9 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
       });
       if (!items.some((one) => one.key === focus)) focus = "";
       arrange();
+    },
+    resetFocus() {
+      focus = "";
     },
     view(detail: ViewDetail) {
       if (detail.reason === "fit") {

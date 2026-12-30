@@ -18,6 +18,7 @@ import { isListed } from "./listed.ts";
 import { fleetSize, isFleetVariant, keyOf } from "./sizes.ts";
 import { englishName, japaneseName } from "../src/build/lineupNames.ts";
 import { COMPARES, type CompareId } from "../src/build/lineup.ts";
+import { comparisons, firstMix } from "./compare-show.ts";
 import { catalogueMatches } from "../src/data/tagSearch.ts";
 import { descriptionOf } from "../src/attrs.ts";
 import type { Description } from "../src/fit.ts";
@@ -88,6 +89,8 @@ bindStage(hero, (detail) => {
 });
 // The auto-turn is an introduction: the controls stop it after a minute (`autoplay-for`) and keep it idle while the view is out of sight, and the Play button starts it again.
 const address = createAddressState({ defaults: { ground: "dark", background: "none", moon: "", beside: "off", motion: "on", scale: "false", kscale: String(SCALE_PERCENT.default), rocket: "starship", variant: "v3", show: "together", look: PAGE_LOOK, view: "three-quarter", panel: "look", spin: "slow" } });
+const requestedShow = location.hash === "#compare" ? address.get("cshow") : null;
+let activeShow: string | undefined;
 setTurnPace(paceNamed(address.get("spin")));
 const turnButtons = byId<HTMLElement & { value: number }>("turn-pace");
 turnButtons.value = paceStep(paceNamed(address.get("spin")));
@@ -1099,7 +1102,7 @@ const every = Object.values(ROCKETS).flatMap((rocket) => rocket.variants);
 /** The people, aircraft and buildings that are always in the list. The others come from Tatemono Towers. */
 const SCALE: readonly CompareId[] = ["tower", "liberty", "jet", "building", "person"];
 // the first view is a mix that fits its frame: three rockets, a statue, a tower and a person
-const compared = new Set<string>(["starship:v3", "saturn-v:saturn-v", "falcon-heavy:falcon-heavy", "liberty", "tower", "person"]);
+let compared = new Set(firstMix);
 const comparePicks = byId("compare-picks");
 const compareSearch = byId<HTMLInputElement>("compare-search");
 type CompareFilter = "all" | "rockets" | "fleet" | "starbase" | "towers";
@@ -1120,6 +1123,15 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let chart: ReturnType<typeof import("./compare-3d.ts").compare3d> | undefined;
 let wants3d = address.get("dim") === "3d";
 let loading = false;
+const cloudButton = byId("compare-clouds");
+let clouds = address.get("clouds") === "on";
+cloudButton.setAttribute("aria-pressed", String(clouds));
+cloudButton.addEventListener("click", () => {
+  clouds = !clouds;
+  cloudButton.setAttribute("aria-pressed", String(clouds));
+  address.set("clouds", clouds ? "on" : null);
+  renderCompare();
+});
 const turn = address.get("turn");
 compareMotion.value = turn === "row" || turn === "spin" ? turn : "off";
 compareColour.replaceChildren(...GROUNDS.map((id) => {
@@ -1132,6 +1144,7 @@ compareFrame.dataset.ground = compareColour.value;
 compareColour.addEventListener("change", () => {
   compareFrame.dataset.ground = compareColour.value;
   address.set("cg", compareColour.value === "dark" ? null : compareColour.value);
+  if (clouds && !compareScene.hidden) renderCompare();
 });
 function setCompareTurn() {
   if (reduced.matches) compareMotion.value = "off";
@@ -1174,7 +1187,7 @@ async function dimension(three: boolean) {
     press(byId("compare-dim"), "compare-3d");
     try {
       const { compare3d } = await import("./compare-3d.ts");
-      if (wants3d) chart = compare3d(compareScene, compareBar, fallback);
+      if (wants3d) chart = compare3d(compareScene, compareBar, fallback, pauseShow);
     } catch {
       if (wants3d) fallback();
       return;
@@ -1227,6 +1240,7 @@ function pickButton(key: string): HTMLButtonElement {
   let button = pickButtons.get(key);
   if (!button) {
     const made = chip("", `compare-${key}`, () => {
+      editShow();
       if (compared.has(key)) compared.delete(key);
       else compared.add(key);
       renderCompare();
@@ -1257,7 +1271,110 @@ function renderNames() {
   comparePicks.append(...order.map((one) => pickButton(one.key)));
   byId("compare-none").hidden = found.size > 0;
 }
+const showButton = byId<HTMLButtonElement>("compare-show");
+const playButton = byId<HTMLButtonElement>("compare-play");
+let shows = comparisons([]);
+let slide = 0;
+let beforeShow: { picks: Set<string>; filter: CompareFilter; query: string; real: boolean } | undefined;
+let playing = false;
+let inView = false;
+let timer = 0;
+let fade: Animation | undefined;
+
+function showControls() {
+  showButton.textContent = say(beforeShow ? "compareStop" : "compareShow");
+  byId("compare-playback").hidden = !beforeShow;
+  playButton.textContent = say(playing ? "flightPause" : "flightPlay");
+  playButton.disabled = reduced.matches;
+  byId("compare-caption").textContent = say(activeShow ? shows[slide].title : "compareSelection");
+}
+
+function scheduleShow() {
+  clearTimeout(timer);
+  if (playing && inView && !document.hidden && !reduced.matches) {
+    timer = window.setTimeout(() => changeSlide(slide + 1), 6000);
+  } else fade?.cancel();
+}
+
+function pauseShow() {
+  if (!playing) return;
+  playing = false;
+  scheduleShow();
+  showControls();
+}
+
+function editShow() {
+  if (!beforeShow) return;
+  pauseShow();
+  activeShow = undefined;
+  address.set("cshow", null);
+}
+
+function fitSlide() {
+  chart?.resetFocus();
+  compareBar.fit();
+  compareFrame.scrollLeft = 0;
+  renderCompare();
+  scheduleShow();
+  fade?.cancel();
+  if (inView && !document.hidden && !reduced.matches) fade = (compareScene.hidden ? lineup : compareScene).animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 400, easing: "ease-out" });
+}
+
+function changeSlide(index: number) {
+  if (!beforeShow) {
+    beforeShow = { picks: compared, filter: compareFilter, query: compareSearch.value, real: compareReal };
+    playing = !reduced.matches;
+  }
+  slide = (index + shows.length) % shows.length;
+  const current = shows[slide];
+  activeShow = current.id;
+  compared = new Set(current.keys);
+  compareFilter = "all";
+  compareSearch.value = "";
+  compareReal = current.id !== "fleet" && beforeShow.real;
+  comparePicks.scrollTop = 0;
+  address.setMany({ cshow: current.id, cmp: null, real: compareReal ? null : "off" });
+  fitSlide();
+}
+
+showButton.addEventListener("click", () => {
+  if (!beforeShow) return changeSlide(0);
+  playing = false;
+  activeShow = undefined;
+  compared = beforeShow.picks;
+  compareFilter = beforeShow.filter;
+  compareSearch.value = beforeShow.query;
+  compareReal = beforeShow.real;
+  beforeShow = undefined;
+  address.setMany({ cshow: null, cmp: compareFilter === "all" ? null : compareFilter, real: compareReal ? null : "off" });
+  fitSlide();
+});
+byId("compare-back").addEventListener("click", () => changeSlide(slide - 1));
+byId("compare-next").addEventListener("click", () => changeSlide(slide + 1));
+playButton.addEventListener("click", () => {
+  if (playing) return pauseShow();
+  playing = true;
+  if (!activeShow) return changeSlide(slide + 1);
+  showControls();
+  scheduleShow();
+});
+lineup.addEventListener("click", pauseShow);
+new IntersectionObserver((entries) => {
+  inView = entries[entries.length - 1].isIntersecting;
+  if (inView && activeShow && address.get("cshow") !== activeShow) address.set("cshow", activeShow);
+  scheduleShow();
+}).observe(compareFrame);
+document.addEventListener("visibilitychange", scheduleShow);
+reduced.addEventListener("change", () => {
+  if (reduced.matches) {
+    fade?.cancel();
+    pauseShow();
+  }
+  showControls();
+});
+
 function renderCompare() {
+  showControls();
   renderNames();
   compareSearch.placeholder = say("compareSearch");
   compareSearch.setAttribute("aria-label", say("compareSearch"));
@@ -1270,8 +1387,10 @@ function renderCompare() {
   const things = compareFilter === "fleet" ? [] : standing.filter((thing) => compared.has(thing.key));
   const headRoom = getComputedStyle(compareTools).position === "absolute" ? compareTools.offsetHeight + 14 : 0;
   if (chart && !compareScene.hidden) {
-    chart.show(chosen.map((variant) => ({ key: keyOf(variant), name: compareName(variant), height: variant.facts.height.value })), things.map((thing) => ({ key: thing.key, name: thing.name() })), compareReal, japanese(), headRoom);
+    const opacity = clouds ? Number(getComputedStyle(compareFrame).getPropertyValue("--uchusen-cloud-opacity") || 0.32) : 0;
+    chart.show(chosen.map((variant) => ({ key: keyOf(variant), name: compareName(variant), height: variant.facts.height.value })), things.map((thing) => ({ key: thing.key, name: thing.name() })), compareReal, japanese(), headRoom, opacity);
   } else {
+    lineup.toggleAttribute("clouds", clouds);
     lineup.setAttribute("real", compareReal ? "on" : "off");
     lineup.setAttribute("lang", japanese() ? "ja" : "en");
     lineup.setAttribute("items", [...chosen.map(keyOf), ...things.map((thing) => thing.key)].join(","));
@@ -1309,25 +1428,22 @@ function renderCompare() {
 byId("compare-filter").replaceChildren(
   ...FILTERS.map((filter) =>
     chip("", `compare-filter-${filter}`, () => {
+      editShow();
       compareFilter = filter;
-      const params = new URLSearchParams(location.search);
-      if (filter === "all") params.delete("cmp");
-      else params.set("cmp", filter);
-      history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
+      address.set("cmp", filter === "all" ? null : filter);
       renderCompare();
     }, `compare${filter[0].toUpperCase()}${filter.slice(1)}`),
   ),
 );
 compareRealBox.addEventListener("change", () => {
+  editShow();
   compareReal = compareRealBox.checked;
-  const params = new URLSearchParams(location.search);
-  if (compareReal) params.delete("real");
-  else params.set("real", "off");
-  history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
+  address.set("real", compareReal ? null : "off");
   renderCompare();
 });
 byId("compare-clear").replaceChildren(
   chip("", "compare-clear", () => {
+    editShow();
     compared.clear();
     renderCompare();
     compareSearch.focus();
@@ -1348,8 +1464,11 @@ void import("@johnmorrisdotca/tatemono-towers").then(({ LANDMARKS }) => {
     else added.push({ key: `landmark:${one.id}`, height: one.height, name: () => `${japanese() ? one.name.ja : one.name.en}${japanese() ? "、" : ", "}${one.height.toLocaleString("en-US")} m`, words });
   }
   standing = [...standing, ...added].sort((a, b) => b.height - a.height);
-  renderCompare();
-}, () => undefined);
+  shows = comparisons(LANDMARKS);
+  const start = shows.findIndex(({ id }) => id === requestedShow);
+  if (start >= 0) changeSlide(start);
+  else renderCompare();
+}, () => undefined).finally(() => { showButton.disabled = false; });
 
 // ------------------------------------------------------------- builder
 const builderRocket = byId<UchusenRocket>("builder-rocket");

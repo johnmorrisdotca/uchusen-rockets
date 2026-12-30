@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Compare shows the chosen things in 3D as well: to scale on one ground, with names and heights. Drag to look around, zoom, tap a model for a closer look, and turn each on its spot or the view round the row. The chart can be dark, grey, sky blue or light. / 「比べる」は3Dでも見られます。選んだものを同じ縮尺で1つの地面に並べ、名前と高さを表示します。ドラッグで見回し、拡大縮小し、モデルを押すと近くで見られます。それぞれをその場で回すことも、列の周りを回ることもできます。図の色は、暗い色、灰色、空色、明るい色から選べます。
+- Compare can play five comparisons in 2D or 3D. Pause to keep the current selection or stop to restore yours. Clouds are optional in both views, in `<uchusen-lineup clouds>` and with `lineupSvg({ ...options, clouds: true })`. / 「比べる」で、5つの組み合わせを2Dでも3Dでも順に見られます。一時停止すると今の組み合わせが残り、終了すると元の選択に戻ります。どちらの図でも、`<uchusen-lineup clouds>` と `lineupSvg({ ...options, clouds: true })` でも、雲を表示できます。
+
 ## [0.54.0] - 2026-12-29
 
 - Compare is a tab of its own with the chart first, as high as its frame. Beside it, or under it on a phone, are a search field, Clear, the groups (All, Rockets, SPX fleet and the new Starbase and Towers and buildings) and one list of names, the chosen ones ticked and first. Every tower and building of Tatemono Towers can be chosen, and Full screen works there too. The first view is a mix that fits without scrolling: Starship, Saturn V, Falcon Heavy, the Statue of Liberty, the Eiffel Tower and a person. A real craft already in the chart is not drawn again beside the fleet. / 「比べる」が独立したタブになり、枠の高さいっぱいの図が最初に表示されます。図の横（スマートフォンでは下）には、検索欄、「すべて外す」、種類（すべて、ロケット、SPX 艦隊、新しく追加した「スターベース」と「タワーと建物」）、選んだものを先頭に並べた名前の一覧があります。Tatemono Towers のタワーと建物は、どれでも選べます。全画面表示も使えます。最初の表示は、横スクロールなしで収まる組み合わせです（スターシップ、サターンV、ファルコンヘビー、自由の女神像、エッフェル塔、人）。図にある実在の機体は、艦隊の横にもう一度描きません。

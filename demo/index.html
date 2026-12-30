@@ -250,6 +250,18 @@
               <div id="compare-dim" role="group" aria-labelledby="compare-title"></div>
               <kazoku-view-controls id="compare-bar" data-testid="compare-bar" for="compare-view" ignore=".lineup-label" flat address address-keys="zoom:cz,panX:cx,panY:cy,yaw:cyaw,tilt:ctilt,roll:croll,speed:cbar" theme="dark" controls="basic"></kazoku-view-controls>
             </div>
+            <div class="lineup-actions" id="compare-actions">
+              <button type="button" id="compare-show" data-testid="compare-show" disabled></button>
+              <div class="lineup-show" id="compare-playback" hidden>
+                <button type="button" id="compare-back" data-testid="compare-back" data-say="flightBack">Back</button>
+                <button type="button" id="compare-play" data-testid="compare-play"></button>
+                <button type="button" id="compare-next" data-testid="compare-next" data-say="flightNext">Next</button>
+                <span id="compare-caption" data-testid="compare-caption"></span>
+              </div>
+              <div class="lineup-sky">
+                <button type="button" id="compare-clouds" data-testid="compare-clouds" data-say="compareClouds" aria-pressed="false">Clouds</button>
+              </div>
+            </div>
             <div class="lineup-turn" id="compare-turn" hidden>
               <label><span data-say="compareTurn">Auto-turn</span><select id="compare-motion" data-testid="compare-motion">
                 <option value="off" data-say="compareOff">Off</option>
