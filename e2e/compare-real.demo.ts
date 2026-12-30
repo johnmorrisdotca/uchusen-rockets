@@ -12,6 +12,9 @@ test("real craft lie in the fleet band, the switch is in the address, and the ba
   await lineup.scrollIntoViewIfNeeded();
   await page.locator('[data-testid="compare-fleet-kaminari:fleet-kaminari"]').click();
   await page.locator('[data-testid="compare-fleet-ship-01:hanabusa"]').click();
+  await expect(lineup).toHaveAttribute("data-real", "2");
+  await page.getByTestId("compare-starship:v3").click();
+  await page.getByTestId("compare-saturn-v:saturn-v").click();
   await expect(lineup).toHaveAttribute("data-real", "4");
   const words = () => lineup.evaluate((node) => [...(node.shadowRoot?.querySelectorAll("text") ?? [])].map((el) => el.textContent ?? "").join("\n"));
   const labelled = await words();

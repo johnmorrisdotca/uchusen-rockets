@@ -1096,9 +1096,10 @@ renderMain();
 // ------------------------------------------------------------- compare
 const lineup = byId<UchusenLineup>("lineup");
 const every = Object.values(ROCKETS).flatMap((rocket) => rocket.variants);
-/** The people, aircraft and buildings that stand in every chart until they are taken away. */
+/** The people, aircraft and buildings that are always in the list. The others come from Tatemono Towers. */
 const SCALE: readonly CompareId[] = ["tower", "liberty", "jet", "building", "person"];
-const compared = new Set<string>(["starship:v1-flight1", "starship:v1", "starship:v2", "starship:v3", "starship:v4", ...SCALE]);
+// the first view is a mix that fits its frame: two rockets, a statue, two towers and a person
+const compared = new Set<string>(["starship:v3", "saturn-v:saturn-v", "liberty", "tower", "landmark:burj-khalifa", "person"]);
 const comparePicks = byId("compare-picks");
 const compareSearch = byId<HTMLInputElement>("compare-search");
 type CompareFilter = "all" | "rockets" | "fleet" | "starbase" | "towers";
@@ -1107,6 +1108,7 @@ const askedFilter = new URLSearchParams(location.search).get("cmp") ?? "all";
 let compareFilter: CompareFilter = (FILTERS as readonly string[]).includes(askedFilter) ? (askedFilter as CompareFilter) : "all";
 // real craft for scale lie in the fleet band: on unless the address says `real=off`
 let compareReal = new URLSearchParams(location.search).get("real") !== "off";
+const compareRealBox = byId<HTMLInputElement>("compare-real");
 const compareFrame = byId("compare-view");
 const compareBar = byId("compare-bar");
 // the family's controls zoom and pan the whole lineup; a finger scrolls it until it is zoomed
@@ -1171,16 +1173,16 @@ function renderCompare() {
   compareSearch.setAttribute("aria-label", say("compareSearch"));
   (byId("compare-clear").firstElementChild as HTMLButtonElement).disabled = compared.size === 0;
   press(byId("compare-filter"), `compare-filter-${compareFilter}`);
-  // they lie in the fleet band, which Rockets and Starbase do not have
-  byId("compare-real").hidden = compareFilter === "rockets" || compareFilter === "starbase";
-  press(byId("compare-real"), compareReal ? "compare-real" : "");
+  compareRealBox.checked = compareReal;
   lineup.setAttribute("real", compareReal ? "on" : "off");
   lineup.setAttribute("lang", japanese() ? "ja" : "en");
   const chosen = every.filter((variant) => compared.has(keyOf(variant)) && (compareFilter === "towers" || inFilter(variant)));
+  // they lie in the fleet band, which there is only with a fleet ship in the chart
+  byId("compare-real-row").hidden = !chosen.some(isFleetVariant);
   lineup.setAttribute("items", [...chosen.map(keyOf), ...(compareFilter === "fleet" ? [] : standing.filter((thing) => compared.has(thing.key)).map((thing) => thing.key))].join(","));
   lineup.setAttribute("filter", compareFilter === "rockets" || compareFilter === "fleet" ? compareFilter : "all");
   // the drawing is as high as the frame; under a bar that lies over the frame, the ruler's unit and the tallest thing start below it (the drawing has room of its own above them)
-  const covered = getComputedStyle(compareBar).position === "absolute" ? Math.max(0, compareBar.offsetHeight + 8 - 16) : 0;
+  const covered = getComputedStyle(compareBar).position === "absolute" ? Math.max(0, compareBar.offsetHeight + 14 - 16) : 0;
   if (compareFrame.clientWidth) lineup.setAttribute("fill", `${compareFrame.clientWidth},${compareFrame.clientHeight},${covered}`);
   lineup.setAttribute("look", state.look === "painted" ? "painted" : "line");
   const table = byId("compare-table");
@@ -1222,16 +1224,14 @@ byId("compare-filter").replaceChildren(
     }, `compare${filter[0].toUpperCase()}${filter.slice(1)}`),
   ),
 );
-byId("compare-real").replaceChildren(
-  chip("", "compare-real", () => {
-    compareReal = !compareReal;
-    const params = new URLSearchParams(location.search);
-    if (compareReal) params.delete("real");
-    else params.set("real", "off");
-    history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
-    renderCompare();
-  }, "compareReal"),
-);
+compareRealBox.addEventListener("change", () => {
+  compareReal = compareRealBox.checked;
+  const params = new URLSearchParams(location.search);
+  if (compareReal) params.delete("real");
+  else params.set("real", "off");
+  history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
+  renderCompare();
+});
 byId("compare-clear").replaceChildren(
   chip("", "compare-clear", () => {
     compared.clear();

@@ -86,8 +86,10 @@ test("the switch: off by default, and they come only with the fleet band", () =>
   assert.equal(lineupSvg({ items, unit: 3.4, fit: FRAME, real: true, filter: "rockets" }).real.length, 0, "rockets alone have no fleet band");
   assert.equal(lineupSvg({ items: ["starship:v3", "building"], unit: 3.4, real: true }).real.length, 0, "no ship, no band");
   const all = lineupSvg({ items, unit: 3.4, fit: FRAME, real: true });
-  assert.equal(all.real.length, 4);
+  assert.deepEqual(all.real.map((item) => item.key), ["saturn-v:saturn-v", "sls:block-1", "iss:iss"], "Starship stands in the row already");
   assert.deepEqual(all.items.map((item) => item.key).sort(), [KAMINARI, "starship:v3", "building", "person"].sort(), "the items are as they were");
+  // any variant of the same rocket counts: each craft is drawn once
+  assert.equal(lineupSvg({ items: [KAMINARI, "starship:v1", "saturn-v:saturn-v"], unit: 3.4, fit: FRAME, real: true }).real.length, 2);
   const fleet = lineupSvg({ items, unit: 3.4, fit: FRAME, real: true, filter: "fleet" });
   assert.equal(fleet.real.length, 4);
 });

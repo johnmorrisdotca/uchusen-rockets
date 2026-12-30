@@ -31,7 +31,7 @@ It shows the front unless `view` says otherwise. The stacked Space Shuttle is tu
 
 ## On the demo page
 
-The demo's [Compare tab](https://johnmorrisdotca.github.io/uchusen-rockets/#compare) has the chart first, as high as its frame; a row wider than the frame scrolls sideways. Beside it, or under it on a phone, are a search field, Clear, the groups (All, Rockets, SPX fleet, Starbase, Towers and buildings) and one list of every name, with the chosen ones ticked and first. A tap on a name adds it or takes it away. The towers and buildings are Tatemono Towers' own list. A table of figures is below, and Full screen on a desk gives the chart and its choices the whole window.
+The demo's [Compare tab](https://johnmorrisdotca.github.io/uchusen-rockets/#compare) has the chart first, as high as its frame; a row wider than the frame scrolls sideways. Beside it, or under it on a phone, are a search field, Clear, the groups (All, Rockets, SPX fleet, Starbase, Towers and buildings) and one list of every name, with the chosen ones ticked and first. A tap on a name adds it or takes it away. The first view is a mix that fits its frame: Starship, Saturn V, the Statue of Liberty, the Eiffel Tower, Burj Khalifa and a person. Where a narrow frame would have to scroll only because of the labels, they take turns on two levels. The towers and buildings are Tatemono Towers' own list. With an SPX ship in the chart, a box turns the real craft for scale on and off. A table of figures is below, and Full screen on a desk gives the chart and its choices the whole window.
 
 ## As SVG text
 
@@ -47,7 +47,7 @@ console.log(picture.items.map((item) => `${item.label}: ${item.height} m`));
 
 ## Real craft for scale
 
-If the lineup includes a fleet ship, `real="on"` (`real: true` in `lineupSvg`, which also returns them as `real`) adds four real craft to the fleet band, one per row, at the same scale and on the same ruler: Starship with Super Heavy, Saturn V, SLS Block 1 and the ISS. Rockets point their noses to the right, and the station lies along its long axis. Each label has the name and the sourced length. They are the package's own models at true size. `REAL_CRAFT` lists them.
+If the lineup includes a fleet ship, `real="on"` (`real: true` in `lineupSvg`, which also returns them as `real`) adds four real craft to the fleet band, one per row, at the same scale and on the same ruler: Starship with Super Heavy, Saturn V, SLS Block 1 and the ISS. A rocket that already stands in the row is not drawn a second time. Rockets point their noses to the right, and the station lies along its long axis. Each label has the name and the sourced length. They are the package's own models at true size. `REAL_CRAFT` lists them.
 
 ```ts
 import { lineupSvg } from "@johnmorrisdotca/uchusen-rockets/build";

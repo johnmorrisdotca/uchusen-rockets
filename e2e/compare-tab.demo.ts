@@ -27,10 +27,10 @@ test("a search narrows the list, a tap adds or takes away, chosen names come fir
   await shown.click();
   await expect(shown).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("compare-search").fill("");
-  // the ten chosen at the start and the one added now, above the first that is not
+  // the six chosen at the start and the one added now, above the first that is not
   const pressed = await page.getByTestId("compare-picks").locator("button").evaluateAll((all) => all.map((node) => node.getAttribute("aria-pressed") === "true"));
-  expect(pressed.indexOf(false)).toBe(11);
-  expect(pressed.lastIndexOf(true)).toBe(10);
+  expect(pressed.indexOf(false)).toBe(7);
+  expect(pressed.lastIndexOf(true)).toBe(6);
   await page.getByTestId("compare-hubble:hubble").click();
   await expect(page.getByTestId("compare-hubble:hubble")).toHaveAttribute("aria-pressed", "false");
   await page.getByTestId("compare-search").fill("no such craft");
@@ -50,16 +50,20 @@ test("Clear takes everything away, and every tower of the package can be chosen"
   await expect(lineup).toHaveAttribute("data-count", "2");
 });
 
-test("the chart is as high as its frame and scrolls sideways in it, never the page", async ({ page }) => {
+test("the chart is as high as its frame, the first mix fits it, and a longer row scrolls sideways in it, never the page", async ({ page }) => {
   await page.goto(`${URL}#compare`);
-  await expect(page.getByTestId("lineup").locator('g[data-compare="tower"]')).toBeAttached();
+  await expect(page.getByTestId("lineup")).toHaveAttribute("data-count", "6");
+  await expect(page.getByTestId("lineup").locator('g[data-compare="landmark:burj-khalifa"]')).toBeAttached();
   const size = () => page.getByTestId("compare-view").evaluate((node) => {
     const svg = node.querySelector("uchusen-lineup")!.shadowRoot!.querySelector("svg")!;
     return { frame: node.clientHeight, drawing: svg.getBoundingClientRect().height, wide: node.scrollWidth - node.clientWidth, down: node.scrollHeight - node.clientHeight, page: document.documentElement.scrollWidth - innerWidth };
   });
   await expect.poll(async () => Math.abs((await size()).drawing - (await size()).frame)).toBeLessThanOrEqual(1);
+  await expect.poll(async () => (await size()).wide).toBeLessThanOrEqual(1);
+  // each tap moves the name up among the chosen, so the first one not chosen is another one every time
+  for (let i = 0; i < 20; i++) await page.getByTestId("compare-picks").locator('button[aria-pressed="false"]').first().click();
+  await expect.poll(async () => (await size()).wide).toBeGreaterThan(0);
   const at = await size();
-  expect(at.wide).toBeGreaterThan(0);
   expect(at.down).toBeLessThanOrEqual(1);
   expect(at.page).toBeLessThanOrEqual(1);
 });

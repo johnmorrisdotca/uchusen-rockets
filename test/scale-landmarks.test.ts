@@ -26,7 +26,8 @@ const room = (id: string) => {
 test("the person and the landmarks are Tatemono Towers' drawings, each given the room its drawing takes", () => {
   const items = ["tower", "liberty", "building", "person"];
   const picture = lineupSvg({ items, unit: 2, ruler: false, labels: false, landmarks });
-  for (const id of items) assert.match(picture.svg, new RegExp(`<g data-compare="${id}" transform="translate\\([\\d.]+ [\\d.]+\\) scale\\(0\\.66667\\)">`));
+  // drawn at 3 pixels a metre, but the 330 m tower at 600 pixels high
+  for (const id of items) assert.match(picture.svg, new RegExp(`<g data-compare="${id}" transform="translate\\([\\d.]+ [\\d.]+\\) scale\\(${id === "tower" ? "1\\.1" : "0\\.66667"}\\)">`));
   // the statue with its fort and the tower's feet are wider than a narrow cell; the building and the person take one of 96 pixels
   const cells = [room("eiffel-tower") * 2 + 28, room("statue-of-liberty") * 2 + 28, 96, 96];
   assert.ok(Math.abs(picture.width - (16 + cells.reduce((sum, cell) => sum + cell, 0))) < 0.2);
@@ -94,6 +95,8 @@ test("any landmark in the package's list stands in a lineup, named and sized by 
     const picture = lineupSvg({ items: [`landmark:${one.id}`], unit: 1, landmarks });
     assert.deepEqual(picture.items, [{ key: `landmark:${one.id}`, height: one.height, label: `${one.name.en}, ${one.height.toLocaleString("en-US")} m` }]);
   }
+  // each stays small, however tall it is
+  for (const one of landmarks.LANDMARKS) assert.ok(lineupSvg({ items: [`landmark:${one.id}`], unit: 1, ruler: false, labels: false, landmarks }).svg.length < 500_000, one.id);
   assert.deepEqual(lineupSvg({ items: ["landmark:nothing"], unit: 1, landmarks }).items, []);
   assert.deepEqual(lineupSvg({ items: ["landmark:eiffel-tower"], unit: 1 }).items, []);
 });
@@ -107,6 +110,23 @@ test("under the chart a long name is two short parts, and the item keeps the who
   const picture = lineupSvg({ items: ["starship:v1-flight1"], unit: 2, labels: true });
   assert.ok(picture.svg.includes(">first flight</tspan>"));
   assert.ok(!picture.svg.includes(">(Ship"));
+});
+
+test("in a narrow frame the labels take turns on two levels, so that a mix fits it without scrolling", () => {
+  const items = ["starship:v3", "saturn-v:saturn-v", "landmark:burj-khalifa", "tower", "liberty", "person"];
+  for (const lang of ["en", "ja"]) {
+    const picture = lineupSvg({ items, unit: 3.4, ruler: true, labels: true, landmarks, lang, fill: { width: 326, height: 314 } });
+    assert.equal(picture.width, 326);
+    assert.equal(picture.height, 314);
+    const under = [...picture.svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle" font-size="11"/g)];
+    assert.equal(under.length, items.length);
+    assert.equal(new Set(under.map((found) => found[2])).size, 2);
+    for (const found of under) assert.ok(Number(found[1]) > 0 && Number(found[1]) < 326);
+  }
+  // a wide frame keeps them on one level
+  const wide = lineupSvg({ items, unit: 3.4, ruler: true, labels: true, landmarks, fill: { width: 716, height: 498 } });
+  assert.equal(wide.width, 716);
+  assert.equal(new Set([...wide.svg.matchAll(/<text x="[\d.]+" y="([\d.]+)" text-anchor="middle" font-size="11"/g)].map((found) => found[1])).size, 1);
 });
 
 const listed = Object.values(ROCKETS).filter((rocket) => isListed(rocket.id)).flatMap((rocket) => rocket.variants.map((variant) => [`${rocket.id}:${variant.id}`, variant.name] as const));
