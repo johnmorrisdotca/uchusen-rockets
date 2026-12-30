@@ -287,7 +287,7 @@ Each guide has a Japanese version in [docs/guides/ja](docs/guides/ja).
 
 ## How to cite / 引用方法
 
-> Morris, J. (2026). *Uchusen Rockets* (version 0.54.0) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
+> Morris, J. (2026). *Uchusen Rockets* (version 0.55.0) [Computer software]. https://github.com/johnmorrisdotca/uchusen-rockets
 
 
 

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-29
+
 - Compare takes Tatemono Towers 0.3.0, so the Taj Mahal, the Colosseum, the Chrysler Building, the Sydney Opera House and the rest of the new buildings can be chosen, in 2D and 3D. / 「比べる」で Tatemono Towers 0.3.0 を使うようにしました。タージ・マハル、コロッセオ、クライスラービル、シドニー・オペラハウスなど、新しい建物も2Dと3Dで選べます。
 - A part of the demo page that does not arrive is asked for again, and if it still does not come the page says so and offers "Try again", without a reload. / デモのページの一部を読み込めないときは、自動でもう一度読み込みます。それでも読み込めないときはメッセージと「もう一度試す」ボタンを表示し、ページを再読み込みせずに続けられます。
 - Compare shows the chosen things in 3D as well: to scale on one ground, with names and heights that do not cover the models. The camera fills the picture, and long ships and wide buildings lie side by side in depth. Drag to look around, zoom, tap a model for a closer look, and turn each on its spot or the view round the row. The chart can be dark, grey, sky blue or light. Rockets and buildings stand on ground that reaches a horizon; the SPX ships are in space, with no ground. / 「比べる」は3Dでも見られます。選んだものを同じ縮尺で1つの地面に並べます。名前と高さは、モデルに重ならないように表示します。画面いっぱいに映し、長い船や幅の広い建物は奥行き方向に並べます。ドラッグで見回したり、拡大・縮小したりできます。モデルをタップすると、近くで見られます。それぞれをその場で回すことも、列の周りを回ることもできます。図の色は、暗い色、灰色、空色、明るい色から選べます。ロケットと建造物は、地平線まで続く地面に立ちます。SPXの船は宇宙を飛ぶので、地面はありません。
