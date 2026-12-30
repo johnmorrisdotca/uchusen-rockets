@@ -101,6 +101,22 @@ test("the choices are the family's buttons, stay in the address, and mean the sa
   expect(await read(page, (node) => [node.speed, node.slow, node.hints, node.camera].join(" "))).toBe("4 off off ground");
 });
 
+test("the sky and time of day survive a reload and leave the address at their defaults", async ({ page }) => {
+  await open(page);
+  await button(page, "sky").getByText("Clouds", { exact: true }).click();
+  await button(page, "time").getByText("Night", { exact: true }).click();
+  await expect(page).toHaveURL(/sky=clouds/);
+  await expect(page).toHaveURL(/time=night/);
+  await page.reload();
+  await ready(page);
+  await expect(button(page, "sky")).toHaveJSProperty("value", "clouds");
+  await expect(button(page, "time")).toHaveJSProperty("value", "night");
+  await button(page, "sky").getByText("Clear", { exact: true }).click();
+  await button(page, "time").getByText("Day", { exact: true }).click();
+  await expect(page).not.toHaveURL(/[?&](sky|time)=/);
+  await expect(page).toHaveURL(/show=settings/);
+});
+
 /** The word over the lever is clear of its handle, with the lever at the top. */
 const clear = async (page: Page, where: string) => {
   const [word, handle] = await Promise.all([".lever p", ".hold"].map(async (css) => (await part(page, css).boundingBox())!));

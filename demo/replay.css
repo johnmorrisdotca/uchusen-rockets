@@ -24,6 +24,7 @@ body.replay main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
 .rp-flights .wide { grid-column: span 2; }
 .rp-watch .chip { flex: 1 1 auto; justify-content: center; font-weight: 650; }
 #landings { display: contents; }
+.rp #time::part(button) { flex: 1 1 auto; min-width: 0; padding-inline: 2px; font-size: 0.8rem; }
 .rp kazoku-choice-buttons, .rp kazoku-replay-bar, .rp kazoku-view-controls {
   --kazoku-ink: var(--ink);
   --kazoku-surface: var(--surface);

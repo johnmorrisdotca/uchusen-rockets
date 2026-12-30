@@ -1,4 +1,5 @@
 // The page of the hand landing: which landing, on which ship, start, pause and start again, and what the computer helps with. The flying, the numbers and the score are the package's <uchusen-land>; the choices are the family's buttons, and the address keeps them.
+import { flightSky } from "./flight-sky.ts";
 import "@johnmorrisdotca/kazoku-ui/choice-buttons/define";
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
 import type { ChoiceButtonsElement } from "@johnmorrisdotca/kazoku-ui/choice-buttons/element";
@@ -19,6 +20,8 @@ const [guide, watch] = ["guide", "watch"].map((id) => document.getElementById(id
 const route = document.getElementById("route") as HTMLAnchorElement;
 const address = createAddressState({ defaults: { landing: LANDINGS[0].id, ship: shipsOf(LANDINGS[0].id)[0]!, assist: "both", start: "" } });
 
+const skyRows = flightSky(land, assist);
+
 function speak(): void {
   const language = chosen();
   land.lang = landing.lang = ship.lang = assist.lang = language;
@@ -36,7 +39,8 @@ function speak(): void {
     node.dataset.say = `ld${name[0]!.toUpperCase()}${name.slice(1)}_${which}`;
     node.textContent = word(node.dataset.say);
   }
-  const { flight } = LANDINGS.find((one) => one.id === land.landing)!;
+  const { flight, stands } = LANDINGS.find((one) => one.id === land.landing)!;
+  for (const row of skyRows) row.hidden = stands.kind === "ground";
   watch.hidden = !flight;
   if (flight) watch.href = `replay.html?flight=${flight}`;
   route.hidden = land.landing !== "starship" && land.landing !== "falcon-9";

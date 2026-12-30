@@ -1,5 +1,5 @@
 // The picture of the flight view. Two passes: what is far (the Earth, the air, the Sun, stars and the track, in kilometres from the eye), and then, over it, what is near (the craft, the tower, flames, in metres from the followed craft). Every place is worked out in double precision first and only differences go to the graphics card, so nothing shakes. It draws when it is told to and never by itself.
-import { ACESFilmicToneMapping, BoxGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type WebGLRenderTarget } from "three";
+import { ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Scene, ShaderMaterial, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type WebGLRenderTarget } from "three";
 import { PartPlumes, PlumeKit } from "../element/plumes.ts";
 import { pickBells } from "../engines.ts";
 import { carrierAt, craftAt, craftOf, emptyState } from "../flightpath/state.ts";
@@ -12,6 +12,7 @@ import { between, broadside, type CameraName, chase, drawnBack, fromTower, groun
 import { endOf, type Timeline, trackOf } from "./clock.ts";
 import { drawn, drop, type Mover, moves, painted, turnParts, Wardrobe } from "./craft.ts";
 import { Cloud, EntryGlow, Plume, Wisps } from "./effects.ts";
+import { FlightSky } from "./flight-sky.ts";
 import { Floodlight } from "./floodlight.ts";
 import { FROM_TOWER_1, padMap, siteOf, wrapGround } from "./ground.ts";
 import { hullAt, leaving, SHELLS, shedAt } from "./hull.ts";
@@ -22,9 +23,14 @@ import { droneShip, LaunchTower, ON_DECK, stand, tanks } from "./site.ts";
 import { Sky, wrapEarth } from "./sky.ts";
 import { Stars, Way } from "./track.ts";
 import { type CraftDraw, drawOf, type Rocket } from "./vehicles.ts";
+import { cloudBase, type FlightWeather } from "./weather.ts";
 import type { Lost, Remains } from "./wreck.ts";
 
+/** The layer the flames are on while there is a sky. */
+const FLAMES = 1;
+
 export interface ViewOptions {
+  weather?: FlightWeather | undefined;
   /** Where the package's `assets` folder is served from, ending in a slash. */
   assets: string;
   /** A folder of pictures of the whole Earth (`day-2048.webp` and so on), or null for plain land and sea. */
@@ -122,6 +128,11 @@ export class ReplayView {
   private renderer: WebGLRenderer;
   private options: ViewOptions;
   private sky: Sky;
+  private weather?: FlightSky;
+  private readonly reduced = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
+  private lastDraw?: { now: number; t: number };
+  private padLights: PointLight[] = [];
+  private padGlow?: Mesh<CircleGeometry, ShaderMaterial>;
   private stars = new Stars();
   private far = new Scene();
   private farCamera = new PerspectiveCamera(34, 1, 1, 400_000);
@@ -228,6 +239,26 @@ export class ReplayView {
     this.water.renderOrder = -5;
     this.site.add(this.shade);
     this.near.add(this.sun, this.sun.target, this.fill, this.blaze, this.site, this.wisps.mesh, this.cloud.mesh, this.water);
+    if (options.weather) {
+      options.weather.changed.add(options.changed);
+      this.padLights = [-1, 1].map((side) => {
+        const lamp = new PointLight("#fff1dc", 0, 260);
+        lamp.position.set(side * 48, 34, 44);
+        this.site.add(lamp);
+        return lamp;
+      });
+      // the pool of light the floodlights lay on the ground
+      this.padGlow = new Mesh(new CircleGeometry(130, 48), new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        vertexShader: "#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 at;\nvoid main() {\n  at = position.xy / 130.0;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}",
+        fragmentShader: "#include <logdepthbuf_pars_fragment>\nvarying vec2 at;\nvoid main() {\n#include <logdepthbuf_fragment>\n  float near = max(0.0, 1.0 - length(at));\n  gl_FragColor = vec4(vec3(0.2, 0.17, 0.13) * near * near, 1.0);\n}",
+      }));
+      this.padGlow.rotation.x = -Math.PI / 2;
+      this.padGlow.position.y = 0.5;
+      this.site.add(this.padGlow);
+    }
     if (options.earth) this.pictures(options.earth, anisotropy);
     else void this.plain(anisotropy);
   }
@@ -547,6 +578,20 @@ export class ReplayView {
     const { path, renderer } = this;
     if (!path || this.gone) return;
     for (const [craft, state] of Object.entries(this.states)) craftAt(path, craft, t, state);
+    const { weather } = this.options;
+    if (weather) {
+      if (!this.weather) {
+        this.weather = new FlightSky(renderer, weather.createSky, weather.choice);
+        const { dome, sun } = this.weather.sky;
+        // The Earth paints over the dome only where the ray meets the ground.
+        dome.renderOrder = -20;
+        this.far.add(dome);
+        this.near.add(sun, sun.target);
+      }
+      this.weather.set(weather.choice);
+      if (this.lastDraw && this.lastDraw.t !== t) this.weather.drift((now - this.lastDraw.now) / 1000, this.options.still || !!this.reduced?.matches);
+      this.lastDraw = { t, now };
+    }
     renderer.info.reset();
     if ((looking.hand ?? small?.looking.hand) && !this.asked) void this.ready();
     this.picture(path, line, t, rate, looking, now, { x: 0, y: 0, ...this.size }, true);
@@ -555,8 +600,10 @@ export class ReplayView {
       renderer.setScissorTest(true);
       renderer.shadowMap.autoUpdate = false;
       this.sun.shadow.intensity = 0;
+      if (this.weather) this.weather.sky.sun.shadow.intensity = 0;
       this.picture(path, line, t, rate, small.looking, now, small.box, false);
       this.sun.shadow.intensity = 1;
+      if (this.weather) this.weather.sky.sun.shadow.intensity = 1;
       renderer.shadowMap.autoUpdate = true;
       renderer.setScissorTest(false);
     }
@@ -587,10 +634,26 @@ export class ReplayView {
     const aside = looking.camera === "board" ? undefined : looking.aside;
     if (aside) shot.fov = (2 * Math.atan(Math.tan((shot.fov / 2) * RAD) * aside.wide)) / RAD;
     const half = Math.tan((shot.fov / 2) * RAD);
-    const { sun, turn } = sunAt(Date.parse(path.liftoff) + t * 1000);
-    const sunHere = turnInto(here, sun);
+    const real = sunAt(Date.parse(path.liftoff) + t * 1000);
+    const { turn } = real;
     const eye = outOf(here, shot.eye);
     const eyeKm = Math.max(0.002, heightOf(eye) / 1000);
+    // Beyond the reach of the local air, the orbital picture takes over.
+    const weather = this.weather;
+    const groundOnly = !!weather && eyeKm < 24;
+    const local = weather?.sky.sun;
+    const away = sizeOf(shot.eye);
+    const reach = away < 1_500 ? 170 : 90;
+    let sun = real.sun;
+    if (weather && local) {
+      weather.sky.dome.visible = groundOnly;
+      this.sun.visible = this.fill.visible = false;
+      weather.sky.aim(new Vector3(0, state.height < 400 ? -state.height * 0.4 : 0, 0), reach);
+      local.castShadow = !this.options.light && away < 4_000 && this.options.weather!.choice.time !== "night";
+      const direction = local.position.clone().sub(local.target.position).normalize();
+      sun = unit(add(outOf(here, [direction.x, direction.y, direction.z]), here.at, -1));
+    }
+    const sunHere = turnInto(here, sun);
 
     this.camera.position.set(...shot.eye);
     this.camera.up.set(...shot.up);
@@ -598,7 +661,6 @@ export class ReplayView {
     if (aside) this.camera.rotateX(-Math.atan(2 * aside.y * half)).rotateY(Math.atan(2 * aside.x * half * aspect));
     this.camera.fov = shot.fov;
     this.camera.aspect = aspect;
-    const away = sizeOf(shot.eye);
     // on the hull, the hull itself is a hand's breadth away
     this.camera.near = looking.camera === "board" && !looking.reader.yaw && !looking.reader.tilt ? 0.1 : Math.min(4, Math.max(0.3, away * 0.004));
     // as far as the furthest craft that is drawn
@@ -612,8 +674,10 @@ export class ReplayView {
     uniforms.uHalf.value.set(half * aspect, half);
     uniforms.uTurn.value.setFromMatrix4(this.camera.matrixWorld);
     this.look(eye, here, sun);
-    uniforms.uHigh.value = ease(6, 60, eyeKm);
-    uniforms.uLow.value = ease(62, 28, eyeKm);
+    uniforms.uHigh.value = groundOnly ? 0 : ease(6, 60, eyeKm);
+    uniforms.uGroundOnly.value = groundOnly;
+    uniforms.uLow.value = weather ? 0 : ease(62, 28, eyeKm);
+    uniforms.uLight.value = local ? local.intensity : SUN;
     uniforms.uTime.value = Math.abs(t) % 5_000;
     const nearest = (among: typeof this.lands) => among.map((one) => ({ one, away: sizeOf(into(here, one.place.at)) })).sort((x, y) => x.away - y.away)[0]!.one;
     const { place: spot, ending, end, wet, dry } = nearest(this.lands);
@@ -655,63 +719,84 @@ export class ReplayView {
     this.stars.points.quaternion.setFromRotationMatrix(new Matrix4().set(east[0], east[1], east[2], 0, up[0], up[1], up[2], 0, south[0], south[1], south[2], 0, 0, 0, 0, 1).multiply(spun));
     const star = this.stars.points.material.uniforms;
     const sine = (eye[0] * sun[0] + eye[1] * sun[1] + eye[2] * sun[2]) / sizeOf(eye);
-    star.uDark!.value = darkness(eyeKm, sine) * (1 - 0.6 * back);
+    star.uDark!.value = groundOnly ? 0 : darkness(eyeKm, sine) * (1 - 0.6 * back);
     this.stars.points.visible = star.uDark!.value > 0.01;
     star.uRatio!.value = this.size.ratio;
     star.uOver!.value = uniforms.uOver.value;
     (star.uEye!.value as Vector3).set(...turnInto(here, [eye[0] / 1000, eye[1] / 1000, eye[2] / 1000]));
 
     // how dark it is here, 0 to 1
-    const dark = ease(0.1, -0.1, sunHere[1]);
-    uniforms.uLeast.value = 0.01 * dark * ease(20_000, 5_000, state.height) * (1 - back);
+    const time = this.options.weather?.choice.time;
+    const dark = weather ? (time === "night" ? 1 : time === "dusk" ? 0.5 : 0) : ease(0.1, -0.1, sunHere[1]);
+    uniforms.uLeast.value = (weather ? 0.03 : 0.01) * dark * ease(20_000, 5_000, state.height) * (1 - back);
 
     // the light on what is near
-    const light = throughAir(state.height / 1000, sunHere[1]);
+    const light = local ? [local.color.r * local.intensity / SUN, local.color.g * local.intensity / SUN, local.color.b * local.intensity / SUN] as const : throughAir(state.height / 1000, sunHere[1]);
     const lit = Math.max(...light);
-    this.sun.color.setRGB(light[0], light[1], light[2]);
-    this.sun.intensity = SUN;
-    this.sun.position.set(sunHere[0] * 900, sunHere[1] * 900, sunHere[2] * 900);
-    this.fill.intensity = mix(0.85, 0.3, Math.min(1, lit * 3));
     this.near.environmentIntensity = 1.35;
-    const reach = away < 1_500 ? 170 : 90;
-    const cast = this.sun.shadow.camera;
-    if (main) this.sun.castShadow = !this.options.light && lit > 0.02 && away < 4_000;
-    if (main && this.sun.castShadow && cast.top !== reach) {
-      cast.left = cast.bottom = -reach;
-      cast.right = cast.top = reach;
-      cast.near = 10;
-      cast.far = 2_000;
-      cast.updateProjectionMatrix();
+    if (!local) {
+      this.sun.color.setRGB(light[0], light[1], light[2]);
+      this.sun.intensity = SUN;
+      this.sun.position.set(sunHere[0] * 900, sunHere[1] * 900, sunHere[2] * 900);
+      this.fill.intensity = mix(0.85, 0.3, Math.min(1, lit * 3));
+      const cast = this.sun.shadow.camera;
+      if (main) this.sun.castShadow = !this.options.light && lit > 0.02 && away < 4_000;
+      if (main && this.sun.castShadow && cast.top !== reach) {
+        cast.left = cast.bottom = -reach;
+        cast.right = cast.top = reach;
+        cast.near = 10;
+        cast.far = 2_000;
+        cast.updateProjectionMatrix();
+      }
+      this.sun.target.position.set(0, state.height < 400 ? -state.height * 0.4 : 0, 0);
+      this.sun.position.add(this.sun.target.position);
     }
-    this.sun.target.position.set(0, state.height < 400 ? -state.height * 0.4 : 0, 0);
-    this.sun.position.add(this.sun.target.position);
-    const exposure = mix(1.9, 0.92, Math.min(1, lit * 1.6));
+    const exposure = weather ? 1 + 0.4 * dark : mix(1.9, 0.92, Math.min(1, lit * 1.6));
     // a landing by hand in the dark is drawn brighter, so that the reader sees the place to land and the ground round it
-    const lifted = hand ? ease(0, 0.3, dark) : 0;
-    const toCraft = unit(add([0, 0, 0], shot.eye, -1));
-    const eyeUp = turnInto(here, unit(eye));
-    const wayUp = toCraft[0] * eyeUp[0] + toCraft[1] * eyeUp[1] + toCraft[2] * eyeUp[2];
-    const haze = hazeBetween(eyeKm, wayUp, Math.min(2_000, away / 1000), sine, toCraft[0] * sunHere[0] + toCraft[1] * sunHere[1] + toCraft[2] * sunHere[2]);
-    this.wardrobe.haze.uThrough.value.setRGB(...haze.through);
-    this.wardrobe.haze.uAdded.value.setRGB(haze.added[0] * SUN, haze.added[1] * SUN, haze.added[2] * SUN);
-    this.wardrobe.haze.uRange.value = Math.max(1, away);
-    this.reflect(main, here, sun, sunHere[1], state.height, now);
-
-    this.stand(path, here, t, states, light, dark, looking);
-    this.burn(here, states, shot.eye, land, dark, looking);
+    const lifted = hand && !weather ? ease(0, 0.3, dark) : 0;
+    if (weather) {
+      this.near.environment = weather.sky.environment;
+      this.wardrobe.haze.uThrough.value.setScalar(1);
+      this.wardrobe.haze.uAdded.value.setScalar(0);
+    } else {
+      const toCraft = unit(add([0, 0, 0], shot.eye, -1));
+      const eyeUp = turnInto(here, unit(eye));
+      const wayUp = toCraft[0] * eyeUp[0] + toCraft[1] * eyeUp[1] + toCraft[2] * eyeUp[2];
+      const haze = hazeBetween(eyeKm, wayUp, Math.min(2_000, away / 1000), sine, toCraft[0] * sunHere[0] + toCraft[1] * sunHere[1] + toCraft[2] * sunHere[2]);
+      this.wardrobe.haze.uThrough.value.setRGB(...haze.through);
+      this.wardrobe.haze.uAdded.value.setRGB(haze.added[0] * SUN, haze.added[1] * SUN, haze.added[2] * SUN);
+      this.wardrobe.haze.uRange.value = Math.max(1, away);
+      this.reflect(main, here, sun, sunHere[1], state.height, now);
+    }
+    this.stand(path, here, t, states, light, dark, looking, local ?? this.sun);
+    const fire = this.burn(here, states, shot.eye, land, dark, looking);
     if (main) this.mark(path, follow, states, here, t, height);
     this.focal[main ? 0 : 1] = height / 2 / half;
 
     const bottom = this.size.height - box.y - height;
     renderer.setViewport(box.x, bottom, width, height);
     renderer.setScissor(box.x, bottom, width, height);
-    renderer.clear();
+    if (weather) for (const { flames, plume } of Object.values(this.parts)) for (const flame of [flames.group, plume.mesh]) flame.traverse((node) => node.layers.set(FLAMES));
+    if (weather) weather.begin(width, height, main);
+    else renderer.clear();
     renderer.toneMappingExposure = exposure * (1 + 3.6 * lifted);
     renderer.render(this.far, this.farCamera);
     renderer.toneMappingExposure = exposure * (1 + 1.4 * lifted);
     if (away < 3e6) {
       renderer.clearDepth();
       renderer.render(this.near, this.camera);
+    }
+    weather?.finish(this.camera, eyeKm * 1000, main, fire);
+    if (weather) {
+      // The flames write no depth, so they are drawn after the air: a cloud behind them would cover them.
+      const { autoClear } = renderer;
+      const { autoUpdate } = renderer.shadowMap;
+      renderer.autoClear = renderer.shadowMap.autoUpdate = false;
+      this.camera.layers.set(FLAMES);
+      renderer.render(this.near, this.camera);
+      this.camera.layers.set(0);
+      renderer.autoClear = autoClear;
+      renderer.shadowMap.autoUpdate = autoUpdate;
     }
   }
 
@@ -764,7 +849,7 @@ export class ReplayView {
   }
 
   /** Stands the craft, the tower, the flames and the glow where they are at this moment. */
-  private stand(path: FlightPath, here: Frame, t: number, states: Record<string, CraftState>, light: readonly [number, number, number], dark: number, { follow, hand }: Looking): void {
+  private stand(path: FlightPath, here: Frame, t: number, states: Record<string, CraftState>, light: readonly [number, number, number], dark: number, { follow, hand }: Looking, sun: DirectionalLight): void {
     this.wardrobe.loss.uLeft.value = 1;
     // each picture shows only what its own craft has left
     for (const { group } of Object.values(this.remains)) group.visible = false;
@@ -824,18 +909,21 @@ export class ReplayView {
       const { uniforms } = mesh.material;
       uniforms.uSun!.value.setRGB(light[0] * SUN, light[1] * SUN, light[2] * SUN);
       uniforms.uSky!.value.setRGB(0.32, 0.44, 0.62).multiplyScalar(SUN * (0.32 * Math.max(...light) + 0.05 * dark));
-      (uniforms.uToSun!.value as Vector3).copy(this.sun.position).sub(this.sun.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
+      (uniforms.uToSun!.value as Vector3).copy(sun.position).sub(sun.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
     }
 
     this.site.visible = true;
     set(this.site, here, this.pad);
     if (this.mount) this.mount.rotation.y = this.padTurn;
+    const floodlit = this.options.weather?.choice.time === "night";
+    for (const lamp of this.padLights) lamp.intensity = floodlit ? 14_000 : 0;
+    if (this.padGlow) this.padGlow.visible = floodlit;
     if (this.tower) {
       this.tower.group.rotation.y = this.padTurn;
       this.tower.set(hand?.arms ?? armsAt(path, t), this.rails);
-      if (hand) {
+      if (hand || this.options.weather) {
         this.flood ??= new Floodlight(this.tower, this.rails);
-        this.flood.set(ease(0, 0.3, dark));
+        this.flood.set(this.options.weather ? Number(this.options.weather.choice.time === "night") : ease(0, 0.3, dark));
       }
     }
     if (this.afloat) {
@@ -876,7 +964,7 @@ export class ReplayView {
   }
 
   /** The light that engines burning close to the ground throw on the hull, the tower and the sea, or the fire of a craft that is lost. By day the Sun is far brighter. */
-  private burn(here: Frame, states: Record<string, CraftState>, eye: Vec3, land: Frame, dark: number, { follow, hand }: Looking): void {
+  private burn(here: Frame, states: Record<string, CraftState>, eye: Vec3, land: Frame, dark: number, { follow, hand }: Looking) {
     const fire = hand?.lost && this.remains[follow]?.light;
     if (fire) {
       const at = outOf(hand!.lost!.home, fire.at);
@@ -893,13 +981,18 @@ export class ReplayView {
     const strong = dark * Math.sqrt(state.engines / 3) * ease(320, 40, state.base);
     this.sky.uniforms.uBlaze.value.w = 0;
     this.blaze.intensity = strong * 2_600;
-    if (!strong) return;
+    const engine = craft && this.parts[craft]!.group.position;
+    const glow = engine && this.options.weather?.choice.time === "night" && state.base < cloudBase
+      ? { x: engine.x, y: state.base, z: engine.z, w: 3000 * Math.sqrt(state.engines / 3), color: this.blaze.color }
+      : undefined;
+    if (!strong) return glow;
     // the flame itself is under the engines, where the hull cannot see it: the light comes from the steam and the water round it
     const at = this.parts[craft!]!.group.position;
     const side = unit([eye[0] - at.x, 0, eye[2] - at.z]);
     this.blaze.position.set(at.x + side[0] * 24, at.y - state.height + Math.max(5, state.base * 0.8), at.z + side[2] * 24);
     const under = into(land, frameAt(state.latitude, state.longitude, 0).at);
     this.sky.uniforms.uBlaze.value.set(under[0], Math.max(5, state.base * 0.5), under[2], strong * 6_000);
+    return glow;
   }
 
   /** The steam of the launch, and what the last engines blow up where a craft comes down. */
@@ -1006,6 +1099,11 @@ export class ReplayView {
     this.around.traverse((node) => {
       if (node instanceof Mesh) node.geometry.dispose();
     });
+    this.options.weather?.changed.delete(this.options.changed);
+    this.weather?.dispose();
+    for (const lamp of this.padLights) lamp.dispose();
+    this.padGlow?.geometry.dispose();
+    this.padGlow?.material.dispose();
     this.sky.dispose();
     for (const { target } of this.mirrors) target?.dispose();
     this.pmrem.dispose();
