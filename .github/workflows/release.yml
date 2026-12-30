@@ -1,17 +1,21 @@
 name: Release
 # Run by hand (Actions → Release → Run workflow) from main, or push a v<version> tag. The steps are kazoku-ui's shared release workflow
-# (docs/release-workflow.md there): check the tag, run pnpm check and the freeze test (the live 3D view must not ask too much of a machine), tag, attach the tarball to a GitHub release, publish to npm by trusted publishing.
+# (docs/release-workflow.md there): check the tag, tag, attach the tarball to a GitHub release, publish to npm by trusted publishing.
+# Where CI has passed on the very commit, nothing is run twice: CI runs pnpm check and every freeze test (the live 3D view must not ask too much of a machine) in jobs side by side,
+# and the release only builds and publishes. With no finished CI run on the commit, the release runs the check and the freeze test itself, one after the other (close to two hours).
 # npm trusts this file by name (npmjs.com → the package → Settings → Trusted Publisher: release.yml), so publishing needs no token and no secret.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
 permissions:
+  actions: read
   contents: write
   id-token: write
 jobs:
   release:
-    uses: johnmorrisdotca/kazoku-ui/.github/workflows/reusable-release.yml@v0.11.0
+    uses: johnmorrisdotca/kazoku-ui/.github/workflows/reusable-release.yml@v2.4.0
     with:
+      require-ci-workflow: ci.yml
       freeze-command: pnpm test:freeze
       github-release: true
