@@ -113,13 +113,15 @@ test("under the chart a long name is two short parts, and the item keeps the who
 });
 
 test("in a narrow frame the labels take turns on two levels, so that a mix fits it without scrolling", () => {
+  // the first view of the demo, and one with the tallest tower
+  const first = ["starship:v3", "saturn-v:saturn-v", "falcon-heavy:falcon-heavy", "liberty", "tower", "person"];
   const items = ["starship:v3", "saturn-v:saturn-v", "landmark:burj-khalifa", "tower", "liberty", "person"];
-  for (const lang of ["en", "ja"]) {
-    const picture = lineupSvg({ items, unit: 3.4, ruler: true, labels: true, landmarks, lang, fill: { width: 326, height: 314 } });
+  for (const [mix, lang] of [[first, "en"], [first, "ja"], [items, "en"], [items, "ja"]] as const) {
+    const picture = lineupSvg({ items: [...mix], unit: 3.4, ruler: true, labels: true, landmarks, lang, fill: { width: 326, height: 314 } });
     assert.equal(picture.width, 326);
     assert.equal(picture.height, 314);
     const under = [...picture.svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle" font-size="11"/g)];
-    assert.equal(under.length, items.length);
+    assert.equal(under.length, mix.length);
     assert.equal(new Set(under.map((found) => found[2])).size, 2);
     for (const found of under) assert.ok(Number(found[1]) > 0 && Number(found[1]) < 326);
   }

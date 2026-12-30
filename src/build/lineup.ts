@@ -345,7 +345,9 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
   let cells = known.map((item) => Math.max(minCell, item.width * unit + gap, tight ? Math.min(Math.max(...(item.compare ? item.short.split(/[ \n\u200b]/) : [plain(item.short.split("\n")[0])]).map(widthOf)), 18) * per + 8 : 0));
   // a narrow frame that the row does not fit, though its drawings do: the labels take turns on two levels, so that each may be nearly two cells wide
   const across = (options.fill?.width ?? 0) - rulerRoom - after;
-  const narrow = known.map((item) => Math.max(38, item.width * unit + 4));
+  // on a phone the thinnest things give up room first, so that the wide ones still fit
+  const squeezed = ((options.fill?.width ?? 0) < 600 ? [38, 32, 28, 24] : [38]).map((thin) => known.map((item) => Math.max(thin, item.width * unit + 4)));
+  const narrow = squeezed.find((row) => row.reduce((sum, cell) => sum + cell, 0) <= across) ?? squeezed[0];
   const spare = across - narrow.reduce((sum, cell) => sum + cell, 0);
   const turns = tight && labels && !fleetKeys.length && known.length > 1 && spare >= 0 && cells.reduce((sum, cell) => sum + cell, 0) > across;
   if (turns) cells = narrow.map((cell) => cell + spare / known.length);
