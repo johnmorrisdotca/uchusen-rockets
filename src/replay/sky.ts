@@ -52,6 +52,7 @@ uniform vec3 uFromLow;
 uniform mat3 uLowTurn;
 uniform float uLow;
 uniform float uOrbit;
+uniform bool uWeather;
 uniform float uMoon;
 uniform float uGroundFade;
 uniform float uTime;
@@ -227,14 +228,15 @@ void main() {
     vec2 at = (uFromLow + uLowTurn * seen * (max(puffAt, 0.0) / stretch) * 1000.0).xz * 0.001;
     // too far off to tell one from the next: an even veil
     float apart = 1.0 - smoothstep(0.25, 1.6, max(length(dFdx(at)), length(dFdy(at))));
-    if (puffAt > 0.0) {
+    if (puffAt > 0.0 && (!uWeather || ground >= 0.0)) {
       float thick = mix(0.16, puffs(at), apart);
       vec3 toSun = uLowTurn * (uSun * uEarth);
       float behind = puffs(at + toSun.xz * 0.32);
       float sine = (sunEye + puffAt * sunWay) / (R + LAYER);
       // the layer has no thickness to fly through: it opens where the eye comes to it
       puff = thick * 0.86 * uLow * smoothstep(0.1, 1.3, puffAt) * (1.0 - smoothstep(120.0, 260.0, puffAt));
-      puffLight = (sunThrough(LAYER, sine) * mix(1.0, 0.42, behind * thick) * smoothstep(-0.02, 0.25, sine) * 0.8 + vec3(0.09, 0.13, 0.2) * smoothstep(-0.12, 0.35, sine)) * 1.08 / 3.14159;
+      float direct = smoothstep(uWeather ? -0.2 : -0.02, 0.25, sine);
+      puffLight = (sunThrough(LAYER, sine) * mix(1.0, 0.42, behind * thick) * direct * 0.8 + vec3(0.09, 0.13, 0.2) * smoothstep(-0.12, 0.35, sine)) * 1.08 / 3.14159;
     }
   }
 #endif
@@ -443,6 +445,7 @@ function uniformsOf() {
     uLowTurn: { value: new Matrix3() },
     uLow: { value: 0 },
     uOrbit: { value: 1 },
+    uWeather: { value: false },
     uMoon: { value: 0 },
     uGroundFade: { value: 0 },
     uTime: { value: 0 },

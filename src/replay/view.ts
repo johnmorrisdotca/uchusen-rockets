@@ -642,8 +642,10 @@ export class ReplayView {
     const eyeKm = Math.max(0.002, heightOf(eye) / 1000);
     const weather = this.weather;
     const choice = this.options.weather?.choice;
+    const time = choice?.time;
     const orbit = weather ? orbitalSky(eyeKm) : 1;
     const local = weather?.sky.sun;
+    let sunlight = local?.intensity ?? SUN;
     const away = sizeOf(shot.eye);
     const reach = away < 1_500 ? 170 : 90;
     let sun = real.sun;
@@ -651,8 +653,16 @@ export class ReplayView {
       weather.sky.dome.visible = orbit < 1;
       this.sun.visible = false;
       weather.sky.aim(new Vector3(0, state.height < 400 ? -state.height * 0.4 : 0, 0), reach);
-      local.castShadow = !this.options.light && away < 4_000 && choice?.time !== "night";
+      local.castShadow = !this.options.light && away < 4_000 && time !== "night";
       const direction = local.position.clone().sub(local.target.position).normalize();
+      // The pad light already accounts for sunset and cloud cover. The globe scatters the incident light itself.
+      if (orbit > 0 && (time === "dusk" || time === "golden")) {
+        const elevation = mix(Math.asin(direction.y), (time === "dusk" ? -0.5 : 5) * RAD, orbit);
+        direction.setFromSphericalCoords(1, Math.PI / 2 - elevation, Math.atan2(direction.x, direction.z));
+        sunlight = mix(sunlight, 3.45, orbit);
+      } else if (time === "night" && sunlight < 0.16) {
+        sunlight = mix(sunlight, 0.16, orbit);
+      }
       sun = unit(add(outOf(here, [direction.x, direction.y, direction.z]), here.at, -1));
     }
     const sunHere = turnInto(here, sun);
@@ -678,15 +688,16 @@ export class ReplayView {
     this.look(eye, here, sun);
     uniforms.uHigh.value = orbit * ease(6, 60, eyeKm);
     uniforms.uOrbit.value = orbit;
+    uniforms.uWeather.value = !!weather;
     // The night preset's directional light is the Moon, above the horizon.
-    uniforms.uMoon.value = choice?.time === "night" ? orbit : 0;
+    uniforms.uMoon.value = time === "night" ? orbit : 0;
     uniforms.uGroundFade.value = weather?.groundFade(eyeKm) ?? 0;
     const groundMaterial = this.sky.screen.material;
     groundMaterial.blending = uniforms.uGroundFade.value > 0 || (orbit > 0 && orbit < 1) ? CustomBlending : NormalBlending;
     groundMaterial.blendSrcAlpha = OneFactor;
     // Low clouds fade with the scattered light they are drawn into.
     uniforms.uLow.value = choice?.sky === "clear" || !orbit ? 0 : ease(62, 28, eyeKm);
-    uniforms.uLight.value = local ? local.intensity : SUN;
+    uniforms.uLight.value = sunlight;
     uniforms.uTime.value = Math.abs(t) % 5_000;
     const nearest = (among: typeof this.lands) => among.map((one) => ({ one, away: sizeOf(into(here, one.place.at)) })).sort((x, y) => x.away - y.away)[0]!.one;
     const { place: spot, ending, end, wet, dry } = nearest(this.lands);
@@ -709,8 +720,9 @@ export class ReplayView {
     turnTo(uniforms.uLowTurn.value, land, here);
     const under = into(land, here.at);
     this.wisps.set(under[0], state.height, under[2]);
+    if (weather) this.wisps.mesh.visible = false; // the chosen sky has its own clouds, or none
     const back = looking.camera === "map" ? 1 : drawnBack(rate);
-    uniforms.uLift.value = 0.05 * back;
+    uniforms.uLift.value = 0.05 * back + 0.08 * uniforms.uMoon.value;
     this.farCamera.quaternion.copy(this.camera.quaternion);
     this.farCamera.fov = shot.fov;
     this.farCamera.aspect = aspect;
@@ -728,14 +740,13 @@ export class ReplayView {
     this.stars.points.quaternion.setFromRotationMatrix(new Matrix4().set(east[0], east[1], east[2], 0, up[0], up[1], up[2], 0, south[0], south[1], south[2], 0, 0, 0, 0, 1).multiply(spun));
     const star = this.stars.points.material.uniforms;
     const sine = (eye[0] * sun[0] + eye[1] * sun[1] + eye[2] * sun[2]) / sizeOf(eye);
-    star.uDark!.value = orbit * (choice?.time === "night" ? 1 : darkness(eyeKm, sine)) * (1 - 0.6 * back);
+    star.uDark!.value = orbit * (time === "night" ? 1 : darkness(eyeKm, sine)) * (1 - 0.6 * back);
     this.stars.points.visible = star.uDark!.value > 0.01;
     star.uRatio!.value = this.size.ratio;
     star.uOver!.value = uniforms.uOver.value;
     (star.uEye!.value as Vector3).set(...turnInto(here, [eye[0] / 1000, eye[1] / 1000, eye[2] / 1000]));
 
     // how dark it is here, 0 to 1
-    const time = choice?.time;
     const dark = weather ? (time === "night" ? 1 : time === "dusk" ? 0.5 : 0) : ease(0.1, -0.1, sunHere[1]);
     uniforms.uLeast.value = mix(0.03, 0.01, orbit) * dark * ease(20_000, 5_000, state.height) * (1 - back);
 
