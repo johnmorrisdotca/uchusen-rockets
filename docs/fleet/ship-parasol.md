@@ -24,7 +24,7 @@ The crew drums have windows at three levels. The cutaway opens the side facing +
 
 The three banks are 120 degrees apart. Each has four 18 m leaves, with twelve panels down the length of each leaf. A copper feed and a blue return run along the edges. Short cross pipes join the cooling runs. The yellow catches hold the edges together for travel.
 
-The first hinge swings 90 degrees. The next three turn through −180, +180 and −180 degrees relative to the leaf before them. The pins alternate 0.8 m to either side of the panel centres. This leaves 1.6 m between folded faces measured from centre to centre. The full span through the axis is 188 m with the banks out. With them folded, the 164 m shield is the widest part.
+The first hinge swings 90 degrees. The next three turn through −180, +180 and −180 degrees relative to the leaf before them. The pins alternate 0.8 m to either side of the panel centres. This leaves 1.6 m between folded faces measured from centre to centre. With the banks out, the circle around the three tips is 188 m across. Through the axis, the span from a tip to the opposite edge of the shield is 176 m. With the banks folded, the 164 m shield is the widest part.
 
 The sequence takes 48 seconds. The leaves start open, fold, wait and open again. See [motion](motion.md) for the other ships.
 

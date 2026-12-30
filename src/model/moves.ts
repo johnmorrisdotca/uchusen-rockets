@@ -61,20 +61,31 @@ export function turnOf(group: Pick<Move, "name" | "range" | "shaft"> & { id: str
  */
 export function moved(pieces: readonly Piece[], angles: Readonly<Record<string, number>>): readonly Piece[] {
   const turns = new Map<Piece, { angle?: number; round?: number }>();
-  for (const group of moveGroups(pieces)) {
+  const groups = moveGroups(pieces);
+  const parents = new Map<string, (typeof groups)[number]>();
+  for (const group of groups) {
+    if (!parents.has(group.name) || !group.parent) parents.set(group.name, group);
     const turn = turnOf(group, angles);
     if (turn.angle || turn.round) for (const piece of group.pieces) turns.set(piece, turn);
   }
   if (turns.size === 0) return pieces;
-  const parents = new Map<string, Move>();
-  for (const piece of pieces) if (piece.move && !piece.move.parent) parents.set(piece.move.name, piece.move);
   return pieces.map((piece) => {
     const move = piece.move;
     if (!move) return piece;
     const { angle = 0, round = 0 } = turns.get(piece) ?? {};
     const steered = round && move.shaft ? turnedPiece(piece, { ...move, axis: move.shaft }, round) : piece;
-    const turned = turnedPiece(steered, move, angle);
-    return move.parent ? turnedPiece(turned, parents.get(move.parent), angles[move.parent] ?? 0) : turned;
+    let turned = turnedPiece(steered, move, angle);
+    // Pivots are in the part's rest frame, so the nearest hinge turns first.
+    let name = move.parent;
+    for (let depth = 0; name && depth < parents.size; depth++) {
+      const parent = parents.get(name);
+      if (!parent) break;
+      const turn = turns.get(parent.pieces[0]);
+      if (turn?.round && parent.shaft) turned = turnedPiece(turned, { ...parent, axis: parent.shaft }, turn.round);
+      turned = turnedPiece(turned, parent, turn?.angle ?? 0);
+      name = parent.parent;
+    }
+    return turned;
   });
 }
 

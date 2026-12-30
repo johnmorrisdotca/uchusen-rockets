@@ -28,9 +28,9 @@ All eight ships have the same rows in their specification, and all eight can be 
 | Miyamoto SPX-452 | 0.04 g | 1.01 c | 0.400 c | 4.41 light years | 10.3 days | 20.1 years |
 | Ariake SPX-186 | 0.0385 g | 0.93 c | 0.393 c | 4.39 light years | 10.5 days | 20.5 years |
 | Kyotori SPX-045 | 0.032 g | 0.37 c | 0.170 c | 0.89 light years | 11.6 days | 29.9 years, with a coast |
-| Parasol SPX-??? (placeholders) | 0.0113 g | 0.46 c | 0.170 c | 2.53 light years | 9.7 days | 39.4 years, with a coast |
+| Parasol SPX-??? (placeholders) | 0.0113 g | 0.46 c | 0.170 c | 2.53 light years | 19.5 days | 39.4 years, with a coast |
 
-Times are years or days on board. "With a coast" means the tanks cannot hold a burn all the way: the ship burns half of what it can spend, coasts, and brakes with the other half.
+Times are years or days on board. "With a coast" means the fuel supply or the dust shield limits the peak speed. The ship burns to that speed, coasts, then brakes to a stop. Parasol uses about 62,200 t across both burns to reach its shield limit of 0.17 c and stop again.
 
 ## How they are worked out
 

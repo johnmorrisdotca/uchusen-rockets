@@ -224,7 +224,7 @@ test("picking a 3D model pauses the show and Next fits the new row", async ({ pa
   await page.getByTestId("compare-next").click();
   await expect(canvas).toHaveAttribute("data-focus", "");
   await page.getByTestId("compare-next").click();
-  await expect(canvas).toHaveAttribute("data-items", /^(fleet-[^,]+,){6}fleet-[^,]+$/);
+  await expect(canvas).toHaveAttribute("data-items", /^(fleet-[^,]+,){7}fleet-[^,]+$/);
 });
 
 test("clouds bring the sky with them until a colour is chosen", async ({ page }) => {
@@ -245,11 +245,11 @@ test("the ships' comparison starts dark and clear with every name, and the next 
   const canvas = page.getByTestId("compare-canvas");
   const view = page.getByTestId("compare-view");
   const clouds = page.getByTestId("compare-clouds");
-  await expect(canvas).toHaveAttribute("data-items", /^(fleet-[^,]+,){6}fleet-[^,]+$/, { timeout: 60_000 });
+  await expect(canvas).toHaveAttribute("data-items", /^(fleet-[^,]+,){7}fleet-[^,]+$/, { timeout: 60_000 });
   await expect(view).toHaveAttribute("data-ground", "dark");
   await expect(clouds).toHaveAttribute("aria-pressed", "false");
   await expect(canvas).toHaveAttribute("data-horizon", "");
-  await expect(page.locator(".lineup-label:visible")).toHaveCount(7);
+  await expect(page.locator(".lineup-label:visible")).toHaveCount(8);
   await clouds.click();
   await expect(view).toHaveAttribute("data-ground", "sky");
   await page.getByTestId("compare-next").click();

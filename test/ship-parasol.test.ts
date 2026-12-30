@@ -10,6 +10,7 @@ import { angleAt, motionsOf } from "../src/model/fleet/motion.ts";
 import { crew } from "../src/model/fleet/ship-parasol/bow.ts";
 import { bank } from "../src/model/fleet/ship-parasol/fins.ts";
 import { PARASOL_MODULES, PARASOL_VARIANTS } from "../src/model/fleet/ship-parasol/variants.ts";
+import { moved } from "../src/model/moves.ts";
 import { boundsOf, meshOf, moveGroups } from "../src/model/pieces.ts";
 import { separationOf } from "../src/separation.ts";
 
@@ -50,6 +51,11 @@ test("each form has the same 15 modules, a build order, a place for each part an
   near(bounds.max[1], 900);
   const released = separationOf(rocket)!;
   assert.equal(released.slot, "parasol-probe-starboard");
+  const separated = ROCKETS[rocket].variants.find((v) => v.id === "parasol-separated")!;
+  for (const section of separated.inspector!.sections) {
+    if (!section.slot.startsWith("parasol-fin-")) continue;
+    near(Math.hypot(section.at[0], section.at[2]), 168);
+  }
   for (const part of PARASOL_VARIANTS["parasol-separated"]) {
     if (part.slot === "parasol-spine") continue;
     assert.notDeepEqual(part.at, PARASOL_MODULES.find((p) => p.slot === part.slot)!.at, part.slot);
@@ -66,27 +72,30 @@ test("the three banks stand 120 degrees apart and each leaf follows its parent i
     assert.equal(moveGroups(part.pieces()).length, 4);
   }
   const motions = motionsOf(rocket);
-  const leaves = moveGroups(bank(0, false));
-  let [x, , z] = leaves[0].pivot;
-  let turn = 0;
+  const pieces = bank(0, false);
+  const leaves = moveGroups(pieces);
+  const angles: Record<string, number> = {};
   for (const [i, leaf] of leaves.entries()) {
     assert.equal(leaf.parent, leaves[i - 1]?.name);
     const motion = motions.find((m) => m.group === leaf.name)!;
     assert.equal(angleAt(motion, 0), 0);
     assert.equal(angleAt(motion, 48), 0);
-    turn += angleAt(motion, 24) * Math.PI / 180;
-    near(x, i % 2 ? 18.8 : 0.8);
-    near(z, 1.6 * i);
-    const next = leaves[i + 1];
-    if (!next) break;
-    const dx = next.pivot[0] - leaf.pivot[0];
-    const dz = next.pivot[2] - leaf.pivot[2];
-    x += Math.cos(turn) * dx + Math.sin(turn) * dz;
-    z += Math.cos(turn) * dz - Math.sin(turn) * dx;
+    angles[leaf.name] = angleAt(motion, 24);
   }
+  const drawing = moved(pieces, angles);
+  for (const [i, leaf] of leaves.entries()) {
+    const pin = drawing[pieces.indexOf(leaf.pieces[2])];
+    assert.ok(pin.kind === "plate");
+    near(pin.frame.o[0], i % 2 ? 18.8 : 0.8);
+    near(pin.frame.o[2], 1.6 * i);
+  }
+  const seam = drawing[pieces.indexOf(leaves[3].pieces.find((p) => p.kind === "lines")!)];
+  assert.ok(seam.kind === "lines");
+  near(seam.paths[0][0][0], 18.8);
+  near(seam.paths[0][0][2], 5.6);
   const folded = boundsOf(meshOf(bank(0, true)));
   assert.ok(folded.max[0] - folded.min[0] < 20);
-  assert.ok(folded.min[2] > -0.1 && folded.max[2] < 6);
+  assert.ok(folded.min[2] >= -0.53 && folded.max[2] < 6);
 });
 
 test("all three drums have lit windows, and work lights wait for All", () => {

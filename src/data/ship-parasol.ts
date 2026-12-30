@@ -1,5 +1,5 @@
 import { topSpeed, withFigures } from "../model/fleet/figures.ts";
-import { LEAVES, PITCH, ROOT } from "../model/fleet/ship-parasol/fins.ts";
+import { LEAVES, PITCH } from "../model/fleet/ship-parasol/fins.ts";
 import { CARDS, HINGE } from "../model/fleet/ship-parasol/insets.ts";
 import { FIGURES } from "../model/fleet/ship-parasol/performance.ts";
 import { type Module, PARASOL_MODULES, PARASOL_VARIANTS } from "../model/fleet/ship-parasol/variants.ts";
@@ -34,7 +34,7 @@ function inspector(parts: Module[]): Inspector {
   return {
     places,
     sections: parts.map(({ slot, name, job, at: [x, y, z], height }) => {
-      const reach = slot.startsWith("parasol-fin-") && !folded ? LEAVES * PITCH / (2 * ROOT) : 0;
+      const reach = slot.startsWith("parasol-fin-") && !folded ? LEAVES * PITCH / (2 * Math.hypot(x, z)) : 0;
       return {
         id: slot, name, job, slot, at: [x * (1 + reach), y + (slot === "parasol-shield" ? 50 : height / 2), z * (1 + reach)] as const,
         inside: slot === "parasol-crew",
@@ -81,7 +81,8 @@ function variant(id: string, parts: Module[]): Variant {
     partIds: Object.fromEntries(parts.map((p) => [p.slot, `fleet-${p.slot}${p.suffix ?? ""}`])),
     inspector: inspector(parts),
     facts: {
-      height: metres(900), diameter: metres(id === "parasol-stowed" ? 164 : 188),
+      height: metres(900),
+      diameter: id === "parasol-stowed" ? metres(164) : blank<number>(FICTION, "188 m across the circle through the radiator tips / 放熱板の先端を通る円の直径188 m"),
       parts: Object.fromEntries(parts.map(({ slot, height }) => [slot, metres(height)])),
       engines: { "parasol-drive": blank<string>(FICTION, "One magnetic nozzle / 磁気ノズル1基") },
       more: {},

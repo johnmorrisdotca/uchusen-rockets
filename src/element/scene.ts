@@ -1461,6 +1461,7 @@ export class RocketViewer {
     if (changed) {
       this.needsDraw = true;
       if (this.showcaseLook) this.sun.shadow.needsUpdate = true;
+      this.noteTurned();
       this.canvas.dataset.motion = this.motionOn ? `${this.motionSpeed}x` : "off";
       this.canvas.dataset.motionAngle = shown === undefined ? "" : shown.toFixed(1);
     } else if (!this.motionOn && this.canvas.dataset.motion !== "off") this.canvas.dataset.motion = "off";

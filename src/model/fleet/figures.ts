@@ -17,6 +17,8 @@ export interface Figures {
   thrustN: number;
   exhaustOfC: number;
   jetPowerW: number;
+  /** Rest mass leaving the tanks per second at full thrust, where the design specifies it. */
+  flowKgS?: number;
   /** The fastest the bow's dust shield allows, where the design says. */
   shieldOfC?: number;
   /** Why the ship lists no cargo. */
@@ -29,10 +31,15 @@ export const FLIP_S = 600;
 /** From the Earth's orbit to Mars's, metres: the gap between the two mean distances from the Sun, by Kepler's third law from the two periods. */
 export const MARS_M = ((PERIOD_DAYS.mars! / PERIOD_DAYS.earth!) ** (2 / 3) - 1) * AU_M;
 
+export function relativisticFlow(thrustN: number, exhaustOfC: number): number {
+  const gamma = 1 / Math.sqrt(1 - exhaustOfC * exhaustOfC);
+  return thrustN / (gamma * exhaustOfC * C);
+}
+
 /** The power an exhaust carries for a thrust, by the relativistic arithmetic ISV Hanabusa's cards use: the rest mass that leaves each second, times c^2, times (gamma - 1). */
 export function jetPowerFor(thrustN: number, exhaustOfC: number): number {
   const gamma = 1 / Math.sqrt(1 - exhaustOfC * exhaustOfC);
-  const flow = thrustN / (gamma * exhaustOfC * C);
+  const flow = relativisticFlow(thrustN, exhaustOfC);
   return flow * (gamma - 1) * C * C;
 }
 
@@ -98,6 +105,7 @@ export function withFigures(stated: readonly FigureRow[], f: Figures): FigureRow
   const g = ratedG(f);
   const usableT = f.propellantT - f.reserveT;
   const speed = f.exhaustOfC * C;
+  const flow = f.flowKgS ?? f.thrustN / speed;
   const all = rapidityOf(f, f.propellantT);
   const fuelled = rangeLightYears(full / (full - usableT), f.exhaustOfC, g);
   const shielded = f.shieldOfC === undefined ? Infinity : (2 * C * C * (Math.cosh(Math.atanh(f.shieldOfC)) - 1)) / (g * G0) / LY_M;
@@ -110,13 +118,13 @@ export function withFigures(stated: readonly FigureRow[], f: Figures): FigureRow
     { name: "Exhaust speed", value: `${f.exhaustOfC} c`, note: `${Math.round(speed / 1000).toLocaleString("en-US")} km/s` },
     { name: "Specific impulse", value: `${(speed / G0 / 1e6).toFixed(1)} million seconds` },
     { name: "Jet power", value: `${(f.jetPowerW / 1e15).toPrecision(3)} PW` },
-    { name: "Propellant flow", value: `${(f.thrustN / speed).toPrecision(3)} kg/s`, note: "out of the tanks at full thrust" },
+    { name: "Propellant flow", value: `${flow.toPrecision(3)} kg/s`, note: "out of the tanks at full thrust" },
     { name: "Acceleration", value: `${g} g` },
     { name: "Acceleration, tanks empty", value: `${(f.thrustN / ((full - f.propellantT) * 1000 * G0)).toPrecision(3)} g`, note: "at full thrust" },
     { name: "Delta-v, all propellant", value: `${all.toFixed(2)} c`, note: `added up on board; from rest that is a speed of ${Math.tanh(all).toFixed(2)} c` },
     { name: "Top speed", value: `${topSpeed(f).toFixed(3)} c`, note: `of a trip that ends at rest${f.reserveT ? ", with the reserve kept" : ""}${topSpeed(f) === f.shieldOfC ? "; the dust shield's limit" : ""}` },
     { name: "Range", value: `${Math.min(fuelled, shielded).toFixed(2)} light years`, note: `the longest trip that burns all the way, at ${g} g` },
-    { name: "Burn time", value: `${long((usableT * 1000 * speed) / f.thrustN)} at full thrust`, note: "longer when throttled to hold the acceleration" },
+    { name: "Burn time", value: `${long(usableT * 1000 / flow)} at full thrust`, note: "longer when throttled to hold the acceleration" },
     tripRow(f, "Earth to Mars", MARS_M, `${(MARS_M / AU_M).toFixed(2)} AU, between the two mean orbits`),
     tripRow(f, "Earth to Proxima Centauri", PROXIMA_LY * LY_M, `${PROXIMA_LY} light years`),
   ];

@@ -1,4 +1,4 @@
-import { type Figures, jetPowerFor } from "../figures.ts";
+import { type Figures, jetPowerFor, relativisticFlow } from "../figures.ts";
 
 const thrustN = 12e6;
 const exhaustOfC = 0.4;
@@ -11,5 +11,6 @@ export const FIGURES: Figures = {
   thrustN,
   exhaustOfC,
   jetPowerW: jetPowerFor(thrustN, exhaustOfC),
+  flowKgS: relativisticFlow(thrustN, exhaustOfC),
   shieldOfC: 0.17,
 };

@@ -1,4 +1,5 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
+import type { Object3D } from "three";
 import { test } from "./base.ts";
 
 test.beforeEach(({ browserName }, info) => {
@@ -72,6 +73,7 @@ test("Parasol windows and work lights in all three modes", async ({ page }, info
 });
 
 test("all three banks fold together and open again", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   const { hero, canvas } = await stand(page, {});
   await hero.evaluate((node) => node.setAttribute("motion", "on"));
   await expect(canvas).toHaveAttribute("data-turned", /parasol-fin-1:parasol-fold-0~0=4[0-9]/, { timeout: 60_000 });
@@ -83,6 +85,22 @@ test("all three banks fold together and open again", async ({ page }, info) => {
     return folded.every((joint) => turns.includes(joint));
   }, { timeout: 60_000 }).toBe(true);
   await info.attach("folded in motion", { body: await hero.screenshot(), contentType: "image/png" });
+  const pin = await hero.evaluate((node) => {
+    const { viewer } = node as unknown as {
+      viewer: {
+        motionT0: number;
+        stepMotion(now: number, force: boolean): void;
+        parts: { slot: string; holder: Object3D; moves: { name: string; group: Object3D }[] }[];
+      };
+    };
+    viewer.stepMotion(viewer.motionT0 + 24_000, true);
+    const bank = viewer.parts.find((part) => part.slot === "parasol-fin-1")!;
+    const joint = bank.moves.find((move) => move.name === "parasol-fold-3")!.group;
+    return bank.holder.worldToLocal(joint.getWorldPosition(joint.position.clone())).toArray();
+  });
+  expect(pin[0]).toBeCloseTo(18.8, 3);
+  expect(pin[1]).toBeCloseTo(0, 3);
+  expect(pin[2]).toBeCloseTo(4.8, 3);
   await expect(canvas).toHaveAttribute("data-turned", "", { timeout: 60_000 });
 });
 

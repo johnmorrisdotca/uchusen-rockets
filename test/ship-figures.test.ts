@@ -8,7 +8,7 @@ import { BARREL, MASS as ROMURUSU, MASS_ARIAKE } from "../src/model/fleet/ship-0
 import { FIGURES as ROMURUSU_FIGURES } from "../src/model/fleet/ship-03/performance.ts";
 import { FIGURES as HANABUSA, MASS as HANABUSA_MASS } from "../src/model/fleet/ship-01/performance.ts";
 import { FIGURES as PARASOL } from "../src/model/fleet/ship-parasol/performance.ts";
-import { BAYS as PARASOL_BAYS, TANK_LENGTH, TANK_RADIUS } from "../src/model/fleet/ship-parasol/spine.ts";
+import { BAYS as PARASOL_BAYS } from "../src/model/fleet/ship-parasol/spine.ts";
 import { figuresOf, SPECS } from "../src/model/fleet/kaminari-concepts/specs.ts";
 import { PROPELLANT_T_PER_M3, tankVolumeM3 } from "../src/model/fleet/kaminari-concepts/dims.ts";
 import { COUNTS, figures, PROPELLANT_T, shipDryT, stationDryT, TANK_M3, UNIT_T } from "../src/model/fleet/ship-kyotori/performance.ts";
@@ -76,9 +76,17 @@ test("the tanks hold the propellant", () => {
   for (const tank of TANKS) assert.equal(sizes.filter((size) => size === `${tank.r} x ${tank.length}`).length, tank.count, `${tank.r} m tanks`);
   near(PROPELLANT_T, TANK_M3 * PROPELLANT_T_PER_M3, 0.5, "Kyotori");
   const tanks = partEntry(partIdOf("fleet-parasol", "parasol", "parasol-tanks"))!.pieces()
-    .filter((piece) => piece.kind === "lathe" && piece.body && piece.material === "blanket");
+    .filter((piece): piece is Lathe => piece.kind === "lathe" && piece.body === true && piece.material === "blanket");
   assert.equal(tanks.length, 2 * PARASOL_BAYS);
-  assert.ok(tanks.length * tankVolumeM3(TANK_RADIUS, TANK_LENGTH) * PROPELLANT_T_PER_M3 >= PARASOL.propellantT, "Parasol's twenty tanks");
+  let volume = 0;
+  for (const { profile } of tanks) {
+    for (let i = 1; i < profile.length; i++) {
+      const [r, y] = profile[i - 1];
+      const [s, top] = profile[i];
+      volume += Math.PI * (top - y) * (r * r + r * s + s * s) / 3;
+    }
+  }
+  assert.ok(volume * PROPELLANT_T_PER_M3 >= PARASOL.propellantT, "Parasol's twenty tanks");
   for (const spec of Object.values(SPECS)) assert.ok(spec.propellantT <= spec.tanks * spec.tankM3 * PROPELLANT_T_PER_M3 + 0.5, spec.id);
   assert.ok(4 * tankVolumeM3(BARREL.r, BARREL.length) * PROPELLANT_T_PER_M3 >= ROMURUSU.propellant, "Miyamoto's four barrels");
 });
@@ -88,6 +96,9 @@ test("every ship's panel has the same rows, and keeps the ones it had", () => {
     const names = variantOf(rocket, variant)!.inspector!.spec.map(([name]) => name);
     for (const row of ROWS) assert.equal(names.filter((name) => name === row).length, 1, `${id}: ${row}`);
   }
+  const panel = Object.fromEntries(variantOf("fleet-parasol", "parasol")!.inspector!.spec);
+  assert.match(panel["Propellant flow"], /^0\.0917 kg\/s /);
+  assert.match(panel["Burn time"], /^24\.2 years at full thrust /);
   assert.deepEqual(withFigures([{ name: "Dry mass", value: "as stated" }], HANABUSA).filter((row) => row.name === "Dry mass"), [{ name: "Dry mass", value: "as stated" }]);
 });
 
@@ -143,6 +154,10 @@ test("the figures page prints the figures the code works out", () => {
     for (const name of ["Full mass", "Main thrust", "Top speed", "Jet power"]) {
       const number = spec[name]!.split(" (")[0]!.split(" at ")[0]!;
       assert.ok(page.includes(number), `${id}: ${name} ${number}`);
+    }
+    if (id === "parasol") {
+      const mars = spec["Earth to Mars"].split(" on board")[0];
+      assert.ok(page.split("\n").some((row) => row.startsWith("| Parasol ") && row.includes(`| ${mars} |`)));
     }
   }
 });
