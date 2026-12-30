@@ -155,6 +155,7 @@ export const RING_SHEET = 18;
 
 /** Why a rocket cannot be flown yet, by its foot. What is not here simply has no published figures for a stage. */
 export const UNFLOWN: Readonly<Record<string, "shape" | "single">> = {
+  "fleet-parasol": "shape",
   "space-shuttle": "shape",
   "ariane-6": "shape",
   "jupiter-c": "shape",

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The SPX fleet adds Parasol, a 900 m explorer with a tiled dust shield and three folding banks of radiators. Open the crew decks, separate the modules or send out a probe. The name and registry are placeholders. / SPX艦隊に全長900 mの探査船パラソルを追加しました。船首にはタイルを張った防塵シールドがあり、3列の放熱板を折りたためます。居住区の断面を見たり、各区画を切り離したり、探査機を送り出したりできます。船名と登録番号は仮のものです。
+
 ## [0.55.0] - 2026-12-29
 
 - Compare takes Tatemono Towers 0.3.0, so the Taj Mahal, the Colosseum, the Chrysler Building, the Sydney Opera House and the rest of the new buildings can be chosen, in 2D and 3D. / 「比べる」で Tatemono Towers 0.3.0 を使うようにしました。タージ・マハル、コロッセオ、クライスラービル、シドニー・オペラハウスなど、新しい建物も2Dと3Dで選べます。

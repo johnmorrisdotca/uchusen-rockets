@@ -7,6 +7,8 @@ import { type Figures, fullMassT, jetPowerFor, MARS_M, ratedG, exampleTrip, topS
 import { BARREL, MASS as ROMURUSU, MASS_ARIAKE } from "../src/model/fleet/ship-03/dims.ts";
 import { FIGURES as ROMURUSU_FIGURES } from "../src/model/fleet/ship-03/performance.ts";
 import { FIGURES as HANABUSA, MASS as HANABUSA_MASS } from "../src/model/fleet/ship-01/performance.ts";
+import { FIGURES as PARASOL } from "../src/model/fleet/ship-parasol/performance.ts";
+import { BAYS as PARASOL_BAYS, TANK_LENGTH, TANK_RADIUS } from "../src/model/fleet/ship-parasol/spine.ts";
 import { figuresOf, SPECS } from "../src/model/fleet/kaminari-concepts/specs.ts";
 import { PROPELLANT_T_PER_M3, tankVolumeM3 } from "../src/model/fleet/kaminari-concepts/dims.ts";
 import { COUNTS, figures, PROPELLANT_T, shipDryT, stationDryT, TANK_M3, UNIT_T } from "../src/model/fleet/ship-kyotori/performance.ts";
@@ -15,7 +17,7 @@ import { BAYS } from "../src/model/fleet/ship-kyotori/station.ts";
 import { KYOTORI_PARTS } from "../src/model/fleet/ship-kyotori/variants.ts";
 import { KIT } from "../src/model/fleet/modules.ts";
 import { boundsOf, meshOf, type Lathe } from "../src/model/pieces.ts";
-import { ROCKETS, variantOf } from "../src/index.ts";
+import { partEntry, partIdOf, ROCKETS, variantOf } from "../src/index.ts";
 import { ATC, BUILT } from "../src/model/fleet/craft/index.ts";
 import { craftFigures, TUG_TANKS } from "../src/model/fleet/craft/performance.ts";
 import { TUG } from "../src/model/fleet/craft/tug.ts";
@@ -32,6 +34,7 @@ const SHIPS: readonly (readonly [craft: string, figures: Figures, rocket: string
   ["miyamoto", ROMURUSU_FIGURES.miyamoto, "fleet-ship-03", "miyamoto"],
   ["ariake", ROMURUSU_FIGURES.ariake, "fleet-ship-ariake", "ariake"],
   ["kyotori", figures("pair"), "fleet-kyotori", "kyotori"],
+  ["parasol", PARASOL, "fleet-parasol", "parasol"],
 ];
 const ROWS = ["Dry mass", "Propellant", "Full mass", "Cargo", "Main thrust", "Exhaust speed", "Specific impulse", "Jet power", "Propellant flow", "Acceleration", "Acceleration, tanks empty", "Delta-v, all propellant", "Top speed", "Range", "Burn time", "Earth to Mars", "Earth to Proxima Centauri"];
 
@@ -52,6 +55,7 @@ test("thrust is the propellant flow times the exhaust speed, with the relativist
 
 test("the masses add up to what each design states, and the dry mass of Kyotori to its parts", () => {
   near(fullMassT(HANABUSA), HANABUSA_MASS.full, 1e-9, "Hanabusa");
+  near(fullMassT(PARASOL), 108000, 1e-9, "Parasol");
   near(fullMassT(ROMURUSU_FIGURES.miyamoto), ROMURUSU.full, 1e-9, "Miyamoto");
   near(fullMassT(ROMURUSU_FIGURES.ariake), MASS_ARIAKE.full, 1e-9, "Ariake");
   for (const spec of Object.values(SPECS)) near(fullMassT(figuresOf(spec)), spec.fullT, 1e-6, spec.id);
@@ -71,6 +75,10 @@ test("the tanks hold the propellant", () => {
   const sizes = drawn.map((tank) => { const b = boundsOf(meshOf([tank])); return [Math.round(((b.max[0] - b.min[0]) / 2) * 10) / 10, Math.round(b.max[1] - b.min[1])].join(" x "); });
   for (const tank of TANKS) assert.equal(sizes.filter((size) => size === `${tank.r} x ${tank.length}`).length, tank.count, `${tank.r} m tanks`);
   near(PROPELLANT_T, TANK_M3 * PROPELLANT_T_PER_M3, 0.5, "Kyotori");
+  const tanks = partEntry(partIdOf("fleet-parasol", "parasol", "parasol-tanks"))!.pieces()
+    .filter((piece) => piece.kind === "lathe" && piece.body && piece.material === "blanket");
+  assert.equal(tanks.length, 2 * PARASOL_BAYS);
+  assert.ok(tanks.length * tankVolumeM3(TANK_RADIUS, TANK_LENGTH) * PROPELLANT_T_PER_M3 >= PARASOL.propellantT, "Parasol's twenty tanks");
   for (const spec of Object.values(SPECS)) assert.ok(spec.propellantT <= spec.tanks * spec.tankM3 * PROPELLANT_T_PER_M3 + 0.5, spec.id);
   assert.ok(4 * tankVolumeM3(BARREL.r, BARREL.length) * PROPELLANT_T_PER_M3 >= ROMURUSU.propellant, "Miyamoto's four barrels");
 });

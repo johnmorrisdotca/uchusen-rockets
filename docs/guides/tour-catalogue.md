@@ -29,6 +29,8 @@ ISV Hanabusa, SPX-013, is the fleet's wheel ship: a 589 m keel and a 22 m bow sh
 <uchusen-rocket rocket="fleet-ship-01" showcase></uchusen-rocket>
 ```
 
+ISV Parasol (placeholder), SPX-??? (placeholder), is a 900 m explorer assembled in space. A 164 m dust shield shelters the crew and survey instruments. Three banks of radiators fold along its lattice spine. Choose `parasol-stowed` for the folded banks, `parasol-separated` to see the modules clear of their mounts, or `parasol-cutaway` for the crew decks. The design is in `docs/fleet/ship-parasol.md`.
+
 <!-- kyotori-class -->
 One of them is a class of four, the Kyotori class: ISV 鏡鳥 Kyotori, SPX-045, with ships A, B, C and D (not yet named). They share one design and differ as follows:
 

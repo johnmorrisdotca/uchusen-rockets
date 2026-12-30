@@ -153,6 +153,10 @@ const ROCKETS_JA: Readonly<Record<string, string>> = {
   "fleet-atc:survey-drone": "ATC \u200b探査ドローン",
   "fleet-atc:eva-pod": "ATC \u200b船外作業ポッド",
   "fleet-drone:repair-drone": "SPX \u200b修理ドローン",
+  "fleet-parasol:parasol": "ISV パラソル（仮称）、SPX-???（仮登録番号）",
+  "fleet-parasol:parasol-stowed": "ISV パラソル（仮称）、SPX-???（仮登録番号）、放熱板を収納",
+  "fleet-parasol:parasol-separated": "ISV パラソル（仮称）、SPX-???（仮登録番号）、各区画を分離",
+  "fleet-parasol:parasol-cutaway": "ISV パラソル（仮称）、SPX-???（仮登録番号）、居住区の断面",
 };
 
 /** A ship's kanji with the reading recorded for it; Kyotori has no kana, so it keeps the Latin letters. */
@@ -176,6 +180,10 @@ export function japaneseName(key: string, name: string): string {
 
 /** The English for a craft whose own name does not say what it is. */
 const NAMES_EN: Readonly<Record<string, string>> = {
+  "fleet-parasol:parasol": "ISV Parasol (placeholder), SPX-??? (placeholder)",
+  "fleet-parasol:parasol-stowed": "ISV Parasol (placeholder), SPX-??? (placeholder), fins folded",
+  "fleet-parasol:parasol-separated": "ISV Parasol (placeholder), SPX-??? (placeholder), modules separated",
+  "fleet-parasol:parasol-cutaway": "ISV Parasol (placeholder), SPX-??? (placeholder), crew cutaway",
   "starship:v1-flight1": "Starship Block 1, first flight (Ship 24, Booster 7)",
   "starship:v1": "Starship Block 1 with the vented ring (V1)",
   "starship:v2": "Starship Block 2 (V2)",

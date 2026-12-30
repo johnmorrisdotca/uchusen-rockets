@@ -119,6 +119,8 @@ The address is `swap=<slot>:<id>,<slot>:<id>`. A choice that is the variant's ow
 
 `kitAssembly(ship, list)` gives a kit ship's assembly order: the spine from the keel up in list order, each step `KIT_STEP_DAYS` (30 story days, a pace for the player and not a date), then every module hung on a port or beside the spine, each after the spine place it stands on. Each step is titled with its module's name, numbered when the ship has several of one. The first design (`ship02Build`) and Kyotori (`kyotoriBuild`) have their own orders. A step carries an optional `title`; the player names a flight `Flight {n}: {title}`, and a theme replaces a title through `<uchusen-build>.titles` (slot to name) or by setting `title` on the step. Under reduced motion the player shows numbered stills and a swap rebuilds as a cut.
 
+[Parasol](ship-parasol.md) uses the same order for its five keel steps. The tanks, pods and radiator banks go on the lattice. The survey section carries both probes.
+
 ### How a ship joins the package
 
 The same pattern as every other craft here (`src/data/<ship>.ts`, `src/model/<ship>.ts`, a row in `registry.ts`):

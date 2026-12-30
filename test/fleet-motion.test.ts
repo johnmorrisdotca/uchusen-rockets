@@ -6,6 +6,7 @@ import { parts as miyamoto } from "../src/model/fleet/ship-03/index.ts";
 import { rpmFor } from "../src/model/fleet/ship-01/spin.ts";
 import { meshOf } from "../src/model/pieces.ts";
 import { KYOTORI_PARTS } from "../src/model/fleet/ship-kyotori/variants.ts";
+import { PARASOL_MODULES } from "../src/model/fleet/ship-parasol/variants.ts";
 import { kaminariChute } from "../src/model/fleet/kaminari-concepts/chutes.ts";
 import { FOLD_SLOTS, SAIL_DEPLOYED_SLOTS } from "../src/model/fleet/kaminari-concepts/sails.ts";
 
@@ -145,7 +146,7 @@ test("every motion names a group that a part of its ship really carries, so none
   const groups = (list: { pieces: (o?: { detail?: number }) => Parameters<typeof meshOf>[0] }[]) => new Set(list.flatMap((p) => meshOf(p.pieces({ detail: 0.3 })).moves.map((g) => g.name)));
   const sails = new Set(FOLD_SLOTS.flatMap((slot) => meshOf(slot.pieces()).moves.map((g) => g.name)));
   const chutes = new Set(meshOf(kaminariChute("ring", "stowed").pieces()).moves.map((group) => group.name));
-  const have: Record<string, Set<string>> = { "fleet-kyotori": groups(KYOTORI_PARTS.filter((p) => p.id.startsWith("s-wings") || p.id.includes("-bay") || p.id === "s-core")), "fleet-emiake": sails, "fleet-kaminari": chutes, "fleet-ship-01": groups(hanabusa()), "fleet-ship-03": groups(miyamoto()), "fleet-ship-ariake": groups(miyamoto()) };
+  const have: Record<string, Set<string>> = { "fleet-parasol": groups(PARASOL_MODULES.filter((p) => p.slot.startsWith("parasol-fin-"))), "fleet-kyotori": groups(KYOTORI_PARTS.filter((p) => p.id.startsWith("s-wings") || p.id.includes("-bay") || p.id === "s-core")), "fleet-emiake": sails, "fleet-kaminari": chutes, "fleet-ship-01": groups(hanabusa()), "fleet-ship-03": groups(miyamoto()), "fleet-ship-ariake": groups(miyamoto()) };
   for (const m of MOTIONS) assert.ok(have[m.ship]?.has(m.group), `${m.ship}: ${m.group}`);
 });
 

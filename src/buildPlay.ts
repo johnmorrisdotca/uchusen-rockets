@@ -4,6 +4,7 @@ import { hanabusaBuild } from "./model/fleet/ship-01/buildOrder.ts";
 import { buildSteps } from "./model/fleet/ship-03/buildOrder.ts";
 import { ship02Build } from "./model/fleet/ship-02/buildOrder.ts";
 import { kyotoriBuild } from "./model/fleet/ship-kyotori/buildOrder.ts";
+import { parasolBuild } from "./model/fleet/ship-parasol/buildOrder.ts";
 import { kitAssembly } from "./model/fleet/assembly.ts";
 import { SAMPLE_SHIPS } from "./model/fleet/kit.ts";
 
@@ -68,6 +69,7 @@ const stepsOf = (variant: string): readonly PlayStep[] | undefined => {
   if (variant === "fleet-02" || variant === "fleet-02-survey" || variant === "fleet-02-tanker" || variant === "fleet-02-arrays" || variant === "fleet-02-rescue" || variant === "fleet-02-outriggers") return ship02Build();
   const kyotori = kyotoriBuild(variant);
   if (kyotori) return kyotori;
+  if (variant.startsWith("parasol")) return parasolBuild(variant);
   if (variant === "hauler") return kitAssembly("fleet-samples-hauler", SAMPLE_SHIPS.hauler);
   if (variant.startsWith("miyamoto")) return buildSteps("miyamoto");
   if (variant.startsWith("ariake")) return buildSteps("ariake");

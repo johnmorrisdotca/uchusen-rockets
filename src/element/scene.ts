@@ -94,7 +94,7 @@ import { starField } from "./starField.ts";
 import { craftJets, endQuads, type Jet, type ThrusterMode } from "../thrusters.ts";
 
 /** The ships whose lamps turn the sun down in the Lit look. Kit modules stay in daylight. */
-const NIGHT_SHIPS = new Set(["fleet-ship-01", "fleet-kyotori", "fleet-drone", "fleet-atc", "fleet-ship-03", "fleet-ship-ariake", "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"]);
+const NIGHT_SHIPS = new Set(["fleet-ship-01", "fleet-kyotori", "fleet-parasol", "fleet-drone", "fleet-atc", "fleet-ship-03", "fleet-ship-ariake", "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"]);
 
 /** Pipes, blankets and lamp housings. Below this shorter screen side they alias, so a small fleet ship draws its hull without them. Engine coils and plumes stay at every size. */
 const FITTING = new Set(["pipe-steel", "blanket", "blanket-worn", "lamp-amber", "lamp-red", "lamp-blue"]);
@@ -989,14 +989,15 @@ export class RocketViewer {
         view.moves.push(move);
       }
       if (this.shipPose) this.turnMoves(view);
-      // The packed nodes are siblings, with pivots in the part's frame. A petal's gimbal rides the disc joint.
+      // Packed pivots are in the part's frame. Keep those positions as each joint moves into its parent's frame.
+      const pivots = new Map(view.moves.map(({ group }) => [group, group.position.clone()]));
       for (const move of view.moves) {
         const name = parentNames.get(move.group);
         if (!name) continue;
-        const parent = view.moves.find((one) => one.name === name && !parentNames.has(one.group));
-        if (!parent) continue;
+        const parent = view.moves.find((one) => one.name === name && !parentNames.has(one.group)) ?? view.moves.find((one) => one.name === name);
+        if (!parent || move.group.getObjectById(parent.group.id)) continue;
         move.parent = parent.group;
-        move.group.position.sub(parent.group.position);
+        move.group.position.sub(pivots.get(parent.group)!);
         parent.group.add(move.group);
       }
       for (const move of view.moves) {
