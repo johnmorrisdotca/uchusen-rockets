@@ -94,7 +94,7 @@ import { starField } from "./starField.ts";
 import { craftJets, endQuads, type Jet, type ThrusterMode } from "../thrusters.ts";
 
 /** The ships whose lamps turn the sun down in the Lit look. Kit modules stay in daylight. */
-const NIGHT_SHIPS = new Set(["fleet-ship-01", "fleet-kyotori", "fleet-drone", "fleet-atc", "fleet-ship-03", "fleet-ship-ariake", "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"]);
+const NIGHT_SHIPS = new Set(["fleet-ship-01", "fleet-kyotori", "fleet-parasol", "fleet-drone", "fleet-atc", "fleet-ship-03", "fleet-ship-ariake", "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"]);
 
 /** Pipes, blankets and lamp housings. Below this shorter screen side they alias, so a small fleet ship draws its hull without them. Engine coils and plumes stay at every size. */
 const FITTING = new Set(["pipe-steel", "blanket", "blanket-worn", "lamp-amber", "lamp-red", "lamp-blue"]);
@@ -1466,6 +1466,7 @@ export class RocketViewer {
     if (changed) {
       this.needsDraw = true;
       if (this.showcaseLook) this.sun.shadow.needsUpdate = true;
+      this.noteTurned();
       this.canvas.dataset.motion = this.motionOn ? `${this.motionSpeed}x` : "off";
       this.canvas.dataset.motionAngle = shown === undefined ? "" : shown.toFixed(1);
     } else if (!this.motionOn && this.canvas.dataset.motion !== "off") this.canvas.dataset.motion = "off";

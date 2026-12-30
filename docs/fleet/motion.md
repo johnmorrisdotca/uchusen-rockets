@@ -36,6 +36,7 @@ The open chute arrays, blanket mast, roll-out blanket and square sail use **Sola
 | Kyotori | The two payload-bay doors (`bay-door-0`, `bay-door-1`) | Swing shut from the drawn-open pose and back, 48 s a cycle | The Space Shuttle's payload bay doors, on vertical hinges along the sill. A full open or close took several minutes. Drawn faster |
 
 | Kyotori | The four airlock hatches (`airlock-hatch-0` to `-3`) | Swing open on the top hinge and shut, 16 s a cycle | A station hatch opens outward. Drawn faster than a real hatch |
+| Parasol (`fleet-parasol`) | Three banks of four leaves (`parasol-fold-0` to `-3`) | The roots turn 90 degrees and the three outer hinges turn alternately by 180 degrees. The leaves fold flat and open in 48 s. | A folding array with offset pins. The time is a design choice. |
 
 Not yet: Ayanagi's sails (no such ship is in the model). The axial lift stays on the keel; its cars still ride the tube.
 

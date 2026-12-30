@@ -20,7 +20,7 @@ test("five comparisons include the five tallest landmarks and a person", () => {
 
 test("the fleet has one complete form of each ship and fits a phone's height", () => {
   const items = shows[2].keys;
-  const ships = ["fleet-ship-01", "fleet-kyotori", "fleet-ship-03", "fleet-ship-ariake", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"];
+  const ships = ["fleet-ship-01", "fleet-kyotori", "fleet-parasol", "fleet-ship-03", "fleet-ship-ariake", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"];
   assert.deepEqual(items, ships.map((id) => `${id}:${ROCKETS[id].defaultVariant}`));
   const picture = lineupSvg({ items, unit: 3.4, fill: { width: 326, height: 314, head: 90 }, clouds: true });
   assert.equal(picture.height, 314);

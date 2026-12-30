@@ -129,6 +129,7 @@ export const MADE_BY: Readonly<Record<string, MadeBy>> = {
   "fleet-atc": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
   "fleet-drone": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
   "fleet-kyotori": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
+  "fleet-parasol": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
   "fleet-ship-03": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
   "fleet-ship-ariake": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
   "fleet-kit": { maker: "fleet", madeBy: { value: "SPX", source: "uchusen-design" } },
