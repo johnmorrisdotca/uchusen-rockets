@@ -26,7 +26,7 @@ test("Real craft for scale: on by default with a label each, off and on again th
   await expect(lineup(page)).toHaveAttribute("data-real", "4");
   const text = await words(page);
   for (const label of ["Starship with Super Heavy, 124.4 m", "Saturn V, 110.64 m", "SLS Block 1, 98.15 m", "ISS, 109 m"]) expect(text).toContain(label);
-  expect(param(page, "real")).toBeNull();
+  await expect.poll(() => param(page, "real")).toBeNull();
   // the drawing is no higher than its frame
   const [box, svg] = await Promise.all([page.locator('[data-testid="compare-view"]').boundingBox(), lineup(page).locator("svg").evaluate((node) => node.getBoundingClientRect().toJSON())]);
   expect(svg.height).toBeLessThanOrEqual(box!.height + 1);
@@ -36,7 +36,7 @@ test("Real craft for scale: on by default with a label each, off and on again th
   await expect(lineup(page)).toHaveAttribute("real", "off");
   await expect(lineup(page)).toHaveAttribute("data-real", "0");
   expect(await words(page)).not.toContain("Saturn V, ");
-  expect(param(page, "real")).toBe("off");
+  await expect.poll(() => param(page, "real")).toBe("off");
 
   // a reload keeps it off
   await page.reload();
@@ -48,7 +48,7 @@ test("Real craft for scale: on by default with a label each, off and on again th
 
   await toggle(page).click();
   await expect(lineup(page)).toHaveAttribute("data-real", "2");
-  expect(param(page, "real")).toBeNull();
+  await expect.poll(() => param(page, "real")).toBeNull();
 
   // Rockets alone have no fleet band, so nothing to lie in it
   await page.locator('[data-testid="compare-filter-rockets"]').click();

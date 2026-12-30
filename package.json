@@ -275,5 +275,13 @@
   "publishConfig": {
     "access": "public"
   },
-  "packageManager": "pnpm@10.34.10"
+  "packageManager": "pnpm@10.34.10",
+  "family": {
+    "ownButtons": {
+      ".lineup-tools button": "a switch on the dark bar of the comparison chart",
+      ".lineup-actions button": "a slide show or clouds switch on the dark bar under the comparison chart",
+      ".lineup-tools button[aria-pressed=\"true\"]": "the chosen view of the comparison chart",
+      ".lineup-actions button[aria-pressed=\"true\"]": "a switch under the comparison chart that is on"
+    }
+  }
 }
