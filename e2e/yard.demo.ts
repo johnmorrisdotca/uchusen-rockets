@@ -55,20 +55,6 @@ test("the yard's picture and build player are on the first screen of a desk", as
   }
 });
 
-test("the yard restores its choice of clouds and hour", async ({ page }) => {
-  await page.goto(URL);
-  const stage = page.getByTestId("yard-stage");
-  await expect(stage).toHaveAttribute("data-ready", "yes", { timeout: 60_000 });
-  await page.getByTestId("yard-clouds").click();
-  await page.getByTestId("yard-golden").click();
-  await expect(page).toHaveURL(/sky=clouds/);
-  await expect(page).toHaveURL(/time=golden/);
-  await page.reload();
-  await expect(stage).toHaveAttribute("data-ready", "yes", { timeout: 60_000 });
-  await expect(page.getByTestId("yard-clouds")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("yard-golden")).toHaveAttribute("aria-pressed", "true");
-});
-
 test("the yard page jumps to a bay, lights the night, slides the free spine and plays that bay", async ({ page }) => {
   await page.goto(URL);
   const stage = page.getByTestId("yard-stage");

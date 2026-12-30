@@ -1,10 +1,10 @@
 import type { Sky } from "@johnmorrisdotca/tatemono-towers/three";
-import { Color, DepthTexture, HalfFloatType, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, type WebGLRenderer, WebGLRenderTarget } from "three";
+import { AlwaysDepth, Color, DepthTexture, HalfFloatType, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, type WebGLRenderer, WebGLRenderTarget } from "three";
 import { cloudBase, type FlightWeather, skySettings, type WeatherChoice } from "./weather.ts";
 
 // The main picture and the inset can have different sizes. Keep their depth maps between draws.
 function picture() {
-  return new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthTexture: new DepthTexture(1, 1) });
+  return new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4, depthTexture: new DepthTexture(1, 1) });
 }
 
 export class FlightSky {
@@ -20,7 +20,6 @@ export class FlightSky {
     image: { value: this.main.texture },
     air: { value: this.main.texture },
     depth: { value: this.main.depthTexture },
-    earth: { value: false },
     plume: { value: new Vector3() },
     flame: { value: new Color() },
     strength: { value: 0 },
@@ -30,8 +29,8 @@ export class FlightSky {
   };
   private copy = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
     uniforms: this.uniforms,
-    depthTest: false,
-    depthWrite: false,
+    // the picture's depth goes to the screen with it, for what is drawn afterwards
+    depthFunc: AlwaysDepth,
     vertexShader: `
       varying vec2 screen;
       varying vec3 ray;
@@ -45,15 +44,11 @@ export class FlightSky {
       varying vec2 screen;
       varying vec3 ray;
       uniform sampler2D image, air, depth;
-      uniform bool earth;
       uniform vec3 plume, flame;
       uniform float strength, base, nearZ, farZ;
       void main() {
         gl_FragColor = texture2D(image, screen);
-        // At the yard the Earth is painted behind the transparent canvas.
-        if (earth && texture2D(depth, screen).r >= 1.0) {
-          gl_FragColor.a = smoothstep(-0.6, -0.15, normalize(ray).y);
-        }
+        gl_FragDepth = texture2D(depth, screen).r;
         if (strength > 0.0) {
           vec4 mist = texture2D(air, screen);
           gl_FragColor.rgb = gl_FragColor.rgb * (1.0 - mist.a) + mist.rgb;
@@ -74,8 +69,7 @@ export class FlightSky {
       }`,
   }));
 
-  constructor(renderer: WebGLRenderer, create: FlightWeather["createSky"], choice: WeatherChoice, earthBehind = false) {
-    this.uniforms.earth.value = earthBehind;
+  constructor(renderer: WebGLRenderer, create: FlightWeather["createSky"], choice: WeatherChoice) {
     this.renderer = renderer;
     this.choice = choice;
     this.sky = create(renderer, skySettings(choice));
@@ -115,7 +109,9 @@ export class FlightSky {
     uniforms.strength.value = 0;
     if (fire && fire.w > 0 && fire.y < cloudBase && this.choice.sky === "clouds" && this.choice.time === "night") {
       // Use the air pass itself as the mask, so gaps and foreground objects stay dark.
-      const air = this.air[main ? 0 : 1] ??= new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+      const at = main ? 0 : 1;
+      this.air[at] ??= new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+      const air = this.air[at]!;
       air.setSize(target.width, target.height);
       renderer.setRenderTarget(air);
       const alpha = renderer.getClearAlpha();

@@ -3,7 +3,7 @@ import type { createSky, SkyChoice, Time } from "@johnmorrisdotca/tatemono-tower
 export type WeatherChoice = { sky: "clear" | "clouds"; time: Time };
 
 export const cloudBase = 420;
-export const cloudTop = 520;
+export const cloudTop = 700;
 
 export function skySettings({ sky, time }: WeatherChoice): SkyChoice {
   return { weather: sky === "clouds" ? "low" : "clear", time, lamps: time === "night", cloudBase, cloudTop };

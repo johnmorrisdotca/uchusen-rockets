@@ -1,5 +1,5 @@
 // The picture of the flight view. Two passes: what is far (the Earth, the air, the Sun, stars and the track, in kilometres from the eye), and then, over it, what is near (the craft, the tower, flames, in metres from the followed craft). Every place is worked out in double precision first and only differences go to the graphics card, so nothing shakes. It draws when it is told to and never by itself.
-import { ACESFilmicToneMapping, BoxGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Scene, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type WebGLRenderTarget } from "three";
+import { ACESFilmicToneMapping, AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, type Matrix3, Matrix4, Mesh, MeshBasicMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Scene, ShaderMaterial, ShadowMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type WebGLRenderTarget } from "three";
 import { PartPlumes, PlumeKit } from "../element/plumes.ts";
 import { pickBells } from "../engines.ts";
 import { carrierAt, craftAt, craftOf, emptyState } from "../flightpath/state.ts";
@@ -25,6 +25,9 @@ import { Stars, Way } from "./track.ts";
 import { type CraftDraw, drawOf, type Rocket } from "./vehicles.ts";
 import { cloudBase, type FlightWeather } from "./weather.ts";
 import type { Lost, Remains } from "./wreck.ts";
+
+/** The layer the flames are on while there is a sky. */
+const FLAMES = 1;
 
 export interface ViewOptions {
   weather?: FlightWeather | undefined;
@@ -129,6 +132,7 @@ export class ReplayView {
   private readonly reduced = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
   private lastDraw?: { now: number; t: number };
   private padLights: PointLight[] = [];
+  private padGlow?: Mesh<CircleGeometry, ShaderMaterial>;
   private stars = new Stars();
   private far = new Scene();
   private farCamera = new PerspectiveCamera(34, 1, 1, 400_000);
@@ -238,11 +242,22 @@ export class ReplayView {
     if (options.weather) {
       options.weather.changed.add(options.changed);
       this.padLights = [-1, 1].map((side) => {
-        const lamp = new PointLight("#ffd6a0", 0, 110);
-        lamp.position.set(side * 32, 25, 26);
+        const lamp = new PointLight("#fff1dc", 0, 260);
+        lamp.position.set(side * 48, 34, 44);
         this.site.add(lamp);
         return lamp;
       });
+      // the pool of light the floodlights lay on the ground
+      this.padGlow = new Mesh(new CircleGeometry(130, 48), new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        vertexShader: "#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 at;\nvoid main() {\n  at = position.xy / 130.0;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}",
+        fragmentShader: "#include <logdepthbuf_pars_fragment>\nvarying vec2 at;\nvoid main() {\n#include <logdepthbuf_fragment>\n  float near = max(0.0, 1.0 - length(at));\n  gl_FragColor = vec4(vec3(0.2, 0.17, 0.13) * near * near, 1.0);\n}",
+      }));
+      this.padGlow.rotation.x = -Math.PI / 2;
+      this.padGlow.position.y = 0.5;
+      this.site.add(this.padGlow);
     }
     if (options.earth) this.pictures(options.earth, anisotropy);
     else void this.plain(anisotropy);
@@ -659,7 +674,7 @@ export class ReplayView {
     uniforms.uHalf.value.set(half * aspect, half);
     uniforms.uTurn.value.setFromMatrix4(this.camera.matrixWorld);
     this.look(eye, here, sun);
-    uniforms.uHigh.value = weather ? 0 : ease(6, 60, eyeKm);
+    uniforms.uHigh.value = groundOnly ? 0 : ease(6, 60, eyeKm);
     uniforms.uGroundOnly.value = groundOnly;
     uniforms.uLow.value = weather ? 0 : ease(62, 28, eyeKm);
     uniforms.uLight.value = local ? local.intensity : SUN;
@@ -713,7 +728,7 @@ export class ReplayView {
     // how dark it is here, 0 to 1
     const time = this.options.weather?.choice.time;
     const dark = weather ? (time === "night" ? 1 : time === "dusk" ? 0.5 : 0) : ease(0.1, -0.1, sunHere[1]);
-    uniforms.uLeast.value = 0.01 * dark * ease(20_000, 5_000, state.height) * (1 - back);
+    uniforms.uLeast.value = (weather ? 0.03 : 0.01) * dark * ease(20_000, 5_000, state.height) * (1 - back);
 
     // the light on what is near
     const light = local ? [local.color.r * local.intensity / SUN, local.color.g * local.intensity / SUN, local.color.b * local.intensity / SUN] as const : throughAir(state.height / 1000, sunHere[1]);
@@ -736,7 +751,7 @@ export class ReplayView {
       this.sun.target.position.set(0, state.height < 400 ? -state.height * 0.4 : 0, 0);
       this.sun.position.add(this.sun.target.position);
     }
-    const exposure = weather ? 1 : mix(1.9, 0.92, Math.min(1, lit * 1.6));
+    const exposure = weather ? 1 + 0.4 * dark : mix(1.9, 0.92, Math.min(1, lit * 1.6));
     // a landing by hand in the dark is drawn brighter, so that the reader sees the place to land and the ground round it
     const lifted = hand && !weather ? ease(0, 0.3, dark) : 0;
     if (weather) {
@@ -761,6 +776,7 @@ export class ReplayView {
     const bottom = this.size.height - box.y - height;
     renderer.setViewport(box.x, bottom, width, height);
     renderer.setScissor(box.x, bottom, width, height);
+    if (weather) for (const { flames, plume } of Object.values(this.parts)) for (const flame of [flames.group, plume.mesh]) flame.traverse((node) => node.layers.set(FLAMES));
     if (weather) weather.begin(width, height, main);
     else renderer.clear();
     renderer.toneMappingExposure = exposure * (1 + 3.6 * lifted);
@@ -771,6 +787,17 @@ export class ReplayView {
       renderer.render(this.near, this.camera);
     }
     weather?.finish(this.camera, eyeKm * 1000, main, fire);
+    if (weather) {
+      // The flames write no depth, so they are drawn after the air: a cloud behind them would cover them.
+      const { autoClear } = renderer;
+      const { autoUpdate } = renderer.shadowMap;
+      renderer.autoClear = renderer.shadowMap.autoUpdate = false;
+      this.camera.layers.set(FLAMES);
+      renderer.render(this.near, this.camera);
+      this.camera.layers.set(0);
+      renderer.autoClear = autoClear;
+      renderer.shadowMap.autoUpdate = autoUpdate;
+    }
   }
 
   /** How long what flies together with a craft is at a time, and where its middle is: the camera comes closer over a few seconds when something separates. */
@@ -888,7 +915,9 @@ export class ReplayView {
     this.site.visible = true;
     set(this.site, here, this.pad);
     if (this.mount) this.mount.rotation.y = this.padTurn;
-    for (const lamp of this.padLights) lamp.intensity = !this.tower && this.options.weather?.choice.time === "night" ? 12_000 : 0;
+    const floodlit = this.options.weather?.choice.time === "night";
+    for (const lamp of this.padLights) lamp.intensity = floodlit ? 14_000 : 0;
+    if (this.padGlow) this.padGlow.visible = floodlit;
     if (this.tower) {
       this.tower.group.rotation.y = this.padTurn;
       this.tower.set(hand?.arms ?? armsAt(path, t), this.rails);
@@ -1073,6 +1102,8 @@ export class ReplayView {
     this.options.weather?.changed.delete(this.options.changed);
     this.weather?.dispose();
     for (const lamp of this.padLights) lamp.dispose();
+    this.padGlow?.geometry.dispose();
+    this.padGlow?.material.dispose();
     this.sky.dispose();
     for (const { target } of this.mirrors) target?.dispose();
     this.pmrem.dispose();

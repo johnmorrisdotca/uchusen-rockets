@@ -31,7 +31,7 @@ describe("the sky on a flight or at the yard", () => {
 
   it("asks for a bank in metres and lights the lamps at night", () => {
     for (const time of choices.time) {
-      expect(skySettings({ sky: "clouds", time })).toEqual({ weather: "low", time, lamps: time === "night", cloudBase: 420, cloudTop: 520 });
+      expect(skySettings({ sky: "clouds", time })).toEqual({ weather: "low", time, lamps: time === "night", cloudBase: 420, cloudTop: 700 });
     }
     expect(skySettings({ sky: "clear", time: "night" })).toMatchObject({ weather: "clear", lamps: true });
   });

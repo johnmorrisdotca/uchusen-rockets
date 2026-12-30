@@ -22,9 +22,6 @@ body.yard main { max-width: none; padding-top: 8px; padding-bottom: 16px; }
 .yard-build { grid-column: 1; }
 .yard-side h1 { font-size: 1.35rem; margin: 0 0 0.25rem; }
 .yard-side label.chips { display: grid; gap: 0.25rem; margin: 0 0 0.45rem; }
-.yard-side .chips:has([data-time]), .yard-side .chips:has([data-sky]) { margin-top: 0.4rem; }
-.yard-side .chips:has([data-time]) span, .yard-side .chips:has([data-sky]) span { flex-basis: 100%; }
-.yard-side .chips:has([data-time]) button, .yard-side .chips:has([data-sky]) button { flex: 1 1 auto; padding-inline: 0.2rem; font-size: 0.8rem; }
 .yard-side select { min-height: 44px; max-width: 100%; font: inherit; }
 .yard-side p { margin: 0 0 0.45rem; color: var(--muted); font-size: 0.9rem; }
 .yard-side kazoku-view-controls {
