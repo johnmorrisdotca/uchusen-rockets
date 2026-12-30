@@ -114,11 +114,11 @@ async function shots() {
   await page.addStyleTag({ content: ".lineup-top { display: block } .lineup-stage > .compare-frame { height: 440px; overflow: hidden }" });
   // the lineup's person and buildings are loaded once it is in sight
   await page.locator('[data-testid="lineup"]').scrollIntoViewIfNeeded();
-  await page.locator('[data-testid="lineup"] g[data-compare="landmark:burj-khalifa"]').waitFor();
+  await page.locator('[data-testid="lineup"] g[data-compare="tower"]').waitFor();
   await page.waitForTimeout(300);
   await page.locator("#compare-view").screenshot({ path: join(out, "compare.jpg"), type: "jpeg", quality: 84 });
-  // every rocket at one scale: without the Burj, which would make them all small
-  for (const key of ["landmark:burj-khalifa", "jet", "building", "starship:v1-flight1", "starship:v1", "starship:v2", "starship:v4", "falcon-9:block-5", "falcon-9:block-5-dragon-2", "falcon-heavy:falcon-heavy", "grasshopper:grasshopper", "dragon:dragon-2"]) await press(page, `compare-${key}`);
+  // every rocket at one scale
+  for (const key of ["jet", "building", "starship:v1-flight1", "starship:v1", "starship:v2", "starship:v4", "falcon-9:block-5", "falcon-9:block-5-dragon-2", "grasshopper:grasshopper", "dragon:dragon-2"]) await press(page, `compare-${key}`);
   await page.waitForTimeout(300);
   await page.locator("#compare-view").screenshot({ path: join(out, "family.jpg"), type: "jpeg", quality: 84 });
   await page.locator("#tab-rockets").click();

@@ -1098,8 +1098,8 @@ const lineup = byId<UchusenLineup>("lineup");
 const every = Object.values(ROCKETS).flatMap((rocket) => rocket.variants);
 /** The people, aircraft and buildings that are always in the list. The others come from Tatemono Towers. */
 const SCALE: readonly CompareId[] = ["tower", "liberty", "jet", "building", "person"];
-// the first view is a mix that fits its frame: two rockets, a statue, two towers and a person
-const compared = new Set<string>(["starship:v3", "saturn-v:saturn-v", "liberty", "tower", "landmark:burj-khalifa", "person"]);
+// the first view is a mix that fits its frame: three rockets, a statue, a tower and a person
+const compared = new Set<string>(["starship:v3", "saturn-v:saturn-v", "falcon-heavy:falcon-heavy", "liberty", "tower", "person"]);
 const comparePicks = byId("compare-picks");
 const compareSearch = byId<HTMLInputElement>("compare-search");
 type CompareFilter = "all" | "rockets" | "fleet" | "starbase" | "towers";

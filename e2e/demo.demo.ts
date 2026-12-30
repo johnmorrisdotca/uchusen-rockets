@@ -538,7 +538,7 @@ test("the comparison draws the variants at one scale, and lets a reader choose t
   await foldPicker(page);
   await page.locator("#tab-compare").click();
   const lineup = page.locator('[data-testid="lineup"]');
-  // the first view: Starship and Saturn V, the statue, the two towers and the person
+  // the first view: Starship, Saturn V and Falcon Heavy, the statue, the tower and the person
   await expect(lineup).toHaveAttribute("data-count", "6");
   for (const key of ["starship:v1-flight1", "starship:v1", "starship:v2", "starship:v4"]) await press(page, `compare-${key}`);
   await expect(lineup).toHaveAttribute("data-count", "10");

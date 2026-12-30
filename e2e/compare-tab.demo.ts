@@ -53,7 +53,7 @@ test("Clear takes everything away, and every tower of the package can be chosen"
 test("the chart is as high as its frame, the first mix fits it, and a longer row scrolls sideways in it, never the page", async ({ page }) => {
   await page.goto(`${URL}#compare`);
   await expect(page.getByTestId("lineup")).toHaveAttribute("data-count", "6");
-  await expect(page.getByTestId("lineup").locator('g[data-compare="landmark:burj-khalifa"]')).toBeAttached();
+  await expect(page.getByTestId("lineup").locator('g[data-compare="tower"]')).toBeAttached();
   const size = () => page.getByTestId("compare-view").evaluate((node) => {
     const svg = node.querySelector("uchusen-lineup")!.shadowRoot!.querySelector("svg")!;
     return { frame: node.clientHeight, drawing: svg.getBoundingClientRect().height, wide: node.scrollWidth - node.clientWidth, down: node.scrollHeight - node.clientHeight, page: document.documentElement.scrollWidth - innerWidth };
