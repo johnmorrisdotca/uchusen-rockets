@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- A part of the demo page that does not arrive is asked for again, and if it still does not come the page says so and offers "Try again", without a reload. / デモのページの一部が届かないときは、自動でもう一度読み込みます。それでも届かないときはメッセージと「もう一度試す」ボタンを表示し、ページを再読み込みせずに続けられます。
 - Compare shows the chosen things in 3D as well: to scale on one ground, with names and heights. Drag to look around, zoom, tap a model for a closer look, and turn each on its spot or the view round the row. The chart can be dark, grey, sky blue or light. / 「比べる」は3Dでも見られます。選んだものを同じ縮尺で1つの地面に並べ、名前と高さを表示します。ドラッグで見回し、拡大縮小し、モデルを押すと近くで見られます。それぞれをその場で回すことも、列の周りを回ることもできます。図の色は、暗い色、灰色、空色、明るい色から選べます。
 - Compare can play five comparisons in 2D or 3D. Pause to keep the current selection or stop to restore yours. Clouds are optional in both views, in `<uchusen-lineup clouds>` and with `lineupSvg({ ...options, clouds: true })`. / 「比べる」で、5つの組み合わせを2Dでも3Dでも順に見られます。一時停止すると今の組み合わせが残り、終了すると元の選択に戻ります。どちらの図でも、`<uchusen-lineup clouds>` と `lineupSvg({ ...options, clouds: true })` でも、雲を表示できます。
 
