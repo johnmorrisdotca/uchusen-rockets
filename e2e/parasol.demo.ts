@@ -41,7 +41,7 @@ test("Parasol and Hanabusa at one scale", async ({ page }, info) => {
   await info.attach("explorers", { body: await lineup.screenshot(), contentType: "image/png" });
 });
 
-for (const [name, options] of Object.entries({
+for (const [name, options] of Object.entries<Record<string, string>>({
   deployed: {},
   bank: { show: "parasol-fin-1" },
   bow: { show: "parasol-shield" },
