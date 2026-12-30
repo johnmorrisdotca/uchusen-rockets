@@ -70,6 +70,11 @@
   html[data-full] .full-part.cmp > .cmp-view { height: max(20rem, 100dvh - 22rem); margin: 0; }
   html[data-full] .full-part.cmp uchusen-lineup { height: 100%; }
 
+  /* the lineup: the picture and its choices have the window, and the table is below them */
+  html[data-full] .lineup-top { height: calc(100dvh - 20px); grid-template-columns: minmax(0, 1fr) min(34%, 26rem); grid-template-rows: minmax(0, 1fr); }
+  html[data-full] .lineup-stage { display: flex; flex-direction: column; min-height: 0; }
+  html[data-full] .lineup-stage > .compare-frame { flex: 1 1 0; height: auto; min-height: 0; }
+
   html[data-full] .inspect-page > .stage-box { height: 100%; }
   html[data-full] :is(.poster-page, .beam-page, .swarm-page, .swarm-page > figure) { display: flex; flex-direction: column; align-items: stretch; }
   html[data-full] .poster-page > .poster-tools { align-items: center; }
@@ -82,5 +87,5 @@
   html[data-full] .swarm-page :is(.swarm-stage, kazoku-view-controls) { max-width: none; }
   html[data-full] #swarm-map, html[data-full] #swarm-map svg { width: 100%; height: 100%; }
 }
-/* the front page's button belongs to its first tab */
-body:has([role="tabpanel"][hidden] #main-view) .full-switch { display: none; }
+/* the front page's button belongs to the tabs that have a picture: the rocket's and Compare */
+body:has([role="tabpanel"][hidden] #main-view):has([role="tabpanel"][hidden] #compare-page) .full-switch { display: none; }

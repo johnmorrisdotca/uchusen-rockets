@@ -116,6 +116,10 @@
             </div>
             <div class="panel-group" data-panel="background" hidden>
               <div class="field">
+                <h2 id="ground-title" data-say="ground">Colour</h2>
+                <div class="chips fam-seg" id="grounds" role="group" aria-labelledby="ground-title"></div>
+              </div>
+              <div class="field">
                 <h2 id="background-title" data-say="background">Background</h2>
                 <div class="chips" id="backgrounds" role="group" aria-labelledby="background-title"></div>
                 <p class="moon-heading"><span data-say="turnPace">Turn</span> <span data-say="turnPaceNote">0 stops it, 1 is slow, 10 is faster and 100 is real time.</span></p>
@@ -194,21 +198,6 @@
 
       <div class="chips more-tabs" id="more-tabs" role="tablist" aria-label="More about this rocket" data-say-label="moreLabel" data-testid="more-tabs"></div>
 
-      <section id="compare" aria-labelledby="compare-title">
-        <h2 id="compare-title" data-say="compareTitle">Compare, to scale</h2>
-        <p data-say="compareIntro">Everything is at the same scale, with a ruler, a person, a ten-storey building, the Statue of Liberty, a 747 and the Eiffel Tower. The person and the building are round numbers. The other three use sourced heights.</p>
-        <div class="chips" id="compare-picks" role="group" aria-label="Variants to compare" data-say-label="comparePicks"></div>
-        <div class="chips" id="compare-filter" role="group" aria-label="Kind to show" data-say-label="compareFilter"></div>
-        <div class="chips" id="compare-real" role="group" aria-label="Real craft for scale" data-say-label="compareRealLabel"></div>
-        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable comparison needs to receive keyboard focus. -->
-        <div class="compare-frame" id="compare-view" data-testid="compare-view" role="group" aria-labelledby="compare-title" tabindex="0">
-          <uchusen-lineup id="lineup" data-testid="lineup" unit="3.4" ruler labels view="front"></uchusen-lineup>
-        </div>
-        <kazoku-view-controls id="compare-bar" data-testid="compare-bar" for="compare-view" flat address address-keys="zoom:cz,panX:cx,panY:cy,pace:cp" theme="dark" controls="basic"></kazoku-view-controls>
-        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable table needs to receive keyboard focus. -->
-        <div class="table-wrap" role="group" aria-labelledby="compare-title" tabindex="0"><table id="compare-table" data-testid="compare-table"></table></div>
-      </section>
-
       <section id="builder" aria-labelledby="builder-title">
         <h2 id="builder-title" data-say="builderTitle">Build one from parts</h2>
         <p data-say="builderIntro">Parts from every rocket. Each row offers what fits on the row below, and a row with one option is filled in for you. A mix is labelled as what it is, never as a vehicle that flew.</p>
@@ -246,6 +235,32 @@
       </section>
       <div class="legal" id="legal">
         <p data-say="legal">No logo, wordmark or flag appears on any rocket here. All trademarks belong to their owners, and this project is not affiliated with or endorsed by SpaceX, NASA or any other maker or agency named here. The code is MIT; the painted models are CC BY 4.0, CC0, MIT or public domain, each credited above; Starbase's map data is © OpenStreetMap contributors, under ODbL 1.0; the pictures of the Earth are NASA's.</p>
+      </div>
+      <!--tab:compare-->
+      <div class="lineup-page" id="compare-page" data-testid="compare-page">
+        <h2 id="compare-title" class="lineup-title" data-say="compareTitle">Compare, to scale</h2>
+        <div class="lineup-top">
+          <div class="lineup-stage">
+            <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable comparison needs to receive keyboard focus. -->
+            <div class="compare-frame" id="compare-view" data-testid="compare-view" role="group" aria-labelledby="compare-title" tabindex="0">
+              <uchusen-lineup id="lineup" data-testid="lineup" unit="3.4" ruler labels view="front"></uchusen-lineup>
+            </div>
+            <kazoku-view-controls id="compare-bar" data-testid="compare-bar" for="compare-view" flat address address-keys="zoom:cz,panX:cx,panY:cy,pace:cp" theme="dark" controls="basic"></kazoku-view-controls>
+          </div>
+          <div class="lineup-side">
+            <div class="lineup-find">
+              <input type="search" class="lineup-search" id="compare-search" data-testid="compare-search" autocomplete="off" aria-controls="compare-picks" />
+              <div class="chips" id="compare-clear"></div>
+            </div>
+            <div class="chips" id="compare-filter" role="group" aria-label="Kind to show" data-say-label="compareFilter"></div>
+            <div class="lineup-picks" id="compare-picks" data-testid="compare-picks" role="group" aria-label="Variants to compare" data-say-label="comparePicks"></div>
+            <p class="lineup-none" id="compare-none" data-say="compareNoMatch" role="status" hidden>Nothing matches.</p>
+            <label class="lineup-check" id="compare-real-row" hidden><input type="checkbox" id="compare-real" data-testid="compare-real" /><span data-say="compareReal">Real craft for scale</span></label>
+          </div>
+        </div>
+        <p data-say="compareIntro">Everything is at the same scale. Real things use sourced sizes, except the person and the ten-storey building, which are round numbers. The SPX fleet is fiction, with sizes of its own.</p>
+        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The scrollable table needs to receive keyboard focus. -->
+        <div class="table-wrap" role="group" aria-labelledby="compare-title" tabindex="0"><table id="compare-table" data-testid="compare-table"></table></div>
       </div>
       <!--tab:explore-->
       <!--explore-->

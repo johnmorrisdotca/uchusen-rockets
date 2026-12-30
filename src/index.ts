@@ -1,5 +1,6 @@
 // The pure core: the rockets and their variants with sourced sizes, the parts and how they fit, the camera rule, the looks and the layout. No three.js, no DOM.
 export { PLANNED_ROCKETS, ROCKETS, partIdOf, SLOT_NAMES, variantOf } from "./rockets.ts";
+export { LAUNCHABLE } from "./launchable.ts";
 export { partsOf } from "./partList.ts";
 export type { PartInfo } from "./partList.ts";
 export type { PlannedRocket, RocketEntry, RocketStatus, TaggedVariant } from "./rockets.ts";

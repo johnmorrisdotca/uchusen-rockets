@@ -125,6 +125,7 @@ const draw = (): void => {
   lineup.setAttribute("items", items.join(","));
   lineup.setAttribute("view", view);
   lineup.setAttribute("look", look);
+  lineup.setAttribute("lang", document.documentElement.lang);
   lineup.setAttribute("fit", fitOf());
   const head = document.createElement("tr");
   head.append(document.createElement("th"));
@@ -163,6 +164,7 @@ const draw = (): void => {
 const lineup = byId("lineup");
 bindStage(byId("cmp-view"), (detail) => placeZoom(lineup, detail), { flat: true, theme: "dark", controls: "basic", zoomMin: "0.25", zoomMax: "4", testid: "view-bar" });
 
+document.addEventListener("kazoku-languagechange", () => queueMicrotask(draw));
 draw();
 window.addEventListener("resize", () => byId("lineup").setAttribute("fit", fitOf()));
 

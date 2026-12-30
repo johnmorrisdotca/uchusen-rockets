@@ -11,26 +11,9 @@ import { berthSlot } from "./berth.ts";
 import { type ConceptSlot, reactorRows, repeatedTank, stackOf } from "./common.ts";
 import { FOLD_SLOTS } from "./sails.ts";
 import { thrusterRings } from "./drive.ts";
+import { B, containersAcross, halfWidth, tanksAcross } from "./dims.ts";
 
-/** The hull's numbers, metres. */
-export const B = {
-  H: 48,
-  y0: 64,
-  yNose: 1560,
-  length: 1700,
-  w0: 82,
-  w1: 20,
-  rib: 30,
-  tank: { R: 9, L: 84, pitch: 90, y: 130, groups: 8 },
-  cargo: { y: 946, cells: 3, deep: 82 },
-  gallery: [1236, 1500] as const,
-  plated: [1192, 1560] as const,
-  reactors: { y: 70, rows: 3, cols: 8, pitch: 18 },
-  grid: { cols: 9, rows: [-15, 0, 15], pitch: 16, s: 1.4, plane: 46 },
-} as const;
-
-/** Half the width of the hull at y, metres: the plan is a wedge. */
-export const halfWidth = (y: number): number => (y >= B.yNose ? Math.max(4, B.w1 - ((y - B.yNose) / (B.length - B.yNose)) * (B.w1 - 4)) : B.w0 + ((y - B.y0) * (B.w1 - B.w0)) / (B.yNose - B.y0));
+export { B };
 
 /** The six corners of a rib at y, in (x, z): the widest point at mid-height, and the four corners of the dorsal and ventral faces. */
 const hex = (y: number, k = 1): [number, number][] => {
@@ -121,9 +104,6 @@ function frames(): Piece[] {
 /** A slim tank lying along the ship, in the frame. One barrel, stamped down every row. */
 const tankTemplate = (): Piece[] => repeatedTank(B.tank.R, B.tank.L);
 
-/** How many tanks stand across the hull at y, and in how many layers. */
-export const tanksAcross = (y: number): number => Math.max(1, Math.floor((2 * halfWidth(y) * 0.78) / 21));
-
 function tanks(group: number): Piece[] {
   const y = B.tank.y + group * B.tank.pitch;
   const n = tanksAcross(y + B.tank.L);
@@ -137,11 +117,7 @@ function tanks(group: number): Piece[] {
   return out;
 }
 
-
 const containerTemplate = (k: number): Piece[] => container(0, 20, 0, 1, 1, numRng(3300 + k), `K${k + 1}-0${k + 1}`, k ? "hull-orange" : "hull-grey-dark");
-
-/** How many containers stand across the hull in a row of the cargo cell starting at y. */
-export const containersAcross = (y: number): number => Math.max(1, Math.floor((2 * halfWidth(y) * 0.8) / 24));
 
 /** The cargo cells: containers lying along the ship, in two layers, in rows two deep, in the frame. */
 function cargo(cell: number): Piece[] {

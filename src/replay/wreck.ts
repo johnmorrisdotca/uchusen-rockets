@@ -20,6 +20,8 @@ export interface Lost {
   fire: { at: Vec3; t: number; wide: number } | null;
   /** The mark of the fire. On a deck: which way that lies, east and south, where the hull begins and ends along it and half its width, and half the outline of the deck, along it and across. */
   scar: { at: Vec3; wide: number; deck: { along: Pair; hull: readonly [number, number, number]; clear: readonly Pair[] } | null } | null;
+  /** The sea that it goes down in, away from any place to land. */
+  sea?: Frame | null;
 }
 
 /** The pull that brings down what flies about, metres a second squared. */

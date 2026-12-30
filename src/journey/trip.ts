@@ -849,10 +849,12 @@ function planContinuous(source: BodySource, craft: ContinuousCraft, from: string
     const closest = len([from3[0] + ab[0] * t, from3[1] + ab[1] * t, from3[2] + ab[2] * t]);
     blockedBySun = closest < 0.1 * AU_KM;
   }
-  const fullT = craft.dryT.value + craft.payloadT.value + craft.propellantT.value;
+  const payloadT = craft.payloadT?.value;
+  const reserveT = craft.reserveT?.value ?? 0;
+  const fullT = craft.dryT.value + (payloadT ?? 0) + craft.propellantT.value;
   const ratio = Math.exp((2 * plan.rapidity) / craft.exhaustOfC.value);
   const usedT = fullT - fullT / ratio;
-  const carried = craft.propellantT.value;
+  const carried = craft.propellantT.value - reserveT;
   const tb = plan.burnSeconds;
   const phases: Phase[] = [
     phase("preheat", -13, -3, SCREEN.preheat),
@@ -862,10 +864,12 @@ function planContinuous(source: BodySource, craft: ContinuousCraft, from: string
     phase("decelerate", tb + flipS, plan.frameSeconds, SCREEN.decelerate),
     phase("arrival", plan.frameSeconds, plan.frameSeconds + ARRIVAL_S, SCREEN.arrival),
   ];
-  const because: string[] = [`Needs ${Math.round(usedT).toLocaleString("en-US")} t of propellant; the ship carries ${Math.round(carried).toLocaleString("en-US")} t.`];
+  const holds = reserveT > 0 ? "can spend" : "carries";
+  const because: string[] = [`Needs ${Math.round(usedT).toLocaleString("en-US")} t of propellant; the ship ${holds} ${Math.round(carried).toLocaleString("en-US")} t.`];
+  if (reserveT > 0) because.push(`Another ${Math.round(reserveT).toLocaleString("en-US")} t is a protected reserve that no trip plans on.`);
   let verdict: Verdict;
   if (blockedBySun) verdict = { level: "cannot", line: `The straight path passes too close to the Sun: pick another date.`, because, playable: false };
-  else if (usedT > carried) verdict = { level: "cannot", line: `Not enough fuel: this trip needs ${Math.round(usedT).toLocaleString("en-US")} t of propellant and the ship carries ${Math.round(carried).toLocaleString("en-US")} t.`, because, playable: false };
+  else if (usedT > carried) verdict = { level: "cannot", line: `Not enough fuel: this trip needs ${Math.round(usedT).toLocaleString("en-US")} t of propellant and the ship ${holds} ${Math.round(carried).toLocaleString("en-US")} t.`, because, playable: false };
   else verdict = { level: "ok", line: `Can do it: ${(usedT / carried * 100) >= 1 ? (usedT / carried * 100).toFixed(0) : (usedT / carried * 100).toPrecision(2)} per cent of the propellant, at ${g} g.`, because, playable: true };
   if (g > rated) because.push(`The ship is rated at ${rated} g. ${g} g is more than it is built to pull.`);
   if (estimated.length > 0) because.push(`Estimated, not from a source: ${[...new Set(estimated)].join(", ")}.`);
@@ -894,7 +898,7 @@ function planContinuous(source: BodySource, craft: ContinuousCraft, from: string
     propellantCarriedT: carried,
     fuel: { usedT, carriedT: carried, note: "the whole trip, from the exhaust speed" },
     massRatio: ratio,
-    payload: { kg: craft.payloadT.value * 1000, atLeast: false, note: `Payload to ${stopName(source, to)}` },
+    payload: payloadT === undefined ? { kg: null, atLeast: false, note: "The ship lists no cargo." } : { kg: payloadT * 1000, atLeast: false, note: `Payload to ${stopName(source, to)}` },
     continuous: { from: from3, to: to3, a, burnS: tb, flipS, peakRapidity: plan.rapidity, blockedBySun },
   };
 }

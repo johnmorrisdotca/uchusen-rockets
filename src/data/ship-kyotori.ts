@@ -1,9 +1,10 @@
 // ISV Kyotori (SPX-045), the fleet's explorer of two ships and a station: planned interstellar exploration vessel, this package's own design. Four variants of one design: the two ships docked into the station with its wings out, the same with the wings
-// folded, the ships apart from the station, and the station's four quarters cut open to show their decks. Every figure is blank and says it is a design: no source gives them. The ship's own numbers are in `src/model/fleet/ship-kyotori/specs.ts`.
+// folded, the ships apart from the station, and the station's four quarters cut open to show their decks. Every sourced figure is blank and says it is a design: no source gives them. The design figures of its masses and drive are in `src/model/fleet/ship-kyotori/performance.ts`, and its other numbers are in `src/model/fleet/ship-kyotori/specs.ts`.
 import { position, roomName } from "./company.ts";
 import { stationLandings, stationRooms } from "../model/fleet/ship-kyotori/company.ts";
 import { KYOTORI_PARTS, KYOTORI_VARIANT_SLOTS } from "../model/fleet/ship-kyotori/variants.ts";
 import { CLASS_FACTS, CLASS_TABLE, ENGINES, LETTERS, SECTIONS, specification } from "../model/fleet/ship-kyotori/specs.ts";
+import type { Configuration } from "../model/fleet/ship-kyotori/performance.ts";
 import { blank, type Inspector, type Variant } from "./types.ts";
 
 const FICTION = "A design of this package, with no source.";
@@ -47,8 +48,11 @@ function quarterRows(places: Inspector["places"], letter: (typeof LETTERS)[numbe
   return rooms.map((s) => [roomName(s.kind), `${s.deck} · ${position(s.at)} · ${s.serves}`]);
 }
 
-const inspectorOf = (slots: Readonly<Record<string, string>>): Inspector => {
-  const lines = specification();
+/** What flies together in a variant: a ship alone, the four in their cluster, or A and B with the station. A variant with the ships apart shows ship A's. */
+const configurationOf = (id: string): Configuration => (id === "kyotori-four" ? "four" : id === "kyotori-separated" ? "a" : (/^kyotori-([a-d])$/.exec(id)?.[1] as Configuration | undefined) ?? "pair");
+
+const inspectorOf = (id: string, slots: Readonly<Record<string, string>>): Inspector => {
+  const lines = specification(configurationOf(id));
   const letter = LETTERS.find((l) => slots.role === `k-role-${CLASS_FACTS[l].role}`);
   const classRows = letter ? CLASS_TABLE.map((r): [string, string] => [`Class: ${r.row}`, r[letter]]) : [];
   const places = Object.fromEntries(Object.entries(slots).map(([slot, part]) => {
@@ -74,7 +78,7 @@ const variantOf = ([id, slots]: [string, Readonly<Record<string, string>>]): Var
   slots: Object.keys(slots),
   partIds: Object.fromEntries(Object.entries(slots).map(([slot, part]) => [slot, `fleet-kyotori-${part}`])),
   note: NOTES[id],
-  inspector: inspectorOf(slots),
+  inspector: inspectorOf(id, slots),
   view: { tiltMax: 90 },
   facts: {
     height: fiction(metres(450)),

@@ -1,5 +1,10 @@
 // The craft a trip can fly: the real rockets with what their makers and NASA publish, and the SPX fleet with what its design bible says. A number names its source, or says it is an estimate and why: never a bare number.
 import type { SourceId } from "../data/sources.ts";
+import { type Figures, FLIP_S, ratedG } from "../model/fleet/figures.ts";
+import { figuresOf, SPECS } from "../model/fleet/kaminari-concepts/specs.ts";
+import { FIGURES as HANABUSA } from "../model/fleet/ship-01/performance.ts";
+import { FIGURES as ROMURUSU } from "../model/fleet/ship-03/performance.ts";
+import { figures as kyotori } from "../model/fleet/ship-kyotori/performance.ts";
 
 /**
  * A number with where it is from. Either `source` names a source of this package, or `estimate` says what it is worked from; one of the two is always there.
@@ -111,8 +116,11 @@ export interface ContinuousCraft {
   /** Exhaust speed as a fraction of the speed of light. */
   exhaustOfC: Quantity;
   dryT: Quantity;
-  payloadT: Quantity;
+  /** Cargo, where the ship lists any. */
+  payloadT?: Quantity;
   propellantT: Quantity;
+  /** The part of the propellant no trip may plan on, where the ship protects some. */
+  reserveT?: Quantity;
   flipS: Quantity;
 }
 
@@ -131,8 +139,28 @@ export type Craft = BallisticCraft | ContinuousCraft;
 
 const ascentEstimate = (seconds: number): Quantity => ({ value: seconds, source: null, estimate: "A rocket of this class reaches orbit in about eight to nine minutes; this craft's own figure is not in the sources read." });
 
+/** A ship of the SPX fleet, from the same figures its specification prints. */
+function fleetCraft(id: string, name: string, rocket: string, variant: string, source: SourceId, f: Figures): ContinuousCraft {
+  const figure = (value: number): Quantity => ({ value, source });
+  return {
+    id,
+    name,
+    kind: "fleet",
+    drive: "continuous",
+    rocket,
+    variant,
+    g: { value: ratedG(f), source, note: "Rated proper acceleration: the thrust on the full mass." },
+    exhaustOfC: figure(f.exhaustOfC),
+    dryT: figure(f.dryT),
+    ...(f.payloadT ? { payloadT: figure(f.payloadT) } : {}),
+    propellantT: figure(f.propellantT),
+    ...(f.reserveT ? { reserveT: figure(f.reserveT) } : {}),
+    flipS: { value: FLIP_S, source: null, estimate: "Ten minutes, as taken for the first Kaminari." },
+  };
+}
+
 /**
- * Every craft the journey offers: three real rockets and one ship of the SPX fleet. A figure names its source, or is marked as an estimate and says what it is worked from.
+ * Every craft the journey offers: three real rockets and the ships of the SPX fleet. A figure names its source, or is marked as an estimate and says what it is worked from.
  *
  * @example
  * ```ts
@@ -234,6 +262,13 @@ export const CRAFTS: readonly Craft[] = [
     propellantT: { value: 6_350_000, source: "uchusen-fleet-ship-02" },
     flipS: { value: 600, source: null, estimate: "A ship 1,820 m long turned end for end by its vernier clusters: ten minutes." },
   },
+  fleetCraft("hanabusa", "ISV Hanabusa, SPX-013", "fleet-ship-01", "hanabusa", "uchusen-fleet-ship-01", HANABUSA),
+  fleetCraft("kaminari-quiver", "ISV Kaminari, SPX-207, the Quiver", "fleet-kaminari", "fleet-kaminari", "uchusen-fleet-kaminari-concepts", figuresOf(SPECS.a)),
+  fleetCraft("emiake", "ISV Emiake, SPX-109", "fleet-emiake", "fleet-emiake", "uchusen-fleet-kaminari-concepts", figuresOf(SPECS.b)),
+  fleetCraft("romaryu", "ISV Romaryū, SPX-118", "fleet-romaryu", "fleet-romaryu", "uchusen-fleet-kaminari-concepts", figuresOf(SPECS.c)),
+  fleetCraft("miyamoto", "ISV Miyamoto, SPX-452", "fleet-ship-03", "miyamoto", "uchusen-fleet-ship-03", ROMURUSU.miyamoto),
+  fleetCraft("ariake", "ISV Ariake, SPX-186", "fleet-ship-ariake", "ariake", "uchusen-fleet-ship-03", ROMURUSU.ariake),
+  fleetCraft("kyotori", "ISV Kyotori, SPX-045", "fleet-kyotori", "kyotori", "uchusen-fleet-kyotori", kyotori("pair")),
 ];
 
 /**

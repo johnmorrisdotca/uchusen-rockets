@@ -267,7 +267,7 @@ describe("a stage that is lost", () => {
     const text = part("score").textContent;
     for (const words of [FALL.en[`end-${told.at(-1)!.first as "hot"}`], FALL.en["why-unturned"], "Assist: None"]) assert.ok(text.includes(words), `${words} is not in: ${text}`);
     assert.ok(!text.includes(" of 100"));
-    run(9);
+    run(20);
     assert.equal(run(1), 0);
   });
 

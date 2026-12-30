@@ -35,6 +35,15 @@ export function chip(label: string, testid: string, third: (() => void) | boolea
   return button;
 }
 
+/** The mark on a rocket that can be launched by hand. The language script keeps its words up to date. */
+export function launchMark(): HTMLSpanElement {
+  const mark = document.createElement("span");
+  mark.className = "can-launch";
+  mark.dataset.say = "canLaunch";
+  mark.textContent = word("canLaunch");
+  return mark;
+}
+
 /** One row of choices. The pressed chip is the one whose id is `chosen`, and its test id is `prefix-id`. */
 export function fillChoices(group: HTMLElement, choices: readonly { id: string; label: string; say?: string }[], chosen: string, prefix: string, on: (id: string) => void): void {
   group.replaceChildren(...choices.map((choice) => {

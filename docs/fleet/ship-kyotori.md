@@ -16,9 +16,11 @@ What the record gives, from `specification()` in that file. A row it does not gi
 | Quarters | four towers of eight decks |
 | Drive | two drives of twelve coil rings, no bell. One drive on each ship |
 | Length, beam, height | not given |
-| Dry mass, full mass, propellant, cargo | not given |
+| Dry mass, full mass, propellant | worked out below |
+| Cargo | none listed: no record gives the bay a load |
 | Crew | not given as a number. The class table says "the standard crew", and ship D adds about a hundred |
-| Max g, cruise, theoretical speed, range, endurance | not given |
+| Acceleration, top speed, range | worked out below |
+| Endurance | not given |
 
 Strengths, from the page below: the four ships can part, and a ship alone is a lean runner while the station stays. Weaknesses the record states: the ships' names are not chosen.
 
@@ -66,6 +68,36 @@ Lounges and recreation rooms give each quarter a place to meet. Each of the four
 ## Drive
 
 Each ship has its own drive of twelve field coils flaring out of a reactor chamber: the field is the nozzle, no bell (LESSONS 29). The exhaust is a narrow collimated beam straight aft; magnetic-nozzle plasma drives, drawn as field coils: no bell.
+
+## Figures
+
+Design figures of a fictional programme, worked out in `src/model/fleet/ship-kyotori/performance.ts` from what the model draws. The record gave none of them.
+
+| | Ship A alone | Station with A and B | Station with all four |
+|---|---|---|---|
+| Full mass | 21,037 t | 50,921 t | 94,216 t |
+| Propellant | 15,415 t | 30,830 t | 61,660 t |
+| Main thrust | 8.0 MN | 16.0 MN | 32.0 MN |
+| Acceleration | 0.0387 g | 0.032 g | 0.0346 g |
+| Top speed | 0.234 c | 0.170 c | 0.192 c |
+| Range, burning all the way | 1.43 light years | 0.89 light years | 1.06 light years |
+| To Mars | 10.5 days | 11.6 days | 11.1 days |
+| To Proxima, with a coast | 23.6 years | 29.9 years | 27.2 years |
+
+The inputs, each a choice:
+
+- **Exhaust 0.4 c:** the fusion torch the first Kaminari and the three concepts use.
+- **0.5 PW of jet power to a drive:** keeps the class under Hanabusa's 0.06 g, which her record calls the fleet's fastest.
+- **Reserve, 5 per cent of the propellant:** what Miyamoto protects.
+- **Propellant:** the seven drawn tanks of a ship at 0.85 t/m3, the fleet's propellant density.
+- **Tank shells:** 1.2 per cent of what they hold, as the concepts take it.
+- **Kit modules** (reactor, truss, drums, laboratories and so on): the kit's own masses.
+- **Pressurised hulls** (bows, quarters, hub, clean room): 0.1 t for a cubic metre, about two thirds of the kit's crew drum, since a larger hull has less skin for its volume.
+- **Coil rings:** 250 t each, as the concepts' stack of twelve is 3,000 t.
+- **Payload bay 400 t, glass lift 40 t, a latch frame 20 t, the second telescope 100 t, a solar wing 30 t, a docking bay 150 t:** estimates for hardware the kit has no module for.
+- **Station's mirror:** 0.05 t a square metre with its backplane and sunshield.
+
+The visiting craft at the quarters' docks are not counted. See [figures.md](figures.md) for the whole fleet.
 
 ## Real ancestors
 

@@ -5,6 +5,8 @@ import { PEOPLE } from "../model/fleet/kaminari-concepts/specs.ts";
 import { conceptShips, companyOf } from "../model/fleet/company.ts";
 import { companyRows } from "./company.ts";
 import { BERTHS, CONCEPT_KEYS, CONCEPT_SLOTS, EMIAKE_DEPLOYED, ROCKET_OF, SPECS, type ConceptKey } from "../model/fleet/kaminari-concepts/index.ts";
+import { figuresOf } from "../model/fleet/kaminari-concepts/specs.ts";
+import { withFigures } from "../model/fleet/figures.ts";
 import { type Figure, type Inspector, type Variant } from "./types.ts";
 
 const S = "uchusen-fleet-kaminari-concepts" as const;
@@ -27,7 +29,7 @@ const inspectorOf = (key: ConceptKey): Inspector => {
   return {
     sections: slots.map((slot) => ({ id: slot.slot, name: slot.name, job: slot.note, slot: slot.slot, at: [slot.at[0], slot.at[1] + slot.height / 2, slot.at[2]] as const, inside: false })),
     places: Object.fromEntries(slots.map((slot) => [slot.slot, slot.at])),
-    spec: [
+    spec: [...withFigures(([
       ["Name", `${PUBLIC[key].name} · ${PUBLIC[key].plain}`],
       ["Name in Japanese", PUBLIC[key].ja],
       ["Designation", `${PUBLIC[key].designation} · IHT class (Interstellar Heavy Transport)`],
@@ -48,8 +50,7 @@ const inspectorOf = (key: ConceptKey): Inspector => {
       ["Crew and passengers", `${PEOPLE.crew} crew, ${n(PEOPLE.passengers)} passengers`],
       ["Crewed modules", spec.crewedModules],
       ["Status", "Planned: first flight 2520"],
-      ...companyRows(companyOf(conceptShips[key]).spaces),
-    ],
+    ] satisfies [string, string][]).map(([name, value]) => ({ name, value })), figuresOf(spec)).map((row): [string, string] => [row.name, row.note ? `${row.value} (${row.note})` : row.value]), ...companyRows(companyOf(conceptShips[key]).spaces)],
     notes: {
       propulsion: [`${spec.thrusters.layout}.`, "Many small magnetic-nozzle thrusters, no scaled-up bell: each thruster is a ceramic plasma chamber, superconducting booster coils and six separate field-coil rings that shape the exhaust.", `Thrust is the same rule for all three concepts: each reactor cell gives 6 PW of heat, half of it reaches the exhaust, and the exhaust leaves at 0.4 c. ${spec.reactorCells} cells give ${n(spec.thrustN / 1e6)} MN.`],
       construction: [spec.idea, ...spec.ancestors.map((a) => `Descends from ${a}.`)],

@@ -12,12 +12,14 @@ import { onPicture, sidesFrom } from "../land/camera.ts";
 import { wreckAt, wreckOf } from "../land/crash.ts";
 import { comesDown, needed, wanted } from "../land/fly.ts";
 import { adviceAt, scoreOf } from "../land/judge.ts";
+import { shutter } from "../land/shut.ts";
 import { landingOf, leastOf, powerAt, wayTo } from "../land/landings.ts";
 import { apart, markOn, pin } from "../land/marks.ts";
 import { clearance, fieldOf, leftIn, type Pair } from "../land/places.ts";
 import { loadWay } from "../land/way.ts";
 import { adviceText, kiloText, type Language, metresText, paceText, powerText, say } from "../land/words.ts";
-import { breakupOf } from "../launch/breakup.ts";
+import { type Breakup, breakupOf, comingDown, fallingAt } from "../launch/breakup.ts";
+import { coastAt, coastOf } from "../launch/coast.ts";
 import { groundSpeed, type Launch, launchOf, leftNow, orbitOf, type Fly as Rising, secondsOf, stageOf, heightOf as upAt } from "../launch/fly.ts";
 import { wishAt } from "../launch/guide.ts";
 import { busyAt as risesBusy, adviceAt as wayUp } from "../launch/judge.ts";
@@ -37,7 +39,7 @@ import { ALONE, askOf, type Help, type Home, THINKS } from "./home.ts";
 import { resultOf } from "./judge.ts";
 import { planOf } from "./plan.ts";
 import { fillScore, put } from "./result.ts";
-import { firstStage, type Gone, inPieces, onPath } from "./scene.ts";
+import { firstStage, type Gone, inPieces, nothingGone, onPath, whole } from "./scene.ts";
 import { CSS } from "./styles.ts";
 import { WORDS } from "./words.ts";
 
@@ -164,7 +166,9 @@ export class UchusenMission extends Base {
   /** Out of 100, once it is over. */
   private total: number | null = null;
   private record = false;
-  private gone: Record<Craft, Gone> = { first: { since: 0, wreck: null, broken: null }, second: { since: 0, wreck: null, broken: null } };
+  /** The card with the score was taken off the picture. */
+  private shut = false;
+  private gone: Record<Craft, Gone> = { first: nothingGone(), second: nothingGone() };
   private held = new Set<string>();
   private stick: Pair = [0, 0];
   private lever = 0;
@@ -342,7 +346,7 @@ export class UchusenMission extends Base {
     this.rest();
     this.running = this.started = this.record = this.turns = false;
     this.total = null;
-    this.gone = { first: { since: 0, wreck: null, broken: null }, second: { since: 0, wreck: null, broken: null } };
+    this.gone = { first: nothingGone(), second: nothingGone() };
     this.spare = this.since = 0;
     // on the pad the engines are to be lit, and at stage separation they are out
     this.lever = this.launch ? 1 : 0;
@@ -356,6 +360,7 @@ export class UchusenMission extends Base {
       this.think();
     }
     this.nodes.score.hidden = true;
+    this.shut = false;
     this.redraw();
     this.tell();
   }
@@ -434,6 +439,8 @@ export class UchusenMission extends Base {
     stage.addEventListener("keydown", (event) => {
       const { code } = event;
       if (event.target !== stage || event.altKey || event.ctrlKey || event.metaKey || !(code in acts || code in KEYS || code === "KeyW" || code === "KeyS")) return;
+      // once it is over, the arrows and Space move the page
+      if (this.total !== null && code !== "KeyP" && code !== "KeyR") return;
       event.preventDefault();
       if (!event.repeat) (acts[code] ?? (() => this.held.add(code)))();
       this.redraw();
@@ -444,6 +451,7 @@ export class UchusenMission extends Base {
       // each view belongs to its craft, and goes with it when the two are swapped
       const which = (): Craft => ((node === view) === (this.craft === "first") ? "first" : "second");
       bindHands(node, {
+        over: () => this.total !== null,
         reader: () => this.readers[which()],
         focal: () => this.view?.focal[node === view ? 0 : 1] ?? 900,
         look: (change) => {
@@ -616,7 +624,7 @@ export class UchusenMission extends Base {
   }
 
   private get moving(): boolean {
-    return this.running || (this.total !== null && this.since < AFTER);
+    return this.running || (this.total !== null && (this.since < AFTER || Object.values(this.gone).some(({ broken, coast, since, fell }) => (broken ? since < fell + broken.rests : coast && since < coast.shown))));
   }
 
   private tick = (now: number): void => {
@@ -636,11 +644,12 @@ export class UchusenMission extends Base {
         gone.since += seconds;
         if (gone.wreck) wreckAt(gone.wreck, gone.since);
       }
+      this.sinks();
       if (this.running) this.pass(seconds * this.clock);
       else {
         this.since += seconds;
         const well = (!home || home.end === "landed") && (!up || up.end === "orbit");
-        if (this.nodes.score.hidden && this.since >= SCORE_AT[well ? "well" : "lost"]) this.tally();
+        if (!this.shut && this.nodes.score.hidden && this.since >= SCORE_AT[well ? "well" : "lost"]) this.tally();
       }
       if (this.pace.add(passed)) this.view?.ease();
     }
@@ -740,15 +749,13 @@ export class UchusenMission extends Base {
 
   /** One of the two has come to its end: what is left of it, where it was lost. */
   private ends(craft: Craft): void {
-    const { rocket, live } = this;
+    const { rocket } = this;
     const { up, home, way } = this.flight!;
     const gone = this.gone[craft];
     const { field } = way;
     if (craft === "second") {
-      if (up!.end !== "broke" && up!.end !== "fell") return;
-      const id = this.idOf("second");
-      const { latitude, longitude, turn } = craftAt(live!.path, id, secondsOf(up!));
-      gone.broken = breakupOf(up!, secondsOf(up!), frameAt(latitude, longitude, 0), { tall: rocket![id].height, radius: rocket![id].radius, pivot: live!.path.tracks[id]!.pivot, turn: [...turn] });
+      if (up!.end === "dry" || up!.end === "back") gone.coast = coastOf(this.launch!, up!);
+      if (up!.end === "broke" || up!.end === "fell") this.breaks(up!);
       return;
     }
     const { height: tall, radius } = rocket![field.landing.craft];
@@ -760,7 +767,37 @@ export class UchusenMission extends Base {
     const { fall } = home!;
     this.hand(1, () => [0, 0]);
     const { latitude, longitude, turn } = this.states.first;
-    gone.broken = breakupOf({ ...fall, stage: 1, left: [Math.max(0, fall.mass - field.landing.empty.value!), 0], end: "broke" } as unknown as Rising, secondsIn(this.flight!), frameAt(latitude, longitude, 0), { tall, radius, pivot: field.pivot, turn: [...turn] });
+    this.falls(gone, breakupOf({ ...fall, stage: 1, left: [Math.max(0, fall.mass - field.landing.empty.value!), 0], end: "broke" } as unknown as Rising, secondsIn(this.flight!), frameAt(latitude, longitude, 0), { tall, radius, pivot: field.pivot, turn: [...turn] }));
+  }
+
+  /** The second stage falls on, whole, until the air breaks it. */
+  private sinks(): void {
+    const { gone: { second }, live } = this;
+    const { coast, broken, since } = second;
+    if (!coast || broken) return;
+    const over = since >= coast.shown;
+    const was = second.low ?? this.flight!.up!;
+    const now = coastAt(coast, since).fly;
+    second.low = over && coast.breaks ? { ...now, end: "broke" } : now;
+    if (second.low.n > was.n) live!.follow(was, second.low);
+    if (!over || !coast.breaks) return;
+    second.fell = coast.shown;
+    this.breaks(second.low);
+  }
+
+  /** The second stage comes apart. */
+  private breaks(up: Rising): void {
+    const { rocket, live } = this;
+    const id = this.idOf("second");
+    const { latitude, longitude, turn } = craftAt(live!.path, id, secondsOf(up));
+    this.falls(this.gone.second, breakupOf(up, secondsOf(up), frameAt(latitude, longitude, 0), { tall: rocket![id].height, radius: rocket![id].radius, pivot: live!.path.tracks[id]!.pivot, turn: [...turn] }));
+  }
+
+  private falls(gone: Gone, broken: Breakup): void {
+    gone.broken = broken;
+    void comingDown(broken, craftAt(this.path!, "stack", 0)).then((known) => {
+      if (gone.broken === broken) gone.broken = known;
+    });
   }
 
   private finish(): void {
@@ -772,7 +809,9 @@ export class UchusenMission extends Base {
     if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       this.since = AFTER;
       for (const gone of Object.values(this.gone)) {
-        gone.since = AFTER;
+        gone.since = Math.max(AFTER, gone.broken?.rests ?? gone.coast?.shown ?? 0);
+        if (gone.coast) this.sinks();
+        if (gone.coast && gone.broken) gone.since = gone.fell + gone.broken.rests;
         if (gone.wreck) wreckAt(gone.wreck, AFTER);
       }
       this.tally();
@@ -808,6 +847,7 @@ export class UchusenMission extends Base {
     const { nodes, view, flight, line, live, craft, spare } = this;
     this.frames++;
     nodes.stage.classList.toggle("flat", this.blind);
+    nodes.stage.classList.toggle("ended", this.total !== null);
     this.write();
     const { clientWidth: width, clientHeight: height } = nodes.stage;
     if (!view || !flight || !line || !width || !height) return;
@@ -817,7 +857,7 @@ export class UchusenMission extends Base {
     const [rises, over] = [this.rises, this.total !== null];
     // while both are one rocket the ground is near, and it moves evenly between two steps
     const t = secondsIn(flight) + (up ? (this.running && !home ? spare - STEP : 0) : this.gone.first.since);
-    const shown = over ? ease(1, 2.4, this.since) : 0;
+    const shown = over && !this.shut ? ease(1, 2.4, this.since) : 0;
     // on a phone the numbers, the small picture and the advice lie over the top
     const low = home?.land && !rises ? 0 : 0.05 * (1 - shown);
     const right = rises ? -0.07 * (1 - shown) : 0;
@@ -838,9 +878,10 @@ export class UchusenMission extends Base {
   private looksAt(craft: Craft, aspect: number, covered: (gap: number) => readonly [number, number], t: number): Looking {
     const reader = this.readers[craft];
     if (craft === "first") return { follow: this.base!.field.landing.craft, camera: "chase", reader: UNMOVED, hand: this.hand(aspect, covered) };
-    const { broken, since } = this.gone.second;
+    const { broken, since, low, fell } = this.gone.second;
     const follow = this.idOf("second");
-    return { follow, camera: "chase", reader, kept: false, ...(broken && { hand: inPieces(craftAt(this.live!.path, follow, t, this.states.second), broken, since) }) };
+    if (low && !broken) return { follow, camera: "chase", reader, kept: false, hand: whole(craftAt(this.live!.path, follow, secondsOf(low), this.states.second), this.rocket![follow].height) };
+    return { follow, camera: "chase", reader, kept: false, ...(broken && { hand: inPieces(craftAt(this.live!.path, follow, t, this.states.second), broken, since - fell) }) };
   }
 
   /** In the landing: a frame round the ship, which is small from high up, and where the stage comes down. */
@@ -902,24 +943,28 @@ export class UchusenMission extends Base {
     const { rows } = nodes;
     const { landing } = way.field;
     const land = rises ? null : home!.land;
+    // the second stage's numbers go on while it falls
+    const { broken, low: falls, since, fell } = this.gone.second;
+    const seen = falls ?? up;
+    const falling = rises && broken && !broken.down ? fallingAt(broken, since - fell) : null;
     set(rows.time[0], `${launchWords(language, "time")} ${launchWords(language, "clock", { n: this.clock })}`);
     set(rows.time[1], `T+${clockText(secondsIn(flight!))}`);
     set(rows.height[0], say(language, "height"));
-    set(rows.height[1], metresText(rises ? Math.max(0, upAt(up!) - this.launch!.pad.height) : land ? Math.max(0, clearance(way.field, land)) : heightOf(home!.fall), language));
+    set(rows.height[1], metresText(falling ? (falling.speed ? falling.height : 0) : rises ? Math.max(0, upAt(seen!) - this.launch!.pad.height) : land ? Math.max(0, clearance(way.field, land)) : heightOf(home!.fall), language));
     set(rows.speed[0], launchWords(language, "speed"));
-    set(rows.speed[1], paceText(rises ? groundSpeed(up!) : land ? length(land.velocity) : speedOf(home!.fall), language));
+    set(rows.speed[1], paceText(falling ? falling.speed : rises ? groundSpeed(seen!) : land ? length(land.velocity) : speedOf(home!.fall), language));
     for (const key of ["high", "low"] as const) {
       for (const node of rows[key]) node.hidden = !rises;
       set(rows[key][0], launchWords(language, key));
     }
     if (rises) {
-      const { high, low } = orbitOf(up!);
-      set(rows.high[1], pointText(Math.max(upAt(up!), high), language));
+      const { high, low } = orbitOf(seen!);
+      set(rows.high[1], pointText(Math.max(upAt(seen!), high), language));
       set(rows.low[1], pointText(low, language));
     }
     // in the landing the air no longer endangers it, and what counts is how it slides
     set(rows.strain[0], rises ? launchWords(language, "strain") : land ? say(language, "aside") : FALL[language].strain);
-    const strain = rises ? (over ? up!.worst.strain : up!.strain) : home!.fall.strain;
+    const strain = rises ? (falls?.strain ?? (over ? up!.worst.strain : up!.strain)) : home!.fall.strain;
     set(nodes.strain, land ? paceText(Math.hypot(land.velocity[0], land.velocity[2]), language) : partText(strain));
     nodes.gauge.hidden = land !== null;
     nodes.bar.style.transform = `scaleX(${Math.min(1, strain).toFixed(3)})`;
@@ -983,6 +1028,11 @@ export class UchusenMission extends Base {
   private tally(): void {
     const { nodes, language, assist, flight, launch, base, total, record } = this;
     fillScore(nodes.score, { language, assist, help: HELP[assist], flight: flight!, launch, landing: base!.field.landing, total: total!, best: record ? null : (bestOf(this.kept, assist) ?? total!) });
+    nodes.score.prepend(shutter(say(language, "shut"), () => {
+      this.shut = nodes.score.hidden = true;
+      nodes.stage.focus({ preventScroll: true });
+      this.redraw();
+    }));
   }
 
   /** Tells the page when something other than the flight's own numbers has changed. */

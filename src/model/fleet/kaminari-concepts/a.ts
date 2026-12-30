@@ -9,28 +9,10 @@ import { KIT } from "../modules.ts";
 import { annulus, deg, hoop, type Piece, place, revolve, rod, stamp, type Vec3 } from "./adapter.ts";
 import { berthSlot } from "./berth.ts";
 import { bundle, type ConceptSlot, radiatorFin, reactorCells, repeatedDrum, ringFrame, shieldDisc, stackOf, truss } from "./common.ts";
-import { coilStack, thrusterRings, type ThrusterRing } from "./drive.ts";
+import { coilStack, thrusterRings } from "./drive.ts";
+import { A, THRUSTERS } from "./dims.ts";
 
-/** Concept A's numbers, metres: where each station starts, tail to bow. */
-export const A = {
-  plane: 12,
-  deck: [12, 14.5],
-  bay: [14.5, 40],
-  roof: [40, 44],
-  coil: { y: [44, 104], r: 7.5, rings: 12 },
-  reactors: { y: 106, rows: 3, count: 4, r: 17 },
-  shield: { y: [154, 180], rBack: 28, rFront: 12 },
-  truss: { half: 12, bay: 24, y: [180, 1692] },
-  fins: { y: [200, 500], r0: 13.5, reach: 78, bays: 5 },
-  quiver: { y: 520, pitch: 96, count: 6, tank: { count: 8, ringR: 27, tankR: 9, length: 80 } },
-  cargo: { y: 1112, pitch: 44, rings: 8, count: 8, ringR: 33 },
-  carousel: { y: [1488, 1612], ringR: 118, drumR: 14, drumL: 54, count: 6, hub: 15 },
-  bow: { y: 1692 },
-  length: 1818,
-} as const;
-
-/** The thrusters: one on the axis, six round it and twelve round those, 19 in all. */
-export const THRUSTERS: readonly ThrusterRing[] = [{ count: 12, r: 28, s: 2.0 }, { count: 6, r: 12.5, s: 1.7, start: 30 }, { count: 1, r: 0, s: 1.7 }];
+export { A, THRUSTERS };
 
 const local = (pieces: Piece[], y0: number, x = 0, z = 0): Piece[] => place(pieces, { at: [-x, -y0, -z] });
 

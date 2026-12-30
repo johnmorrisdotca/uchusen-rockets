@@ -142,7 +142,7 @@ test("each craft has a propulsion card drawn on its own, numbered, with no thrus
     const rows = Object.fromEntries(specRows(id).concat([]));
     assert.ok(!("Thrust" in rows));
     const variant = ATC_VARIANTS.find((v) => v.id === id);
-    assert.match(JSON.stringify(variant?.inspector?.spec), /Not given: a design of this package, with no source/);
+    assert.match(JSON.stringify(variant?.inspector?.spec), /design figures of this package, with no source/);
     const inset = variant?.inspector?.insets.find((i) => i.id === "engine");
     assert.equal(inset?.parts.length, card.parts.length);
   }

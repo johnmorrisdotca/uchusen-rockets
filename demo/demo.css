@@ -40,6 +40,11 @@ body:not(.embed) uchusen-rocket[data-panel] { display: flex; flex-direction: col
 .stage-box uchusen-rocket { max-width: min(620px, calc((100vh - 18.5rem) * 0.75)); margin: 0 auto; }
 .turn-row { justify-content: center; margin-top: 0.3rem; }
 .view-space { position: relative; isolation: isolate; overflow: hidden; border-radius: 10px; }
+.view-space[data-ground="grey"] { background: linear-gradient(180deg, #7d8794, #5c6672); }
+.view-space[data-ground="sky"] { background: linear-gradient(180deg, #5d9fd6, #b9dcf2); }
+.view-space[data-ground="light"] { background: linear-gradient(180deg, #f6f7f9, #d9dee5); }
+/* lines and words over a light colour are dark */
+.view-space:is([data-ground="sky"], [data-ground="light"]) > uchusen-rocket { color: #14213a; }
 .earth-back { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .earth-back[hidden] { display: none; }
 .earth-back svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0.55; }
@@ -109,7 +114,39 @@ select:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-off
 #compare-table th, #compare-table td { border-bottom: 1px solid var(--line); padding: 0.4rem 0.8rem 0.4rem 0; text-align: left; font-variant-numeric: tabular-nums; vertical-align: top; }
 #compare-table thead th { color: var(--muted); font-weight: 500; }
 #compare-table .blank { color: var(--muted); }
-#compare-picks { margin-bottom: 0.8rem; }
+/* Compare: the chart first, its choices beside it (under it where it is narrow) */
+.lineup-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lineup-top { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 12px; margin-bottom: 1rem; }
+.lineup-stage { min-width: 0; position: relative; }
+/* the frame is the dark chart: the drawing is as high as it is, and scrolls sideways in it */
+.lineup-stage > .compare-frame { height: clamp(340px, 100dvh - 25rem, 620px); justify-content: flex-start; align-items: flex-start; overflow: scroll hidden; overscroll-behavior-x: contain; background: #0d1729 linear-gradient(180deg, #0d1729, #070c17); border-color: var(--line); border-radius: 14px; }
+.lineup-stage > .compare-frame uchusen-lineup { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+/* a bar that stays in sight says that the row goes on */
+.lineup-stage > .compare-frame::-webkit-scrollbar { height: 10px; }
+.lineup-stage > .compare-frame::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: #6b7689 padding-box; }
+/* the choices are as tall as the chart and its controls, and no taller: the list of names scrolls */
+.lineup-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; contain: size; }
+.lineup-side > * { flex: none; }
+.lineup-search { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.lineup-side .chips > button { min-height: 44px; }
+.lineup-find { display: flex; gap: 8px; align-items: center; }
+.lineup-find > .lineup-search { flex: 1 1 0; min-width: 0; }
+.lineup-find > .chips { flex: none; margin: 0; }
+.lineup-side > .lineup-picks { flex: 1 1 0; min-height: 8rem; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 8px; }
+.lineup-picks > button { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; border-width: 0 0 1px; border-radius: 0; text-align: left; white-space: normal; }
+.lineup-picks > button[hidden] { display: none; }
+.lineup-picks > button[aria-pressed="true"]::before { content: "\2713\00a0" / ""; }
+.lineup-none { margin: 0; }
+.lineup-check { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+.lineup-check[hidden] { display: none; }
+.lineup-check > input { width: 20px; height: 20px; margin: 0; }
+@media (max-width: 820px) {
+  .lineup-top { grid-template-columns: minmax(0, 1fr); }
+  .lineup-stage > .compare-frame { height: clamp(280px, 100dvh - 33rem, 340px); }
+  /* the view bar lies over the top of the chart, and the drawing keeps clear of it: so the search stays on the first screen */
+  .lineup-stage > kazoku-view-controls { position: absolute !important; top: 4px; right: 6px; left: 6px; border-radius: 10px; overflow: hidden; }
+  .lineup-side { contain: none; height: 27rem; }
+}
 uchusen-lineup { background: linear-gradient(180deg, #0d1729, #070c17); border: 1px solid var(--line); border-radius: 14px; padding: 0.5rem; }
 .builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 1.5rem; align-items: start; }
 .builder-picks label { display: block; margin-bottom: 0.7rem; color: var(--muted); font-size: 0.9rem; }
@@ -117,7 +154,9 @@ select { display: block; width: 100%; min-height: 44px; margin-top: 0.2rem; padd
 .report { margin: 0.6rem 0; padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 0.9rem; }
 .builder-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.2rem 0.8rem; }
 .builder-only { display: flex; align-items: center; min-height: 44px; margin-top: 0.2rem; color: var(--ink); }
-.code { margin: 0; padding: 0.7rem 0.8rem; background: #060a13; border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; font-size: 0.82rem; }
+.code, .fam-page .code { margin: 0; padding: 0.7rem 0.8rem; background: #060a13; border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; font-size: 0.82rem; }
+/* in the front page's builder the line of code wraps, so there is nothing to scroll sideways */
+.fam-page pre.code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.8rem; }
 .tile { background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 0.5rem; margin: 0; }
 .tile img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: contain; }
@@ -167,10 +206,13 @@ uchusen-flight { --uchusen-accent: var(--accent); }
   .panel .chips { gap: 0.3rem; }
   .panel .field h2 { margin-bottom: 0.2rem; }
 }
-/* A ship with its panel grows to fit the picture and the specification under it, so the panel is not painted on the stage. The width is what is left of the window once the choices, the view bar and the specification have their share, so the stage still ends on the first screen. */
-.stage-box uchusen-rocket[data-panel] { max-width: min(620px, calc((100vh - 28rem) * 0.75)); aspect-ratio: auto; height: auto; overflow: visible; }
+/* A ship with its panel grows to fit the picture and the specification under it, so the panel is not painted on the stage. The picture's width is what is left of the window once the choices, the view bar and the specification have their share. The specification itself has the whole width, so that its table is never cut off. */
+.stage-box uchusen-rocket[data-panel] { --uchusen-panel-height: 15rem; max-width: min(620px, 100%); aspect-ratio: auto; height: auto; overflow: visible; }
+.stage-box uchusen-rocket[data-panel]::part(figure) { width: min(100%, (100vh - 28rem) * 0.75); margin-inline: auto; }
+/* under the page's header and tabs a short desk window has less room: the specification takes less and scrolls, so the stage does not grow past the window */
+@media (min-width: 821px) { .stage-box uchusen-rocket[data-panel] { --uchusen-panel-height: clamp(8rem, 100vh - 47rem, 15rem); } }
 @media (min-width: 1100px) {
-  .stage-box uchusen-rocket[data-panel] { max-width: min(620px, max(10rem, calc((100vh - 41rem) * 0.75))); aspect-ratio: auto; height: auto; overflow: visible; }
+  .stage-box uchusen-rocket[data-panel]::part(figure) { width: min(100%, max(10rem, (100vh - 41rem) * 0.75)); }
 }
 @media (max-width: 820px) {
   .stage-row, .builder { grid-template-columns: minmax(0, 1fr); }
@@ -213,12 +255,19 @@ uchusen-flight { --uchusen-accent: var(--accent); }
     overflow: hidden;
   }
   body.demo:not(.fleet-db):not(.compare):not(.fleet-cmp) .stage-box uchusen-rocket[data-panel] {
-    max-width: min(100%, 12rem);
+    max-width: 100%;
     height: auto;
     overflow: visible;
   }
+  .stage-box uchusen-rocket[data-panel]::part(figure) { width: min(100%, 12rem); }
 }
 a.chip { display: inline-flex; align-items: center; text-decoration: none; }
+a.chip[hidden] { display: none; }
+/* on the row under the picture, beside the link to the comparison */
+#turn .launch-it { padding-inline: 0.15rem; }
+/* a rocket that can be launched says so under its name */
+.can-launch { display: block; font-size: 0.68rem; font-weight: 600; line-height: 1.1; color: var(--accent); }
+[aria-pressed="true"] > .can-launch { color: inherit; }
 
 .code-builder .panel, .code-builder .field-pair { row-gap: 12px; }
 .page-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; margin: 0 0 4px; }

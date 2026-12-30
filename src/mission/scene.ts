@@ -5,7 +5,9 @@ import type { CraftState, FlightPath, Track } from "../flightpath/types.ts";
 import { shotOf, VIEWS } from "../land/camera.ts";
 import { remainsOf, type Wreck } from "../land/crash.ts";
 import { clearance, type Pair, restOf, turnOf, upTo } from "../land/places.ts";
-import { type Breakup, drift, lostAt, trail } from "../launch/breakup.ts";
+import { type Breakup, fallingAt, lostAt } from "../launch/breakup.ts";
+import type { Coast } from "../launch/coast.ts";
+import type { Fly as Rising } from "../launch/fly.ts";
 import { between, chase, moved, type Reader, type Shot, sideAt, sidesOf } from "../replay/cameras.ts";
 import { add, ease, frameAt, mix, outOf, turned, turnInto } from "../replay/place.ts";
 import type { Rocket } from "../replay/vehicles.ts";
@@ -17,7 +19,12 @@ export interface Gone {
   since: number;
   wreck: Wreck | null;
   broken: Breakup | null;
+  /** The second stage, out of propellant or stopped too soon: how it falls before the air breaks it, where it is on that way, and when it broke. */
+  coast: Coast | null;
+  low: Rising | null;
+  fell: number;
 }
+export const nothingGone = (): Gone => ({ since: 0, wreck: null, broken: null, coast: null, low: null, fell: 0 });
 
 export interface FirstStage {
   path: FlightPath;
@@ -43,14 +50,11 @@ function placed(way: Way, fly: Falling) {
   return { here, at: { t, latitude: latitude / RAD, longitude: longitude / RAD, height: high }, wind: turnInto(here, turnBack(windOf(fly.position, fly.velocity), t)), nose: turnInto(here, turnBack(noseOf(fly), t)) };
 }
 
-/** What is left of a stage that broke up flies on, and the camera with it. */
-function flownOn(state: CraftState, broken: Breakup, since: number): void {
-  const gone = add(drift(broken, since), trail(broken, since), 0.5);
-  state.latitude -= gone[2] / 111_000;
-  state.longitude += gone[0] / (111_000 * Math.cos(state.latitude * RAD));
-  state.height = Math.max(4, state.height + gone[1]);
-  state.base = Math.max(0, state.base + gone[1]);
-  state.engines = 0;
+/** What is left of a stage that broke up falls, and the camera goes with it. */
+function flownOn(state: CraftState, broken: Breakup, since: number): number {
+  const { latitude, longitude, height, speed, tall } = fallingAt(broken, since);
+  Object.assign(state, { latitude, longitude, height, speed, base: height, engines: 0 });
+  return tall;
 }
 
 /** The first stage where it is now, for the view: how it moves is written into the state. */
@@ -70,7 +74,7 @@ export function firstStage({ path, rocket, way, home: { fall, land, end }, gone:
   if (!land) {
     if (!broken) return { state, pose: { ...pose, fins: [1, -1, 1, -1].map((one, i) => one * 90 * fall.lean[i % 2]!) }, shot: moved(far, reader, here), ...none };
     flownOn(state, broken, since);
-    const back = 1 + 1.5 * ease(0, 1.2, since);
+    const back = 1 + ease(0, 1.2, since) * mix(1.5, 0.7, ease(3, 6, since));
     return { state, pose, shot: moved({ ...far, eye: add(far.look, add(far.eye, far.look, -1), back) }, reader, here), ...none, lost: lostAt(broken, since) };
   }
   const left = wreck && remainsOf(wreck, field, since);
@@ -100,11 +104,12 @@ export function onPath(track: Track, { latitude, longitude, height, turn, engine
   (track as { engines: Track["engines"] }).engines = [[-1e9, engines]];
 }
 
-/** How many times its width the camera keeps of the fire of what broke up. */
-const BACK = 1.5;
+
+/** The second stage while it falls whole. */
+export const whole = (state: CraftState, tall: number): ByHand => ({ state, pose: { fins: 0, finsOut: 0, legs: 0 }, shot: null, tall: 2.5 * tall, arms: 0, dust: null, legs: null, lost: null });
 
 /** What is left of the rocket or of the second stage, from where it broke up. */
 export function inPieces(state: CraftState, broken: Breakup, since: number): ByHand {
-  flownOn(state, broken, since);
-  return { state, pose: { fins: 0, finsOut: 0, legs: 0 }, shot: null, tall: BACK * broken.wide * ease(0, 1.2, since), arms: 0, dust: null, legs: null, lost: lostAt(broken, since) };
+  const tall = flownOn(state, broken, since);
+  return { state, pose: { fins: 0, finsOut: 0, legs: 0 }, shot: null, tall, arms: 0, dust: null, legs: null, lost: lostAt(broken, since) };
 }

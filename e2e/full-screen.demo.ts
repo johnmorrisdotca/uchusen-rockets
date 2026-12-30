@@ -69,6 +69,16 @@ test("Escape leaves Full screen, and the front page's button belongs to its firs
   await expect.poll(() => isFull(page)).toBe(false);
   await page.locator("#tab-explore").click();
   await expect(button).toBeHidden();
+  // the Compare tab has a picture of its own, and the button with it
+  await page.locator("#tab-compare").click();
+  const chartWidth = async () => (await page.locator("#compare-view").boundingBox())!.width;
+  const before = await chartWidth();
+  await button.click();
+  await expect.poll(() => isFull(page)).toBe(true);
+  await expect.poll(chartWidth).toBeGreaterThan(before);
+  await expect(page.locator("#compare-search")).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => isFull(page)).toBe(false);
 });
 
 test("a phone has no Full screen button, and no page scrolls sideways", async ({ page }) => {

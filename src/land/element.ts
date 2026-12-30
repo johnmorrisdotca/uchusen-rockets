@@ -20,6 +20,7 @@ import { bestOf, keepBest } from "./best.ts";
 import { onPicture, shotOf, sidesFrom, VIEWS } from "./camera.ts";
 import { remainsOf, type Wreck, wreckAt, wreckOf } from "./crash.ts";
 import { advance, begin, comesDown, type Fly, type Help, type Input, STANDS, STEP, wanted } from "./fly.ts";
+import { shutter } from "./shut.ts";
 import { type Advice, adviceAt, countsFor, type Loss, MEASURES, type Score, type Sides, SPARE, scoreOf } from "./judge.ts";
 import { type Deck, type Landing, type LandingId, landingOf, leastOf, placeOf, powerAt, shipsOf, wayTo } from "./landings.ts";
 import { apart, markOn, pin } from "./marks.ts";
@@ -193,6 +194,8 @@ export class UchusenLand extends Base {
   private look: Look | null | undefined;
   private looking: ReturnType<typeof setTimeout> | undefined;
   private scoreAt = SCORE_AT;
+  /** The card with the score was taken off the picture. */
+  private shut = false;
   private retried = false;
   private told = "";
   private state = emptyState();
@@ -354,6 +357,7 @@ export class UchusenLand extends Base {
     // an engine that already burns starts with the lever where it is, unless the computer has it
     if (this.field && this.first) this.take({ flies: [this.first], inputs: [], help }, this.first.power && !help.power ? [OFF + wayTo(this.field.landing, this.first.power) * (1 - OFF)] : []);
     this.nodes.score.hidden = true;
+    this.shut = false;
     this.redraw();
     this.tell();
   }
@@ -434,6 +438,8 @@ export class UchusenLand extends Base {
     stage.addEventListener("keydown", (event) => {
       const key = known(event);
       if (!key || event.altKey || event.ctrlKey || event.metaKey) return;
+      // once it is over, the arrows move the page
+      if (this.result && key !== "KeyP" && key !== "KeyR") return;
       event.preventDefault();
       if (event.repeat) return;
       if (key === "KeyP" && this.running) this.pause();
@@ -598,7 +604,7 @@ export class UchusenLand extends Base {
         this.crash();
       }
       if (this.pace.add(now - this.last) && this.view && "ease" in this.view) this.view.ease();
-      if (this.result && this.since >= this.scoreAt && this.nodes.score.hidden) this.tally();
+      if (this.result && !this.shut && this.since >= this.scoreAt && this.nodes.score.hidden) this.tally();
     }
     this.last = now;
     this.paint(now);
@@ -749,6 +755,7 @@ export class UchusenLand extends Base {
     this.write();
     if (!view) return;
     const { clientWidth: width, clientHeight: height } = nodes.stage;
+    nodes.stage.classList.toggle("ended", this.result !== null);
     if (!width || !height) return;
     this.frames++;
     if ("show" in view) this.scene(view, width, height, now);
@@ -820,7 +827,7 @@ export class UchusenLand extends Base {
   /** What of the picture lies under words and controls, 0 to 1 at its top and at its lower end, and how far the craft makes room for the score. On a small picture the numbers are across the top. The score comes over the lower part of a narrow one, and over the right of any other. */
   private framed(width: number, height: number, gap: number): { covered: readonly [number, number]; aside: number } {
     const small = width <= 640 || height <= 400;
-    const scored = ease(this.scoreAt - 0.6, this.scoreAt + 0.6, this.since);
+    const scored = this.shut ? 0 : ease(this.scoreAt - 0.6, this.scoreAt + 0.6, this.since);
     // while the place to land is far below, it is kept over the stick and the lever of a narrow picture
     const foot = small ? (width <= 480 ? mix(0.04, 0.32, gap / (gap + 350)) : 0.04) : 0;
     return { covered: [(small ? 80 : 56) / height, width <= 480 ? mix(foot, 0.58, scored) : foot], aside: width <= 480 ? 0 : (scored * Math.min(430, width * 0.6)) / (2 * width) };
@@ -952,7 +959,7 @@ export class UchusenLand extends Base {
     nodes.need.style.bottom = `${(onLever(wanted(field, fly)) * 100).toFixed(1)}%`;
     const { flip } = field.landing;
     nodes.need.hidden = result !== null || (fly.lie > STANDS && !fly.flips);
-    nodes.stick.hidden = nodes.lever.hidden = Boolean(result?.loss) || !nodes.score.hidden;
+    nodes.stick.hidden = nodes.lever.hidden = Boolean(result?.loss) || this.shut || !nodes.score.hidden;
     nodes.flip.hidden = !flip || nodes.stick.hidden;
     nodes.flip.classList.toggle("now", line !== false && line?.say === "flip");
     nodes.flip.classList.toggle("done", fly.flips);
@@ -986,6 +993,11 @@ export class UchusenLand extends Base {
     const how = [say(language, "assist", { name: say(language, ASSIST_WORDS[assist]) }), ...(this.retried ? [say(language, "retried")] : best ? [this.record ? say(language, "first") : say(language, "best", { n: best })] : [])];
     nodes.score.setAttribute("aria-label", this.say(result));
     nodes.score.replaceChildren(
+      shutter(say(language, "shut"), () => {
+        this.shut = nodes.score.hidden = true;
+        nodes.stage.focus({ preventScroll: true });
+        this.redraw();
+      }),
       make("h2", this.say(result)),
       make("p", say(language, "of", { n: total }), "total"),
       make("p", how.join(language === "ja" ? "　" : ". "), "how"),

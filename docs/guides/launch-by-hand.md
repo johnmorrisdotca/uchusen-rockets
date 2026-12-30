@@ -40,6 +40,8 @@ The 3D view needs `three`. It loads when the element is on screen. In a browser 
 | Start again | R | |
 | Look around the rocket | | drag the picture |
 
+The gauge beside the lever is the fuel left in the stage that is burning, as a part of what it held on the pad. The exact kilograms are in the numbers at the top.
+
 Each control does the same thing at every moment and with every assist. **The lever always sets the highest power that the engines may use. The computer can only reduce it.** At the bottom of the lever the engines are off. The keys work when the picture has the focus, which `play()` gives it.
 
 1. **Go straight up**, then lean over a little at a time. The white needle is the nose. The yellow mark is where the computer would point it.
@@ -51,6 +53,14 @@ The small picture shows the way the rocket would go if its engines stopped now. 
 **Highest point** and **Lowest point** are those of that same path. On the pad the lowest point is deep in the Earth, and until it comes up the panel says "Under the ground" instead of a number. It comes up only when the rocket flies fast sideways. That speed, not the height, keeps a rocket in orbit.
 
 **Air load** shows how close the push of the air is to breaking the rocket. At 100% it breaks.
+
+## Go back
+
+**−30 s** and **−10 s** take the launch back, and the slider takes it to any moment. The launch then waits there. Continue, and you fly on from that moment: what came after it is gone. **Play back** shows the flight so far again and changes nothing.
+
+On a narrow or low picture these controls appear only while the launch is paused or over.
+
+A flight that you continued after going back still gets its points, but it is not kept as the best score.
 
 ## Choose the assist
 
@@ -89,6 +99,10 @@ The real flight's orbit is shown beside the reader's: 298 by 300 km, for the fir
 | It runs out of propellant | it climbed too steeply, leaned over too soon, dropped the first stage too soon, or flew long at low power | the words after the flight say which |
 | It comes down again before orbit | the engine stopped too soon, or the empty first stage was never dropped | burn until the lowest point is over 150 km, or drop the stage |
 
+A rocket that runs out of propellant or comes down again first falls whole and tumbling. The way up and down again can take an hour, and is shown in a few seconds. It breaks where the air pushes with 4 kPa from the side, the same limit as in the flight, or at 20 km at the latest. A path that stays above the thick air goes round the Earth for longer than is shown here, and the result says so.
+
+When the rocket breaks up, the picture follows its pieces until they fall to the sea or the ground. A long fall is shown faster than it is, in 14 seconds. The X closes the result, to see the picture behind it. Once the flight is over, the wheel, the arrows, Space and a swipe on the picture move the page again.
+
 ## The figures
 
 | Figure | Basis |
@@ -105,7 +119,7 @@ The real flight's orbit is shown beside the reader's: 298 by 300 km, for the fir
 | The drag, how fast the rocket turns, how fast the engines answer | no source: this package's own choice |
 | The limits at which it breaks: an air push of 50 kPa, or 4 kPa of it from the side | no source: this package's own choice |
 | The height at which the fairing separates (110 km), the direction of the flight (north-east), and the 150 km that count as an orbit | no source: this package's own choice |
-| How it comes apart, and the points | no source: this package's own choice |
+| How it tumbles and comes apart, how the air slows the pieces, and the points | no source: this package's own choice |
 
 There is no wind. The first stage uses all of its propellant here. The real one kept some to land. The dropped stage simply falls.
 
@@ -113,7 +127,7 @@ The flight moves in steps of 1/30 of a second. The same steering at the same ste
 
 ## Control it from a script
 
-`play()`, `pause()` and `restart()` control the launch, and `centre()` turns the view back to the rocket. `playing` and `score` give its current state. The element dispatches `uchusen-launch` when a launch is ready, starts, pauses or is over, not on every frame.
+`play()`, `pause()` and `restart()` control the launch, and `centre()` turns the view back to the rocket. `back(seconds)` goes back that far, `seek(seconds)` goes to a moment of the flight so far, and `watchBack()` plays it back. `playing`, `watching` and `score` give its current state. The element dispatches `uchusen-launch` when a launch is ready, starts, pauses or is over, not on every frame.
 
 ```ts no-run
 import type { LaunchState, UchusenLaunch } from "@johnmorrisdotca/uchusen-rockets/launch";
@@ -125,6 +139,6 @@ launch.addEventListener("uchusen-launch", (event) => {
 });
 ```
 
-`end` is `orbit`, or `fell`, `broke`, `dry` or `back` where the rocket was lost. A rocket from parts can also be too heavy to leave: `heavy`.
+`end` is `orbit`, or `fell`, `broke`, `dry` or `back` where the rocket was lost. A rocket from parts can also be too heavy to leave: `heavy`. `retried` is true once the reader has gone back and flown on.
 
 The launch pauses when it is off screen or in a hidden tab, and draws nothing while it is paused. A reader who prefers less motion sees one still picture of how it was lost.

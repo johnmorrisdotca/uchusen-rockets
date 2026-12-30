@@ -45,7 +45,7 @@ test("the fleet ship's figures are the ones in its design tables, not a second c
   assert.equal(fleetShip.drive, "continuous");
   assert.equal(fleetShip.g.value, DESIGN.g);
   assert.equal(fleetShip.exhaustOfC.value, DESIGN.exhaust);
-  assert.equal(fleetShip.payloadT.value, DESIGN.payloadT);
+  assert.equal(fleetShip.payloadT!.value, DESIGN.payloadT);
   assert.equal(fleetShip.propellantT.value, DESIGN.propellantT);
   assert.equal(fleetShip.dryT.value, DRY_T);
   assert.ok(BUDGET.fullMassT > 0);
@@ -188,7 +188,7 @@ test("a rocket's plan names the escape speed of the parking orbit and of the sur
 
 test("the mass ratio is the rocket equation, and a craft with no exhaust speed is not given one", () => {
   const ship = planTrip(S, fleetShip, "earth", "mars", NOW);
-  const full = fleetShip.dryT.value + fleetShip.payloadT.value + fleetShip.propellantT.value;
+  const full = fleetShip.dryT.value + fleetShip.payloadT!.value + fleetShip.propellantT.value;
   near(ship.massRatio ?? 0, full / (full - ship.propellantUsedT!), 1e-6, "full mass over what is left");
   assert.ok((ship.propellantUsedT ?? 0) <= (ship.propellantCarriedT ?? 0), "the tanks hold it");
   const moon = planTrip(S, craftOf("saturn-v")!, "earth", "moon", NOW);

@@ -49,6 +49,8 @@ The launch thrust is 191 MN, the arrival mass 74,713 t (the 60,000 t ship and mo
 
 Strengths: that acceleration, a range of 6.37 light years inside the shield limit, and a crew that lives in the rings rather than enduring the crossing. Weaknesses: the garden ring gives 0.63 g, and the exhaust at 0.70 c is not established engineering. Operating limits: the shield at 0.55 c, and 40 years aboard at the normal complement, the endurance figure in `specs.ts`.
 
+The figures every SPX ship has (thrust, jet power, delta-v, top speed and the trips to Mars and Proxima) are in the specification and in [figures.md](figures.md).
+
 ## Propulsion cards
 
 | | Main thruster (MND) | Plasma trim pod |

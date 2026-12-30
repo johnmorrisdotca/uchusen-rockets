@@ -3,6 +3,8 @@
 import type { EngineCard, HullStack, Section, SectionRole, Vec3 } from "./adapter.ts";
 import { designation, FLEET_MAKER, HULL_STACKS } from "./adapter.ts";
 import { ARRAY, ARRAY_AREA, ENVELOPE, HANGAR_BOX, MASS, MASS_ARIAKE, RADIATOR_AREA } from "./dims.ts";
+import { DRIVE, FIGURES } from "./performance.ts";
+import { withFigures } from "../figures.ts";
 
 /** Speed of light, standard gravity, a light year and a Julian year, in SI units. */
 export const C = 299_792_458;
@@ -43,8 +45,7 @@ export const IDENTITY = {
   role: "interstellar command vessel",
 } as const;
 
-/** The approved performance: 0.040 g sustained, 0.63 c effective exhaust, 0.400 c shield limit. */
-export const DRIVE = { acceleration: 0.04, exhaustOfC: 0.63, shieldLimitOfC: 0.4, briefPeakG: 0.05, briefPeakSeconds: 120 } as const;
+export { DRIVE };
 
 /** The trip between two places `distance` light years apart, accelerating at `g` and turning round at halfway: the numbers of the rocket and the clocks. */
 export interface Journey {
@@ -146,7 +147,7 @@ export function specification(ship: keyof typeof SHIPS = "miyamoto"): Line[] {
   const j = journey(ROUTES.benchmark, g, DRIVE.exhaustOfC, built.mass.full);
   const p = journey(ROUTES.proxima, g, DRIVE.exhaustOfC, built.mass.full);
   const named = ship === "ariake" ? `${IDENTITY.prefix} ${SHIPS.ariake.romaji}, ${SHIPS.ariake.registry}` : `${IDENTITY.prefix} ${IDENTITY.romaji}, ${IDENTITY.designation}`;
-  return [
+  return withFigures([
     { name: "Designation", value: named, note: ship === "ariake" ? `${IDENTITY.class} class (${IDENTITY.classKanji}, "${IDENTITY.classMeaning}"), ${IDENTITY.type} type (${IDENTITY.typeMeans}); sister of ISV Miyamoto, SPX-452, with four hangar boxes` : `${IDENTITY.class} class (${IDENTITY.classKanji}, "${IDENTITY.classMeaning}"), ${IDENTITY.type} type (${IDENTITY.typeMeans}); flagship and command; sister of ISV Ariake, SPX-186` },
     { name: "Name", value: ship === "ariake" ? `${SHIPS.ariake.kanji} ${SHIPS.ariake.romaji}` : `${IDENTITY.japanese} ${IDENTITY.romaji}`, note: ship === "ariake" ? SHIPS.ariake.meaning : IDENTITY.meaning },
     { name: "Length", value: `${ENVELOPE.length} m` },
@@ -171,7 +172,7 @@ export function specification(ship: keyof typeof SHIPS = "miyamoto"): Line[] {
     { name: `Proxima Centauri, ${ROUTES.proxima} light years`, value: `${p.onboardYears.toFixed(2)} years aboard, ${p.endpointYears.toFixed(2)} years in Earth's frame` },
     { name: "Range", value: `${Math.min(longestBurnLy(g), fuelLimitedLy(built.mass, g)).toFixed(2)} light years`, note: ship === "ariake" ? `the longest start-to-stop burn: her fuel, not the shield limit (${longestBurnLy(g).toFixed(2)} ly), sets it, at ${g.toFixed(3)} g` : "the longest start-to-stop burn within the shield limit at 0.040 g" },
     { name: "Endurance", value: "32 years aboard at the normal complement" },
-  ];
+  ], FIGURES[ship]);
 }
 
 /** The engine cards of the ship: the main drive, the verniers and the attitude thrusters. The main drive's thrust is the ship's mass times its acceleration, and the numbers on each card agree with the journey. */

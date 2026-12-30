@@ -37,13 +37,13 @@ test("the header and tabs fit on one row and lead to each named page", async ({ 
     expect(new Set(tops).size, `${file}: ${tops.join(",")}`).toBe(1);
     if (home) {
       const tabs = page.locator(".fam-tabs > [role=tab]");
-      await expect(tabs).toHaveCount(4);
+      await expect(tabs).toHaveCount(5);
       await expect(page.locator("#tab-rockets")).toHaveAttribute("aria-selected", "true");
       await expect(page.getByTestId("more-builder")).toBeVisible();
       await page.locator("#tab-explore").click();
       await expect(page.locator('.fam-tabs [aria-selected="true"]')).toHaveId("tab-explore");
       const looks = await tabs.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).borderBottomColor));
-      for (const [index, look] of looks.entries()) if (index !== 1) expect(look).not.toBe(looks[1]);
+      for (const [index, look] of looks.entries()) if (index !== 2) expect(look).not.toBe(looks[2]);
       const cards = page.locator(CARDS.map(([href]) => `#explore a[href="${href}"] b`).join(", "));
       await expect(cards).toHaveText(CARDS.map(([, label]) => label));
       for (const card of await cards.all()) await expect(card).toBeVisible();

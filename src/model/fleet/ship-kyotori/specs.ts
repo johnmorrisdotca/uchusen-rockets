@@ -5,6 +5,8 @@ import { gAt, rpmFor } from "../ship-01/spin.ts";
 import { PORTS } from "./docking.ts";
 import { STATION } from "./station.ts";
 import { PLANS, TOWER, TOWER_H } from "./quarters.ts";
+import { withFigures } from "../figures.ts";
+import { type Configuration, CONFIGURATION_NAMES, figures } from "./performance.ts";
 
 export const IDENTITY = { name: "ISV 鏡鳥 Kyotori", registry: "SPX-045", class: "explorer", plain: "The mirror bird." } as const;
 
@@ -36,9 +38,9 @@ export const SECTIONS = STATION.kinds.flatMap((kind, k) =>
   })),
 );
 
-/** The specification lines the panel prints. */
-export function specification(): { name: string; value: string; note?: string }[] {
-  return [
+/** The specification lines the panel prints: the class's own, then the figures of what flies together. */
+export function specification(configuration: Configuration = "pair"): { name: string; value: string; note?: string }[] {
+  return withFigures([
     { name: "Name", value: `${IDENTITY.name}, ${IDENTITY.registry}` },
     { name: "Layout", value: "Two ships (A and B) side by side, docked into the housing at the stern of a station that has room for four, in a 2x2 cluster or one at each quarter", note: "they can part; the station stays" },
     { name: "Station rim", value: `${RIM.radius} m, ${RIM.rpm.toFixed(2)} rpm = ${RIM.g.toFixed(2)} g`, note: "computed from the radius" },
@@ -47,7 +49,8 @@ export function specification(): { name: string; value: string; note?: string }[
     { name: "Drive", value: `${ENGINES.count} drives of ${ENGINES.coilRings} coil rings, no bell` },
     { name: "Solar wings", value: "four, in three states (stowed, flared, full), on diagonal extending-lattice masts; the blanket doubles in length when the mast extends", note: "as the ISS arrays" },
     { name: "Mirror", value: "eighteen figured segments with a backplane and a five-layer sunshield" },
-  ];
+    { name: "Figures for", value: CONFIGURATION_NAMES[configuration], note: "design figures of this package" },
+  ], figures(configuration));
 }
 
 /** Placeholder letters for the four ships of the class until they have names. */

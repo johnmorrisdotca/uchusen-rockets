@@ -17,6 +17,7 @@ export const WORDS = {
     one: "One of the two stages made it",
     neither: "Both stages were lost",
     centre: "Centre the view",
+    shut: "Close",
   },
   ja: {
     game: "ひとつの飛行を、始めから終わりまで自分で操縦します。Wで出力を上げ、Sで下げます。上昇中は左右の矢印キーで機体を傾け、スペースキーで第1段を切りはなします。帰りはTで第1段を反転し、矢印キーで動かします。Xで操縦する段を入れかえます。Pで一時停止、Rで最初から。",
@@ -35,5 +36,6 @@ export const WORDS = {
     one: "成功したのは、2つの段のうち1つでした",
     neither: "どちらの段も失われました",
     centre: "視点を戻す",
+    shut: "閉じる",
   },
 } as const;

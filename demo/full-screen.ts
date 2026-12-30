@@ -3,7 +3,9 @@ const root = document.documentElement;
 const button = document.querySelector<HTMLButtonElement>("#full-switch");
 const compared = document.querySelectorAll<HTMLElement>("main > .cw, main > .cmp");
 const only = document.querySelector<HTMLElement>("#main-view, main > section");
-const parts = compared.length ? [...compared] : only ? [only] : [];
+const lineupPage = document.querySelector<HTMLElement>("#compare-page");
+// the front page has two: its rocket's stage and its Compare tab, one of them on screen at a time
+const parts = compared.length ? [...compared] : only ? [only, ...(lineupPage ? [lineupPage] : [])] : [];
 const desk = matchMedia("(min-width: 901px)");
 
 /** A craft's picture takes the shape of the space it has. */

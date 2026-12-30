@@ -108,6 +108,8 @@ The programme's approved profile is 0.040 g, so the design carries it: effective
 
 The directed exhaust carries 4.38 PW at launch, 22.3% of the expelled mass-energy turned into directed energy. The longest start-to-stop burn inside the shield limit is 4.41 light years at 0.040 g. No more than 0.8 GW may reach the ship as waste heat: a small coupling fault overwhelms the radiators and ends the burn. The drive is a technology the programme has still to prove; its limits are the numbers above.
 
+The figures every SPX ship has (thrust, jet power, delta-v, top speed and the trips to Mars and Proxima) are in the specification and in [figures.md](figures.md).
+
 ## Propulsion cards
 
 | | Main drive (DCD) | Plasma vernier | Attitude thruster |

@@ -15,7 +15,7 @@ import { motionsOf, motionSpeed, motionWanted } from "./model/fleet/motion.ts";
 import { engineChart } from "./draw/plume.ts";
 import { burnsOf, FlightClock, flightOf, frameAt, phaseAt, phasePosition, type Flight } from "./flight.ts";
 import { defineUchusenFlight, UchusenFlight } from "./flightbar.ts";
-import { lineupSvg } from "./build/lineup.ts";
+import { type LandmarkDrawings, lineupSvg } from "./build/lineup.ts";
 import { CROSSFADE_MS, REDUCED_FADE_MS, revealDelay } from "./crossfade.ts";
 import type { Description, FitReport } from "./fit.ts";
 import { type Angle, cleanView, turnedBy, type ViewChoice, VIEWS } from "./framing.ts";
@@ -111,7 +111,7 @@ const CSS = `
 .panel button { flex: none; white-space: nowrap; min-height: 1.75rem; padding: 0.1rem 0.6rem; border: 1px solid currentColor; border-radius: 1rem; background: transparent; color: inherit; font: inherit; font-size: 0.8rem; cursor: pointer; }
 .panel button[aria-selected="true"], .panel button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 22%, transparent); box-shadow: inset 0 0 0 1px currentColor; font-weight: 600; }
 .panel button:disabled { opacity: 0.5; cursor: default; }
-.panel .body { margin-top: 0.4rem; max-height: 7rem; overflow: auto; }
+.panel .body { margin-top: 0.4rem; max-height: var(--uchusen-panel-height, 7rem); overflow: auto; }
 .panel .body button { margin: 0 0.35rem 0.35rem 0; }
 .panel td button.link { margin: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; text-decoration: underline; text-align: left; }
 .panel table { border-collapse: collapse; width: 100%; }
@@ -1335,6 +1335,20 @@ export class UchusenRocket extends HTMLBase {
   }
 }
 
+// The person, the building and the landmarks of a lineup are drawn by @johnmorrisdotca/tatemono-towers, an optional peer loaded only when a lineup that holds one comes on screen. Without it, each is a mark at its height.
+let towers: LandmarkDrawings | undefined;
+let towersAsked: Promise<void> | undefined;
+// Inside `try`, webpack takes a package that is not installed for an optional one, and the build goes on.
+const loadTowers = (): Promise<void> =>
+  (towersAsked ??= (async () => {
+    try {
+      towers = await import("@johnmorrisdotca/tatemono-towers");
+    } catch {
+      // not installed
+    }
+  })());
+const FROM_TOWERS = /^(person|building|liberty|tower|landmark:.*)$/;
+
 const LINEUP_CSS = `
 :host { display: block; overflow-x: auto; color: inherit; }
 svg { display: block; }
@@ -1355,11 +1369,34 @@ svg { display: block; }
  * ```
  */
 export class UchusenLineup extends HTMLBase {
-  static readonly observedAttributes = ["items", "unit", "look", "view", "show", "ruler", "labels", "filter", "fit", "real", "pose", "turn", "wide", "contain"];
+  static readonly observedAttributes = ["items", "unit", "look", "view", "show", "ruler", "labels", "filter", "fit", "fill", "real", "pose", "turn", "wide", "contain", "lang"];
+
+  private watch: IntersectionObserver | null = null;
 
   connectedCallback(): void {
     if (!this.shadowRoot) adopt(this.attachShadow({ mode: "open" }), LINEUP_CSS, lineupSheet);
     this.render();
+  }
+
+  disconnectedCallback(): void {
+    this.watch?.disconnect();
+    this.watch = null;
+  }
+
+  /** Fetches the drawings when this lineup is first seen, and draws it again with them. */
+  private wantTowers(): void {
+    const draw = () => void loadTowers().then(() => towers && this.render());
+    if (typeof IntersectionObserver === "undefined") {
+      draw();
+      return;
+    }
+    if (this.watch) return;
+    this.watch = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      this.watch?.disconnect();
+      draw();
+    }, { rootMargin: "200px" });
+    this.watch.observe(this);
   }
 
   attributeChangedCallback(name: string, before: string | null, after: string | null): void {
@@ -1374,6 +1411,9 @@ export class UchusenLineup extends HTMLBase {
     const items = (this.getAttribute("items") ?? "").split(",").map((item) => item.trim()).filter(Boolean);
     const { svg, items: shown, real: shownReal, unit: drawnUnit } = lineupSvg({
       real: this.getAttribute("real") === "on",
+      landmarks: towers,
+      // Japanese labels on a Japanese page: the element's own `lang`, or the nearest one above it
+      lang: this.closest("[lang]")?.getAttribute("lang") ?? undefined,
       items,
       unit,
       look: cleanLook(this.getAttribute("look")),
@@ -1385,6 +1425,8 @@ export class UchusenLineup extends HTMLBase {
       ...(this.getAttribute("pose") === "stand" ? { pose: "stand" as const } : {}),
       ...(Number.isFinite(Number.parseFloat(this.getAttribute("turn") ?? "")) ? { turn: Number.parseFloat(this.getAttribute("turn") ?? "") } : {}),
       ...((room) => (room.length === 2 && room.every((v) => Number.isFinite(v) && v > 0) ? { fit: { width: room[0], height: room[1] } } : {}))((this.getAttribute("fit") ?? "").split(",").map(Number)),
+      // fill="width,height" or "width,height,head": the drawing is as high as that frame, with the ground near its foot
+      ...(([width = 0, height = 0, head = 0]) => (width > 0 && height > 0 && head >= 0 ? { fill: { width, height, head } } : {}))((this.getAttribute("fill") ?? "").split(",").map(Number)),
     });
     this.dataset.unit = String(Math.round(drawnUnit * 100) / 100);
     const template = document.createElement("template");
@@ -1408,6 +1450,7 @@ export class UchusenLineup extends HTMLBase {
     root.appendChild(node);
     this.dataset.count = String(shown.length);
     this.dataset.real = String(shownReal.length);
+    if (!towers && items.some((item) => FROM_TOWERS.test(item))) this.wantTowers();
   }
 }
 

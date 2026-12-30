@@ -5,7 +5,8 @@ import { SOURCES } from "../src/data/sources.ts";
 import { loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { EQUATOR_M, metresToPlace, RAD } from "../src/flightpath/earth.ts";
 import { craftAt } from "../src/flightpath/state.ts";
-import { breakupOf, drift, lostAt, trail } from "../src/launch/breakup.ts";
+import { breakupOf, drift, fallingAt, lostAt, onLand, trail } from "../src/launch/breakup.ts";
+import { coastAt, coastOf } from "../src/launch/coast.ts";
 import { advance, begin, type Fly, groundSpeed, type Help, heightOf, type Input, type Launch, launchOf, leftNow, massOf, orbitOf, secondsOf, turnBack } from "../src/launch/fly.ts";
 import { roundAt, wishAt } from "../src/launch/guide.ts";
 import { type Advice, adviceAt, busyAt, MEASURES, POINTS, type Reason, reasonOf, scoreOf } from "../src/launch/judge.ts";
@@ -14,7 +15,8 @@ import { drawOrbit, wayRound } from "../src/launch/orbit.ts";
 import { LAUNCH_ROCKETS } from "../src/launch/rockets.ts";
 import { adviceOf, clockText, pointText, reasonText, valueText, WORDS } from "../src/launch/words.ts";
 import { length } from "../src/physics/vector.ts";
-import { frameAt } from "../src/replay/place.ts";
+import { frameAt, turned } from "../src/replay/place.ts";
+import { WORLD } from "../src/replay/world.ts";
 import { loadRocket } from "../src/replay/vehicles.ts";
 
 const [ROCKET] = LAUNCH_ROCKETS;
@@ -209,6 +211,11 @@ describe("what goes wrong", () => {
     assert.equal(lost({ end: "back", stage: 1, left: [90_000, 92_670] }), "stopped");
   });
 
+  test("the pieces come down on land west of the beach, and in the sea east of it", () => {
+    const { pad } = LAUNCH;
+    for (const [latitude, longitude, land] of [[pad.latitude, pad.longitude, true], [pad.latitude, pad.longitude + 0.02, false], [28.56, -81.2, true], [29.2, -79.9, false], [30.4, -78, false]] as const) assert.equal(onLand(WORLD, latitude, longitude, pad), land, `${latitude} ${longitude}`);
+  });
+
   test("a wreck in the air goes on as it flew and falls, and one on the ground stays", () => {
     for (const [hand, end] of [[(was: Fly) => ({ tilt: secondsOf(was) > 40 ? 1 : 0 }), "broke"], [(was: Fly) => ({ power: secondsOf(was) > 14 ? 0 : 1 }), "fell"]] as const) {
       const { fly } = flown(HELP.none, hand);
@@ -223,10 +230,48 @@ describe("what goes wrong", () => {
       if (end === "fell") {
         assert.deepEqual([far, behind], [0, 0]);
         for (const { at } of late.chunks) assert.ok(at[1] >= 1.83, "a part lies under the ground");
-      } else assert.ok(far > 500 && drift(breakup, 60)[1] < drift(breakup, 6)[1], `${far}`);
+      } else {
+        assert.ok(far > 100, `${far}`);
+        assert.equal(breakup.hits.length, 3);
+        assert.ok(Math.min(...breakup.hits) > 6 && breakup.rests < 40, `${breakup.hits} ${breakup.rests}`);
+        // every part comes down to the sea, throws up water there and goes under it
+        const [at, end] = [Math.max(...breakup.hits), lostAt(breakup, breakup.rests)];
+        assert.ok(lostAt(breakup, at + 0.1).chunks.every(({ at: [, y] }) => y < 5), "a part stays in the air");
+        assert.ok(end.sea && end.chunks.every(({ at: [, y] }) => y < -5));
+        assert.equal(end.bursts.filter(({ kind }) => kind === "water").length, 3);
+        assert.equal(fallingAt(breakup, breakup.rests).speed, 0);
+        // on land they lie flat, and one burns
+        const land = lostAt({ ...breakup, sea: false }, breakup.rests);
+        assert.ok(land.fire && land.scar && !land.sea);
+        for (const { at: [, y], turn } of land.chunks) assert.ok(Math.abs(y - 1.83) < 1 && Math.abs(turned(turn, [0, 1, 0])[1]) < 0.02, `${y} ${turned(turn, [0, 1, 0])}`);
+      }
       assert.ok(end === "fell" || (behind > 0.5 * breakup.wide && behind < breakup.wide), `the fire is ${behind} m behind`);
       assert.ok(breakup.wide > 20 && breakup.lasts > 1);
     }
+  });
+});
+
+describe("a rocket with nothing left to burn", () => {
+  test("falls back whole until the air breaks it, and the whole way is shown in a few seconds", () => {
+    const { fly } = flown(HELP.none, (was) => ({ drop: empty(was) }));
+    assert.equal(fly.end, "dry");
+    const coast = coastOf(LAUNCH, fly);
+    const last = coast.falls.at(-1)!;
+    assert.ok(coast.breaks);
+    assert.ok(heightOf(last) > 20_000 && heightOf(last) < 90_000, `${heightOf(last)}`);
+    assert.ok(coast.shown > 3 && coast.shown < 12, `${coast.shown}`);
+    assert.ok(last.strain >= 1 && coastAt(coast, coast.shown / 2).fly.strain === 0, "the air load is what breaks it, and in space there is none");
+    assert.deepEqual(coastAt(coast, 0).fly.position, fly.position);
+    const [end, slow] = [coastAt(coast, coast.shown), coastAt(coast, coast.shown / 2)];
+    assert.ok(Math.abs(end.fly.n - last.n) < 1 && end.pace <= 3 && slow.pace > 20, `${end.pace} ${slow.pace}`);
+    assert.ok(end.fly.top >= heightOf(slow.fly), "how high it got counts the climb after the engine");
+  });
+
+  test("still goes round where its path stays above the thick air", () => {
+    const { fly } = flown(HELP.none, (was) => ({ drop: empty(was) }));
+    const radius = EQUATOR_M + 145_000;
+    const round = { ...fly, position: [radius, 0, 0], velocity: [0, roundAt(145_000), 0] } as unknown as Fly;
+    assert.equal(coastOf(LAUNCH, round).breaks, false);
   });
 });
 

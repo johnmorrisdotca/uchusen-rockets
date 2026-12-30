@@ -25,6 +25,8 @@ export type BindOptions = {
   zoomMin?: string;
   zoomMax?: string;
   testid?: string;
+  /** What a finger does on the stage until the view is zoomed. Left out, `none`. */
+  touch?: string;
 };
 
 /**
@@ -71,8 +73,9 @@ export function bindStage(stage: HTMLElement, onView: (detail: ViewDetail) => vo
   const paint = stagePaint(stage);
   if (paint) bar.style.setProperty("--kazoku-surface", paint);
   // The published controls put pan-y back on every change until the view is already zoomed. Put none back after each one.
+  let zoomed = false;
   const lock = (): void => {
-    stage.style.setProperty("touch-action", "none", "important");
+    stage.style.setProperty("touch-action", zoomed ? "none" : (options.touch ?? "none"), "important");
   };
   lock();
   stopPageGesture(stage);
@@ -80,8 +83,9 @@ export function bindStage(stage: HTMLElement, onView: (detail: ViewDetail) => vo
   stopPageGesture(bar);
   paintControls(bar);
   bar.addEventListener("kazoku-viewchange", (event) => {
-    lock();
     const detail = (event as CustomEvent<ViewDetail>).detail;
+    zoomed = (detail?.zoom ?? 1) > 1.01;
+    lock();
     if (detail) onView(detail);
   });
   // A stage with no view stage around it keeps the wheel. One drawn inside another lets the event
