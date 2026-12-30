@@ -12,6 +12,11 @@ const id = "uchusen-rockets";
 const NOTICE = "https://github.com/johnmorrisdotca/uchusen-rockets/blob/main/NOTICE.md";
 
 const said = WORDS as { en: Record<string, string>; ja: Record<string, string> };
+// held by the page itself, ahead of its modules: asks again for a part that did not arrive
+const LOAD_AGAIN = readFileSync(new URL("../demo/load-again.js", import.meta.url), "utf8").replace(
+  "WORDS_HERE",
+  JSON.stringify({ en: [said.en.loadFailed, said.en.tryAgain], ja: [said.ja.loadFailed, said.ja.tryAgain] }),
+);
 /** Where the family's picture cards are: with the site, so a page asks nothing of another address. */
 const cards = "family/";
 
@@ -206,6 +211,6 @@ function renderPage(html: string, file: string, title: string, description: stri
     .replace(
       /<!--family:scripts ([\w./-]+)-->/,
       (_, script: string) =>
-        `<script>${FAMILY_SCRIPT}</script>\n<script>window.uchusenLanguage = familyLanguage({ id: ${JSON.stringify(id)}, words: ${JSON.stringify(words)} });</script>\n<script type="module" src="kazoku-parts.js"></script>\n<script type="module" src="${script}"></script>${hasFull(file) ? '\n<script type="module" src="js/full-screen.js"></script>' : ""}`,
+        `<script>\n${LOAD_AGAIN}</script>\n<script>${FAMILY_SCRIPT}</script>\n<script>window.uchusenLanguage = familyLanguage({ id: ${JSON.stringify(id)}, words: ${JSON.stringify(words)} });</script>\n<script type="module" src="kazoku-parts.js"></script>\n<script type="module" src="${script}"></script>${hasFull(file) ? '\n<script type="module" src="js/full-screen.js"></script>' : ""}`,
     );
 }

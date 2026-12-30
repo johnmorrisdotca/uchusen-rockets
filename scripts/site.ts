@@ -1,7 +1,7 @@
 // Builds the static demo for GitHub Pages into ./site: the page, its styles, its scripts bundled with three.js, the shipped assets and the docs. Every address in it is relative, so it works at the Pages address
 // (https://johnmorrisdotca.github.io/uchusen-rockets/) and anywhere else. `pnpm site` builds first.
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { publishThumbnails, thumbnailHead } from "./family-thumbnail.mjs";
@@ -66,7 +66,8 @@ for (const file of readdirSync(earthPictures)) if (/-(1024|2048)\.webp$/.test(fi
 const planetPictures = join(root, "node_modules", "@johnmorrisdotca", "wakusei-planets", "dist", "textures");
 mkdirSync(join(site, "bodies"));
 for (const file of readdirSync(planetPictures)) if (file.endsWith(".webp")) cpSync(join(planetPictures, file), join(site, "bodies", file));
-await build({
+const { metafile } = await build({
+  metafile: true,
   entryPoints: { showcase: join(root, "demo", "showcase.ts"), demo: join(root, "demo", "demo.ts"), embed: join(root, "demo", "embed.ts"), journey: join(root, "demo", "journey.ts"), compare: join(root, "demo", "compare.ts"), replay: join(root, "demo", "replay-page.ts"), land: join(root, "demo", "land-page.ts"), launch: join(root, "demo", "launch-page.ts"), short: join(root, "demo", "short-page.ts"), mission: join(root, "demo", "mission-page.ts"), poster: join(root, "demo", "poster-page.ts"), kids: join(root, "demo", "kids.ts"), beam: join(root, "demo", "beam-page.ts"), swarm: join(root, "demo", "swarm-page.ts"), inspect: join(root, "demo", "inspect-page.ts"), "fleet-db": join(root, "demo", "fleet-db.ts"), "fleet-compare": join(root, "demo", "fleet-compare.ts"), builder: join(root, "demo", "builder.ts"), "embed-page": join(root, "demo", "embed-page.ts"), yard: join(root, "demo", "yard.ts"), "full-screen": join(root, "demo", "full-screen.ts"), "react-check": join(root, "demo", "react-check.ts"), "element-check": join(root, "demo", "element-check.ts") },
   outdir: join(site, "js"),
   bundle: true,
@@ -82,6 +83,23 @@ await build({
   external: ["@johnmorrisdotca/hoshi-stars/*", "@johnmorrisdotca/kuni/*"],
   logLevel: "warning",
 });
+// Every `import()` in the built scripts goes through the page's own loader (demo/load-again.js), which asks again for a part that did not arrive.
+// parts.json lists, for each page's script and each file asked for by `import()`, the files it is built on, for the loader to ask for by name.
+const parts: Record<string, string[]> = {};
+const onSite = (file: string) => relative(site, resolve(file)).replaceAll("\\", "/");
+const starts = Object.entries(metafile.outputs).flatMap(([file, output]) => [...(output.entryPoint ? [file] : []), ...output.imports.filter((next) => next.kind === "dynamic-import" && !next.external).map((next) => next.path)]);
+for (const start of new Set(starts)) {
+  const under = new Set([start]);
+  for (const one of under) for (const next of metafile.outputs[one]?.imports ?? []) if (next.kind === "import-statement" && !next.external) under.add(next.path);
+  under.delete(start);
+  if (under.size) parts[onSite(start)] = [...under].map(onSite);
+}
+writeFileSync(join(site, "js", "parts.json"), JSON.stringify(parts));
+for (const file of Object.keys(metafile.outputs)) {
+  if (!file.endsWith(".js")) continue;
+  const code = readFileSync(file, "utf8");
+  writeFileSync(file, code.replace(/\bimport\("(\.\.?\/[^"]+\.js)"\)/g, '(globalThis.uchusenGet?.(import.meta.url,"$1")??import("$1"))'));
+}
 // The family header's language picker and theme switch: one small module for the page.
 writeFileSync(join(site, "kazoku-parts.src.js"), `import "@johnmorrisdotca/kazoku-ui/language-picker/define";\nimport "@johnmorrisdotca/kazoku-ui/theme-switch/define";\nimport "@johnmorrisdotca/kazoku-ui/page-frame/define";\n`);
 await build({ entryPoints: [join(site, "kazoku-parts.src.js")], outfile: join(site, "kazoku-parts.js"), bundle: true, format: "esm", minify: true, logLevel: "warning", absWorkingDir: root });
