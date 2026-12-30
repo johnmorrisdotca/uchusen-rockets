@@ -9,7 +9,7 @@ import { lightPool } from "./lights.ts";
 /** English, then Japanese. The Japanese was checked on 2026-11-06. */
 export const JOINT_NAMES = {
   port: ["Docking port", "ドッキングポート"],
-  cradle: ["Berthing cradle", "係留受け台"],
+  cradle: ["Berthing cradle", "係留用の受け台"],
   arm: ["Berthing arm", "係留アーム"],
   coupling: ["Transfer coupling", "移送継手"],
   aids: ["Docking aids", "ドッキング支援装置"],

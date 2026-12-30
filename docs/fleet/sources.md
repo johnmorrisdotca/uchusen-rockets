@@ -13,8 +13,8 @@ Use All for the approach lights. Running only leaves the ship's navigation light
 
 - [Docking port / ドッキングポート · S](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=fleet-docking&variant=port-s&view=three-quarter)
 - [Docking port / ドッキングポート · M](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=fleet-docking&variant=port-m&view=three-quarter)
-- [Berthing cradle / 係留受け台 · Upper stage / 上段](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=fleet-docking&variant=cradle-stage&view=three-quarter)
-- [Berthing cradle / 係留受け台 · Small craft / 小型機](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=fleet-docking&variant=cradle-small&view=three-quarter)
+- [Berthing cradle / 係留用の受け台 · Upper stage / 上段](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=fleet-docking&variant=cradle-stage&view=three-quarter)
+- [Berthing cradle / 係留用の受け台 · Small craft / 小型機](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=fleet-docking&variant=cradle-small&view=three-quarter)
 - [Berthing arm / 係留アーム](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=fleet-docking&variant=berth-arm&view=three-quarter)
 - [Transfer coupling / 移送継手](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=fleet-docking&variant=transfer-coupling&view=three-quarter)
 - [Docking aids / ドッキング支援装置](https://johnmorrisdotca.github.io/uchusen-rockets/?rocket=fleet-docking&variant=docking-aids&view=three-quarter)

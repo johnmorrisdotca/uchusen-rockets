@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
-- Open Fleet docking hardware for close views of the ports, cradles, arm, transfer plate and approach aids. On the ships, turn on Motion to see the arm catch a visitor and set it in place. / 「艦隊のドッキング装置」で、ポート、係留受け台、アーム、移送継手、接近支援装置を間近で見られます。船の画面で「動き」をオンにすると、アームが訪問機をつかんで所定の位置に運びます。
-- Choose clear skies or clouds, and the time of day, for launches, landings, missions and replays. The cloud layer is at its true height and the rocket climbs through it; at night the pad is floodlit. In Compare, a name that moves during a turn stays put for two seconds unless it would cover a model or another name. / 打ち上げ、着陸、ミッション、リプレイで、空（快晴・雲あり）と時間帯を選べるようにしました。雲は実際の高さにあり、ロケットはその中を抜けて上がります。夜は発射台がライトで照らされます。「比べる」で表示が回っている間に名前の位置が変わると、モデルやほかの名前に重ならない限り、2秒間はその場所にとどまります。
-- The SPX fleet adds Parasol, a 900 m explorer with a tiled dust shield and three folding banks of radiators. Open the crew decks, separate the modules or send out a probe. The name and registry are placeholders. / SPX艦隊に全長900 mの探査船パラソルを追加しました。船首にはタイルを張った防塵シールドがあり、3列の放熱板を折りたためます。居住区の断面を見たり、各区画を切り離したり、探査機を送り出したりできます。船名と登録番号は仮のものです。
+## [0.56.0] - 2026-12-30
+
+- Open Fleet docking hardware for close views of the ports, cradles, arm, transfer plate and approach aids. On the ships, turn on Motion to see the arm catch a visitor and set it in place. / 「艦隊のドッキング装置」を開くと、ドッキングポート、係留用の受け台、係留アーム、移送用の接続板、ドッキング支援装置を間近で見られます。船の画面で「動き」をオンにすると、アームが近づいてきた機体をつかみ、受け台に載せる様子を見られます。
+- Choose clear skies or clouds, and the time of day, for launches, landings, missions and replays. The cloud layer is at its true height and the rocket climbs through it; at night the pad is floodlit. In Compare, a name that moves during a turn stays put for two seconds unless it would cover a model or another name. / 打ち上げ、着陸、ミッション、リプレイで、空（快晴・雲あり）と時間帯を選べるようにしました。雲は実際の高さにあり、ロケットはその中を抜けて上がります。夜は発射台がライトで照らされます。「比べる」でモデルが回っているときに名前の位置が変わると、モデルやほかの名前と重なりそうな場合を除き、名前はその位置に2秒間とどまります。
+- The SPX fleet adds Parasol, a 900 m explorer with a tiled dust shield and three folding banks of radiators. Open the crew decks, separate the modules or send out a probe. The name and registry are placeholders. / SPX艦隊に全長900 mの探査船パラソルを追加しました。タイルを張った防塵シールドと、折りたたみ式の放熱板が3列あります。乗員区画を開いて各階を見たり、各モジュールを切り離したり、探査機を送り出したりできます。船名と登録番号は仮のものです。
 
 ## [0.55.0] - 2026-12-29
 

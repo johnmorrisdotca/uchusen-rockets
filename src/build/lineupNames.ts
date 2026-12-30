@@ -154,16 +154,16 @@ const ROCKETS_JA: Readonly<Record<string, string>> = {
   "fleet-atc:eva-pod": "ATC \u200b船外作業ポッド",
   "fleet-docking:port-s": "ドッキングポート（S）",
   "fleet-docking:port-m": "ドッキングポート（M）",
-  "fleet-docking:cradle-stage": "上段用の係留受け台",
-  "fleet-docking:cradle-small": "小型機用の係留受け台",
+  "fleet-docking:cradle-stage": "上段を係留する受け台",
+  "fleet-docking:cradle-small": "小型機を係留する受け台",
   "fleet-docking:berth-arm": "係留アーム",
   "fleet-docking:transfer-coupling": "移送継手",
   "fleet-docking:docking-aids": "ドッキング支援装置",
   "fleet-drone:repair-drone": "SPX \u200b修理ドローン",
   "fleet-parasol:parasol": "ISV パラソル（仮称）、SPX-???（仮登録番号）",
-  "fleet-parasol:parasol-stowed": "ISV パラソル（仮称）、SPX-???（仮登録番号）、放熱板を収納",
-  "fleet-parasol:parasol-separated": "ISV パラソル（仮称）、SPX-???（仮登録番号）、各区画を分離",
-  "fleet-parasol:parasol-cutaway": "ISV パラソル（仮称）、SPX-???（仮登録番号）、居住区の断面",
+  "fleet-parasol:parasol-stowed": "ISV パラソル（仮称）、SPX-???（仮登録番号）、放熱板を折りたたんだ状態",
+  "fleet-parasol:parasol-separated": "ISV パラソル（仮称）、SPX-???（仮登録番号）、各モジュールを分離",
+  "fleet-parasol:parasol-cutaway": "ISV パラソル（仮称）、SPX-???（仮登録番号）、乗員区画の断面",
 };
 
 /** A ship's kanji with the reading recorded for it; Kyotori has no kana, so it keeps the Latin letters. */

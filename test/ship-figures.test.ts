@@ -76,7 +76,7 @@ test("the tanks hold the propellant", () => {
   for (const tank of TANKS) assert.equal(sizes.filter((size) => size === `${tank.r} x ${tank.length}`).length, tank.count, `${tank.r} m tanks`);
   near(PROPELLANT_T, TANK_M3 * PROPELLANT_T_PER_M3, 0.5, "Kyotori");
   const tanks = partEntry(partIdOf("fleet-parasol", "parasol", "parasol-tanks"))!.pieces()
-    .filter((piece): piece is Lathe => piece.kind === "lathe" && piece.body === true && piece.material === "blanket");
+    .filter((piece): piece is Lathe => piece.kind === "lathe" && piece.body === true && piece.material === "hull-white");
   assert.equal(tanks.length, 2 * PARASOL_BAYS);
   let volume = 0;
   for (const { profile } of tanks) {

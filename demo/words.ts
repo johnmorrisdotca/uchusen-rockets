@@ -2601,7 +2601,7 @@ export const WORDS: Record<"en" | "ja", Record<string, string>> = {
     buildFlight: "第{n}便: {name}",
     leaveTitle: "分離",
     leaveReason_command: "推進が止まったとき、司令区画が救命艇として離れる。",
-    leaveReason_parasol: "右舷の探査機が台座を離れ、目標を観測しに向かいます。",
+    leaveReason_parasol: "右舷の探査機が台座を離れ、観測する目標に向かいます。",
     swapTitle: "モジュール",
     swapSlot_pod: "任務ポッド",
     "swapSlot_pod-ventral": "下側ポッド",

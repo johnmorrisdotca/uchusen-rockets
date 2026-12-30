@@ -16,9 +16,9 @@ const common = {
 };
 const forms: Record<string, [string, string]> = {
   parasol: ["", "A 900 m explorer built in space. The crew and instruments ride behind a dished dust shield. Three banks of radiators unfold around the lattice spine."],
-  "parasol-cutaway": ["Crew cutaway / 居住区の断面", "The three drums open on one side to show the decks and service shaft."],
-  "parasol-stowed": ["Fins folded / 放熱板を収納", "The four leaves of each bank fold flat against one another along the spine."],
-  "parasol-separated": ["Modules separated / 各区画を分離", "The shield, survey section, probes, crew drums, radiators, tanks, pods and drive stand clear of their mounts."],
+  "parasol-cutaway": ["Crew cutaway / 乗員区画の断面", "The three drums open on one side to show the decks and service shaft."],
+  "parasol-stowed": ["Fins folded / 放熱板を折りたたんだ状態", "The four leaves of each bank fold flat against one another along the spine."],
+  "parasol-separated": ["Modules separated / 各モジュールを分離", "The shield, survey section, probes, crew drums, radiators, tanks, pods and drive stand clear of their mounts."],
 };
 
 function inspector(parts: Module[]): Inspector {
@@ -59,14 +59,14 @@ function inspector(parts: Module[]): Inspector {
       inset("parasol-shield", "Dust shield / 防塵シールド", 180, [
         ["Tile / タイル", 0, 44, 40], ["Backplate / 背面板", 0, 31, 54], ["Brace / 支柱", 0, 13, 51],
       ]),
-      inset("parasol-fin-1", "Radiator joint / 放熱板の継ぎ目", 34, [
+      inset("parasol-fin-1", "Radiator joint / 放熱板の蝶番", 34, [
         ["Pin / 軸", 0.8, 1, 0], ["Feed / 供給管", folded ? 2 : 0, 6, folded ? 0.8 : 1.2],
         ["Latch / 留め金", folded ? 18.3 : 0, 13, folded ? 0.8 : 17.5],
       ]),
       inset("parasol-survey", "Survey boom / 観測アーム", 55, [
-        ["Dish / パラボラアンテナ", 0, 21, 32], ["Horn / ホーンアンテナ", -3, 17, 32], ["Array / 位相配列アンテナ", 4, 17, 32],
+        ["Dish / パラボラアンテナ", 0, 21, 32], ["Horn / ホーンアンテナ", -3, 17, 32], ["Array / アレイアンテナ", 4, 17, 32],
       ]),
-      inset("parasol-drive", "Drive / 推進部", 85, [
+      inset("parasol-drive", "Drive / 主推進部", 85, [
         ["Coils / コイル", 0, 49, 12], ["Radiation shield / 放射線遮蔽板", 0, 74, 16], ["Nozzle / ノズル", 0, 1, 14],
       ]),
     ],
