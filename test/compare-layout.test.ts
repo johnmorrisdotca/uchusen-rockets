@@ -1,9 +1,9 @@
 import { OrthographicCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { covers, fitScale, hull, layout, placeLabel } from "../demo/compare-layout.ts";
+import { covers, fitScale, hull, layout, placeLabels, type Point } from "../demo/compare-layout.ts";
 
 const rocket = { width: 10, depth: 12, height: 120, back: false };
-const ship = { width: 180, depth: 42, height: 30, back: true };
+const ship = { width: 180, depth: 42, height: 30, back: true, space: true };
 
 describe("the comparison in metres", () => {
   it("centres either row on its own and handles Clear", () => {
@@ -29,6 +29,12 @@ describe("the comparison in metres", () => {
     const fleet = layout(Array.from({ length: 7 }, () => long));
     const fit = fitScale(662, 378, fleet, fleet.yaw, fleet.elevation, 0);
     expect(long.width * Math.cos(fleet.yaw) * fit.unit).toBeGreaterThan(330);
+  });
+
+  it("keeps the camera low over a ground, and looks down on ships", () => {
+    const bridge = { width: 2200, depth: 90, height: 227, back: true };
+    expect(layout([rocket, bridge]).elevation).toBeLessThan(layout([rocket, ship]).elevation / 2);
+    expect(layout([bridge]).elevation).toBeLessThan(layout([ship]).elevation / 2);
   });
 
   it("leaves room for every footprint to spin on its spot", () => {
@@ -78,30 +84,57 @@ describe("the comparison in metres", () => {
     }
   });
 
-  it("keeps every name off every model and off the other names", () => {
-    const box = (x: number, top: number, wide: number) => hull([[x, top], [x + wide, top], [x + wide, 160], [x, 160]]);
-    const models = [box(20, 20, 40), box(70, 40, 40), box(120, 60, 100)];
-    const used: Parameters<typeof placeLabel>[0] = [];
-    const placed = models.map((own) => placeLabel(used, models, own, 340, 260, 0, 90, 28)!);
-    for (const [i, rect] of placed.entries()) {
-      expect(rect).toBeDefined();
-      expect(rect.x).toBeGreaterThanOrEqual(0);
-      expect(rect.x + rect.width).toBeLessThanOrEqual(340);
-      for (const outline of models) expect(covers(rect, outline)).toBe(false);
-      for (const other of placed.slice(0, i)) expect(covers(rect, hull([[other.x, other.y], [other.x + other.width, other.y], [other.x, other.y + other.height], [other.x + other.width, other.y + other.height]]))).toBe(false);
+  const block = (x: number, top: number, wide: number, tall: number) => hull([[x, top], [x + wide, top], [x + wide, top + tall], [x, top + tall]]);
+  const rectOf = (box: { x: number; y: number; width: number; height: number }) => block(box.x, box.y, box.width, box.height);
+  // seven ships as they lie on a desk: long, slanting, the longest at the back
+  const fleet = [[60, 40, 560, 34], [50, 110, 540, 40], [70, 175, 500, 26], [200, 250, 190, 14], [220, 295, 170, 24], [240, 335, 130, 24], [235, 375, 130, 30]]
+    .map(([x, y, long, thick]): Point[] => hull([[x, y], [x + long, y + long * 0.12], [x + long, y + long * 0.12 + thick], [x, y + thick]]));
+  const sizes = fleet.map(() => ({ w: 130, h: 36 }));
+  // the middle of a slanting outline's length, from between its two left corners to between its two right ones
+  const middle = (outline: readonly Point[]): [Point, Point] => {
+    const sorted = outline.toSorted(([a], [b]) => a - b);
+    const mean = ([ax, ay]: Point, [bx, by]: Point): Point => [(ax + bx) / 2, (ay + by) / 2];
+    return [mean(sorted[0], sorted[1]), mean(sorted[2], sorted[3])];
+  };
+  const place = (models: Point[][], boxes: { w: number; h: number }[], held: (Point | undefined)[], width: number, height: number) => placeLabels(models, models.map(middle), boxes, held, width, height, 0);
+
+  it("gives all seven ships a name of their own, clear of every ship, name and line", () => {
+    const names = place(fleet, sizes, [], 714, 500);
+    for (const [i, name] of names.entries()) {
+      expect(name).toBeDefined();
+      for (const outline of fleet) expect(covers(name!, outline)).toBe(false);
+      for (const other of names.slice(0, i)) expect(covers(name!, rectOf(other!))).toBe(false);
+      if (!name!.lead) {
+        expect(covers(name!, fleet[i], 20)).toBe(true);
+        continue;
+      }
+      const [x1, y1, x2, y2] = name!.lead;
+      expect(covers({ x: x2, y: y2, width: 0, height: 0 }, fleet[i], 0.5)).toBe(true);
+      const points = Array.from({ length: 19 }, (_, step) => ({ x: x1 + (x2 - x1) * (step + 1) / 20, y: y1 + (y2 - y1) * (step + 1) / 20, width: 0, height: 0 }));
+      for (const [j, outline] of fleet.entries()) if (j !== i) expect(points.some((point) => covers(point, outline, -0.5))).toBe(false);
+      for (const [j, other] of names.entries()) if (j !== i) expect(points.some((point) => covers(point, rectOf(other!)))).toBe(false);
     }
-    expect(placed[0].lead).toBeUndefined();
+  });
+
+  it("keeps a name where it was from a model that moves", () => {
+    const first = place(fleet, sizes, [], 714, 500);
+    const moved = fleet.map((outline) => outline.map(([x, y]): Point => [x + 3, y + 2]));
+    const next = place(moved, sizes, first.map((name) => name!.held), 714, 500);
+    for (const [i, name] of next.entries()) expect(Math.hypot(name!.x - first[i]!.x - 3, name!.y - first[i]!.y - 2)).toBeLessThan(10);
+    const under = place([block(100, 80, 100, 20)], [{ w: 60, h: 20 }], [], 320, 200)[0]!;
+    const held = place([block(100, 80, 100, 20)], [{ w: 60, h: 20 }], [[0, -25]], 320, 200)[0]!;
+    expect(under.y).toBeGreaterThan(100);
+    expect(held.y).toBeLessThan(80);
   });
 
   it("draws a line back from a name that had to move away, and gives none where there is no room", () => {
-    const own = hull([[100, 40], [110, 40], [110, 100], [100, 100]]);
-    const wall = hull([[0, 100], [220, 100], [220, 130], [0, 130]]);
-    const beside = [hull([[40, 0], [96, 0], [96, 100], [40, 100]]), hull([[114, 0], [170, 0], [170, 100], [114, 100]]), hull([[96, 0], [114, 0], [114, 36], [96, 36]])];
-    const far = placeLabel([], [own, wall, ...beside], own, 220, 220, 0, 60, 20)!;
+    const own = block(100, 40, 10, 60);
+    const beside = [block(30, 0, 66, 100), block(114, 0, 66, 100), block(96, 0, 18, 36), block(0, 100, 220, 30)];
+    const far = place([own, ...beside], [{ w: 60, h: 20 }, ...beside.map(() => ({ w: 999, h: 20 }))], [], 220, 640)[0]!;
     const [, , x, y] = far.lead!;
     expect(covers({ x, y, width: 0, height: 0 }, own, 0.5)).toBe(true);
-    expect(covers(far, wall)).toBe(false);
-    expect(placeLabel([], [hull([[0, 0], [220, 0], [220, 220], [0, 220]])], own, 220, 220, 0, 60, 20)).toBeUndefined();
+    expect(covers(far, beside[3])).toBe(false);
+    expect(place([block(0, 0, 220, 220)], [{ w: 60, h: 20 }], [], 220, 220)).toEqual([undefined]);
   });
 
   it("outlines a slanting box tightly", () => {

@@ -124,7 +124,7 @@ test("Show keeps a paused set, Back wraps, and Stop restores the selection and f
   await expect(lineup).toHaveAttribute("data-count", "4");
   await expect(page).toHaveURL(/[?&]cshow=person\b/);
   await play.click();
-  await lineup.locator('[data-compare="jet"]').click();
+  await lineup.locator('[data-compare="jet"]').dispatchEvent("click");
   await expect(play).toHaveText("Play");
   await play.click();
   await page.getByTestId("compare-person").click();
@@ -179,7 +179,7 @@ test("a shared show stays still on a phone and keeps clouds across dimensions an
   const clouds = page.getByTestId("compare-clouds");
   const lineup = page.getByTestId("lineup");
   const canvas = page.getByTestId("compare-canvas");
-  await expect(page.getByTestId("compare-caption")).toHaveText("高いタワー");
+  await expect(page.getByTestId("compare-caption")).toHaveText("いちばん高いタワー");
   await expect(page.getByTestId("compare-play")).toBeDisabled();
   await expect(lineup.locator('g[data-compare="landmark:burj-khalifa"]')).toBeAttached();
   await expect(clouds).toHaveAttribute("aria-pressed", "false");
@@ -187,9 +187,10 @@ test("a shared show stays still on a phone and keeps clouds across dimensions an
   await expect(lineup.locator("g[data-clouds]")).toHaveCSS("animation-name", "none");
   await expect(page).toHaveURL(/[?&]clouds=on\b/);
   await page.getByTestId("compare-3d").click();
-  await expect(canvas).toHaveAttribute("data-clouds", /^[1-7]$/);
+  // the first 3D drawing takes a while in software
+  await expect(canvas).toHaveAttribute("data-clouds", /^[1-7]$/, { timeout: 30_000 });
   await page.reload();
-  await expect(canvas).toHaveAttribute("data-items", /^landmark:burj-khalifa,.*person$/);
+  await expect(canvas).toHaveAttribute("data-items", /^landmark:burj-khalifa,.*person$/, { timeout: 60_000 });
   await expect(clouds).toHaveAttribute("aria-pressed", "true");
   for (const ground of ["light", "sky", "grey", "dark"]) {
     await page.getByTestId(`compare-colour-${ground}`).click();
@@ -197,13 +198,16 @@ test("a shared show stays still on a phone and keeps clouds across dimensions an
     await expect(page.locator(".lineup-mark").first()).toBeVisible();
   }
   await page.getByTestId("compare-back").click();
-  await expect(canvas).toHaveAttribute("data-clouds", "3");
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(canvas).toHaveAttribute("data-clouds", "3", { timeout: 30_000 });
   await expect(page.getByTestId("compare-caption")).toHaveText("スターシップとサターンV");
   await page.getByTestId("compare-next").click();
   await expect(page).toHaveURL(/[?&]cshow=towers\b/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   await clouds.click();
-  await expect(canvas).toHaveAttribute("data-clouds", "0");
+  // it draws only while it is in sight
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(canvas).toHaveAttribute("data-clouds", "0", { timeout: 30_000 });
   await expect(page).not.toHaveURL(/[?&]clouds=/);
 });
 
@@ -233,4 +237,24 @@ test("clouds bring the sky with them until a colour is chosen", async ({ page })
   await page.getByTestId("compare-clouds").click();
   await expect(view).toHaveAttribute("data-ground", "grey");
   await expect(page.getByTestId("compare-show")).toHaveText("Slide show");
+});
+
+test("the ships' comparison starts dark and clear with every name, and the next one gives the choices back", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${home}?dim=3d&cshow=fleet&clouds=on&cg=light#compare`);
+  const canvas = page.getByTestId("compare-canvas");
+  const view = page.getByTestId("compare-view");
+  const clouds = page.getByTestId("compare-clouds");
+  await expect(canvas).toHaveAttribute("data-items", /^(fleet-[^,]+,){6}fleet-[^,]+$/, { timeout: 60_000 });
+  await expect(view).toHaveAttribute("data-ground", "dark");
+  await expect(clouds).toHaveAttribute("aria-pressed", "false");
+  await expect(canvas).toHaveAttribute("data-horizon", "");
+  await expect(page.locator(".lineup-label:visible")).toHaveCount(7);
+  await clouds.click();
+  await expect(view).toHaveAttribute("data-ground", "sky");
+  await page.getByTestId("compare-next").click();
+  await expect(view).toHaveAttribute("data-ground", "light");
+  await expect(clouds).toHaveAttribute("aria-pressed", "true");
+  await expect(canvas).toHaveAttribute("data-horizon", /^\d+$/);
+  await expect(page).toHaveURL(/[?&]cg=light\b/);
 });

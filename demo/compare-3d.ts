@@ -1,6 +1,6 @@
 import type { ViewControlsElement } from "@johnmorrisdotca/kazoku-ui/view-controls/element";
 import { objectOf, surroundings as towerSky } from "@johnmorrisdotca/tatemono-towers/three";
-import { ACESFilmicToneMapping, Box3, CanvasTexture, CircleGeometry, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, PCFShadowMap, PlaneGeometry, Raycaster, Scene, ShadowMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, Box3, CanvasTexture, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, PCFShadowMap, PlaneGeometry, Raycaster, Scene, ShadowMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from "three";
 import { CLOUD_LIGHT, cloudPlaces, PUFFS } from "../src/build/clouds.ts";
 import { build } from "../src/build/index.ts";
 import { REAL_CRAFT } from "../src/build/lineup.ts";
@@ -11,7 +11,7 @@ import { check } from "../src/fit.ts";
 import { variantOf } from "../src/rockets.ts";
 import { pixelRatioFor } from "../src/pixels.ts";
 import { jet } from "./compare-jet.ts";
-import { fitScale, hull, layout, placeLabel, type Point } from "./compare-layout.ts";
+import { fitScale, hull, layout, placeLabels, type Point } from "./compare-layout.ts";
 import { everyFrame } from "./loop.ts";
 import type { ViewDetail } from "./viewBinder.ts";
 
@@ -68,7 +68,7 @@ function model(item: Item, full: boolean) {
   label.className = "lineup-label";
   label.style.visibility = "hidden";
   label.dataset.item = item.key;
-  return { pivot, label, width: size.x, depth: size.z, height: size.y, back: !!item.pose || (!!id && size.x > 2 * size.y), pose: item.pose, full: !!id && full, landmark: !!id, w: 0, h: 0 };
+  return { pivot, label, width: size.x, depth: size.z, height: size.y, back: !!item.pose || (!!id && size.x > 2 * size.y && size.x > 500), space: item.pose === "fleet", pose: item.pose, full: !!id && full, landmark: !!id, w: 0, h: 0, held: undefined as Point | undefined };
 }
 
 type Model = ReturnType<typeof model>;
@@ -96,32 +96,38 @@ function daylight(scene: Scene, renderer: WebGLRenderer) {
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.radius = 2;
   sun.shadow.bias = -0.0003;
-  const floor = new Mesh(new CircleGeometry(1, 96), new MeshBasicMaterial({ color: "#b1c2d4", transparent: true, opacity: 0.22, depthWrite: false }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.renderOrder = -1;
+  // the ground itself is painted behind the drawing; this takes the shadows that fall on it
   const ground = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.34 }));
-  ground.rotation.x = -Math.PI / 2;
+  ground.rotation.order = "YXZ";
   ground.receiveShadow = true;
   // a light from behind, so that a dark hull stands out against a dark sky
   const rim = new DirectionalLight("#cfe2ff", 1.6);
   rim.position.set(5, 3, -4);
   const fill = new HemisphereLight("#d7e6ff", "#737477", 0.85);
-  scene.add(floor, ground, sun, sun.target, rim, fill);
-  return ({ radius, height }: ReturnType<typeof layout>, landmarks: boolean) => {
+  scene.add(ground, sun, sun.target, rim, fill);
+  const relight = ({ radius, height }: ReturnType<typeof layout>, landmarks: boolean) => {
     renderer.toneMappingExposure = landmarks ? 0.95 : 1;
     sun.color.set(landmarks ? "#ffe6c2" : "#fff6e6");
     sun.intensity = landmarks ? 3.4 : 2.4;
     rim.visible = !landmarks;
     fill.visible = !landmarks;
     const extent = Math.hypot(radius, height);
-    floor.scale.setScalar(radius * 1.08 + height * 0.06);
-    floor.visible = radius > 0;
-    ground.scale.setScalar(extent * 5);
     sun.position.copy(direction).multiplyScalar(extent * 3);
     const camera = sun.shadow.camera;
     Object.assign(camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: extent, far: extent * 5 });
     camera.updateProjectionMatrix();
     renderer.shadowMap.needsUpdate = true;
+  };
+  return {
+    relight,
+    /** Lays the shadows' ground out to `far` metres behind the middle, or takes it away. */
+    lay(far: number | null, yaw: number, size: number) {
+      ground.visible = far !== null;
+      if (far === null) return;
+      ground.scale.setScalar(size);
+      ground.rotation.set(-Math.PI / 2, yaw, 0);
+      ground.position.set(-Math.sin(yaw) * (far - size / 2), 0, -Math.cos(yaw) * (far - size / 2));
+    },
   };
 }
 
@@ -210,7 +216,11 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
   const leads = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   leads.classList.add("lineup-leads");
   leads.setAttribute("aria-hidden", "true");
-  host.replaceChildren(canvas, ruler, leads);
+  const land = document.createElement("div");
+  land.className = "lineup-land";
+  land.setAttribute("aria-hidden", "true");
+  land.hidden = true;
+  host.replaceChildren(land, canvas, ruler, leads);
   scene.add(camera);
   let sky: ReturnType<typeof cloudLayer> | undefined;
   let clouds = 0;
@@ -259,7 +269,9 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
       const size = sized ?? (metres == null ? "" : `${metres.toLocaleString("en-US")} m`);
       const small = document.createElement("small");
       small.textContent = size;
-      one.label.replaceChildren(name, ...(size ? [small] : []));
+      // where a Japanese name has to break, it breaks before its last word
+      one.label.replaceChildren(name.replace("大聖堂", "\u200b大聖堂"), ...(size ? [small] : []));
+      one.held = undefined;
       one.pivot.visible = !focus || full;
       one.label.hidden = !one.pivot.visible;
       return one;
@@ -276,7 +288,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     priority = shown.toSorted((a, b) => b.height - a.height);
     canvas.dataset.items = models.map((one) => one.pivot.name).join(",");
     canvas.dataset.focus = focus;
-    light?.(frame, shown.every((one) => one.landmark));
+    light?.relight(frame, shown.every((one) => one.landmark));
     invalidate();
   }
 
@@ -299,6 +311,15 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     return hull(corners);
   }
 
+  /** The middle of a model's length on the screen: where a line to its name ends. */
+  function spine(one: Model): [Point, Point] {
+    const flat = one.back ? one.width / 2 : 0;
+    return [-1, 1].map((end): Point => {
+      const point = new Vector3(end * flat * 0.94, one.back ? one.height / 2 : one.height * (0.5 + end * 0.4), 0).applyQuaternion(one.pivot.quaternion).add(one.pivot.position).project(camera);
+      return [(point.x + 1) * width / 2, (1 - point.y) * height / 2];
+    }) as [Point, Point];
+  }
+
   function overlay(base: number, per: number) {
     // metre marks mean something where everything stands on one line, not where rows lie behind one another
     const ruled = !priority.some((one) => one.back);
@@ -318,12 +339,13 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
       mark.style.transform = `translateY(${y - 5.5}px)`;
     }
     while (ruler.childElementCount > count) ruler.lastElementChild?.remove();
-    const used: Parameters<typeof placeLabel>[0] = [];
     const outlines = priority.map(outline);
+    const boxes = placeLabels(outlines, priority.map(spine), priority, priority.map((one) => one.held), width - 4, height - 4, head + 2, mode !== "off" && !reduced.matches);
     let lines = 0;
     priority.forEach((one, i) => {
-      const box = placeLabel(used, outlines, outlines[i], width - 4, height - 4, head + 2, one.w, one.h);
+      const box = boxes[i];
       one.label.hidden = !box;
+      one.held = box?.held ?? one.held;
       if (!box) return;
       one.label.style.transform = `translate(${box.x}px, ${box.y}px)`;
       one.label.style.visibility = "visible";
@@ -339,7 +361,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
   function draw() {
     if (!light) {
       light = daylight(scene, renderer);
-      light(frame, priority.every((one) => one.landmark));
+      light.relight(frame, priority.every((one) => one.landmark));
     }
     const view = bar.state;
     const yaw = frame.yaw + orbit - view.yaw * rad;
@@ -347,12 +369,16 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     const distance = Math.hypot(frame.radius, frame.height) * 3;
     camera.position.set(distance * Math.sin(yaw) * Math.cos(elevation), distance * Math.sin(elevation), distance * Math.cos(yaw) * Math.cos(elevation));
     camera.lookAt(0, 0, 0);
-    const top = head + 8;
+    // on a desk a row of ships leaves room over the farthest one for its name
+    const top = head + 8 + (width >= 500 && models.filter((one) => one.space).length > 1 ? 44 : 0);
     const bottom = 50;
     const fit = fitScale(Math.max(1, width - 56), Math.max(1, height - top - bottom), frame, yaw, elevation, spin);
     const unit = fit.unit * view.zoom;
     const dx = 16 + view.panX;
-    const dy = (top - bottom) / 2 + view.panY;
+    const space = models.some((one) => one.space);
+    // on a ground, what is left over goes mostly to the sky
+    const sink = space ? 0 : Math.max(0, height - top - bottom - fit.rise * fit.unit) / 4;
+    const dy = (top - bottom) / 2 + sink + view.panY;
     camera.left = fit.x + (-width / 2 - dx) / unit;
     camera.right = fit.x + (width / 2 - dx) / unit;
     camera.top = fit.y + (height / 2 + dy) / unit;
@@ -365,10 +391,26 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     const foot = priority[0]?.pivot.position.clone().project(camera);
     const base = foot ? (1 - foot.y) * height / 2 : 0;
     for (const one of priority) one.pivot.rotation.y = spin;
+    // the horizon lies just behind the farthest thing that stands
+    let horizon: number | null = null;
+    if (!space && priority.length) {
+      const far = Math.max(...priority.map((one) => -(one.pivot.position.x * Math.sin(yaw) + one.pivot.position.z * Math.cos(yaw)) + (one.width * Math.abs(Math.sin(yaw - spin)) + one.depth * Math.abs(Math.cos(yaw - spin))) / 2));
+      const middle = (1 - new Vector3().project(camera).y) * height / 2;
+      horizon = Math.round(Math.max(head + 24, Math.min(height - 36, middle - far * Math.sin(elevation) * unit - 18)));
+      light.lay((middle - horizon) / (Math.sin(elevation) * unit), yaw, distance * 4);
+      land.style.top = `${horizon}px`;
+    } else light.lay(null, yaw, 0);
+    land.hidden = horizon === null;
+    canvas.dataset.horizon = horizon === null ? "" : String(horizon);
     if (clouds && priority.length) sky ??= cloudLayer(camera);
     if (sky) {
       const towerX = foot && frame.height >= 600 ? (foot.x + 1) * width / 2 : null;
-      const places = clouds && priority.length ? cloudPlaces(width, base - head, per, towerX) : [];
+      // no cloud comes down to the horizon: one that would is lifted over it, or left out
+      const places = (clouds && priority.length ? cloudPlaces(width, base - head, per, towerX) : []).flatMap((place) => {
+        if (horizon === null) return [place];
+        const y = Math.min(place.y, horizon - 10 - head - place.width * 0.2);
+        return y >= place.width * 0.1 ? [{ ...place, y }] : [];
+      });
       sky(places, unit, head, width * 0.025 * (1 - Math.cos(drift * Math.PI / 26000)), clouds);
       if (canvas.dataset.clouds !== String(places.length)) canvas.dataset.clouds = String(places.length);
     }

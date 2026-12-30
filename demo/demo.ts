@@ -1128,22 +1128,31 @@ let clouds = address.get("clouds") === "on";
 cloudButton.setAttribute("aria-pressed", String(clouds));
 // the sky is the ground under clouds until a colour is chosen
 let pickedGround = GROUNDS.find((id) => id === address.get("cg"));
+// the SPX ships fly in space: their comparison starts dark and clear, and what is chosen there stays there
+let space: { clouds: boolean; ground?: (typeof GROUNDS)[number] } | undefined;
+const cloudy = () => (space ?? { clouds }).clouds;
 function paintGround() {
-  const ground = pickedGround ?? (clouds ? "sky" : "dark");
+  const ground = (space ? space.ground : pickedGround) ?? (cloudy() ? "sky" : "dark");
   compareFrame.dataset.ground = ground;
   press(compareColour, `compare-colour-${ground}`);
+  cloudButton.setAttribute("aria-pressed", String(cloudy()));
 }
 compareColour.replaceChildren(...GROUNDS.map((id) => chip("", `compare-colour-${id}`, () => {
-  pickedGround = id;
-  address.set("cg", id);
+  if (space) space.ground = id;
+  else {
+    pickedGround = id;
+    address.set("cg", id);
+  }
   paintGround();
-  if (clouds && !compareScene.hidden) renderCompare();
+  if (cloudy() && !compareScene.hidden) renderCompare();
 }, `ground_${id}`)));
 paintGround();
 cloudButton.addEventListener("click", () => {
-  clouds = !clouds;
-  cloudButton.setAttribute("aria-pressed", String(clouds));
-  address.set("clouds", clouds ? "on" : null);
+  if (space) space.clouds = !space.clouds;
+  else {
+    clouds = !clouds;
+    address.set("clouds", clouds ? "on" : null);
+  }
   paintGround();
   renderCompare();
 });
@@ -1342,6 +1351,8 @@ function changeSlide(index: number) {
   slide = (index + shows.length) % shows.length;
   const current = shows[slide];
   activeShow = current.id;
+  space = current.id === "fleet" ? { clouds: false } : undefined;
+  paintGround();
   compared = new Set(current.keys);
   compareFilter = "all";
   compareSearch.value = "";
@@ -1360,6 +1371,8 @@ showButton.addEventListener("click", () => {
   compareSearch.value = beforeShow.query;
   compareReal = beforeShow.real;
   beforeShow = undefined;
+  space = undefined;
+  paintGround();
   address.setMany({ cshow: null, cmp: compareFilter === "all" ? null : compareFilter, real: compareReal ? null : "off" });
   fitSlide();
 });
@@ -1401,10 +1414,10 @@ function renderCompare() {
   const things = compareFilter === "fleet" ? [] : standing.filter((thing) => compared.has(thing.key));
   const headRoom = getComputedStyle(compareTools).position === "absolute" ? compareTools.offsetHeight + 14 : 0;
   if (chart && !compareScene.hidden) {
-    const opacity = clouds ? Number(getComputedStyle(compareFrame).getPropertyValue("--uchusen-cloud-opacity") || 0.32) : 0;
+    const opacity = cloudy() ? Number(getComputedStyle(compareFrame).getPropertyValue("--uchusen-cloud-opacity") || 0.32) : 0;
     chart.show(chosen.map((variant) => ({ key: keyOf(variant), name: compareName(variant), height: variant.facts.height.value })), things.map((thing) => ({ key: thing.key, name: thing.name() })), compareReal, japanese(), headRoom, opacity);
   } else {
-    lineup.toggleAttribute("clouds", clouds);
+    lineup.toggleAttribute("clouds", cloudy());
     lineup.setAttribute("real", compareReal ? "on" : "off");
     lineup.setAttribute("lang", japanese() ? "ja" : "en");
     lineup.setAttribute("items", [...chosen.map(keyOf), ...things.map((thing) => thing.key)].join(","));
