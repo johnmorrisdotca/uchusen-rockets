@@ -22,7 +22,7 @@ function leaf(i: number): Piece[] {
   ];
   for (let k = 0; k < 12; k++) {
     const y = k * 30;
-    const surface = (k + i) % 5 === 0 ? "blanket-worn" : "radiator";
+    const surface = (k + i) % 5 === 0 ? "hull-white-worn" : "radiator";
     out.push(
       cub(surface, [-0.27, 0.27], [y + 0.7, y + 29.3], [z + 1.8, z + 16.2], { only: "mesh" }),
       cub("hull-grey", [-0.46, 0.46], [y, y + 0.7], [z + 0.25, z + 17.75], { only: "mesh" }),

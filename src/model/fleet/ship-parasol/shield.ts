@@ -35,7 +35,7 @@ export function shield(): Piece[] {
       const start = step * (j + (i % 2) / 2);
       const worn = (j * 3 + i) % 11 === 0;
       out.push({
-        kind: "lathe", material: worn ? "hull-white-worn" : j % 3 ? "hull-white" : "blanket",
+        kind: "lathe", material: worn ? "hull-white-worn" : j % 3 ? "hull-white" : "radiator",
         segs: 3, only: "mesh", arc: () => [start + 0.001, start + step - 0.001],
         profile: [[inner + 0.12, a - 2], [r - 0.12, b - 2], [r - 0.12, b], [inner + 0.12, a], [inner + 0.12, a - 2]],
       });

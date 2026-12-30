@@ -65,7 +65,7 @@ function tank(): Piece[] {
   const r = TANK_RADIUS;
   const h = TANK_LENGTH;
   const out: Piece[] = [
-    { kind: "lathe", material: "blanket", body: true, outline: true, segs: 20, profile: [[0.01, 0], [4, 0.8], [6.8, 2], [r, 4], [r, h - 4], [6.8, h - 2], [4, h - 0.8], [0.01, h]], welds: [4, h - 4] },
+    { kind: "lathe", material: "hull-white", body: true, outline: true, segs: 20, profile: [[0.01, 0], [4, 0.8], [6.8, 2], [r, 4], [r, h - 4], [6.8, h - 2], [4, h - 0.8], [0.01, h]], welds: [4, h - 4] },
     annulus("gold-foil", 7.9, 8.1, 5, 7, 16, { only: "mesh" }),
     annulus("blanket-worn", 7.9, 8.1, 18, 20, 16, { only: "mesh" }),
     ...stamp([rod("hull-grey", [0, 4, r], [0, h - 4, r], 0.12, 5, { only: "mesh" })], ringOf(6, 0, 0)),
