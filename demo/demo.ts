@@ -1116,9 +1116,9 @@ const compareFrame = byId("compare-view");
 const compareBar = byId<ViewControlsElement>("compare-bar");
 const compareTools = byId("compare-tools");
 const compareScene = byId("compare-scene");
-const compareMotion = byId<HTMLSelectElement>("compare-motion");
+const compareMotion = byId("compare-motion");
 const comparePace = byId<HTMLElement & { value: number }>("compare-pace");
-const compareColour = byId<HTMLSelectElement>("compare-colour");
+const compareColour = byId("compare-colour");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let chart: ReturnType<typeof import("./compare-3d.ts").compare3d> | undefined;
 let wants3d = address.get("dim") === "3d";
@@ -1126,34 +1126,45 @@ let loading = false;
 const cloudButton = byId("compare-clouds");
 let clouds = address.get("clouds") === "on";
 cloudButton.setAttribute("aria-pressed", String(clouds));
+// the sky is the ground under clouds until a colour is chosen
+let pickedGround = GROUNDS.find((id) => id === address.get("cg"));
+function paintGround() {
+  const ground = pickedGround ?? (clouds ? "sky" : "dark");
+  compareFrame.dataset.ground = ground;
+  press(compareColour, `compare-colour-${ground}`);
+}
+compareColour.replaceChildren(...GROUNDS.map((id) => chip("", `compare-colour-${id}`, () => {
+  pickedGround = id;
+  address.set("cg", id);
+  paintGround();
+  if (clouds && !compareScene.hidden) renderCompare();
+}, `ground_${id}`)));
+paintGround();
 cloudButton.addEventListener("click", () => {
   clouds = !clouds;
   cloudButton.setAttribute("aria-pressed", String(clouds));
   address.set("clouds", clouds ? "on" : null);
+  paintGround();
   renderCompare();
 });
 const turn = address.get("turn");
-compareMotion.value = turn === "row" || turn === "spin" ? turn : "off";
-compareColour.replaceChildren(...GROUNDS.map((id) => {
-  const option = new Option(say(`ground_${id}`), id);
-  option.dataset.say = `ground_${id}`;
-  return option;
-}));
-compareColour.value = GROUNDS.find((id) => id === address.get("cg")) ?? "dark";
-compareFrame.dataset.ground = compareColour.value;
-compareColour.addEventListener("change", () => {
-  compareFrame.dataset.ground = compareColour.value;
-  address.set("cg", compareColour.value === "dark" ? null : compareColour.value);
-  if (clouds && !compareScene.hidden) renderCompare();
-});
-function setCompareTurn() {
-  if (reduced.matches) compareMotion.value = "off";
-  compareMotion.disabled = reduced.matches;
-  comparePace.hidden = compareMotion.value === "off";
-  if ((address.get("turn") ?? "off") !== compareMotion.value) address.set("turn", compareMotion.value === "off" ? null : compareMotion.value);
-  chart?.turn(compareMotion.value, comparePace.value);
+let motion = turn === "row" || turn === "spin" ? turn : "off";
+compareMotion.replaceChildren(...[["off", "compareOff"], ["spin", "compareSpin"], ["row", "compareRow"]].map(([id, word]) => chip("", `compare-motion-${id}`, () => {
+  motion = id;
+  setCompareTurn();
+}, word)));
+/** The chosen turn; while the slide show plays with none chosen, a slow swing of its own. */
+function turnChart() {
+  chart?.turn(motion === "off" && playing && !reduced.matches ? "sweep" : motion, motion === "off" ? 1 : comparePace.value);
 }
-compareMotion.addEventListener("change", setCompareTurn);
+function setCompareTurn() {
+  if (reduced.matches) motion = "off";
+  for (const button of compareMotion.querySelectorAll("button")) button.disabled = reduced.matches;
+  press(compareMotion, `compare-motion-${motion}`);
+  comparePace.hidden = motion === "off";
+  if ((address.get("turn") ?? "off") !== motion) address.set("turn", motion === "off" ? null : motion);
+  turnChart();
+}
 reduced.addEventListener("change", setCompareTurn);
 comparePace.addEventListener("kazoku-speedchange", setCompareTurn);
 function showDimension() {
@@ -1170,6 +1181,8 @@ function showDimension() {
     chart?.view({});
   } else placeZoom(lineup, compareBar.state);
   renderCompare();
+  // a slide's time starts when it is drawn, which the first 3D view can take a while to do
+  if (chart) scheduleShow();
 }
 function fallback() {
   wants3d = false;
@@ -1287,12 +1300,13 @@ function showControls() {
   playButton.textContent = say(playing ? "flightPause" : "flightPlay");
   playButton.disabled = reduced.matches;
   byId("compare-caption").textContent = say(activeShow ? shows[slide].title : "compareSelection");
+  turnChart();
 }
 
 function scheduleShow() {
   clearTimeout(timer);
   if (playing && inView && !document.hidden && !reduced.matches) {
-    timer = window.setTimeout(() => changeSlide(slide + 1), 6000);
+    timer = window.setTimeout(() => changeSlide(slide + 1), compareScene.hidden ? 6000 : 9000);
   } else fade?.cancel();
 }
 

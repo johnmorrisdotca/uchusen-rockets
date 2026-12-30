@@ -1,7 +1,7 @@
 import type { ViewControlsElement } from "@johnmorrisdotca/kazoku-ui/view-controls/element";
-import { objectOf } from "@johnmorrisdotca/tatemono-towers/three";
-import { ACESFilmicToneMapping, Box3, CanvasTexture, CircleGeometry, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, OrthographicCamera, PCFShadowMap, PlaneGeometry, Raycaster, Scene, ShadowMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from "three";
-import { cloudPlaces, PUFFS } from "../src/build/clouds.ts";
+import { objectOf, surroundings as towerSky } from "@johnmorrisdotca/tatemono-towers/three";
+import { ACESFilmicToneMapping, Box3, CanvasTexture, CircleGeometry, DirectionalLight, Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, PCFShadowMap, PlaneGeometry, Raycaster, Scene, ShadowMaterial, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from "three";
+import { CLOUD_LIGHT, cloudPlaces, PUFFS } from "../src/build/clouds.ts";
 import { build } from "../src/build/index.ts";
 import { REAL_CRAFT } from "../src/build/lineup.ts";
 import { REAL_JA, shortName } from "../src/build/lineupNames.ts";
@@ -11,12 +11,16 @@ import { check } from "../src/fit.ts";
 import { variantOf } from "../src/rockets.ts";
 import { pixelRatioFor } from "../src/pixels.ts";
 import { jet } from "./compare-jet.ts";
-import { fitScale, layout, placeLabel } from "./compare-layout.ts";
+import { fitScale, hull, layout, placeLabel, type Point } from "./compare-layout.ts";
 import { everyFrame } from "./loop.ts";
 import type { ViewDetail } from "./viewBinder.ts";
 
 const towers: Record<string, string> = { tower: "eiffel-tower", liberty: "statue-of-liberty", building: "ten-storey-building", person: "person" };
 const rad = Math.PI / 180;
+const direction = new Vector3(-4, 6, 3).normalize();
+/** How far to either side the slide show swings the view. */
+const SWEEP = 20 * rad;
+let reflected: ReturnType<typeof towerSky> | undefined;
 type Item = { key: string; name: string; height?: number | null; pose?: "fleet" | "x" | "y" };
 
 function craft(item: Item) {
@@ -44,6 +48,11 @@ function model(item: Item, full: boolean) {
   const body = id ? objectOf(id, full ? "full" : "light") : item.key === "jet" ? jet() : craft(item);
   body.traverse((node) => {
     if (!(node instanceof Mesh)) return;
+    if (id && node.material instanceof MeshStandardMaterial) {
+      node.material.envMap = reflected ??= towerSky();
+      node.material.envMapRotation.y = Math.atan2(direction.x, direction.z);
+      node.material.envMapIntensity = 1.05;
+    }
     node.castShadow = !node.material.transparent && !node.userData.rib;
     node.receiveShadow = true;
   });
@@ -59,7 +68,7 @@ function model(item: Item, full: boolean) {
   label.className = "lineup-label";
   label.style.visibility = "hidden";
   label.dataset.item = item.key;
-  return { pivot, label, width: size.x, depth: size.z, height: size.y, back: !!item.pose, pose: item.pose, full: !!id && full, landmark: !!id, w: 0, h: 0 };
+  return { pivot, label, width: size.x, depth: size.z, height: size.y, back: !!item.pose || (!!id && size.x > 2 * size.y), pose: item.pose, full: !!id && full, landmark: !!id, w: 0, h: 0 };
 }
 
 type Model = ReturnType<typeof model>;
@@ -80,7 +89,6 @@ function daylight(scene: Scene, renderer: WebGLRenderer) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  const direction = new Vector3(-4, 6, 3).normalize();
   scene.environment = surroundings(renderer, direction);
   scene.environmentIntensity = 0.75;
   const sun = new DirectionalLight("#fff6e6", 2.4);
@@ -97,8 +105,14 @@ function daylight(scene: Scene, renderer: WebGLRenderer) {
   // a light from behind, so that a dark hull stands out against a dark sky
   const rim = new DirectionalLight("#cfe2ff", 1.6);
   rim.position.set(5, 3, -4);
-  scene.add(floor, ground, sun, sun.target, rim, new HemisphereLight("#d7e6ff", "#737477", 0.85));
-  return ({ radius, height }: ReturnType<typeof layout>) => {
+  const fill = new HemisphereLight("#d7e6ff", "#737477", 0.85);
+  scene.add(floor, ground, sun, sun.target, rim, fill);
+  return ({ radius, height }: ReturnType<typeof layout>, landmarks: boolean) => {
+    renderer.toneMappingExposure = landmarks ? 0.95 : 1;
+    sun.color.set(landmarks ? "#ffe6c2" : "#fff6e6");
+    sun.intensity = landmarks ? 3.4 : 2.4;
+    rim.visible = !landmarks;
+    fill.visible = !landmarks;
     const extent = Math.hypot(radius, height);
     floor.scale.setScalar(radius * 1.08 + height * 0.06);
     floor.visible = radius > 0;
@@ -111,39 +125,74 @@ function daylight(scene: Scene, renderer: WebGLRenderer) {
   };
 }
 
-function cloudLayer(camera: OrthographicCamera) {
+function cloudTexture(puffs: typeof PUFFS[number]) {
   const tile = document.createElement("canvas");
   tile.width = 240;
-  tile.height = 72;
+  tile.height = 96;
   const ctx = tile.getContext("2d")!;
-  for (const [x, y, rx, ry] of PUFFS) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(rx, ry);
-    const mist = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    mist.addColorStop(0, "white");
-    mist.addColorStop(0.55, "rgba(232,238,247,.8)");
-    mist.addColorStop(1, "rgba(158,179,204,0)");
+  for (const [x, y, rx, ry, shade] of puffs) {
+    const [sun, middle, base] = CLOUD_LIGHT[shade];
+    ctx.setTransform(rx, 0, 0, ry, x, y);
+    const mist = ctx.createRadialGradient(-0.22, -0.52, 0, 0, 0, 1);
+    mist.addColorStop(0, sun);
+    mist.addColorStop(0.46, middle + "f0");
+    mist.addColorStop(0.79, base + "a1");
+    mist.addColorStop(1, base + "00");
     ctx.fillStyle = mist;
     ctx.fillRect(-1, -1, 2, 2);
-    ctx.restore();
   }
+  const { width, height } = tile;
+  const source = ctx.getImageData(0, 0, width, height).data;
+  const image = ctx.createImageData(width, height);
+  const noise = new Float32Array(width * height);
+  let seed = 71;
+  for (let i = 0; i < noise.length; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    noise[i] = seed / 4294967296 - 0.5;
+  }
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let billow = 0;
+      for (let size = 16; size >= 2; size /= 2) {
+        const a = (x % size) / size;
+        const b = (y % size) / size;
+        const k = Math.floor(y / size) * width + Math.floor(x / size) + size * 3;
+        const above = noise[k] * (1 - a) + noise[k + 1] * a;
+        const below = noise[k + width] * (1 - a) + noise[k + width + 1] * a;
+        billow += (above * (1 - b) + below * b) * Math.sqrt(size);
+      }
+      const i = (y * width + x) * 4;
+      const row = Math.round(y + billow * 1.7);
+      if (row < 0 || row >= height) continue;
+      const j = (row * width + x) * 4;
+      for (let c = 0; c < 3; c++) image.data[i + c] = source[j + c] + billow * 6;
+      image.data[i + 3] = source[j + 3] * (0.94 + billow * 0.15);
+    }
+  }
+  ctx.putImageData(image, 0, 0);
   const map = new CanvasTexture(tile);
   map.colorSpace = SRGBColorSpace;
-  const material = new MeshBasicMaterial({ map, transparent: true, opacity: 0.32, depthWrite: false, toneMapped: false });
-  const geometry = new PlaneGeometry(1, 0.3);
-  const layer = new Group();
-  camera.add(layer);
+  return map;
+}
+
+function cloudLayer(camera: OrthographicCamera) {
+  const maps = PUFFS.map(cloudTexture);
+  const geometry = new PlaneGeometry(1, 0.4);
+  const planes: Mesh<PlaneGeometry, MeshBasicMaterial>[] = [];
   return (places: ReturnType<typeof cloudPlaces>, unit: number, head: number, drift: number, opacity: number) => {
-    material.opacity = opacity;
-    for (const plane of layer.children) plane.visible = false;
-    places.forEach(({ x, y, width }, i) => {
-      if (!layer.children[i]) layer.add(new Mesh(geometry, material));
-      const plane = layer.children[i];
+    for (const plane of planes) plane.visible = false;
+    places.forEach(({ x, y, width, shape, front, strength }, i) => {
+      if (!planes[i]) {
+        const material = new MeshBasicMaterial({ map: maps[shape], transparent: true, depthWrite: false, toneMapped: false });
+        planes[i] = new Mesh(geometry, material);
+        camera.add(planes[i]);
+      }
+      const plane = planes[i];
       plane.visible = true;
-      plane.renderOrder = -2;
+      plane.material.opacity = opacity * strength;
+      plane.renderOrder = front ? 2 : -2;
       plane.scale.setScalar(width / unit);
-      plane.position.set(camera.left + (x + drift) / unit, camera.top - (head + y) / unit, -camera.far * 0.75);
+      plane.position.set(camera.left + (x + drift) / unit, camera.top - (head + y) / unit, -camera.far * (front ? 0.16 : 0.75));
     });
   };
 }
@@ -158,7 +207,10 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
   const camera = new OrthographicCamera();
   const ruler = document.createElement("div");
   ruler.setAttribute("aria-hidden", "true");
-  host.replaceChildren(canvas, ruler);
+  const leads = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  leads.classList.add("lineup-leads");
+  leads.setAttribute("aria-hidden", "true");
+  host.replaceChildren(canvas, ruler, leads);
   scene.add(camera);
   let sky: ReturnType<typeof cloudLayer> | undefined;
   let clouds = 0;
@@ -178,6 +230,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
   let pace = 1;
   let spin = 0;
   let orbit = 0;
+  let swung = 0;
   let last = 0;
   let dirty = false;
   let seen = false;
@@ -201,25 +254,29 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
       }
       // what lies is as long as it is wide here
       const metres = item.pose && item.height == null ? Math.round(one.width * 10) / 10 : item.height;
-      const heightLine = metres == null ? "" : `\n${metres.toLocaleString("en-US")} m`;
-      one.label.textContent = one.landmark || item.key === "jet" ? item.name.replace(/, |、/, "\n") : shortName(item.key, item.name, ja) + heightLine;
+      const [, named, sized] = (one.landmark || item.key === "jet" ? /^(.*)(?:, |、)(.*)$/.exec(item.name) : null) ?? [];
+      const name = named ?? shortName(item.key, item.name, ja);
+      const size = sized ?? (metres == null ? "" : `${metres.toLocaleString("en-US")} m`);
+      const small = document.createElement("small");
+      small.textContent = size;
+      one.label.replaceChildren(name, ...(size ? [small] : []));
       one.pivot.visible = !focus || full;
       one.label.hidden = !one.pivot.visible;
       return one;
     });
     for (const one of old.values()) remove(one);
     const shown = models.filter((one) => one.pivot.visible);
-    frame = layout(shown);
+    frame = layout(shown, mode === "spin" || spin !== 0);
     shown.forEach((one, i) => {
       const spot = frame.spots[i];
       one.pivot.position.set(spot.x, 0, spot.z);
       one.w = one.label.offsetWidth;
       one.h = one.label.offsetHeight;
     });
-    priority = shown.sort((a, b) => b.height - a.height);
+    priority = shown.toSorted((a, b) => b.height - a.height);
     canvas.dataset.items = models.map((one) => one.pivot.name).join(",");
     canvas.dataset.focus = focus;
-    light?.(frame);
+    light?.(frame, shown.every((one) => one.landmark));
     invalidate();
   }
 
@@ -231,14 +288,23 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     arrange();
   }
 
-  function overlay(unit: number, elevation: number) {
+  /** The outline of a model on the screen, from the corners of its box as it stands turned. */
+  function outline(one: Model) {
     const point = new Vector3();
-    const project = (y: number) => (1 - point.set(0, y, 0).project(camera).y) * height / 2;
-    const base = project(0);
-    const per = unit * Math.cos(elevation);
+    const corners: Point[] = [];
+    for (const x of [-0.5, 0.5]) for (const y of [0, 1]) for (const z of [-0.5, 0.5]) {
+      point.set(x * one.width, y * one.height, z * one.depth).applyQuaternion(one.pivot.quaternion).add(one.pivot.position).project(camera);
+      corners.push([(point.x + 1) * width / 2, (1 - point.y) * height / 2]);
+    }
+    return hull(corners);
+  }
+
+  function overlay(base: number, per: number) {
+    // metre marks mean something where everything stands on one line, not where rows lie behind one another
+    const ruled = !priority.some((one) => one.back);
     const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find((v) => v * per >= 32) ?? 10000;
     let count = 0;
-    for (let i = Math.max(0, Math.ceil((base - height + 8) / (step * per))); i * step <= frame.height && priority.length; i++) {
+    for (let i = Math.max(0, Math.ceil((base - height + 8) / (step * per))); ruled && i * step <= frame.height && priority.length; i++) {
       const y = base - i * step * per;
       if (y < head + 8) break;
       let mark = ruler.children[count++] as HTMLElement | undefined;
@@ -253,52 +319,61 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     }
     while (ruler.childElementCount > count) ruler.lastElementChild?.remove();
     const used: Parameters<typeof placeLabel>[0] = [];
-    for (const one of priority) {
-      point.copy(one.pivot.position).project(camera);
-      const x = (point.x + 1) * width / 2;
-      const foot = (1 - point.y) * height / 2 - head;
-      const box = placeLabel(used, width - 8, height - head - 5, x - 4, foot, foot - one.height * per, one.w, one.h);
+    const outlines = priority.map(outline);
+    let lines = 0;
+    priority.forEach((one, i) => {
+      const box = placeLabel(used, outlines, outlines[i], width - 4, height - 4, head + 2, one.w, one.h);
       one.label.hidden = !box;
-      if (box) {
-        one.label.style.transform = `translate(${box.x + 4}px, ${box.y + head}px)`;
-        one.label.style.visibility = "visible";
-      }
-    }
+      if (!box) return;
+      one.label.style.transform = `translate(${box.x}px, ${box.y}px)`;
+      one.label.style.visibility = "visible";
+      if (!box.lead) return;
+      const line = leads.children[lines++] ?? leads.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "line"));
+      for (const [j, name] of ["x1", "y1", "x2", "y2"].entries()) line.setAttribute(name, box.lead[j].toFixed(1));
+    });
+    while (leads.childElementCount > lines) leads.lastElementChild?.remove();
+    // what the browser tests read: each model's outline, so that they can hold the names to stay off them
+    canvas.dataset.outlines = JSON.stringify(outlines.map((points) => points.map(([x, y]) => [Math.round(x), Math.round(y)])));
   }
 
   function draw() {
     if (!light) {
       light = daylight(scene, renderer);
-      light(frame);
+      light(frame, priority.every((one) => one.landmark));
     }
     const view = bar.state;
-    const yaw = orbit - view.yaw * rad;
-    const elevation = Math.max(2, Math.min(75, (frame.spots.some((s) => s.z) ? 18 : 7) - view.tilt)) * rad;
+    const yaw = frame.yaw + orbit - view.yaw * rad;
+    const elevation = Math.max(2 * rad, Math.min(75 * rad, frame.elevation - view.tilt * rad));
     const distance = Math.hypot(frame.radius, frame.height) * 3;
-    const centre = frame.height / 2;
-    camera.position.set(distance * Math.sin(yaw) * Math.cos(elevation), centre + distance * Math.sin(elevation), distance * Math.cos(yaw) * Math.cos(elevation));
-    camera.lookAt(0, centre, 0);
-    const unit = fitScale(Math.max(1, width - 56), Math.max(1, height - head - 72), frame.radius, frame.height, elevation) * view.zoom;
+    camera.position.set(distance * Math.sin(yaw) * Math.cos(elevation), distance * Math.sin(elevation), distance * Math.cos(yaw) * Math.cos(elevation));
+    camera.lookAt(0, 0, 0);
+    const top = head + 8;
+    const bottom = 50;
+    const fit = fitScale(Math.max(1, width - 56), Math.max(1, height - top - bottom), frame, yaw, elevation, spin);
+    const unit = fit.unit * view.zoom;
     const dx = 16 + view.panX;
-    const dy = (head - 46) / 2 + view.panY;
-    camera.left = (-width / 2 - dx) / unit;
-    camera.right = (width / 2 - dx) / unit;
-    camera.top = (height / 2 + dy) / unit;
-    camera.bottom = (-height / 2 + dy) / unit;
+    const dy = (top - bottom) / 2 + view.panY;
+    camera.left = fit.x + (-width / 2 - dx) / unit;
+    camera.right = fit.x + (width / 2 - dx) / unit;
+    camera.top = fit.y + (height / 2 + dy) / unit;
+    camera.bottom = fit.y + (-height / 2 + dy) / unit;
     camera.near = distance / 10;
     camera.far = distance * 3;
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const per = unit * Math.cos(elevation);
+    const foot = priority[0]?.pivot.position.clone().project(camera);
+    const base = foot ? (1 - foot.y) * height / 2 : 0;
     for (const one of priority) one.pivot.rotation.y = spin;
     if (clouds && priority.length) sky ??= cloudLayer(camera);
     if (sky) {
-      const per = unit * Math.cos(elevation);
-      const base = height / 2 + dy + centre * per;
-      const places = clouds && priority.length ? cloudPlaces(width, base - head, per) : [];
+      const towerX = foot && frame.height >= 600 ? (foot.x + 1) * width / 2 : null;
+      const places = clouds && priority.length ? cloudPlaces(width, base - head, per, towerX) : [];
       sky(places, unit, head, width * 0.025 * (1 - Math.cos(drift * Math.PI / 26000)), clouds);
       if (canvas.dataset.clouds !== String(places.length)) canvas.dataset.clouds = String(places.length);
     }
     renderer.render(scene, camera);
-    overlay(unit, elevation);
+    overlay(base, per);
   }
 
   const wake = everyFrame(host, (ms) => {
@@ -314,6 +389,10 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
       if (mode === "spin") {
         spin += delta;
         renderer.shadowMap.needsUpdate = true;
+      } else if (mode === "sweep") {
+        const was = Math.cos(swung * Math.PI / 9000);
+        swung += elapsed;
+        orbit += SWEEP * (was - Math.cos(swung * Math.PI / 9000));
       } else orbit -= delta;
     }
     if (dirty || turning || (moving && ms - lastDraw >= 100)) {
@@ -343,7 +422,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
   });
   canvas.addEventListener("webglcontextrestored", () => {
     scene.environment?.dispose();
-    scene.environment = surroundings(renderer, new Vector3(-4, 6, 3));
+    scene.environment = surroundings(renderer, direction);
     renderer.shadowMap.needsUpdate = true;
     invalidate();
   });
@@ -407,16 +486,25 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     },
     view(detail: ViewDetail) {
       if (detail.reason === "fit") {
-        orbit = 0;
+        orbit = mode === "sweep" ? -SWEEP : 0;
+        swung = 0;
         spin = 0;
         bar.front();
         if (focus) select("");
+        else arrange();
         renderer.shadowMap.needsUpdate = true;
       }
       invalidate();
     },
     turn(value: string, speed: number) {
+      const repack = !spin && (mode === "spin") !== (value === "spin");
+      if (value === "sweep" && mode !== "sweep") {
+        orbit = -SWEEP;
+        swung = 0;
+        dirty = true;
+      }
       mode = value;
+      if (repack) arrange();
       pace = speed;
       last = 0;
       canvas.dataset.turn = mode;

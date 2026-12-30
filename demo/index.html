@@ -246,6 +246,7 @@
               <uchusen-lineup id="lineup" data-testid="lineup" unit="3.4" ruler labels view="front"></uchusen-lineup>
               <div id="compare-scene" hidden></div>
             </div>
+            <div class="lineup-bar">
             <div class="lineup-tools" id="compare-tools">
               <div id="compare-dim" role="group" aria-labelledby="compare-title"></div>
               <kazoku-view-controls id="compare-bar" data-testid="compare-bar" for="compare-view" ignore=".lineup-label" flat address address-keys="zoom:cz,panX:cx,panY:cy,yaw:cyaw,tilt:ctilt,roll:croll,speed:cbar" theme="dark" controls="basic"></kazoku-view-controls>
@@ -262,12 +263,10 @@
                 <button type="button" id="compare-clouds" data-testid="compare-clouds" data-say="compareClouds" aria-pressed="false">Clouds</button>
               </div>
             </div>
+            </div>
             <div class="lineup-turn" id="compare-turn" hidden>
-              <label><span data-say="compareTurn">Auto-turn</span><select id="compare-motion" data-testid="compare-motion">
-                <option value="off" data-say="compareOff">Off</option>
-                <option value="spin" data-say="compareSpin">Each on its spot</option>
-                <option value="row" data-say="compareRow">Round the row</option>
-              </select></label>
+              <span id="compare-turn-title" data-say="compareTurn">Auto-turn</span>
+              <div class="chips" id="compare-motion" data-testid="compare-motion" role="group" aria-labelledby="compare-turn-title"></div>
               <kazoku-speed-buttons id="compare-pace" data-testid="compare-pace" steps="0.5 1 2" value="1" address address-key="cp"></kazoku-speed-buttons>
               <span id="compare-hint" data-say="compareHint">Drag to look around. Tap a model or its name for a closer look. Fit shows them all.</span>
             </div>
@@ -279,7 +278,7 @@
               <div class="chips" id="compare-clear"></div>
             </div>
             <div class="chips" id="compare-filter" role="group" aria-label="Kind to show" data-say-label="compareFilter"></div>
-            <label class="lineup-colour"><span data-say="ground">Colour</span><select id="compare-colour" data-testid="compare-colour"></select></label>
+            <div class="lineup-colour"><span id="compare-colour-title" data-say="ground">Colour</span><div class="chips" id="compare-colour" data-testid="compare-colour" role="group" aria-labelledby="compare-colour-title"></div></div>
             <div class="lineup-picks" id="compare-picks" data-testid="compare-picks" role="group" aria-label="Variants to compare" data-say-label="comparePicks"></div>
             <p class="lineup-none" id="compare-none" data-say="compareNoMatch" role="status" hidden>Nothing matches.</p>
             <label class="lineup-check" id="compare-real-row" hidden><input type="checkbox" id="compare-real" data-testid="compare-real" /><span data-say="compareReal">Real craft for scale</span></label>

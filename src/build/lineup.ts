@@ -136,7 +136,7 @@ export interface LineupOptions {
   show?: string;
   ruler?: boolean;
   labels?: boolean;
-  /** Pale clouds behind the lineup at 600–2,000 m, or distant clouds in a shorter view. Off by default. */
+  /** Low clouds around the lineup at 600–2,000 m, or distant clouds in a shorter view. Off by default. */
   clouds?: boolean;
   /** Real craft for scale: Starship with Super Heavy, Saturn V, SLS and the ISS lie sideways in the fleet band, at the same scale as the fleet ships, nose right, each labelled with its name and length. One of a rocket that already stands in the row is left out. Left out: not drawn. Only where the fleet band is. */
   real?: boolean;
@@ -369,9 +369,11 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
   const base = top + tallest * unit;
   let x = rulerRoom;
   const body: string[] = [];
+  let towerX: number | null = null;
   for (const [index, item] of known.entries()) {
     const cell = cells[index];
     const cx = x + cell / 2;
+    if (item.height === tallest && tallest >= 600) towerX = cx;
     if (item.drawing) body.push(`<g data-compare="${item.compare}" transform="translate(${n(cx + ((item.drawing.left - item.drawing.right) * unit) / 2)} ${n(base)}) scale(${Number((unit / item.drawing.unit).toFixed(5))})">${item.drawing.svg}</g>`);
     // without the drawings, only a mark as high as the thing: no shape that might be taken for it
     else if (item.compare) body.push(`<path data-compare="${item.compare}" d="M${n(cx)} ${n(base)}v${n(-item.height * unit)}m-5 0h10" fill="none" stroke="currentColor" stroke-width="1" opacity=".7"/>`);
@@ -506,7 +508,8 @@ function draw(options: LineupOptions, fleetKeys: readonly string[], unit: number
     rule += `<text x="${rulerRoom - 16}" y="${n(base - tallest * unit - 10)}" text-anchor="end" font-size="10" fill="currentColor" opacity=".85">m</text><path d="M${rulerRoom - 8} ${n(base)}H${n(beside ? rowEnd : width)}" stroke="currentColor" stroke-width=".6" opacity=".4"/>`;
   }
   const ground = known.length ? base + (beside ? height - bandHeight : 0) : height;
-  const clouds = options.clouds && (known.length || ships.length) ? cloudSvg(width, ground, unit) : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" role="img" aria-label="${xmlText(plain(`${ja ? "同じ縮尺で並べた図：" : "To scale: "}${[...known.map((item) => item.label), ...ships.map((ship) => ship.label)].join(ja ? "、" : ", ")}`))}">${defsOf(look)}${clouds}${beside ? `<g transform="translate(0 ${n(height - bandHeight)})">${rule}${body.join("")}</g><g transform="translate(${n(shift)} ${n(height - fleetY)})">${fleetBody.join("")}</g>` : `${rule}${body.join("")}${fleetBody.join("")}`}</svg>`;
+  const clouds = options.clouds && (known.length || ships.length) ? cloudSvg(width, ground, unit, towerX) : "";
+  const front = clouds && towerX !== null ? cloudSvg(width, ground, unit, towerX, { left: rulerRoom, right: rowEnd }) : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}" role="img" aria-label="${xmlText(plain(`${ja ? "同じ縮尺で並べた図：" : "To scale: "}${[...known.map((item) => item.label), ...ships.map((ship) => ship.label)].join(ja ? "、" : ", ")}`))}">${defsOf(look)}${clouds}${beside ? `<g transform="translate(0 ${n(height - bandHeight)})">${rule}${body.join("")}</g><g transform="translate(${n(shift)} ${n(height - fleetY)})">${fleetBody.join("")}</g>` : `${rule}${body.join("")}${fleetBody.join("")}`}${front}</svg>`;
   return { svg, width, height, real, items: [...known.map(({ key, label, height: h }) => ({ key, label: plain(label), height: h })), ...ships.map((ship) => ({ key: ship.key, label: plain(ship.label), height: ship.size.length }))] };
 }
