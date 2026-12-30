@@ -2076,7 +2076,7 @@ export const WORDS: Record<"en" | "ja", Record<string, string>> = {
     saved: "保存しました",
     pngFail: "このブラウザでは PNG を作れませんでした。SVG の保存は使えます。",
     compareTitle: "大きさを比べる",
-    compareIntro: "どれも同じ縮尺（1 m の長さが同じ）です。実在するものの大きさには出典があります。ただし、人と 10 階建てのビルはおよその数字です。SPX 艦隊は架空の船で、大きさは独自の設定です。",
+    compareIntro: "どれも同じ縮尺（1mの長さが同じ）です。実在するものの大きさには出典があります。ただし、人と10階建てのビルは切りのよい数字です。SPX 艦隊は架空の船で、大きさは独自の設定です。",
     comparePicks: "比べる型",
     compareNone: "なし",
     builderTitle: "部品から組み立てる",
