@@ -1,11 +1,12 @@
 import type { createSky, SkyChoice, Time } from "@johnmorrisdotca/tatemono-towers/three";
+import { ease } from "./place.ts";
 
 export type WeatherChoice = { sky: "clear" | "clouds"; time: Time };
 
 export const cloudBase = 420;
 export const cloudTop = 700;
-// The low cloud march in tatemono-towers stops at 24,000 metres.
-export const airReachKm = 24;
+
+export const orbitalSky = (eyeKm: number): number => ease(2.2, 4.5, eyeKm);
 
 export function skySettings({ sky, time }: WeatherChoice): SkyChoice {
   return { weather: sky === "clouds" ? "low" : "clear", time, lamps: time === "night", cloudBase, cloudTop };

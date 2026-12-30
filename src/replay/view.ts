@@ -23,7 +23,7 @@ import { droneShip, LaunchTower, ON_DECK, stand, tanks } from "./site.ts";
 import { Sky, wrapEarth } from "./sky.ts";
 import { Stars, Way } from "./track.ts";
 import { type CraftDraw, drawOf, type Rocket } from "./vehicles.ts";
-import { airReachKm, cloudBase, type FlightWeather } from "./weather.ts";
+import { cloudBase, type FlightWeather, orbitalSky } from "./weather.ts";
 import type { Lost, Remains } from "./wreck.ts";
 
 /** The layer the flames are on while there is a sky. */
@@ -117,11 +117,13 @@ interface Part {
 interface Mirror {
   target: WebGLRenderTarget | null;
   sun: number;
+  orbit: number;
+  light: number;
   height: number;
   at: number;
   place: Vec3;
 }
-const unmade = (): Mirror => ({ target: null, sun: Number.NaN, height: Number.NaN, at: 0, place: [0, 0, 0] });
+const unmade = (): Mirror => ({ target: null, orbit: 1, light: SUN, sun: Number.NaN, height: Number.NaN, at: 0, place: [0, 0, 0] });
 
 export class ReplayView {
   readonly canvas: HTMLCanvasElement;
@@ -638,18 +640,18 @@ export class ReplayView {
     const { turn } = real;
     const eye = outOf(here, shot.eye);
     const eyeKm = Math.max(0.002, heightOf(eye) / 1000);
-    // Beyond the reach of the local air, the orbital picture takes over.
     const weather = this.weather;
-    const groundOnly = !!weather && eyeKm < airReachKm;
+    const choice = this.options.weather?.choice;
+    const orbit = weather ? orbitalSky(eyeKm) : 1;
     const local = weather?.sky.sun;
     const away = sizeOf(shot.eye);
     const reach = away < 1_500 ? 170 : 90;
     let sun = real.sun;
     if (weather && local) {
-      weather.sky.dome.visible = groundOnly;
-      this.sun.visible = this.fill.visible = false;
+      weather.sky.dome.visible = orbit < 1;
+      this.sun.visible = false;
       weather.sky.aim(new Vector3(0, state.height < 400 ? -state.height * 0.4 : 0, 0), reach);
-      local.castShadow = !this.options.light && away < 4_000 && this.options.weather!.choice.time !== "night";
+      local.castShadow = !this.options.light && away < 4_000 && choice?.time !== "night";
       const direction = local.position.clone().sub(local.target.position).normalize();
       sun = unit(add(outOf(here, [direction.x, direction.y, direction.z]), here.at, -1));
     }
@@ -674,13 +676,16 @@ export class ReplayView {
     uniforms.uHalf.value.set(half * aspect, half);
     uniforms.uTurn.value.setFromMatrix4(this.camera.matrixWorld);
     this.look(eye, here, sun);
-    uniforms.uHigh.value = groundOnly ? 0 : ease(6, 60, eyeKm);
-    uniforms.uGroundOnly.value = groundOnly;
+    uniforms.uHigh.value = orbit * ease(6, 60, eyeKm);
+    uniforms.uOrbit.value = orbit;
+    // The night preset's directional light is the Moon, above the horizon.
+    uniforms.uMoon.value = choice?.time === "night" ? orbit : 0;
     uniforms.uGroundFade.value = weather?.groundFade(eyeKm) ?? 0;
     const groundMaterial = this.sky.screen.material;
-    groundMaterial.blending = uniforms.uGroundFade.value > 0 ? CustomBlending : NormalBlending;
+    groundMaterial.blending = uniforms.uGroundFade.value > 0 || (orbit > 0 && orbit < 1) ? CustomBlending : NormalBlending;
     groundMaterial.blendSrcAlpha = OneFactor;
-    uniforms.uLow.value = weather ? 0 : ease(62, 28, eyeKm);
+    // Low clouds fade with the scattered light they are drawn into.
+    uniforms.uLow.value = choice?.sky === "clear" || !orbit ? 0 : ease(62, 28, eyeKm);
     uniforms.uLight.value = local ? local.intensity : SUN;
     uniforms.uTime.value = Math.abs(t) % 5_000;
     const nearest = (among: typeof this.lands) => among.map((one) => ({ one, away: sizeOf(into(here, one.place.at)) })).sort((x, y) => x.away - y.away)[0]!.one;
@@ -723,26 +728,31 @@ export class ReplayView {
     this.stars.points.quaternion.setFromRotationMatrix(new Matrix4().set(east[0], east[1], east[2], 0, up[0], up[1], up[2], 0, south[0], south[1], south[2], 0, 0, 0, 0, 1).multiply(spun));
     const star = this.stars.points.material.uniforms;
     const sine = (eye[0] * sun[0] + eye[1] * sun[1] + eye[2] * sun[2]) / sizeOf(eye);
-    star.uDark!.value = groundOnly ? 0 : darkness(eyeKm, sine) * (1 - 0.6 * back);
+    star.uDark!.value = orbit * (choice?.time === "night" ? 1 : darkness(eyeKm, sine)) * (1 - 0.6 * back);
     this.stars.points.visible = star.uDark!.value > 0.01;
     star.uRatio!.value = this.size.ratio;
     star.uOver!.value = uniforms.uOver.value;
     (star.uEye!.value as Vector3).set(...turnInto(here, [eye[0] / 1000, eye[1] / 1000, eye[2] / 1000]));
 
     // how dark it is here, 0 to 1
-    const time = this.options.weather?.choice.time;
+    const time = choice?.time;
     const dark = weather ? (time === "night" ? 1 : time === "dusk" ? 0.5 : 0) : ease(0.1, -0.1, sunHere[1]);
-    uniforms.uLeast.value = (weather ? 0.03 : 0.01) * dark * ease(20_000, 5_000, state.height) * (1 - back);
+    uniforms.uLeast.value = mix(0.03, 0.01, orbit) * dark * ease(20_000, 5_000, state.height) * (1 - back);
 
     // the light on what is near
-    const light = local ? [local.color.r * local.intensity / SUN, local.color.g * local.intensity / SUN, local.color.b * local.intensity / SUN] as const : throughAir(state.height / 1000, sunHere[1]);
+    let light: Vec3 = orbit ? throughAir(state.height / 1000, sunHere[1]) : [1, 1, 1];
+    if (weather && local) {
+      local.color.setRGB(...light).lerp(weather.tint, 1 - orbit);
+      const scale = local.intensity / SUN;
+      light = [local.color.r * scale, local.color.g * scale, local.color.b * scale];
+    }
     const lit = Math.max(...light);
     this.near.environmentIntensity = 1.35;
+    this.fill.intensity = orbit * mix(0.85, 0.3, Math.min(1, lit * 3));
     if (!local) {
       this.sun.color.setRGB(light[0], light[1], light[2]);
       this.sun.intensity = SUN;
       this.sun.position.set(sunHere[0] * 900, sunHere[1] * 900, sunHere[2] * 900);
-      this.fill.intensity = mix(0.85, 0.3, Math.min(1, lit * 3));
       const cast = this.sun.shadow.camera;
       if (main) this.sun.castShadow = !this.options.light && lit > 0.02 && away < 4_000;
       if (main && this.sun.castShadow && cast.top !== reach) {
@@ -755,10 +765,10 @@ export class ReplayView {
       this.sun.target.position.set(0, state.height < 400 ? -state.height * 0.4 : 0, 0);
       this.sun.position.add(this.sun.target.position);
     }
-    const exposure = weather ? 1 + 0.4 * dark : mix(1.9, 0.92, Math.min(1, lit * 1.6));
+    const exposure = mix(1 + 0.4 * dark, mix(1.9, 0.92, Math.min(1, lit * 1.6)), orbit);
     // a landing by hand in the dark is drawn brighter, so that the reader sees the place to land and the ground round it
     const lifted = hand && !weather ? ease(0, 0.3, dark) : 0;
-    if (weather) {
+    if (weather && orbit === 0) {
       this.near.environment = weather.sky.environment;
       this.wardrobe.haze.uThrough.value.setScalar(1);
       this.wardrobe.haze.uAdded.value.setScalar(0);
@@ -767,8 +777,8 @@ export class ReplayView {
       const eyeUp = turnInto(here, unit(eye));
       const wayUp = toCraft[0] * eyeUp[0] + toCraft[1] * eyeUp[1] + toCraft[2] * eyeUp[2];
       const haze = hazeBetween(eyeKm, wayUp, Math.min(2_000, away / 1000), sine, toCraft[0] * sunHere[0] + toCraft[1] * sunHere[1] + toCraft[2] * sunHere[2]);
-      this.wardrobe.haze.uThrough.value.setRGB(...haze.through);
-      this.wardrobe.haze.uAdded.value.setRGB(haze.added[0] * SUN, haze.added[1] * SUN, haze.added[2] * SUN);
+      this.wardrobe.haze.uThrough.value.setRGB(mix(1, haze.through[0], orbit), mix(1, haze.through[1], orbit), mix(1, haze.through[2], orbit));
+      this.wardrobe.haze.uAdded.value.setRGB(...haze.added).multiplyScalar(uniforms.uLight.value * orbit);
       this.wardrobe.haze.uRange.value = Math.max(1, away);
       this.reflect(main, here, sun, sunHere[1], state.height, now);
     }
@@ -831,17 +841,22 @@ export class ReplayView {
 
   /** What the hull reflects: the same sky and Earth, looked at from the craft. Made again when the light or the height has changed enough to see, and at most about twice a second. While the two craft are close to each other the small picture has the main one's. */
   private reflect(main: boolean, here: Frame, sun: Vec3, sine: number, height: number, now: number): void {
+    const { uniforms, round } = this.sky;
+    const orbit = uniforms.uOrbit.value;
+    const light = uniforms.uLight.value;
     const level = Math.log(height + 400);
-    const fits = (one: Mirror): boolean => Math.abs(one.sun - sine) < 0.02 && Math.abs(one.height - level) < 0.12 && sizeOf(add(here.at, one.place, -1)) <= Math.max(40_000, height * 2);
+    const fits = (one: Mirror): boolean => one.light === light && Math.abs(one.orbit - orbit) < 0.05 && Math.abs(one.sun - sine) < 0.02 && Math.abs(one.height - level) < 0.12 && sizeOf(add(here.at, one.place, -1)) <= Math.max(40_000, height * 2);
     const mirror = this.mirrors[main || fits(this.mirrors[0]) ? 0 : 1];
     this.near.environment = mirror.target?.texture ?? null;
-    if (fits(mirror) || (!Number.isNaN(mirror.sun) && now - mirror.at < 450 && now >= mirror.at)) return;
-    Object.assign(mirror, { sun: sine, height: level, at: now, place: here.at });
-    const { uniforms } = this.sky;
+    if (fits(mirror) || (mirror.light === light && !Number.isNaN(mirror.sun) && now - mirror.at < 450 && now >= mirror.at)) return;
+    Object.assign(mirror, { sun: sine, height: level, at: now, place: here.at, orbit, light });
+    this.around.background = orbit < 1 ? this.weather!.sky.environment : null;
+    round.blending = orbit < 1 ? CustomBlending : NormalBlending;
+    round.blendSrcAlpha = OneFactor;
     const kept = { eye: uniforms.uEye.value.clone(), over: uniforms.uOver.value, pad: uniforms.uFromPad.value.clone(), high: uniforms.uHigh.value };
     const lifted: Vec3 = height < 30 ? outOf(here, [0, 30 - height, 0]) : here.at;
     this.look(lifted, here, sun);
-    uniforms.uHigh.value = ease(6, 60, height / 1000);
+    uniforms.uHigh.value = orbit * ease(6, 60, height / 1000);
     const old = mirror.target;
     mirror.target = this.pmrem.fromScene(this.around, 0, 0.1, 100);
     this.near.environment = mirror.target.texture;

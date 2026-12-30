@@ -1,7 +1,7 @@
 import type { Sky } from "@johnmorrisdotca/tatemono-towers/three";
 import { AlwaysDepth, Color, DepthTexture, HalfFloatType, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, type WebGLRenderer, WebGLRenderTarget } from "three";
 import { ease } from "./place.ts";
-import { airReachKm, cloudBase, cloudTop, type FlightWeather, skySettings, type WeatherChoice } from "./weather.ts";
+import { cloudBase, cloudTop, type FlightWeather, orbitalSky, skySettings, type WeatherChoice } from "./weather.ts";
 
 // The main picture and the inset can have different sizes. Keep their depth maps between draws.
 function picture() {
@@ -10,6 +10,7 @@ function picture() {
 
 export class FlightSky {
   readonly sky: Sky;
+  readonly tint: Color;
   private choice: WeatherChoice;
   private renderer: WebGLRenderer;
   private main = picture();
@@ -23,6 +24,7 @@ export class FlightSky {
     depth: { value: this.main.depthTexture },
     plume: { value: new Vector3() },
     flame: { value: new Color() },
+    airStrength: { value: 0 },
     strength: { value: 0 },
     base: { value: cloudBase },
     nearZ: { value: 0 },
@@ -46,12 +48,12 @@ export class FlightSky {
       varying vec3 ray;
       uniform sampler2D image, air, depth;
       uniform vec3 plume, flame;
-      uniform float strength, base, nearZ, farZ;
+      uniform float airStrength, strength, base, nearZ, farZ;
       void main() {
         gl_FragColor = texture2D(image, screen);
         gl_FragDepth = texture2D(depth, screen).r;
         if (strength > 0.0) {
-          vec4 mist = texture2D(air, screen);
+          vec4 mist = texture2D(air, screen) * airStrength;
           gl_FragColor.rgb = gl_FragColor.rgb * (1.0 - mist.a) + mist.rgb;
           // Only the part of the bank lit from below catches the engine glow.
           if (ray.y > 0.0 && cameraPosition.y < base) {
@@ -67,6 +69,15 @@ export class FlightSky {
         }
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        // Match air drawn straight to the screen at the bottom of the fade.
+        if (airStrength > 0.0 && strength == 0.0) {
+          vec4 mist = texture2D(air, screen);
+          vec3 colour = mist.rgb / max(mist.a, 1e-6);
+          #ifdef TONE_MAPPING
+            colour = toneMapping(colour);
+          #endif
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(colour, 1.0)).rgb, mist.a * airStrength);
+        }
       }`,
   }));
 
@@ -74,6 +85,7 @@ export class FlightSky {
     this.renderer = renderer;
     this.choice = choice;
     this.sky = create(renderer, skySettings(choice));
+    this.tint = this.sky.sun.color.clone();
     this.copy.frustumCulled = false;
     this.screen.add(this.copy);
   }
@@ -82,6 +94,7 @@ export class FlightSky {
     if (this.choice.sky === choice.sky && this.choice.time === choice.time) return;
     this.choice = choice;
     this.sky.set(skySettings(choice));
+    this.tint.copy(this.sky.sun.color);
   }
 
   drift(seconds: number, still: boolean): void {
@@ -91,7 +104,7 @@ export class FlightSky {
   // Let the dome show through distant ground before the near pass clears the globe's depth.
   groundFade(eyeKm: number): number {
     if (this.choice.sky !== "clouds") return 0;
-    return ease(cloudTop, cloudTop + 200, eyeKm * 1000) * ease(airReachKm, 6, eyeKm);
+    return ease(cloudTop, cloudTop + 200, eyeKm * 1000) * (1 - orbitalSky(eyeKm));
   }
 
   begin(width: number, height: number, main = true): void {
@@ -113,8 +126,18 @@ export class FlightSky {
     eye.updateMatrixWorld();
     const clear = renderer.autoClear;
     renderer.autoClear = false;
+    const local = 1 - orbitalSky(height / 1000);
     uniforms.strength.value = 0;
-    if (fire && fire.w > 0 && fire.y < cloudBase && this.choice.sky === "clouds" && this.choice.time === "night") {
+    if (local > 0 && fire && fire.w > 0 && fire.y < cloudBase && this.choice.sky === "clouds" && this.choice.time === "night") {
+      uniforms.plume.value.set(fire.x, fire.y, fire.z);
+      uniforms.flame.value.copy(fire.color);
+      uniforms.nearZ.value = camera.near;
+      uniforms.farZ.value = camera.far;
+      uniforms.strength.value = Math.min(1, fire.w / 6000);
+    }
+    const direct = local === 1 && !uniforms.strength.value;
+    uniforms.airStrength.value = direct ? 0 : local;
+    if (uniforms.airStrength.value > 0) {
       // Use the air pass itself as the mask, so gaps and foreground objects stay dark.
       const at = main ? 0 : 1;
       this.air[at] ??= new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
@@ -127,15 +150,10 @@ export class FlightSky {
       renderer.setClearAlpha(alpha);
       sky.air(renderer, eye, target.depthTexture!);
       uniforms.air.value = air.texture;
-      uniforms.plume.value.set(fire.x, fire.y, fire.z);
-      uniforms.flame.value.copy(fire.color);
-      uniforms.nearZ.value = camera.near;
-      uniforms.farZ.value = camera.far;
-      uniforms.strength.value = Math.min(1, fire.w / 6000);
     }
     renderer.setRenderTarget(null);
     renderer.render(this.screen, eye);
-    if (!uniforms.strength.value) sky.air(renderer, eye, target.depthTexture!);
+    if (direct) sky.air(renderer, eye, target.depthTexture!);
     renderer.autoClear = clear;
   }
 

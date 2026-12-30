@@ -1,6 +1,6 @@
 // The 3D view of a flight, with a renderer that goes over the scene without drawing it: where the craft, the pads, the flames and the light are at known moments of real flights, what each camera has in its picture, and that everything is given back.
 import { strict as assert } from "node:assert";
-import { Box3, type Group, type InstancedMesh, type Mesh, type Object3D, type PerspectiveCamera, Points, Quaternion, Ray, type ShaderMaterial, Vector3 } from "three";
+import { Box3, DirectionalLight, Group, type InstancedMesh, type Mesh, type Object3D, type PerspectiveCamera, Points, Quaternion, Ray, type ShaderMaterial, Texture, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FLIGHT_PATHS, loadFlightPath } from "../src/flightpath/catalogue.ts";
 import { craftAt, emptyState, type FlightPath } from "../src/flightpath/index.ts";
@@ -13,6 +13,7 @@ import type { LaunchTower } from "../src/replay/site.ts";
 import type { Sky } from "../src/replay/sky.ts";
 import { drawOf, loadRocket, type Rocket } from "../src/replay/vehicles.ts";
 import type { ByHand, ReplayView, ViewOptions } from "../src/replay/view.ts";
+import type { FlightWeather } from "../src/replay/weather.ts";
 import { WORDS } from "../src/replay/words.ts";
 import { WORLD } from "../src/replay/world.ts";
 import { type PageCanvas, type PageNode, page, Reflections, Renderer, renderers, until } from "./stage.ts";
@@ -252,6 +253,36 @@ describe.each(FLIGHT_PATHS.map((one) => one.id))("%s", (id) => {
 describe("the light", () => {
   const starsOf = ({ renderer }: Stage) => renderer.pictures[0]!.drawn.some(({ node }) => node instanceof Points);
   const red = ({ inside }: Stage) => inside.sun.color.r / Math.max(1e-6, inside.sun.color.b);
+
+  test("the globe takes over from either local sky and gives it back on descent", async () => {
+    const sky = { dome: new Group(), sun: new DirectionalLight(), environment: new Texture(), set: vi.fn(), aim: vi.fn(), air: vi.fn(), drift: vi.fn(), dispose: vi.fn() };
+    const weather: FlightWeather = { choice: { sky: "clouds", time: "night" }, createSky: () => sky, changed: new Set() };
+    const { at, inside, renderer } = await stage("starship-flight-16", { weather });
+    Object.assign(renderer, { getPixelRatio: () => 1, getClearAlpha: () => 1, setClearAlpha: vi.fn() });
+    const layers: number[] = [];
+    vi.spyOn(renderer, "render").mockImplementation((_, camera) => { layers.push(camera.layers.mask); });
+    const { uOrbit, uLow, uHigh, uGroundFade, uMoon, uLight } = inside.sky.uniforms;
+    at(27);
+    assert.deepEqual([uOrbit.value, uLow.value, uGroundFade.value, sky.dome.visible], [0, 0, 1, true]);
+    at(40);
+    assert.ok(uOrbit.value > 0 && uOrbit.value < 1);
+    near(uGroundFade.value, 1 - uOrbit.value, 1e-6);
+    assert.equal(uMoon.value, uOrbit.value);
+    at(60);
+    assert.deepEqual([uOrbit.value, uLow.value, uGroundFade.value, uMoon.value, sky.dome.visible], [1, 1, 0, 1, false]);
+    assert.ok(uHigh.value > 0);
+    assert.equal(uLight.value, sky.sun.intensity);
+    assert.equal(sky.air.mock.calls.length, 2);
+    assert.deepEqual(layers.slice(-2), [1, 2], "the flames follow the air pass");
+    weather.choice = { sky: "clear", time: "day" };
+    at(60);
+    assert.deepEqual([uLow.value, uMoon.value, sky.dome.visible], [0, 0, false]);
+    at(370, { follow: "booster" });
+    assert.ok(uOrbit.value > 0 && uOrbit.value < 1);
+    assert.equal(uLow.value, 0);
+    at(377, { follow: "booster" });
+    assert.deepEqual([uOrbit.value, sky.dome.visible], [0, true]);
+  });
 
   test("is white by day, red when the Sun is low, and gone at night, when the stars and the engines light the picture", async () => {
     const day = await stage("starship-flight-16");
