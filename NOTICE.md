@@ -328,7 +328,7 @@ Nothing from these is used, converted, traced or adapted, and their shapes and p
 
 ## What it uses
 
-The published package has no runtime dependency of its own. These are peer dependencies the caller installs, and tools used to build and test it; none of their code is copied into the package, with one exception, wakusei-planets, below.
+The published package has no runtime dependency of its own. These are peer dependencies the caller installs, and tools used to build and test it; none of their code is copied into the package, with two exceptions, wakusei-planets and fune-ships, below.
 
 | Name | Version | Licence | Used for |
 | --- | --- | --- | --- |
@@ -336,6 +336,7 @@ The published package has no runtime dependency of its own. These are peer depen
 | @johnmorrisdotca/chikyu-earth | 0.5.0 | MIT | The demo's Earth, never in the package |
 | react | 19 (optional peer, >=18) | MIT | The React wrapper |
 | @johnmorrisdotca/hata | 1.8.0 (optional peer, >=1.8.0 <2) | MIT | The flags of the `flags` attribute, loaded only when a page asks for one |
+| @johnmorrisdotca/fune-ships | 0.1.0 | MIT | The landing ships, barges, recovery ships and cruise ships. The build copies the code that draws them into `dist/model/ships.js`. None of its models by other makers is copied |
 | @johnmorrisdotca/wakusei-planets | 1.5.1 | MIT | Where the planets and moons are, round the globe of the 3D view. The build copies these functions and their tables into `dist/element/planets.js` |
 | react-dom | 19 | MIT | Testing the wrapper |
 | typescript | 5.9 | Apache-2.0 | The build |

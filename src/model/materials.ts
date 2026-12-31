@@ -72,6 +72,8 @@ const OWN = {
   "deck-sky": { color: "#1f70aa", metal: 0.05, rough: 0.6, fill: "metal" },
   "liner-blue": { color: "#3f86c8", metal: 0.05, rough: 0.4, fill: "metal" },
   "liner-pale": { color: "#86b9de", metal: 0.05, rough: 0.45, fill: "white" },
+  "funnel-buff": { color: "#c88a4a", metal: 0, rough: 0.5, fill: "metal" },
+  "mast-wood": { color: "#b5763c", metal: 0, rough: 0.6, fill: "metal" },
   "glass-dome": { color: "#1d4a6b", metal: 0.3, rough: 0.1, fill: "dark" },
   "boat-orange": { color: "#e08a24", metal: 0, rough: 0.5, fill: "metal" },
   "slide-green": { color: "#55ab36", metal: 0, rough: 0.3, fill: "metal" },

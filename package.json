@@ -182,7 +182,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json && node scripts/bundle-planets.ts && node scripts/make-assets.ts",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json && node scripts/bundle-own.ts && node scripts/make-assets.ts",
     "assets": "node scripts/make-assets.ts",
     "lint": "biome lint . --diagnostic-level=error",
     "typecheck": "tsc -p tsconfig.check.json && tsc -p tsconfig.tools.json && tsc -p tsconfig.demo.json",
@@ -241,6 +241,7 @@
     "@gltf-transform/extensions": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
     "@johnmorrisdotca/chikyu-earth": "0.79.1",
+    "@johnmorrisdotca/fune-ships": "0.1.0",
     "@johnmorrisdotca/hata": "1.37.0",
     "@johnmorrisdotca/kazoku-ui": "^2.1.3",
     "@johnmorrisdotca/tatemono-towers": "^0.4.0",

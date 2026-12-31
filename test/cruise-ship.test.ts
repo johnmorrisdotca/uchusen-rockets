@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { build } from "../src/build/index.ts";
 import { LOOK_NAMES, ROCKETS } from "../src/index.ts";
-import { CRUISE_SHIPS, CRUISE_TOP, CRUISE_WIDEST } from "../src/model/cruiseship.ts";
+import { CRUISE_SHIPS, CRUISE_TOP, CRUISE_WIDEST } from "../src/model/ships.ts";
 
 const { variants } = ROCKETS["cruise-ship"];
 

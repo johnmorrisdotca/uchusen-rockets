@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The landing ships, recovery ships and cruise ships are now drawn by Fune Ships, a package of their own. They look the same and nothing more needs installing. / 着地船、回収船、クルーズ船の描画を、専用パッケージの Fune Ships に移しました。見た目は同じで、追加のインストールも不要です。
 - Cruise ships: Icon, Star and Legend of the Seas, the three largest in the world, with their pools, slides, lifeboats and glass dome. In Compare they stand to scale beside rockets, towers and the SPX ships. / クルーズ船を追加しました。世界最大の3隻、アイコン・オブ・ザ・シーズ、スター・オブ・ザ・シーズ、レジェンド・オブ・ザ・シーズを、プール、スライダー、救命艇、ガラスのドームまで再現しています。「比べる」で、ロケットやタワー、SPXの船と同じ縮尺で並べられます。
 
 ## [0.56.0] - 2026-12-30

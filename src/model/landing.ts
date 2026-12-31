@@ -1,25 +1,15 @@
 // The drone ships and the landing zones, each with a Falcon 9 first stage standing on it, its legs out. The hulls' and the pads' sizes are sourced where the data says so; the legs are judged from photographs.
 import { blank } from "../data/types.ts";
 import { deg } from "../framing.ts";
-import { LINGHANGZHE, linghangzhe, XINGJI, xingjiGuihang } from "./chinaships.ts";
-import { cruiseShip, CRUISE_SHIPS, CRUISE_TOP, type CruiseShipId } from "./cruiseship.ts";
-import { DRONESHIPS, FIRST_DECK, HULL, SHIP_DECK } from "./droneship.ts";
-import { COVERED_BARGE, coveredBarge } from "./coveredbarge.ts";
 import { capsule, DRAGON_DRAWS, falconFirstStageBare, FALCON_DRAWS } from "./falcon.ts";
 import { brace } from "./kit.ts";
-import { BOOSTER_SHIPS, boosterShip } from "./boosterships.ts";
-import { JACKLYN, jacklyn } from "./jacklyn.ts";
 import { ZONES } from "./landingzone.ts";
-import { capsuleShip, CAPSULE_SHIPS, CAPSULE_TOP, NEST, twin, TWINS } from "./recoveryship.ts";
 import type { MaterialName } from "./materials.ts";
-import { NEUTRON_BARGE, neutronBarge } from "./neutronbarge.ts";
 import { NEUTRON_LANDED, neutronLanded } from "./neutron.ts";
-import { NET_SHIPS, netShip } from "./netship.ts";
 import { newGlennLanded, NEW_GLENN_FIRST, NEW_GLENN_FOOT, NEW_GLENN_LIFT } from "./newglenn.ts";
 import { shifted } from "./fleet/solids.ts";
-import { TIANJU, tianju } from "./tianju.ts";
-import { HARVEY_STONE, harveyStone } from "./towships.ts";
 import type { Frame, Piece, Plate } from "./pieces.ts";
+import { BOOSTER_SHIPS, boosterShip, CAPSULE_SHIPS, CAPSULE_TOP, capsuleShip, COVERED_BARGE, coveredBarge, CRUISE_SHIPS, CRUISE_TOP, type CruiseShipId, cruiseShip, DRONESHIPS, FIRST_DECK, HARVEY_STONE, HULL, harveyStone, JACKLYN, jacklyn, LINGHANGZHE, linghangzhe, NEST, NET_SHIPS, NEUTRON_BARGE, netShip, neutronBarge, SHIP_DECK, TIANJU, TWINS, tianju, twin, XINGJI, xingjiGuihang } from "./ships.ts";
 import type { StackBuild, StackPart } from "./stacks.ts";
 
 /** How far out the feet stand, and how high the engines are held over them. */
