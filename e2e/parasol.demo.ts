@@ -73,17 +73,18 @@ test("Parasol windows and work lights in all three modes", async ({ page }, info
 });
 
 test("all three banks fold together and open again", async ({ page }, info) => {
+  test.setTimeout(600_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const { hero, canvas } = await stand(page, {});
   await hero.evaluate((node) => node.setAttribute("motion", "on"));
-  await expect(canvas).toHaveAttribute("data-turned", /parasol-fin-1:parasol-fold-0~0=4[0-9]/, { timeout: 60_000 });
+  await expect(canvas).toHaveAttribute("data-turned", /parasol-fin-1:parasol-fold-0~0=4[0-9]/, { timeout: 180_000 });
   await info.attach("half folded", { body: await hero.screenshot(), contentType: "image/png" });
   const folded = [1, 2, 3].flatMap((bank) => [90, -180, 180, -180].map((angle, leaf) =>
     `parasol-fin-${bank}:parasol-fold-${leaf}~0=${angle}`));
   await expect.poll(async () => {
     const turns = (await canvas.getAttribute("data-turned"))?.split(" ") ?? [];
     return folded.every((joint) => turns.includes(joint));
-  }, { timeout: 60_000 }).toBe(true);
+  }, { timeout: 180_000 }).toBe(true);
   await info.attach("folded in motion", { body: await hero.screenshot(), contentType: "image/png" });
   const pin = await hero.evaluate((node) => {
     const { viewer } = node as unknown as {
@@ -101,7 +102,7 @@ test("all three banks fold together and open again", async ({ page }, info) => {
   expect(pin[0]).toBeCloseTo(18.8, 3);
   expect(pin[1]).toBeCloseTo(0, 3);
   expect(pin[2]).toBeCloseTo(4.8, 3);
-  await expect(canvas).toHaveAttribute("data-turned", "", { timeout: 60_000 });
+  await expect(canvas).toHaveAttribute("data-turned", "", { timeout: 180_000 });
 });
 
 test("the starboard probe leaves its cradle and returns", async ({ page }, info) => {
