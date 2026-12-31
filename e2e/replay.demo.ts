@@ -455,6 +455,24 @@ test.describe("in 3D", () => {
     expect(await read(page, (node) => `${node.insetSize} ${node.insetSide} ${node.secondCamera}`)).toBe("large left ground");
   });
 
+  test("a change made while the still picture is out of sight shows when it comes back", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 700 });
+    await page.goto(`${URL}?t=152`);
+    await settled(page);
+    const small = text(page, ".inset");
+    const wide = (await small.boundingBox())!.width;
+    await replay(page).evaluate((node) => {
+      (node as HTMLElement).style.marginTop = "3000px";
+    });
+    await page.waitForTimeout(500);
+    await replay(page).evaluate((node) => node.setAttribute("inset-size", "large"));
+    await page.waitForTimeout(500);
+    await replay(page).evaluate((node) => {
+      (node as HTMLElement).style.marginTop = "";
+    });
+    await expect.poll(async () => (await small.boundingBox())!.width).toBeGreaterThan(wide + 20);
+  });
+
   test("on a phone two fingers in one picture leave the other and the page alone, and a tap brings the small one's controls", async ({ page }) => {
     test.skip(test.info().project.name !== "chromium-phone", "it takes fingers");
     await page.goto(`${URL}?t=152`);

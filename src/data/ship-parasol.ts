@@ -10,7 +10,7 @@ const FICTION = "A design of this package, with no source.";
 const metres = (m: number) => blank<number>(FICTION, `${m} m, as designed`);
 const common = {
   status: "fictional" as const,
-  firstWord: "Planned first flight / 初飛行の予定",
+  firstWord: "Planned first flight",
   firstFlight: blank<string>(FICTION, "Planned / 計画中"),
   view: { tiltMax: 90 },
 };

@@ -101,8 +101,11 @@ export function dockingPort(cls: CollarClass, length = 2, facing: 1 | -1 = 1): P
     ...collar(cls, back, facing === 1 ? -1 : 1),
     post("kapton", [0, 0], R * 0.83, 0.18, R * 0.83, L - 0.18, 24),
   ];
-  for (const y of [0.2, L / 2, L - 0.2]) out.push(hoop("hull-grey-dark", R * 0.84, y, 0.04, 24, 5));
-  return out;
+  const belts = [0.2, L / 2, L - 0.2];
+  for (const y of belts) out.push(hoop("hull-grey-dark", R * 0.84, y, 0.04, 24, 5));
+  out.push({ kind: "lines", weight: "feature", paths: belts.map((y) => Array.from({ length: 49 }, (_, i): Vec3 => [(R * 0.84 + 0.04) * Math.sin((Math.PI * i) / 24), y, (R * 0.84 + 0.04) * Math.cos((Math.PI * i) / 24)])) });
+  // the guides, latches and boxes keep their edges in the line look, as the painted look shows them; the round rods stay plain
+  return out.map((piece) => (piece.kind === "plate" && piece.outline.length === 4 ? { ...piece, plain: false } : piece));
 }
 
 /** The same port turned so its face sits on `at` and looks along `dir`. */

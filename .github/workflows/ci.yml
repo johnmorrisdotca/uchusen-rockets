@@ -4,8 +4,18 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+# A newer push to a pull request ends the older run. Runs on main never end each other.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
+  # When the pull request already passed with exactly these files, main does not test them again.
+  tested:
+    uses: johnmorrisdotca/kazoku-ui/.github/workflows/tested.yml@67791a72962f350622fc230677a8b77c7850c412
+    permissions: { actions: read, contents: read }
   check:
+    needs: tested
+    if: needs.tested.outputs.same != 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -22,6 +32,8 @@ jobs:
       - run: pnpm check
   # The package and the site are built once, and every demo job plays the tests against that copy (building took a minute and a half in each of 28 jobs). The tests read both dist (the package, as a CDN would serve it) and site.
   build:
+    needs: tested
+    if: needs.tested.outputs.same != 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -117,6 +129,8 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
   usage:
+    needs: tested
+    if: needs.tested.outputs.same != 'yes'
     runs-on: ubuntu-latest
     # In the Playwright image at the lockfile's version, which has the browsers' system libraries: no apt mirror (down on 2026-11-11).
     container:
@@ -137,6 +151,8 @@ jobs:
       - name: Every way to use it (a script tag, Vite, webpack, React, Vue, Svelte, Angular, an iframe, TypeScript, Node), from the package as npm packs it
         run: pnpm test:usage
   package:
+    needs: tested
+    if: needs.tested.outputs.same != 'yes'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
@@ -155,6 +171,8 @@ jobs:
       - name: The package as npm packs it installs and imports, by ESM and by require
         run: pnpm test:package
   readme:
+    needs: tested
+    if: needs.tested.outputs.same != 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
