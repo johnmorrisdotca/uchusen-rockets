@@ -60,6 +60,10 @@ const vocabulary = [
     search: { en: ["recovery ships", "drone ship", "droneship", "landing barge"], ja: ["ロケット回収船", "どろーんせん", "ドローン船"], fr: ["navires de récupération", "barge de récupération"] },
   },
   {
+    id: "cruise-ship", en: "Cruise ship", ja: "クルーズ船", fr: "Paquebot de croisière", reading: "くるーずせん",
+    search: { en: ["cruise ships", "cruise liner", "ocean liner"], ja: ["客船", "きゃくせん", "豪華客船"], fr: ["paquebots", "navire de croisière", "bateau de croisière"] },
+  },
+  {
     id: "shuttle", en: "Shuttle", ja: "シャトル", fr: "Navette spatiale", reading: "しゃとる", parent: "spacecraft",
     search: { en: ["shuttles", "space shuttle", "orbiter"], ja: ["スペースシャトル", "すぺーすしゃとる"], fr: ["navettes spatiales", "orbiteur"] },
   },

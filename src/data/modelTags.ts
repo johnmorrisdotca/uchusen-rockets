@@ -25,6 +25,7 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   "ground-equipment": ["crawler", "landing-zone", "starbase"],
   "launch-tower": ["launch-tower"],
   "recovery-ship": ["droneship", "recovery-ship", "china-recovery-ship"],
+  "cruise-ship": ["cruise-ship"],
   shuttle: ["space-shuttle", "buran"],
   payload: ["roadster"],
   engine: ["fleet-engines"],
@@ -104,7 +105,7 @@ const PART_KINDS: Partial<Record<PartKind, RocketTagId>> = {
 };
 
 const PART_FAMILY_KINDS = new Set<RocketTagId>([
-  "cargo-module", "engine", "ground-equipment", "habitat", "lander", "payload", "probe", "recovery-ship",
+  "cargo-module", "cruise-ship", "engine", "ground-equipment", "habitat", "lander", "payload", "probe", "recovery-ship",
   "satellite", "space-station", "space-telescope",
 ]);
 

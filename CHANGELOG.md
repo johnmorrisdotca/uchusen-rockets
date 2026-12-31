@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Cruise ships: Icon, Star and Legend of the Seas, the three largest in the world, with their pools, slides, lifeboats and glass dome. In Compare they stand to scale beside rockets, towers and the SPX ships. / クルーズ船を追加しました。世界最大の3隻、アイコン・オブ・ザ・シーズ、スター・オブ・ザ・シーズ、レジェンド・オブ・ザ・シーズを、プール、スライダー、救命艇、ガラスのドームまで再現しています。「比べる」で、ロケットやタワー、SPXの船と同じ縮尺で並べられます。
+
 ## [0.56.0] - 2026-12-30
 
 - Open Fleet docking hardware for close views of the ports, cradles, arm, transfer plate and approach aids. On the ships, turn on Motion to see the arm catch a visitor and set it in place. / 「艦隊のドッキング装置」を開くと、ドッキングポート、係留用の受け台、係留アーム、移送用の接続板、ドッキング支援装置を間近で見られます。船の画面で「動き」をオンにすると、アームが近づいてきた機体をつかみ、受け台に載せる様子を見られます。

@@ -393,6 +393,20 @@ The first four ships are built on barges of one kind, 91.44 by 30.48 m and 6.02 
 
 No name, target mark or logo is drawn: a deck or pad that is painted has plain rings.
 
+## Cruise ships
+
+The three largest cruise ships in the world in 2026, sisters built one after the other at the Meyer Turku yard in Finland. They are here for their size: a ship 365 m long is three Saturn V rockets end to end.
+
+| Variant | Size | Maiden voyage |
+| --- | --- | --- |
+| `cruise-ship` `icon-of-the-seas` Icon of the Seas | 364.75 by 48.47 m, draught 9.25 m | 2024-01-27 |
+| `cruise-ship` `star-of-the-seas` Star of the Seas | 364.83 by 48.48 m, draught 9.4 m | 2025-08-16 |
+| `cruise-ship` `legend-of-the-seas` Legend of the Seas | 364.84 by 48.49 m, draught 8.8 m | 2026-07-04 |
+
+Each is 66 m across the ends of its bridge, as the class's source gives. The source's height of 75.6 m does not say from where it is measured, so the height is left blank. The decks, the pools, the slides, the lifeboats and the dome are judged by eye from a photograph and the published deck descriptions, against that hull. The sisters differ only in their size, the pattern of lit cabins and the order of the slides' colours, and that order is this package's choice.
+
+No name, mark or logo is drawn.
+
 ## Launch tower
 
 | Variant | Tower | What is on it | First |

@@ -39,7 +39,7 @@ export function pickerKind(id: string): PickerKind {
   const maker = ROCKETS[id]?.maker;
   if (maker === "fleet" || id.startsWith("fleet-")) return "fleet";
   if (isSpacecraft(id)) return "craft";
-  if (maker === "sites" || id === "iss" || id === "tiangong" || id === "skylab" || id === "mir" || id === "tiangong-1") return "station";
+  if (maker === "sites" || maker === "cruise-ships" || id === "iss" || id === "tiangong" || id === "skylab" || id === "mir" || id === "tiangong-1") return "station";
   return "rocket";
 }
 

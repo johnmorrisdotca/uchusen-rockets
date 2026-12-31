@@ -41,6 +41,7 @@ const MARK: Record<MakerId, string> = {
   japan: "#8a3d4a",
   fleet: "#8a7048",
   sites: "#6e6e6e",
+  "cruise-ships": "#3f86c8",
 };
 
 const PAD = 28;
@@ -118,7 +119,7 @@ const facingOf = (key: string): Angle => {
 export function posterCraft(): PosterCraft[] {
   const craft: PosterCraft[] = [];
   for (const rocket of Object.values(ROCKETS)) {
-    if (rocket.status !== "built" || rocket.maker === "sites" || rocket.maker === "fleet") continue;
+    if (rocket.status !== "built" || rocket.maker === "sites" || rocket.maker === "cruise-ships" || rocket.maker === "fleet") continue;
     const key = `${rocket.id}:${rocket.defaultVariant}`;
     const named = variantOf(rocket.id, rocket.defaultVariant);
     if (!named || !check({ rocket: rocket.id, variant: named.id }).ok) continue;
@@ -290,7 +291,7 @@ function packShips(ships: readonly PosterShip[], unit: number, inner: number): P
 /** Where each maker's chip stands, line by line. */
 function legendFor(width: number): { id: MakerId; x: number; y: number }[] {
   let [x, y] = [PAD, 78];
-  return (Object.keys(MAKERS) as MakerId[]).filter((id) => id !== "sites" && id !== "fleet").map((id) => {
+  return (Object.keys(MAKERS) as MakerId[]).filter((id) => id !== "sites" && id !== "cruise-ships" && id !== "fleet").map((id) => {
     const chip = 13 + MAKERS[id].length * 6.6 + 16;
     if (x + chip > width - PAD) [x, y] = [PAD, y + 18];
     const at = { id, x, y };

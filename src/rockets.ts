@@ -20,6 +20,7 @@ import { N1_VARIANTS } from "./data/n1.ts";
 import { TITAN_II_GLV_VARIANTS } from "./data/titan2glv.ts";
 import { SOYUZ_VARIANTS } from "./data/soyuz.ts";
 import { CHINA_RECOVERY_SHIP_VARIANTS, DRONESHIP_VARIANTS, LANDING_ZONE_VARIANTS, RECOVERY_SHIP_VARIANTS } from "./data/landing.ts";
+import { CRUISE_SHIP_VARIANTS } from "./data/cruiseship.ts";
 import { TOWER_VARIANTS } from "./data/tower.ts";
 import { STARBASE_VARIANTS } from "./data/starbase.ts";
 import { LUNAR_MODULE_VARIANTS } from "./data/lunarmodule.ts";
@@ -336,6 +337,7 @@ export const ROCKETS: Readonly<Record<string, RocketEntry>> = catalogueEntries({
   "fleet-kaminari": { id: "fleet-kaminari", name: "ISV 加美鳴 Kaminari, SPX-207", status: "built", ...MADE_BY["fleet-kaminari"], variants: KAMINARI_VARIANTS.a, defaultVariant: "fleet-kaminari" },
   "fleet-emiake": { id: "fleet-emiake", name: "ISV 笑明 Emiake, SPX-109", status: "built", ...MADE_BY["fleet-emiake"], variants: KAMINARI_VARIANTS.b, defaultVariant: "fleet-emiake" },
   "fleet-romaryu": { id: "fleet-romaryu", name: "ISV 羅馬龍 Romaryū, SPX-118", status: "built", ...MADE_BY["fleet-romaryu"], variants: KAMINARI_VARIANTS.c, defaultVariant: "fleet-romaryu" },
+  "cruise-ship": { id: "cruise-ship", name: "Cruise ships", status: "built", ...MADE_BY["cruise-ship"], variants: CRUISE_SHIP_VARIANTS, defaultVariant: "icon-of-the-seas" },
   starbase: { id: "starbase", name: "Starbase", status: "built", ...MADE_BY["starbase"], variants: STARBASE_VARIANTS, defaultVariant: "launch-site" },
 });
 

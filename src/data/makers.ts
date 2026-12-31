@@ -11,7 +11,7 @@ import { blank, type Figure } from "./types.ts";
  * console.log(MAKERS.spacex, Object.keys(MAKERS).length);
  * ```
  */
-export const MAKERS = { spacex: "SpaceX", nasa: "NASA", "blue-origin": "Blue Origin", "rocket-lab": "Rocket Lab", ula: "United Launch Alliance", "northrop-grumman": "Northrop Grumman", firefly: "Firefly Aerospace", boeing: "Boeing", sierra: "Sierra Space", europe: "Europe", japan: "Japan", russia: "Russia", "us-army": "US Army", "us-navy": "US Navy", ussr: "USSR", china: "China", india: "India", fleet: "SPX", sites: "Sites" } as const;
+export const MAKERS = { spacex: "SpaceX", nasa: "NASA", "blue-origin": "Blue Origin", "rocket-lab": "Rocket Lab", ula: "United Launch Alliance", "northrop-grumman": "Northrop Grumman", firefly: "Firefly Aerospace", boeing: "Boeing", sierra: "Sierra Space", europe: "Europe", japan: "Japan", russia: "Russia", "us-army": "US Army", "us-navy": "US Navy", ussr: "USSR", china: "China", india: "India", fleet: "SPX", sites: "Sites", "cruise-ships": "Cruise ships" } as const;
 /**
  * The id of a group in `MAKERS`.
  *
@@ -144,4 +144,5 @@ export const MADE_BY: Readonly<Record<string, MadeBy>> = {
   "landing-zone": SITE,
   "launch-tower": SITE,
   starbase: SITE,
+  "cruise-ship": { maker: "cruise-ships", madeBy: { value: "Meyer Turku, Finland", source: "wikipedia-icon-of-the-seas", note: "Her sisters' articles name the same yard." } },
 };
