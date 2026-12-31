@@ -106,15 +106,9 @@ export async function loadRocket(rocket: string, variant: string, boat: ShipId =
 async function loadShip(id: ShipId): Promise<LandingShip> {
   const { deck } = DECKS[id];
   const drawn = (pieces: readonly Piece[], high: number): LandingShip => ({ pieces, deck, draft: high - deck });
-  if (id === "jacklyn") {
-    const { JACKLYN, jacklyn } = await import("../model/jacklyn.ts");
-    return drawn(jacklyn(), JACKLYN.depth);
-  }
-  if (id === "roi") {
-    const { NEUTRON_BARGE, neutronBarge } = await import("../model/neutronbarge.ts");
-    return drawn(neutronBarge(), NEUTRON_BARGE.depth);
-  }
-  const { DRONESHIPS, FIRST_DECK, SHIP_DECK } = await import("../model/droneship.ts");
+  const { DRONESHIPS, FIRST_DECK, JACKLYN, jacklyn, NEUTRON_BARGE, neutronBarge, SHIP_DECK } = await import("../model/ships.ts");
+  if (id === "jacklyn") return drawn(jacklyn(), JACKLYN.depth);
+  if (id === "roi") return drawn(neutronBarge(), NEUTRON_BARGE.depth);
   return drawn(DRONESHIPS[id](), id === "jrti-2015" ? FIRST_DECK : SHIP_DECK);
 }
 
