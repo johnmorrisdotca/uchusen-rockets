@@ -2,6 +2,7 @@
 import { blank } from "../data/types.ts";
 import { deg } from "../framing.ts";
 import { LINGHANGZHE, linghangzhe, XINGJI, xingjiGuihang } from "./chinaships.ts";
+import { cruiseShip, CRUISE_SHIPS, CRUISE_TOP, type CruiseShipId } from "./cruiseship.ts";
 import { DRONESHIPS, FIRST_DECK, HULL, SHIP_DECK } from "./droneship.ts";
 import { COVERED_BARGE, coveredBarge } from "./coveredbarge.ts";
 import { capsule, DRAGON_DRAWS, falconFirstStageBare, FALCON_DRAWS } from "./falcon.ts";
@@ -112,3 +113,7 @@ export const CHINA_RECOVERY_SHIP_BUILDS: readonly StackBuild[] = [
   { rocket: "china-recovery-ship", variant: "xingji-guihang", drawnFrom: HELPER_FROM, parts: [shipPart(XINGJI.top, XINGJI.length, xingjiGuihang)] },
   { rocket: "china-recovery-ship", variant: "tianju", drawnFrom: `${HELPER_FROM} Its stern was not finished in the one photograph of it, and is drawn plain.`, parts: [shipPart(TIANJU.top, TIANJU.length, tianju)] },
 ];
+
+const CRUISE_FROM = "This package's code. The hull is as long, as wide and as deep in the water as its source says, and as wide over its bridge as its class's source says; the height of its decks and the shape of everything on them are judged by eye from a photograph and the published deck descriptions. No name, mark or logo is drawn.";
+
+export const CRUISE_SHIP_BUILDS: readonly StackBuild[] = (Object.keys(CRUISE_SHIPS) as CruiseShipId[]).map((variant) => ({ rocket: "cruise-ship", variant, drawnFrom: CRUISE_FROM, parts: [shipPart(CRUISE_TOP, CRUISE_SHIPS[variant].length, () => cruiseShip(variant))] }));

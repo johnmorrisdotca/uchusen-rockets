@@ -127,6 +127,7 @@ export const ROCKET_COUNTRIES: Readonly<Record<string, Figure<CountryCode>>> = {
   neutron: us("wikipedia-neutron"),
   "long-march-3b": { value: "CN", source: "wikipedia-long-march-3b" },
   droneship: us("wikipedia-asds", "Based at Port Canaveral, the Port of Long Beach and the Port of Brownsville."),
+  "cruise-ship": { value: "FI", source: "wikipedia-icon-of-the-seas", note: "Where they were built. They are registered in the Bahamas." },
   "recovery-ship": us("wikipedia-mv-shannon", "Registered in the United States."),
   "china-recovery-ship": { value: "CN", source: "china-in-space-linghangzhe", note: "Built in China, for Chinese rockets." },
   "landing-zone": us("wikipedia-lz", "At Cape Canaveral Space Force Station; Landing Zone 4 is at Vandenberg."),
@@ -171,6 +172,7 @@ export const MAKER_COUNTRIES: Readonly<Record<MakerId, Figure<CountryCode>>> = {
   japan: { value: "JP", source: "wikipedia-h3", note: "The H3 infobox names Japan as its country of origin." },
   fleet: blank("The SPX fleet is this package's own design.", "none"),
   sites: blank("A group of places, not one maker.", "none"),
+  "cruise-ships": blank("A group of ships, not one maker.", "none"),
 };
 
 const FLEET = blank<CountryCode>("A ship of the SPX fleet, this package's own design.", "none");

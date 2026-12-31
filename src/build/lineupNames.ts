@@ -133,6 +133,9 @@ const ROCKETS_JA: Readonly<Record<string, string>> = {
   "recovery-ship:liberty-star": "回収船 \u200bLiberty Star",
   "recovery-ship:freedom-star": "回収船 \u200bFreedom Star",
   "recovery-ship:harvey-stone": "回収船 \u200bHarvey Stone",
+  "cruise-ship:icon-of-the-seas": "クルーズ船 \u200bIcon of the Seas",
+  "cruise-ship:star-of-the-seas": "クルーズ船 \u200bStar of the Seas",
+  "cruise-ship:legend-of-the-seas": "クルーズ船 \u200bLegend of the Seas",
   "china-recovery-ship:linghangzhe": "中国の回収船 \u200bLinghangzhe",
   "china-recovery-ship:xingji-guihang": "中国の回収船 \u200bXingji Guihang",
   "china-recovery-ship:tianju": "中国の回収船 \u200bTianju",
@@ -209,7 +212,7 @@ const NAMES_EN: Readonly<Record<string, string>> = {
   "launch-tower:catch": "Launch tower, catching Super Heavy",
 };
 /** The craft whose variants are each a ship's own name: what kind of ship goes before it. */
-const KINDS_EN: Readonly<Record<string, string>> = { droneship: "Drone ship", "recovery-ship": "Recovery ship", "china-recovery-ship": "Chinese recovery ship" };
+const KINDS_EN: Readonly<Record<string, string>> = { droneship: "Drone ship", "recovery-ship": "Recovery ship", "china-recovery-ship": "Chinese recovery ship", "cruise-ship": "Cruise ship" };
 
 /** The English for a craft's `rocket:variant` key and variant name, with the craft named in it. */
 export function englishName(key: string, name: string): string {
