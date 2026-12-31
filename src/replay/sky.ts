@@ -51,6 +51,10 @@ uniform sampler2D uRegion;
 uniform vec3 uFromLow;
 uniform mat3 uLowTurn;
 uniform float uLow;
+uniform float uOrbit;
+uniform bool uWeather;
+uniform float uMoon;
+uniform float uGroundFade;
 uniform float uTime;
 // where a craft comes down on the sea, metres from the low clouds' middle; how far the foam reaches there and how much of it there is
 uniform vec2 uSpot;
@@ -132,7 +136,7 @@ vec3 land(vec3 on, vec3 up, vec3 way, float far, out float wet, out float cloud)
   float closer = 1.0 - smoothstep(2.0, 14.0, pixel);
   if (closer > 0.0) colour *= 1.0 + closer * mix(0.9, 0.12, wet) * (rough(km * 0.045) - 0.5) * 1.3;
   cloud = 0.0;
-  if (uHas.z > 0.5) {
+  if (uHas.z > 0.5 && uHigh > 0.0) {
     float c = textureGrad(uCloud, uv, dx, dy).r;
     c = mix(c, clamp(c * (0.35 + 1.3 * rough(km * 0.06 + 3.0)) , 0.0, 1.0), closer);
     cloud = smoothstep(0.08, 0.85, c) * uHigh;
@@ -183,9 +187,20 @@ void main() {
   round /= stretch;
   float b = dot(uEye, round);
   float hit = b * b - uOver;
+  float rimWidth = max(fwidth(hit) * uGroundFade, 1e-9);
   float ground = b < 0.0 && hit > 0.0 ? uOver / (-b + sqrt(hit)) : -1.0;
   float topOver = uOver - TOP * (2.0 * R + TOP);
   float topHit = b * b - topOver;
+  if (uOrbit == 0.0 && ground < 0.0) discard;
+  float opacity = uOrbit;
+#ifndef ROUND
+  if (ground >= 0.0) opacity = 1.0;
+  if (ground >= 0.0 && uGroundFade > 0.0) {
+    // The local cloud sheet ends 24 km along the ray, whatever the eye's height.
+    float distant = smoothstep(18.0, 24.0, ground / stretch);
+    opacity = mix(uOrbit, 1.0 - uGroundFade * distant, smoothstep(0.0, rimWidth, hit));
+  }
+#endif
   float sunWay = dot(round, uSun);
   float sunEye = dot(uEye, uSun);
   vec3 colour = vec3(0.0);
@@ -213,14 +228,15 @@ void main() {
     vec2 at = (uFromLow + uLowTurn * seen * (max(puffAt, 0.0) / stretch) * 1000.0).xz * 0.001;
     // too far off to tell one from the next: an even veil
     float apart = 1.0 - smoothstep(0.25, 1.6, max(length(dFdx(at)), length(dFdy(at))));
-    if (puffAt > 0.0) {
+    if (puffAt > 0.0 && (!uWeather || ground >= 0.0)) {
       float thick = mix(0.16, puffs(at), apart);
       vec3 toSun = uLowTurn * (uSun * uEarth);
       float behind = puffs(at + toSun.xz * 0.32);
       float sine = (sunEye + puffAt * sunWay) / (R + LAYER);
       // the layer has no thickness to fly through: it opens where the eye comes to it
       puff = thick * 0.86 * uLow * smoothstep(0.1, 1.3, puffAt) * (1.0 - smoothstep(120.0, 260.0, puffAt));
-      puffLight = (sunThrough(LAYER, sine) * mix(1.0, 0.42, behind * thick) * smoothstep(-0.02, 0.25, sine) * 0.8 + vec3(0.09, 0.13, 0.2) * smoothstep(-0.12, 0.35, sine)) * 1.08 / 3.14159;
+      float direct = smoothstep(uWeather ? -0.2 : -0.02, 0.25, sine);
+      puffLight = (sunThrough(LAYER, sine) * mix(1.0, 0.42, behind * thick) * direct * 0.8 + vec3(0.09, 0.13, 0.2) * smoothstep(-0.12, 0.35, sine)) * 1.08 / 3.14159;
     }
   }
 #endif
@@ -239,7 +255,7 @@ void main() {
       vec3 toSun = uLowTurn * (uSun * uEarth);
       vec2 at = (uFromLow + uLowTurn * seen * (ground / stretch) * 1000.0).xz * 0.001 + toSun.xz / max(toSun.y, 0.08) * 2.2;
       float apart = 1.0 - smoothstep(0.25, 1.6, max(length(dFdx(at)), length(dFdy(at))));
-      sun *= 1.0 - 0.5 * uLow * mix(0.16, puffs(at), apart) * (1.0 - smoothstep(60.0, 200.0, ground));
+      sun *= 1.0 - 0.5 * uOrbit * uLow * mix(0.16, puffs(at), apart) * (1.0 - smoothstep(60.0, 200.0, ground));
     }
 #endif
     vec3 sky = uLight * vec3(0.05, 0.09, 0.17) * smoothstep(-0.12, 0.35, high);
@@ -291,7 +307,7 @@ void main() {
     lit += vec3(1.0, 0.5, 0.2) * bare * (0.012 * blaze.x + (0.05 + mirror) * blaze.y);
     lit = mix(lit, vec3(0.6, 0.66, 0.69) * (sun * max(high, 0.0) + sky + vec3(1.0, 0.5, 0.2) * blaze.x) / 3.14159, min(crest, 0.92));
     lit = mix(lit, vec3(0.86) * (sun * max(high * 0.85 + 0.1, 0.0) + sky * 1.4) / 3.14159, cloud);
-    float night = 1.0 - smoothstep(-0.14, 0.02, high);
+    float night = max(uMoon, 1.0 - smoothstep(-0.14, 0.02, high));
     // the sea at night has a little of the sky in it, more the flatter one looks: it can be told from the sky
     lit += uLight * mix(vec3(0.0024, 0.0038, 0.006), vec3(0.0125, 0.019, 0.029), sqrt(mirror)) * bare * smoothstep(0.12, -0.08, high);
     if (uHas.y > 0.5 && night > 0.0) {
@@ -305,7 +321,7 @@ void main() {
   }
 
   vec3 through = vec3(1.0);
-  if (end > start) {
+  if (uOrbit > 0.0 && end > start) {
     vec3 gained = vec3(0.0);
     vec3 last = vec3(0.0);
     float cosine = sunWay;
@@ -348,7 +364,9 @@ void main() {
     }
     // the horizon from low down runs soft into the air behind it, not in steps of a pixel
     float rim = ground >= 0.0 && uOver < 40000.0 ? clamp(hit / max(1.5 * fwidth(hit), 1e-9), 0.0, 1.0) : 1.0;
-    colour = mix(last * uLight, colour, rim) * through + gained * uLight;
+    // The dome already supplies the rest of the sky wherever the ground fades out.
+    vec3 scattered = mix(last * uLight, colour, rim) * through + gained * uLight;
+    colour = mix(colour, scattered, uOrbit / max(uOrbit, opacity));
   }
   if (ground < 0.0 && uDisc > 0.0) {
     float off = acos(clamp(sunWay, -1.0, 1.0));
@@ -362,7 +380,7 @@ void main() {
   least *= vec3(0.55, 0.85, 1.4) * (ground < 0.0 ? 1.0 : 0.5);
 #endif
   colour += least;
-  gl_FragColor = vec4(colour, 1.0);
+  gl_FragColor = vec4(colour, opacity);
 #ifndef ROUND
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -426,6 +444,10 @@ function uniformsOf() {
     uFromLow: { value: new Vector3() },
     uLowTurn: { value: new Matrix3() },
     uLow: { value: 0 },
+    uOrbit: { value: 1 },
+    uWeather: { value: false },
+    uMoon: { value: 0 },
+    uGroundFade: { value: 0 },
     uTime: { value: 0 },
     uSpot: { value: new Vector2() },
     uFoam: { value: new Vector2() },

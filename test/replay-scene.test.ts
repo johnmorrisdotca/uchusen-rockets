@@ -13,6 +13,7 @@ import { droneShip, LaunchTower, ON_DECK, stand, tanks } from "../src/replay/sit
 import { Sky, wrapEarth } from "../src/replay/sky.ts";
 import { Stars, Way } from "../src/replay/track.ts";
 import { type CraftDraw, loadRocket } from "../src/replay/vehicles.ts";
+import type { WeatherChoice } from "../src/replay/weather.ts";
 import { type PageCanvas, page, until } from "./stage.ts";
 
 const near = (a: number, b: number, off: number, what = "") => assert.ok(Math.abs(a - b) <= off, `${what} ${a} is not within ${off} of ${b}`);
@@ -489,6 +490,23 @@ describe("the pads", () => {
       const [hit] = new Raycaster(new Vector3(across, 60, along), new Vector3(0, -1, 0)).intersectObject(ship);
       near(hit!.point.y, deck, 0.1, `the deck at ${across}, ${along}`);
     }
+  });
+
+  test("night dims only the tank farm, even when the rocket uses the same paint", () => {
+    const wardrobe = new Wardrobe(4, false);
+    const weather: { choice: WeatherChoice } = { choice: { sky: "clear", time: "night" } };
+    const farm = tanks(wardrobe, weather);
+    const white = meshesOf(farm).find((mesh) => mesh.material.name === "white")!;
+    const { fragmentShader, uniforms: { uTankLight } } = compiled(white.material);
+    assert.match(fragmentShader, /outgoingLight \*= uTankLight/);
+    assert.equal(uTankLight!.value, 0.08);
+    weather.choice = { sky: "clouds", time: "night" };
+    assert.equal(uTankLight!.value, 0.08);
+    assert.equal(compiled(wardrobe.get("white", white.geometry.hasAttribute("uv"))).uniforms.uTankLight, undefined);
+    weather.choice = { sky: "clouds", time: "day" };
+    assert.equal(uTankLight!.value, 1);
+    drop(farm, wardrobe);
+    wardrobe.dispose();
   });
 
   test("Starbase's tanks stand clear of both towers", () => {

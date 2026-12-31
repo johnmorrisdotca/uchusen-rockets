@@ -197,11 +197,12 @@ function places(own: readonly Point[], width: number, w: number, h: number) {
  * A place for every name that covers no model and no other name: beside its own model, or farther off with a line back to it.
  * A line ends on the model itself, on its `spine` (the middle of its length), and keeps off other models and names wherever there is such a place.
  * A name stays where it was from its model, and moves no farther than it must: while the view is `turning` it does not move at all as long
- * as neither it nor its line comes to cross anything. `ceiling` is where the space for names begins.
+ * as neither it nor its line comes to cross anything. For two seconds after a move, even a crossing line can wait. `ceiling` is where the space for names begins.
  * In a narrow frame a name that would be far from its model is left out, as is one that finds no room.
  */
-export function placeLabels(models: readonly (readonly Point[])[], spines: readonly (readonly [Point, Point])[], sizes: readonly { w: number; h: number }[], held: readonly (Point | undefined)[], width: number, height: number, ceiling: number, turning = false): (Name | undefined)[] {
+export function placeLabels(models: readonly (readonly Point[])[], spines: readonly (readonly [Point, Point])[], sizes: readonly { w: number; h: number }[], held: readonly (Point | undefined)[], width: number, height: number, ceiling: number, turning = false, now = 0, movedAt: readonly number[] = []): (Name | undefined)[] {
   const bounds = models.map(boundsOf);
+  const recent = models.map((_, i) => turning && now - (movedAt[i] ?? -Infinity) < 2_000);
   const farthest = width < 500 ? height / 6 : Infinity;
   const touches = (rect: Rect, i: number, margin: number) => {
     const b = bounds[i];
@@ -243,7 +244,8 @@ export function placeLabels(models: readonly (readonly Point[])[], spines: reado
     const out: (Name | undefined)[] = models.map(() => undefined);
     const used: Name[] = [];
     let total = 0;
-    for (const i of order) {
+    // Give the names still in their two seconds first claim on their places.
+    for (const i of order.toSorted((a, b) => Number(recent[b]) - Number(recent[a]))) {
       const { w, h } = sizes[i];
       let best: Name | undefined;
       let least = Infinity;
@@ -263,7 +265,7 @@ export function placeLabels(models: readonly (readonly Point[])[], spines: reado
           if (!touches(rect, i, 9) || off > Math.hypot(w, h) / 2 + 16) {
             lead = [Math.max(rect.x, Math.min(rect.x + w, tx)), Math.max(rect.y, Math.min(rect.y + h, ty)), tx, ty];
             const long = Math.hypot(tx - lead[0], ty - lead[1]);
-            if (long > farthest) continue;
+            if (long > farthest && !(recent[i] && spot.cost === 0)) continue;
             cost += long * 2;
             cost += CROSSED * models.filter((outline, j) => j !== i && crosses(lead!, outline)).length;
             cost += CROSSED * used.filter((box) => crosses(lead!, cornersOf(box))).length;
@@ -280,10 +282,11 @@ export function placeLabels(models: readonly (readonly Point[])[], spines: reado
         }
       };
       if (candidates[i].length) tried(kept(i));
+      const locked = recent[i] && best !== undefined;
       // a place that has come to cross something is given up for one that does not
-      if (least >= CROSSED) tried(candidates[i]);
+      if (!locked && least >= CROSSED) tried(candidates[i]);
       // with nothing clean beside the model, anywhere in the frame will do
-      if (least >= CROSSED && candidates[i].length) tried(anywhere(i));
+      if (!locked && least >= CROSSED && candidates[i].length) tried(anywhere(i));
       if (best) used.push(best);
       out[i] = best;
       total += best ? least : LEFT_OUT;

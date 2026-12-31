@@ -68,7 +68,7 @@ function model(item: Item, full: boolean) {
   label.className = "lineup-label";
   label.style.visibility = "hidden";
   label.dataset.item = item.key;
-  return { pivot, label, width: size.x, depth: size.z, height: size.y, back: !!item.pose || (!!id && size.x > 2 * size.y && size.x > 500), space: item.pose === "fleet", pose: item.pose, full: !!id && full, landmark: !!id, w: 0, h: 0, held: undefined as Point | undefined };
+  return { pivot, label, width: size.x, depth: size.z, height: size.y, back: !!item.pose || (!!id && size.x > 2 * size.y && size.x > 500), space: item.pose === "fleet", pose: item.pose, full: !!id && full, landmark: !!id, w: 0, h: 0, movedAt: -Infinity, held: undefined as Point | undefined };
 }
 
 type Model = ReturnType<typeof model>;
@@ -272,6 +272,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
       // where a Japanese name has to break, it breaks before its last word
       one.label.replaceChildren(name.replace("大聖堂", "\u200b大聖堂"), ...(size ? [small] : []));
       one.held = undefined;
+      one.movedAt = -Infinity;
       one.pivot.visible = !focus || full;
       one.label.hidden = !one.pivot.visible;
       return one;
@@ -320,7 +321,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     }) as [Point, Point];
   }
 
-  function overlay(base: number, per: number) {
+  function overlay(base: number, per: number, ms: number) {
     // metre marks mean something where everything stands on one line, not where rows lie behind one another
     const ruled = !priority.some((one) => one.back);
     const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find((v) => v * per >= 32) ?? 10000;
@@ -340,13 +341,14 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     }
     while (ruler.childElementCount > count) ruler.lastElementChild?.remove();
     const outlines = priority.map(outline);
-    const boxes = placeLabels(outlines, priority.map(spine), priority, priority.map((one) => one.held), width - 4, height - 4, head + 2, mode !== "off" && !reduced.matches);
+    const boxes = placeLabels(outlines, priority.map(spine), priority, priority.map((one) => one.held), width - 4, height - 4, head + 2, mode !== "off" && !reduced.matches, ms, priority.map((one) => one.movedAt));
     let lines = 0;
     priority.forEach((one, i) => {
       const box = boxes[i];
       one.label.hidden = !box;
-      one.held = box?.held ?? one.held;
       if (!box) return;
+      if (one.held && Math.hypot(box.held[0] - one.held[0], box.held[1] - one.held[1]) > 0.001) one.movedAt = ms;
+      one.held = box.held;
       one.label.style.transform = `translate(${box.x}px, ${box.y}px)`;
       one.label.style.visibility = "visible";
       if (!box.lead) return;
@@ -358,7 +360,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
     canvas.dataset.outlines = JSON.stringify(outlines.map((points) => points.map(([x, y]) => [Math.round(x), Math.round(y)])));
   }
 
-  function draw() {
+  function draw(ms: number) {
     if (!light) {
       light = daylight(scene, renderer);
       light.relight(frame, priority.every((one) => one.landmark));
@@ -415,7 +417,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
       if (canvas.dataset.clouds !== String(places.length)) canvas.dataset.clouds = String(places.length);
     }
     renderer.render(scene, camera);
-    overlay(base, per);
+    overlay(base, per, ms);
   }
 
   const wake = everyFrame(host, (ms) => {
@@ -441,7 +443,7 @@ export function compare3d(host: HTMLElement, bar: ViewControlsElement, fail: () 
       dirty = false;
       lastDraw = ms;
       try {
-        draw();
+        draw(ms);
       } catch {
         fail();
         return false;

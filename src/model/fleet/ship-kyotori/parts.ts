@@ -1,6 +1,7 @@
 // ISV Kyotori's building blocks, for the three silhouette concepts of Explorer A (the Raceme): an in-line drive of stacked coil rings, whorls of tanks round an open truss stem, a payload barrel with Space Shuttle-style clamshell doors, a spinning four-arm ring
 // with a pod at the end of each arm, a glass elevator along the outside, a docking arm, and a JWST-style segmented mirror on a boom with a sunshield. Every repeated part is one template stamped at many poses. Concepts only. Pure: no three.js and no DOM.
-import { BUILDERS, box, collar, cub, hoop, ibeam, KIT, place, prism, rod, roundStrut, stamp, type KitModule, type Lathe, type MaterialName, type Piece, type Pose, type Vec3 } from "./adapter.ts";
+import { dockingPort } from "../dockJoints.ts";
+import { BUILDERS, box, cub, hoop, ibeam, KIT, place, prism, rod, roundStrut, stamp, type KitModule, type Lathe, type MaterialName, type Piece, type Pose, type Vec3 } from "./adapter.ts";
 import { stackOf } from "../ship-01/hull.ts";
 import { liftTube } from "../ship-01/wheelparts.ts";
 import { gAt, rpmFor } from "../ship-01/spin.ts";
@@ -46,7 +47,7 @@ export function whorl(y0: number, n: number, R: number, r: number, len: number, 
   return out;
 }
 
-/** The payload barrel, 40 m: a drum of radius 9 with its two clamshell doors swung open to the +X side on vertical hinges as the Space Shuttle's open on its keel, a cradle ring and rails on the floor, a robot arm of round struts with ball joints, and an M-class dock at the aft bulkhead. */
+/** The payload barrel, 40 m: a drum of radius 9 with its two clamshell doors swung open to the +X side on vertical hinges as the Space Shuttle's open on its keel, a cradle ring and rails on the floor, and two M-class docks at the bulkheads. */
 export function payloadBay(y0: number, open = 100): Piece[] {
   const R = 9;
   const L = 40;
@@ -63,14 +64,11 @@ export function payloadBay(y0: number, open = 100): Piece[] {
     const H: Vec3 = [R * Math.sin(hingeA), 0, R * Math.cos(hingeA)];
     out.push(...place(place([door, hoop("hull-grey", R + 0.05, y0 + L / 2, 0.2, 72, 6, { arc: () => (s > 0 ? [hingeA - 1.05, hingeA] : [hingeA, hingeA + 1.05]) })], { at: [-H[0], 0, -H[2]] }), { at: H, yaw: s * open }));
   }
-  // the inside: a cradle ring, rails on the floor, a latch bridge, an M-class dock at the aft bulkhead and a robot arm
+  // the inside: a cradle ring, rails on the floor, a latch bridge, an M-class dock at the aft bulkhead and a second dock at the fore bulkhead
   out.push(hoop("hull-grey", R - 1.2, y0 + L * 0.45, 0.45, 56, 8, { arc: () => [-1.2, 1.2] }));
   out.push(cub("hull-yellow", [-2.6, -2.4], [y0 + 2, y0 + L - 2], [-R + 1.3, -R + 1.6]), cub("hull-yellow", [2.4, 2.6], [y0 + 2, y0 + L - 2], [-R + 1.3, -R + 1.6]));
   for (let i = 0; i < 9; i++) out.push(cub("hull-grey-dark", [-3.2, 3.2], [y0 + 3 + i * 4.2, y0 + 3.4 + i * 4.2], [-R + 1.1, -R + 1.5]));
-  out.push(...place(collar("M", 0, 1), { at: [0, y0 + 0.4, 0] }), ...place(collar("M", 0, -1), { at: [0, y0 + L - 0.4, 0] }));
-  const arm: Vec3[] = [[-6.2, y0 + 3, -R + 2.4], [-6.2, y0 + 14, -2.5], [-2, y0 + 22, 3], [3, y0 + 32, 3]];
-  for (let i = 0; i + 1 < arm.length; i++) out.push(...roundStrut("hull-white", arm[i], arm[i + 1], 0.55));
-  out.push(box("hull-grey-dark", [3, y0 + 32, 3], 1.2, 1.2, 0.6, 0, { only: "mesh", plain: true }));
+  out.push(...place(dockingPort("M", 2), { at: [0, y0, 0] }), ...place(dockingPort("M", 2, -1), { at: [0, y0 + L - 2, 0] }));
   return out;
 }
 
@@ -111,7 +109,7 @@ export function crewPort(y: number): Piece[] {
   const reach = 16;
   const out: Piece[] = [];
   for (const dy of [-3.2, 3.2]) out.push(...ibeam("hull-grey", [STEM_R, y + dy, 0], [reach, y + dy, 0], 1.0, 0.7, [0, 0, 1]));
-  out.push(...place(collar("S", 0, -1), { at: [reach, y, 0] }), box("hull-white", [reach, y, 0], 4.2, 4.2, 2.2, 0, { only: "mesh", plain: true }), box("lamp-blue", [reach, y - 0.3, 2.4], 0.3, 0.3, 0.3, 0, { only: "mesh", plain: true }));
+  out.push(...place(dockingPort("S", 2, -1), { at: [reach, y, 0] }));
   return out;
 }
 

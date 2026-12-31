@@ -1,5 +1,7 @@
 // The dock and works: a dorsal hangar (a box cage with open doors and a gantry crane), a ventral manufacturing hall with roof vents and crane rails, port and starboard dock arms with standard collars, a drydock
 // frame for craft up to 90 m, tool arms and fuel-transfer booms. Inside (separate): a parked craft in its cradle, machine tools, robot arms, a stores racks aisle.
+import { aimedPort, berthArm, berthCradle, deepTruss } from "../dockJoints.ts";
+import { place } from "../detail.ts";
 import { dockedCraft } from "../docked.ts";
 import { PLATE, closeDetail, beam, box, collar, cyl, facesOf, hatch, hazard, lights, mast, onFace, pipe, plating, polar, revolve, ring, rng, span, stencil, vent, type MaterialName, type Piece } from "./adapter.ts";
 import { HANGAR, SPINE } from "./dims.ts";
@@ -37,12 +39,12 @@ export function dockPieces(): Piece[] {
     out.push(span("hull-orange", sx > 0 ? h : -h - 130, sx > 0 ? h + 130 : -h, y, y + 6, -4, 4, false));
     out.push(span("hull-yellow", sx > 0 ? h : -h - 130, sx > 0 ? h + 130 : -h, y + 6, y + 6.6, -4.4, 4.4));
     out.push(pipe("coolant", [sx * h, y + 9, 3], [sx * (h + 124), y + 9, 3], 1.3, 8), pipe("hull-orange", [sx * h, y + 9, -3], [sx * (h + 124), y + 9, -3], 1.3, 8));
-    // collar at the end, facing outboard: a ring standing on the x axis would need a sideways lathe, so the standard collar is built as a square-ish frame with the same latches
-    const cx = sx * (h + 134);
-    out.push(span("engine-pale", cx - 6, cx + 6, y - 6, y + 12, -9, 9, false), span("dark", cx - 7, cx - 5, y - 4, y + 10, -7, 7), span("dark", cx + 5, cx + 7, y - 4, y + 10, -7, 7));
-    for (let i = 0; i < 8; i++) out.push(box("hull-yellow", [cx + sx * 7, y + 3 + (i % 4) * 2, (i < 4 ? -1 : 1) * 6.5], [1.4, 1.6, 1.4]));
+    out.push(...deepTruss([sx * (h + 130), y + 3, 0], [sx * (h + 138), y + 3, 0]));
+    out.push(...aimedPort("M", 2, [sx * (h + 140), y + 3, 0], [sx, 0, 0]));
     for (let i = 0; i < 6; i++) out.push(box("dark", [sx * (h + 20 + i * 18), y + 7.4, 0], [3, 2, 7]));
   }
+  out.push(pipe("hull-grey", [h + 138, 29, 1.8], [h + 138.25, 29, 2.6], 0.35, 16));
+  out.push(...place(berthArm(), { at: [h + 138.25, 29, 2.6] }));
   // the drydock frame: two upright towers either side of the bay at the bow end with a cradle arm each
   for (const sx of [-1, 1]) {
     out.push(span("hull-grey", sx * 68 - 3, sx * 68 + 3, L - 4, L + 6, hz0, hz1 + 20, false));
@@ -68,7 +70,12 @@ export function dockInside(which: "hangar" | "works"): Piece[] {
   out.push(cyl("hull-white", [0, cz], 11, 36, 96, 20), revolve("hull-white", [0, cz], [[11, 96], [8, 104], [4, 110], [0.001, 112]], 20), revolve("hull-orange", [0, cz], [[11.1, 40], [11.1, 56]], 20));
   out.push(span("hull-grey", -26, 26, 40, 66, cz - 1, cz + 1), span("hull-orange", -26, -22, 52, 66, cz - 1.2, cz + 1.2), span("hull-orange", 22, 26, 52, 66, cz - 1.2, cz + 1.2));
   for (let k = 0; k < 3; k++) out.push(revolve("bell", [(k - 1) * 6, cz], [[3, 36], [1.4, 42]], 12));
-  for (const sx of [-1, 1]) for (const y of [48, 84]) out.push(beam("hull-yellow", [sx * 30, 6, cz - 20], [sx * 12, y, cz], 3, 3), span("hull-grey", sx * 30 - 2, sx * 30 + 2, 4, 8, cz - 24, cz - 16));
+  for (const sx of [-1, 1] as const) for (const y of [72, 84]) {
+    const face: [number, number, number] = [sx * 11.2, y, cz];
+    out.push(...deepTruss([sx * 30, 6, cz - 20], face));
+    out.push(...berthCradle(face, sx === 1 ? -1 : 1, 11));
+    out.push(span("hull-grey", sx * 30 - 2, sx * 30 + 2, 4, 8, cz - 24, cz - 16));
+  }
   if (which === "hangar") return out;
   out.length = 0;
   // machine tools in the works hall: lathes and presses as boxes with detail, robot arms on rails

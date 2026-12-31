@@ -1,10 +1,12 @@
 // The craft a trip can fly: the real rockets with what their makers and NASA publish, and the SPX fleet with what its design bible says. A number names its source, or says it is an estimate and why: never a bare number.
+import { PARASOL_NAME } from "../data/ship-parasol.ts";
 import type { SourceId } from "../data/sources.ts";
 import { type Figures, FLIP_S, ratedG } from "../model/fleet/figures.ts";
 import { figuresOf, SPECS } from "../model/fleet/kaminari-concepts/specs.ts";
 import { FIGURES as HANABUSA } from "../model/fleet/ship-01/performance.ts";
 import { FIGURES as ROMURUSU } from "../model/fleet/ship-03/performance.ts";
 import { figures as kyotori } from "../model/fleet/ship-kyotori/performance.ts";
+import { FIGURES as PARASOL } from "../model/fleet/ship-parasol/performance.ts";
 
 /**
  * A number with where it is from. Either `source` names a source of this package, or `estimate` says what it is worked from; one of the two is always there.
@@ -269,6 +271,7 @@ export const CRAFTS: readonly Craft[] = [
   fleetCraft("miyamoto", "ISV Miyamoto, SPX-452", "fleet-ship-03", "miyamoto", "uchusen-fleet-ship-03", ROMURUSU.miyamoto),
   fleetCraft("ariake", "ISV Ariake, SPX-186", "fleet-ship-ariake", "ariake", "uchusen-fleet-ship-03", ROMURUSU.ariake),
   fleetCraft("kyotori", "ISV Kyotori, SPX-045", "fleet-kyotori", "kyotori", "uchusen-fleet-kyotori", kyotori("pair")),
+  fleetCraft("parasol", PARASOL_NAME, "fleet-parasol", "parasol", "uchusen-fleet-parasol", PARASOL),
 ];
 
 /**

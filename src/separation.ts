@@ -8,6 +8,7 @@ export interface Separation {
 
 /** The separation this rocket shows, or null when it has none. */
 export function separationOf(rocket: string): Separation | null {
+  if (rocket === "fleet-parasol") return { slot: "parasol-probe-starboard", reason: "leaveReason_parasol" };
   if (rocket === "fleet-ship-03" || rocket === "fleet-ship-ariake") return { slot: "command", reason: "leaveReason_command" };
   return null;
 }

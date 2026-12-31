@@ -29,6 +29,8 @@ ISV Hanabusa（SPX-013）は、船団の車輪型の船です。589 m のキー�
 <uchusen-rocket rocket="fleet-ship-01" showcase></uchusen-rocket>
 ```
 
+ISV パラソル（仮称、仮登録番号：SPX-???）は、宇宙で組み立てる全長900 mの探査船です。直径164 mの防塵シールドが乗員と観測機器を守ります。3列の放熱板は格子状の骨組みに沿って折りたためます。放熱板を折りたたんだ姿は `parasol-stowed`、各モジュールを切り離した姿は `parasol-separated`、乗員区画の断面は `parasol-cutaway` で見られます。設定資料は `docs/fleet/ship-parasol.md` にあります。
+
 <!-- kyotori-class -->
 その中に、4隻の鏡鳥（Kyotori）級があります。ISV 鏡鳥（Kyotori、SPX-045）で、A、B、C、D の船があります（名前はこれから決めます）。同じ設計を共有し、次の点が違います。
 

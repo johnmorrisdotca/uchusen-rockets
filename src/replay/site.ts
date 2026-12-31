@@ -1,5 +1,5 @@
 // What a rocket leaves from and comes back to: Starbase's tower with arms that close, its mount and tanks and the other tower, a plain stand for other pads, and the drone ship.
-import { Group, Mesh, type Object3D } from "three";
+import { Group, Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import type { Piece } from "../model/pieces.ts";
 import { STARBASE_BUILDS } from "../model/starbase.ts";
 import { TOWER_BUILDS, TOWER_X } from "../model/tower.ts";
@@ -7,6 +7,7 @@ import { drawn, drop, painted, type Wardrobe } from "./craft.ts";
 import { FROM_TOWER_1 } from "./ground.ts";
 import { RAD } from "./place.ts";
 import type { LandingShip } from "./vehicles.ts";
+import type { FlightWeather } from "./weather.ts";
 
 /** The rails a craft hangs on stand this far over the arms' own height 0. */
 const RAILS = 3.15;
@@ -115,9 +116,29 @@ export class LaunchTower {
 }
 
 /** The tanks between the two towers, from tower 1. */
-export function tanks(wardrobe: Wardrobe): Group {
+export function tanks(wardrobe: Wardrobe, weather?: Pick<FlightWeather, "choice">): Group {
   const farm = STARBASE_BUILDS[0]!.parts.find((part) => part.slot === "tank-farm")!;
-  return drawn(farm.pieces(), wardrobe).group;
+  const { group } = drawn(farm.pieces(), wardrobe);
+  if (!weather) return group;
+  // The white tanks share the rocket's paint but stand outside the pool of floodlight.
+  const light = {
+    get value() {
+      return weather.choice.time === "night" ? 0.08 : 1;
+    },
+  };
+  group.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    const paint = node.material as MeshStandardMaterial;
+    const own = paint.clone();
+    own.customProgramCacheKey = () => `${paint.customProgramCacheKey()}-tank`;
+    own.onBeforeCompile = (shader, renderer) => {
+      paint.onBeforeCompile(shader, renderer);
+      shader.uniforms.uTankLight = light;
+      shader.fragmentShader = `uniform float uTankLight;\n${shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight *= uTankLight;\n#include <opaque_fragment>")}`;
+    };
+    node.material = own;
+  });
+  return group;
 }
 
 /** A plain round pad for a rocket that does not leave from Starbase: a concrete pad burnt by the engines in an apron of gravel, and a ring on six legs with the flames let out under it. It is not a model of a real pad. `top` is where the engines' end is. */

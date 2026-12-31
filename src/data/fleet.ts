@@ -18,6 +18,7 @@ export const FLEET_GROUPS: readonly { id: string; name: string; kinds: readonly 
   { id: "fleet-decks", name: "Fleet crew and service decks", kinds: [], ids: ["farm-drum", "common-area-m", "store-drum-m", "eva-lock-m", "dome-observation-m", "solarium-m"] },
   { id: "fleet-labs", name: "Fleet labs, pods and bridge", kinds: [], ids: ["lab-m", "pod-survey-m", "pod-medical-m", "deck-nav-m"] },
   { id: "fleet-systems", name: "Fleet reactors, radiators and sensors", kinds: ["reactor", "radiator", "sensor"] },
+  { id: "fleet-docking", name: "Fleet docking hardware / 艦隊のドッキング装置", kinds: [], ids: ["port-s", "port-m", "cradle-stage", "cradle-small", "berth-arm", "transfer-coupling", "docking-aids"] },
   { id: "fleet-structure", name: "Fleet nodes, trusses and shields", kinds: ["node", "truss", "adapter", "shield"] },
 ];
 

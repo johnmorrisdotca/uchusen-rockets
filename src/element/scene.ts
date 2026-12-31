@@ -94,7 +94,7 @@ import { starField } from "./starField.ts";
 import { craftJets, endQuads, type Jet, type ThrusterMode } from "../thrusters.ts";
 
 /** The ships whose lamps turn the sun down in the Lit look. Kit modules stay in daylight. */
-const NIGHT_SHIPS = new Set(["fleet-ship-01", "fleet-kyotori", "fleet-drone", "fleet-atc", "fleet-ship-03", "fleet-ship-ariake", "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"]);
+const NIGHT_SHIPS = new Set(["fleet-ship-01", "fleet-kyotori", "fleet-parasol", "fleet-drone", "fleet-atc", "fleet-ship-03", "fleet-ship-ariake", "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"]);
 
 /** Pipes, blankets and lamp housings. Below this shorter screen side they alias, so a small fleet ship draws its hull without them. Engine coils and plumes stay at every size. */
 const FITTING = new Set(["pipe-steel", "blanket", "blanket-worn", "lamp-amber", "lamp-red", "lamp-blue"]);
@@ -298,6 +298,21 @@ interface MovingGroup {
   /** Where a pose or a flight holds it: what it goes back to when no motion turns it. */
   held: number;
   home: Vector3 | null;
+}
+
+export function linkMoves(moves: Pick<MovingGroup, "name" | "group" | "parent">[], parentNames: ReadonlyMap<Group, string>): void {
+  // Packed pivots share the part's frame. Each joint follows the preceding joint on its own arm.
+  const pivots = new Map(moves.map((move) => [move.group, move.group.position.clone()]));
+  const parents = new Map<string, Group>();
+  for (const move of moves) {
+    const name = parentNames.get(move.group);
+    const parent = name && parents.get(name);
+    parents.set(move.name, move.group);
+    if (!parent) continue;
+    move.parent = parent;
+    move.group.position.sub(pivots.get(parent)!);
+    parent.add(move.group);
+  }
 }
 
 /** A node of a licensed model that turns: its hinge comes from the file. `rest` is the angle the file has it drawn at. A strut has a `tip`, the point of the node `on` that it reaches for, and is as long as the way there. */
@@ -989,16 +1004,7 @@ export class RocketViewer {
         view.moves.push(move);
       }
       if (this.shipPose) this.turnMoves(view);
-      // The packed nodes are siblings, with pivots in the part's frame. A petal's gimbal rides the disc joint.
-      for (const move of view.moves) {
-        const name = parentNames.get(move.group);
-        if (!name) continue;
-        const parent = view.moves.find((one) => one.name === name && !parentNames.has(one.group));
-        if (!parent) continue;
-        move.parent = parent.group;
-        move.group.position.sub(parent.group.position);
-        parent.group.add(move.group);
-      }
+      linkMoves(view.moves, parentNames);
       for (const move of view.moves) {
         if (move.angle) move.group.quaternion.setFromAxisAngle(move.axis, MathUtils.degToRad(move.angle));
         if (move.tiltAxis && move.tilt) move.group.rotateOnAxis(move.tiltAxis, MathUtils.degToRad(move.tilt));
@@ -1460,6 +1466,7 @@ export class RocketViewer {
     if (changed) {
       this.needsDraw = true;
       if (this.showcaseLook) this.sun.shadow.needsUpdate = true;
+      this.noteTurned();
       this.canvas.dataset.motion = this.motionOn ? `${this.motionSpeed}x` : "off";
       this.canvas.dataset.motionAngle = shown === undefined ? "" : shown.toFixed(1);
     } else if (!this.motionOn && this.canvas.dataset.motion !== "off") this.canvas.dataset.motion = "off";

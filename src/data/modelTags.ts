@@ -13,7 +13,7 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   ],
   booster: ["grasshopper"],
   spacecraft: [
-    "dragon", "agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "tianzhou", "x-37b", "fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
+    "dragon", "agena", "progress-ms", "htv", "htv-x", "atv", "cygnus", "dream-chaser", "tianzhou", "x-37b", "fleet-ship-01", "fleet-kyotori", "fleet-parasol", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake",
     "fleet-02", "fleet-02-original", "fleet-kaminari", "fleet-emiake", "fleet-romaryu", "fleet-samples",
   ],
   "crew-capsule": ["apollo-soyuz", "gemini", "mercury", "freedom-7", "orion", "starliner", "soyuz-ms", "shenzhou"],
@@ -31,8 +31,8 @@ const FAMILIES: Partial<Record<RocketTagId, readonly string[]>> = {
   habitat: ["fleet-habitats"],
   "cargo-module": ["fleet-cargo"],
   part: [
-    "fleet-decks", "fleet-labs", "fleet-systems", "fleet-structure", "fleet-tanks", "fleet-markings",
-    "fleet-insets", "fleet-insets-ship-01", "fleet-insets-ship-03",
+    "fleet-decks", "fleet-labs", "fleet-systems", "fleet-structure", "fleet-docking", "fleet-tanks", "fleet-markings",
+    "fleet-insets", "fleet-insets-ship-01", "fleet-insets-parasol", "fleet-insets-ship-03",
   ],
 };
 

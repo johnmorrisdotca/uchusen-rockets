@@ -1,4 +1,5 @@
 // The flight page: pick a real flight, watch it, follow one of its craft and choose the camera. The picture, its numbers and its time bar are the package's <uchusen-replay>; the choices are the family's buttons, and the address keeps them.
+import { flightSky } from "./flight-sky.ts";
 import "@johnmorrisdotca/kazoku-ui/choice-buttons/define";
 import "@johnmorrisdotca/kazoku-ui/replay-bar/define";
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
@@ -28,6 +29,7 @@ const replay = find<UchusenReplay>("replay");
 const bar = find<ReplayBarElement>("replay-bar");
 const flights = find("flight");
 const choices = { follow: find<ChoiceButtonsElement>("follow"), camera: find<ChoiceButtonsElement>("camera"), hull: find<ChoiceButtonsElement>("hull"), coast: find<ChoiceButtonsElement>("coast"), turn: find<ChoiceButtonsElement>("turn") };
+const skyRows = flightSky(replay, find("hull-key"));
 const events = find("events");
 const about = find("about");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -280,6 +282,7 @@ replay.addEventListener("uchusen-replay", ((event: CustomEvent<ReplayState>) => 
   }
   choices.follow.value = state.follow;
   mark();
+  for (const row of skyRows) row.hidden = state.flat;
   choices.camera.hidden = find("view-bar").hidden = state.flat;
   choices.camera.value = state.camera;
   choices.hull.hidden = find("hull-key").hidden = !state.hullCamera;

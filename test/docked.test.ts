@@ -36,6 +36,18 @@ test("a nose-down port holds the craft off the collar, not through it", () => {
   assert.ok(reach.max[1] > port.at[1] + 7);
 });
 
+test("both quarter adapters seat the visitor aft of the same mating plane", () => {
+  const port = PORTS.find((one) => one.id === "quarter-control");
+  assert.ok(port);
+  assert.deepEqual(port.dir, [0, 1, 0]);
+  for (const craft of ["dragon", "starship"]) {
+    const reach = dockedReach("fleet-kyotori", `${craft}@quarter-control`);
+    assert.ok(reach);
+    assert.ok(Math.abs(reach.max[1] - port.at[1]) < 0.05, craft);
+    assert.ok(reach.min[1] < port.at[1] - 7, craft);
+  }
+});
+
 test("a Dragon hangs below Miyamoto's ventral port, nose on the collar", () => {
   const reach = dockedReach("fleet-ship-03", "dragon@dragon-ventral");
   assert.ok(reach);

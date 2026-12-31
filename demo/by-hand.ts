@@ -1,4 +1,5 @@
 // What the pages of a flight by hand share: start, pause and start again, the rows of choices, and the words that follow them. The flying, the numbers and the score are the package's own element; the choices are the family's buttons, and the address keeps them.
+import { flightSky } from "./flight-sky.ts";
 import "@johnmorrisdotca/kazoku-ui/choice-buttons/define";
 import { createAddressState } from "@johnmorrisdotca/kazoku-ui/address-state";
 import type { ChoiceButtonsElement } from "@johnmorrisdotca/kazoku-ui/choice-buttons/element";
@@ -77,6 +78,8 @@ export function flightPage({ id, words, guide, choices, defaults, follow, only =
       speak();
     }) as EventListener);
   }
+
+  flightSky(flight, get(id === "launch" ? "goal" : "helps"));
 
   /** Brings all of the picture on the screen first, then flies. */
   const fly = (start: () => void): void => {

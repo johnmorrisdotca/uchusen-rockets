@@ -1,6 +1,6 @@
 # The fleet module kit
 
-One manufacturer, three ships. Every ship of the fleet is **a list of modules on a spine**, and every module comes from this kit, so the three ships share one construction language, one set of materials and one docking standard, and still have their own silhouettes. Everything here is an original design of this package, with no source and no franchise shape. The hidden data status `"fictional"` stays (it drives the exemption from prebuilt files); no visible text says it.
+One manufacturer, three ships. Every ship of the fleet is **a list of modules on a spine**, and every module comes from this kit, so the three ships share one construction language, one set of materials and one docking standard, and still have their own silhouettes. The fleet is an original design. The [docking references](sources.md) show the hardware behind the kit. The hidden data status `"fictional"` stays (it drives the exemption from prebuilt files); no visible text says it.
 
 - Code: `src/model/fleet/kit.ts` (the interface), `modules.ts` (the modules), `detail.ts` (the detail kit), `collars.ts` (the docking standard), `hull.ts` (the shared body builder), `types.ts`.
 - Data: `src/data/fleet.ts` turns the kit into rockets and variants, so the picker, the drawings, the 3D view and the .glb files all read it.
@@ -70,6 +70,13 @@ Sizes are length x width x depth in metres, mass in tonnes (dry), propellant in 
 | `radiator-deployed` | Radiator array, deployed | radiator | M / M | 12 x 24.1 x 20.9 | 70 | - | - | - | ISS's thermal radiator wings on booms; the Mars transfer vehicle studies' large radiators |
 | `node-two` | Docking node, 2 ports | node | L / L | 8 x 13.8 x 13.8 | 85 | - | p1, p2 | - | ISS Node 2 Harmony and the Common Berthing Mechanism |
 | `node-four` | Docking node, 4 ports | node | L / L | 8 x 14.8 x 14.8 | 120 | - | p1, p2, p3, p4 | - | ISS Node 1 Unity and Node 3 Tranquility, with their berthing ports |
+| `port-s` | Docking port / ドッキングポート · S | node | S / - | 2.62 x 3.5 x 4.55 | 4 | - | face | - | ISS International Docking Adapter and the IDSS capture ring |
+| `port-m` | Docking port / ドッキングポート · M | node | M / - | 3.24 x 6.5 x 7.55 | 8 | - | face | - | ISS International Docking Adapter and the IDSS capture ring |
+| `cradle-stage` | Berthing cradle / 係留用の受け台 · Upper stage / 上段 | truss | L / - | 52.1 x 13.8 x 12 | 64 | - | service | - | ISS truss bays and the Common Berthing Mechanism |
+| `cradle-small` | Berthing cradle / 係留用の受け台 · Small craft / 小型機 | truss | M / - | 12 x 9.4 x 8.4 | 18 | - | service | - | ISS truss bays and the Common Berthing Mechanism |
+| `berth-arm` | Berthing arm / 係留アーム | node | S / - | 2.9 x 9.4 x 3.6 | 6 | - | service | - | Canadarm2 and its latching end effector |
+| `transfer-coupling` | Transfer coupling / 移送継手 | node | M / - | 2.4 x 6 x 6 | 4 | - | tail | - | NASA's Starship depot concept and the ISS umbilical plates |
+| `docking-aids` | Docking aids / ドッキング支援装置 | node | S / - | 1.6 x 3.5 x 4.55 | 2 | - | service | - | ISS International Docking Adapter and its alignment target |
 | `truss-m-12` | Truss segment, M, 12 m | truss | M / M | 12 x 6.3 x 6.3 | 18 | - | - | - | ISS Integrated Truss Structure segments |
 | `truss-l-24` | Truss segment, L, 24 m | truss | L / L | 24 x 12.7 x 12.7 | 64 | - | - | - | ISS Integrated Truss Structure and the Mars transfer vehicle studies' long truss spine |
 | `adapter-m-l` | Adapter M to L | adapter | M / L | 3.3000000000000003 x 12.6 x 12.6 | 14 | - | - | - | Saturn V's instrument unit and Spacecraft-LM adapter, and the Space Shuttle's payload adapters |
@@ -118,6 +125,8 @@ A mount is a hardpoint, a port or a place on a spine, and it has a collar class.
 The address is `swap=<slot>:<id>,<slot>:<id>`. A choice that is the variant's own is left out, and a slot, id or module that does not mate is ignored and taken out of the address.
 
 `kitAssembly(ship, list)` gives a kit ship's assembly order: the spine from the keel up in list order, each step `KIT_STEP_DAYS` (30 story days, a pace for the player and not a date), then every module hung on a port or beside the spine, each after the spine place it stands on. Each step is titled with its module's name, numbered when the ship has several of one. The first design (`ship02Build`) and Kyotori (`kyotoriBuild`) have their own orders. A step carries an optional `title`; the player names a flight `Flight {n}: {title}`, and a theme replaces a title through `<uchusen-build>.titles` (slot to name) or by setting `title` on the step. Under reduced motion the player shows numbered stills and a swap rebuilds as a cut.
+
+[Parasol](ship-parasol.md) uses the same order for its five keel steps. The tanks, pods and radiator banks go on the lattice. The survey section carries both probes.
 
 ### How a ship joins the package
 

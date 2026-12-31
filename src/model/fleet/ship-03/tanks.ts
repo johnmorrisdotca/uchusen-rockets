@@ -9,6 +9,7 @@ import { BARREL, COLLAR, SPINE as S, STATION } from "./dims.ts";
 import { catwalk, pipe } from "./hulls.ts";
 import { faceOf, rail } from "./faces.ts";
 import { capsule, collarAt, OPEN_STARBOARD, ringAt, tubeAt } from "./shapes.ts";
+import { aimedPort } from "../dockJoints.ts";
 import { miyamotoPorts } from "./service.ts";
 
 /** The spine from y0 to y1: an open truss, as the integrated truss of the ISS and the long spines of the Mars transfer vehicle studies are. Four round chords with ball joints at the nodes, a box frame of I-beams at every bay, round diagonals, and the services (conduit bundles, a valve skid, a ladder) strung inside it. */
@@ -159,11 +160,7 @@ export function fuelSection(which: "aft" | "fore", cut: boolean, detail = 1, xAb
     const k1 = 212;
     for (const x of [-6.5, 6.5]) out.push(...roundStrut("hull-grey-dark", [x, k0, -S.hz], [x, k0 + 4, -S.hz - 24], 0.7), ...roundStrut("hull-grey-dark", [x, k1, -S.hz], [x, k1 - 4, -S.hz - 24], 0.7));
     out.push( cub("hull-grey-dark", [-7, 7], [k0 + 4, k1 - 4], [-S.hz - 30, -S.hz - 24], { only: undefined }));
-    out.push(discZ("hull-grey", 0, (k0 + k1) / 2, -S.hz - 31, -S.hz - 30, 8, 24), discZ("hull-orange", 0, (k0 + k1) / 2, -S.hz - 31.4, -S.hz - 31, 6.6, 24), discZ("black", 0, (k0 + k1) / 2, -S.hz - 31.6, -S.hz - 31.4, 4.2, 24));
-    for (let k = 0; k < 12; k++) {
-      const a = (Math.PI * 2 * k) / 12;
-      out.push(cub("hull-grey-dark", [5.6 * Math.cos(a) - 0.4, 5.6 * Math.cos(a) + 0.4], [(k0 + k1) / 2 + 5.6 * Math.sin(a) - 0.4, (k0 + k1) / 2 + 5.6 * Math.sin(a) + 0.4], [-S.hz - 31.8, -S.hz - 31.4]), cub("lamp-blue", [5.6 * Math.cos(a) - 0.12, 5.6 * Math.cos(a) + 0.12], [(k0 + k1) / 2 + 5.6 * Math.sin(a) - 0.12, (k0 + k1) / 2 + 5.6 * Math.sin(a) + 0.12], [-S.hz - 32, -S.hz - 31.8]));
-    }
+    out.push(...aimedPort("M", 2, [0, (k0 + k1) / 2, -S.hz - 31.6], [0, 0, -1]));
     for (const s of [-1, 1]) out.push(...rail(faceOf({ x: [-7, 7], y: [k0, k1], z: [-S.hz - 30, -S.hz - 24] }, "x", s as 1 | -1), -S.hz - 27, k0 + 4, k1 - 4));
     if (xAbs === BARREL.x) out.push(...miyamotoPorts());
   }

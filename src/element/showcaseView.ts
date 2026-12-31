@@ -7,6 +7,7 @@ import { hanabusa } from "./showcase/hanabusa.ts";
 import { kaminari } from "./showcase/kaminari.ts";
 import { kyotori } from "./showcase/kyotori.ts";
 import { miyamoto } from "./showcase/miyamoto.ts";
+import { parasol } from "./showcase/parasol.ts";
 import { romaryu } from "./showcase/romaryu.ts";
 
 export interface ShowcaseShot {
@@ -73,6 +74,7 @@ const PRESETS: readonly ShowcasePreset[] = [
   kaminari,
   kyotori,
   miyamoto,
+  parasol,
   romaryu,
 ];
 

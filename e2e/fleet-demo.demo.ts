@@ -1,13 +1,13 @@
-// What the demo says about the SPX fleet: the Maker row and the Made by line read "SPX" for every fleet ship, the Rocket list holds the ships by their registry names and no placeholder, and the first tab of a ship's panel under the 3D view is drawn, not a blank pill.
+// What the demo says about the SPX fleet: the Maker row and the Made by line read "SPX" for every fleet ship, the Rocket list holds the ships by their registry names with a provisional name and registry for Parasol, and the first tab of a ship's panel under the 3D view is drawn, not a blank pill.
 import { expect, type Page } from "@playwright/test";
 import { test } from "./base.ts";
 import { ROCKETS } from "../src/rockets.ts";
 import { foldPicker, selectMaker } from "./picker.ts";
 
 const URL = "/uchusen-rockets/";
-const SHIPS = ["fleet-ship-01", "fleet-kyotori", "fleet-ship-03", "fleet-ship-ariake", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"] as const;
+const SHIPS = ["fleet-ship-01", "fleet-kyotori", "fleet-parasol", "fleet-ship-03", "fleet-ship-ariake", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"] as const;
 /** What the Rocket row lists for SPX, in the registry's order: the ships, the small craft, and the repair drone. Kit boxes stay off it. */
-const LISTED = ["fleet-ship-01", "fleet-kyotori", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"] as const;
+const LISTED = ["fleet-ship-01", "fleet-kyotori", "fleet-parasol", "fleet-atc", "fleet-drone", "fleet-ship-03", "fleet-ship-ariake", "fleet-kaminari", "fleet-emiake", "fleet-romaryu"] as const;
 const names = LISTED.map((id) => ROCKETS[id].name);
 
 const listed = (page: Page) => page.locator('#rocket-choices button:visible').allTextContents();
@@ -35,13 +35,14 @@ test("the Maker row and the Made by line read SPX for every fleet ship chosen fr
   }
 });
 
-test("the Rocket list under SPX holds the fleet ships by their registry names, and no placeholder, on the demo and on the code builder", async ({ page }) => {
+test("the Rocket list under SPX holds the fleet ships by their registry names, with a provisional name and registry for Parasol, on the demo and on the code builder", async ({ page }) => {
   await page.goto(URL);
   await foldPicker(page);
   await selectMaker(page, "fleet");
   const got = await listed(page);
   expect(got.every((name) => !name.startsWith("Fleet "))).toBe(true);
   expect(got).toEqual(names);
+  expect(got.find((name) => name.includes("Parasol"))).toMatch(/placeholder.*SPX-\?\?\?.*placeholder/);
   await page.goto(`${URL}builder.html`);
   await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
   await foldPicker(page);

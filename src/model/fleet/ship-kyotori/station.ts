@@ -1,6 +1,7 @@
 // The Kyotori station: a destination. A hub with docking ports, airlocks and lift machinery; four arms of lifts and corridors to four quarters of eight decks each (quarters.ts); a slim rim; a docking stub at every quarter for large ships,
 // so people dock at a quadrant and walk in; ISS-style solar wings on diagonal masts that stow and deploy (tagged with a Move for the viewer's motion); and the housing at the stern into which the two shafts dock, with collars, latches,
 // umbilicals and lights. V2 concepts. Pure: no three.js and no DOM.
+import { captureHead, dockingPort } from "../dockJoints.ts";
 import { box, collar, hoop, ibeam, lamps, moving, place, quad, rod, ringOf, stamp, type Lathe, type MaterialName, type Piece, type Pose, type Vec3 } from "./adapter.ts";
 import { figuredMirror } from "./hardware.ts";
 import { STATION } from "./dims.ts";
@@ -36,7 +37,7 @@ export function hub(seed = "hub"): Piece[] {
     ];
     out.push(box("hull-white-worn", c, 5.4, 5.4, 6, a + 90, { only: "mesh", plain: true }), box("hazard", [c[0] + dir[0] * 2.72, y + 0.1, c[2] + dir[2] * 2.72], 5.2, 0.05, 0.3, a + 90, { only: "mesh", plain: true }), ...lamps([{ at: [c[0] + dir[0] * 2.8, y + 7, c[2] + dir[2] * 2.8], colour: "amber", size: 0.2 }]), ...moving(hatch, { name: `airlock-hatch-${k}`, pivot: [face[0], face[1] + 1.5, face[2]], axis: [dir[2], 0, -dir[0]] }));
     // a small-craft port on the forward shoulder above it
-    out.push(...place(collar("S", 0, 1), { at: [(R * 0.62) * dir[0], y + H + 3.9, (R * 0.62) * dir[2]] }), ...lamps(Array.from({ length: 4 }, (_, i) => ({ at: [(R * 0.62) * dir[0] + 2 * Math.cos((Math.PI / 2) * i), y + H + 4.2, (R * 0.62) * dir[2] + 2 * Math.sin((Math.PI / 2) * i)] as Vec3, colour: "blue" as const, size: 0.14 }))));
+    out.push(...place(dockingPort("S", 2), { at: [(R * 0.62) * dir[0], y + H + 1.9, (R * 0.62) * dir[2]] }));
   }
   // the lift houses on the arms' roots: a machine room with a motor, a cable drum, a brake disc and two sheaves, the lift tube leaving it
   for (let k = 0; k < 4; k++) {
@@ -84,7 +85,7 @@ export function rim(): Piece[] {
 export const STUB = { y0: STATION.y - TOWER.r + 1, length: 26, radius: STATION.base - 4 } as const;
 export const STUB_FACE = STUB.y0 - STUB.length;
 
-/** The dock at one quarter: a stub leaving the tower's flank aft along the ring's axis, a heavy H collar at its end facing aft with four guide petals, a blue ring of approach lamps, two floodlights and a hatch into the tower at its root. */
+/** The dock at one quarter: a stub leaving the tower's flank aft along the ring's axis, a heavy H collar at its end facing aft with two floodlights and a hatch into the tower at its root. */
 export function stub(a: number): Piece[] {
   const x = STUB.radius * Math.sin(deg(a));
   const z = STUB.radius * Math.cos(deg(a));
@@ -92,13 +93,6 @@ export function stub(a: number): Piece[] {
   const y1 = STUB_FACE;
   const out: Piece[] = [lathe("hull-white", [[4.4, y1], [4.4, y0]], [x, z], { body: true, outline: true, only: undefined }), lathe("hull-grey-dark", [[4.9, y0 - 3], [4.9, y0 - 1]], [x, z]), lathe("hull-grey-dark", [[4.9, y1 + 4], [4.9, y1 + 6]], [x, z]), hoop("hull-orange", 4.5, y0 - 9, 0.25, 32, 6, { at: [x, z] }), hoop("hull-orange", 4.5, y0 - 17, 0.25, 32, 6, { at: [x, z] })];
   out.push(...place(collar("H", 0, -1), { at: [x, y1, z] }));
-  for (let k = 0; k < 4; k++) {
-    const t = deg(45 + 90 * k);
-    const c: Vec3 = [x + 6.2 * Math.sin(t), y1 - 0.6, z + 6.2 * Math.cos(t)];
-    const o: Vec3 = [x + 9.2 * Math.sin(t), y1 - 4.2, z + 9.2 * Math.cos(t)];
-    out.push(quad("hull-grey", [c[0] + 1.6 * Math.cos(t), c[1], c[2] - 1.6 * Math.sin(t)], [c[0] - 1.6 * Math.cos(t), c[1], c[2] + 1.6 * Math.sin(t)], [o[0] - 2.2 * Math.cos(t), o[1], o[2] + 2.2 * Math.sin(t)], [o[0] + 2.2 * Math.cos(t), o[1], o[2] - 2.2 * Math.sin(t)], 0.2, { only: "mesh" }), ...lamps([{ at: [o[0], o[1] - 0.2, o[2]], colour: "blue", size: 0.22 }]));
-    out.push(...lamps(Array.from({ length: 2 }, (_, i) => ({ at: [x + 5.6 * Math.sin(t + (i - 0.5) * 0.4), y1 - 0.5, z + 5.6 * Math.cos(t + (i - 0.5) * 0.4)] as Vec3, colour: "amber" as const, size: 0.15 }))));
-  }
   out.push(box("flood", [x + 4.6, y1 + 3.2, z], 0.8, 0.8, 0.7, 0, { only: "mesh", plain: true }), box("flood", [x - 4.6, y1 + 3.2, z], 0.8, 0.8, 0.7, 0, { only: "mesh", plain: true }));
   out.push(rod("hull-grey", [x, y0 + 0.3, z], [x, STATION.y - TOWER.r * 0.3, z], 2.2, 14, { only: "mesh" }));
   return out;
@@ -182,7 +176,7 @@ export function housing(yAft: number, shaftX: number): Piece[] {
     const zc = sz * shaftX;
     const P = (px: number, pz: number): [number, number] => [x + px, zc + pz];
     out.push(lathe("hull-white", [[8.9, yAft + 2], [8.9, yTop - 4]], [x, zc], { body: true, outline: true, only: undefined }), lathe("hull-grey-dark", [[7.2, yAft], [8.9, yAft + 2]], [x, zc]), hoop("hull-grey", 8.9, yAft + len * 0.45, 0.4, 36, 6, { at: [x, zc] }), hoop("hull-orange", 8.95, yAft + len * 0.7, 0.3, 36, 6, { at: [x, zc] }));
-    out.push(...place(collar("L", 0, -1), { at: [x, yAft + 0.4, zc] }));
+    out.push(...place([...collar("L", 0, -1), ...captureHead("L", -1)], { at: [x, yAft + 0.4, zc] }));
     out.push(...stamp([box("hull-grey-dark", [0, yAft + 0.8, 7.9], 1.3, 0.9, 2.2, 0, { only: "mesh", plain: true }), box("hull-yellow", [0, yAft + 0.3, 8.1], 0.9, 0.5, 0.9, 0, { only: "mesh", plain: true }), rod("steel", [0, yAft + 0.1, 7.2], [0, yAft + 0.1, 8.6], 0.12, 8, { only: "mesh" })], ringOf(12, 0, 0).map((p): Pose => ({ at: [x + p.at[0], 0, zc + p.at[2]], yaw: p.yaw }))));
     out.push(...stamp([box("hull-grey-dark", [0, yAft + 1.3, 8.4], 1.5, 0.3, 1.5, 0, { only: "mesh", plain: true }), ...[-0.4, 0, 0.4].map((dx) => rod("pipe-steel", [dx, yAft + 1.2, 8.55], [dx, yAft + 0.5, 8.55], 0.08, 6, { only: "mesh" })), box("hazard", [0, yAft + 1.4, 8.55], 1.4, 0.02, 0.1, 0, { only: "mesh", plain: true })], Array.from({ length: 4 }, (_, i): Pose => ({ at: [x, 0, zc], yaw: 45 + 90 * i }))));
     for (let k = 0; k < 4; k++) {

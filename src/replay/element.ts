@@ -730,10 +730,9 @@ export class UchusenReplay extends Base {
     return this.seen && document.visibilityState === "visible" && this.isConnected;
   }
 
-  /** Starts the frames when the flight plays and can be seen. */
+  /** Starts the frames when the flight comes into sight. One that stands still gets one picture, for whatever changed meanwhile. */
   private wake = (): void => {
     if (this.frame || !this.awake || !this.line) return;
-    if (!this.running) return;
     this.last = 0;
     this.frame = requestAnimationFrame(this.tick);
   };

@@ -3,8 +3,8 @@
 import { deg } from "../../framing.ts";
 import type { Lathe, Piece, Vec3 } from "../pieces.ts";
 import { type CollarClass, COLLARS, collar } from "./collars.ts";
-import { annulus, antenna, beam, box, cableTray, channel, disc, foilBand, framedPanel, glazing, hatch, hazardBand, hoop, horn, iBeam, ladder, lamps, type LiveryName, observationDome, panel, patch, pipeRing, pipeRun, place, porthole, post, radiator, ringOf, rng, rod, room, seams, separationJoint, stamp, stencil, strut, tileShield } from "./detail.ts";
-import { lightPool } from "./lights.ts";
+import { annulus, antenna, beam, boltRing, box, cableTray, channel, disc, foilBand, framedPanel, glazing, hatch, hazardBand, hoop, horn, iBeam, ladder, lamps, type LiveryName, observationDome, panel, patch, pipeRing, pipeRun, place, porthole, post, radiator, ringOf, rng, rod, room, seams, separationJoint, stamp, stencil, strut, tileShield } from "./detail.ts";
+import { berthArm, berthCradle, deepTruss, dockingAids, dockingPort, JOINT_NAMES, transferCoupling } from "./dockJoints.ts";
 import { type Ctx, contextOf, CUT, decks, drum, some, straight } from "./hull.ts";
 import { ANCESTORS } from "./ancestors.ts";
 import type { HullStackName } from "./layers.ts";
@@ -776,8 +776,7 @@ function dockingNode(id: string, name: string, count: number, cls: CollarClass, 
         // the arm: two beams from the hub out to a cradle, a cradle ring, the port's collar facing up, lamps
         for (const d of [-0.9, 0.9]) out.push(beam("hull-grey-dark", [6 * Math.sin(a) + d * Math.cos(a), L - 1.5, 6 * Math.cos(a) - d * Math.sin(a)], [rr * Math.sin(a) + d * Math.cos(a), L - 1.5, rr * Math.cos(a) - d * Math.sin(a)], 0.5, 0.6), rod("hull-grey", [6 * Math.sin(a) + d * Math.cos(a), L - 0.3, 6 * Math.cos(a) - d * Math.sin(a)], [rr * Math.sin(a) + d * Math.cos(a), L - 1.5, rr * Math.cos(a) - d * Math.sin(a)], 0.14, 6));
         out.push(...place([{ kind: "lathe", material: "hull-grey-dark", segs: 28, outline: true, profile: [[COLLARS[cls].outer / 2, -0.8], [COLLARS[cls].outer / 2, 0]] } as Lathe, ...collar(cls, 0, 1)], { at: [p.at[0], L, p.at[2]] }));
-        out.push(...lamps([{ at: [p.at[0] + Math.sin(a) * COLLARS[cls].outer * 0.5, L - 0.5, p.at[2] + Math.cos(a) * COLLARS[cls].outer * 0.5], colour: "blue", size: 0.14 }, { at: [p.at[0], L - 0.45, p.at[2]], colour: "flood", size: 0.16 }]));
-        out.push(...lightPool({ o: [p.at[0], L - 0.12, p.at[2]], u: [Math.cos(a), 0, -Math.sin(a)], v: [-Math.sin(a), 0, -Math.cos(a)], w: [0, 1, 0] }, COLLARS[cls].outer * 0.35));
+        out.push(...place(dockingAids(COLLARS[cls].outer / 2, 1), { at: [p.at[0], L, p.at[2]], yaw: (a * 180) / Math.PI }));
       }
       return out;
     },
@@ -1127,6 +1126,54 @@ function missionPod(kind: "survey" | "medical"): KitModule {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // the catalogue
 
+// The mounting flanges carry the loads into the spine. The service sockets take the kit's S fittings.
+function mount(cls: "S" | "M", height: number): Piece[] {
+  const r = COLLARS[cls].outer / 2;
+  return [
+    ...collar(cls, 0, -1),
+    post("hull-grey", [0, 0], r * 0.96, 0.1, r * 0.87, height, 24, { body: true }),
+    disc("engine-metal", [0, 0], r * 0.94, height - 0.18, 0.18, 24, { body: true }),
+    ...stamp([
+      box("hull-grey-dark", [0, height - 0.28, 0], 0.34, 0.22, 0.3),
+      disc("hull-yellow", [0, 0], 0.075, height + 0.02, 0.055, 6),
+    ], ringOf(16, r * 0.85, 0)),
+  ];
+}
+
+function berthModule(stage: boolean): KitModule {
+  const length = stage ? 52.1 : 12;
+  const radius = stage ? 4.5 : 3.8;
+  const cls = stage ? "L" : "M";
+  const face = stage ? 2.8 : 2.4;
+  return define({
+    id: stage ? "cradle-stage" : "cradle-small",
+    name: `${JOINT_NAMES.cradle.join(" / ")} · ${stage ? "Upper stage / 上段" : "Small craft / 小型機"}`,
+    kind: "truss", livery: "industrial", mass: stage ? 64 : 18,
+    note: "Three padded saddles on a deep truss. The hinged jaws close around the visitor's flank.",
+    length, width: stage ? 13.8 : 9.4, depth: stage ? 12 : 8.4, bottom: cls,
+    ports: [{ id: "service", collar: "S", at: [0, length, 0] }],
+    build: () => [
+      ...collar(cls, 0, -1),
+      ...deepTruss([0, 0.2, 0], [0, length - 0.2, 0]),
+      ...collar("S", length, 1),
+      disc("hull-grey", [0, 0], 1.5, length - 0.25, 0.12, 24, { body: true }),
+      ...[0.2, 0.5, 0.8].flatMap((k) => berthCradle([face, k * length, 0], 1, radius)),
+    ],
+  });
+}
+
+function portModule(cls: "S" | "M"): KitModule {
+  return define({
+    id: `port-${cls.toLowerCase()}`, name: `${JOINT_NAMES.port.join(" / ")} · ${cls}`,
+    kind: "node", livery: "transport", mass: cls === "S" ? 4 : 8,
+    note: "A short pressure tunnel with a soft capture ring, three guide petals and twelve hooks.",
+    length: cls === "S" ? 2.62 : 3.24, width: cls === "S" ? 3.5 : 6.5, depth: cls === "S" ? 4.55 : 7.55,
+    bottom: cls, ports: [{ id: "face", collar: cls, at: [0, 2, 0] }],
+    build: () => dockingPort(cls),
+  });
+}
+
+const armService: Vec3 = [-3.5, 1.5, 0];
 const list: KitModule[] = [
   engineCluster(1, "engine-fusion-1", "Fusion engine, single", 360),
   engineCluster(3, "engine-fusion-3", "Fusion engine cluster, 3", 780),
@@ -1199,6 +1246,36 @@ const list: KitModule[] = [
   adapter("adapter-m-l", "M", "L", 14),
   adapter("adapter-l-m", "L", "M", 14),
   shield,
+  portModule("S"),
+  portModule("M"),
+  berthModule(true),
+  berthModule(false),
+  define({
+    id: "berth-arm", name: JOINT_NAMES.arm.join(" / "), kind: "node", livery: "industrial",
+    note: "Seven joints carry a three-cam socket and a wrist camera. The elbow folds as the visitor settles.",
+    mass: 6, length: 2.9, width: 9.4, depth: 3.6, bottom: "S",
+    ports: [{ id: "service", collar: "S", at: armService }],
+    build: () => [...mount("S", 1.5), ...place(berthArm(), { at: [0, 2.1, 0] }),
+      beam("hull-grey-dark", [-3.5, 0.75, 0], [0, 0.75, 0], 0.8, 0.4),
+      disc("engine-metal", [-3.5, 0], 1.5, 0.75, 0.15, 24, { body: true }),
+      ...place(collar("S", 0, 1), { at: armService }),
+      rod("engine-metal", [0, 1.5, 0], [0, 2.1, 0], 0.39, 16)],
+  }),
+  define({
+    id: "transfer-coupling", name: JOINT_NAMES.coupling.join(" / "), kind: "node", livery: "industrial",
+    note: "The orange methane and blue oxygen feeds run separately through an insulated tail umbilical.",
+    mass: 4, length: 2.4, width: 6, bottom: "M",
+    ports: [{ id: "tail", collar: "S", at: [0, 2.4, 0] }],
+    build: () => [...mount("M", 1.2), ...boltRing(2.65, 1.2, 16, 0.12), ...place(transferCoupling(), { at: [0, 1.2, 0] })],
+  }),
+  define({
+    id: "docking-aids", name: JOINT_NAMES.aids.join(" / "), kind: "node", livery: "industrial",
+    note: "Three approach lights, a cross target and a camera boom on a service mount.",
+    mass: 2, length: 1.6, width: 3.5, depth: 4.55, bottom: "S",
+    ports: [{ id: "service", collar: "S", at: [0, 1.5, 0] }],
+    build: () => [...mount("S", 1.5), ...place(dockingAids(1.5, 1), { at: [0, 1.5, 0] }),
+      ...boltRing(1.32, 1.5, 12, 0.08), ...boltRing(1.12, 1.5, 12, 0.08), ...boltRing(0.95, 1.5, 12, 0.08)],
+  }),
 ];
 
 /**
